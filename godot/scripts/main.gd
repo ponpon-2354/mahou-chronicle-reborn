@@ -2,7 +2,9 @@ extends Control
 const Runner = preload("res://scripts/core/event_runner.gd")
 const Battle = preload("res://scripts/core/battle_core.gd")
 const DQWindow = preload("res://scripts/ui/dq_window.gd")
-const BUILD_ID = "slice35-interior-20261129"
+const FacilityMenu = preload("res://scripts/ui/facility_menu.gd")
+const QuestLog = preload("res://scripts/core/quest_log.gd")
+const BUILD_ID = "slice36-systems-20261129"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -50,6 +52,9 @@ var battle_return_cell := Vector2i(18,17)
 var menu_return_area := ""
 var menu_return_cell := Vector2i(-1,-1)
 var menu_open := false
+var facility: Node
+# Non-empty from choosing a mock-battle teacher until that battle ends: {"area", "cell"} to go back to.
+var mock_return: Dictionary = {}
 # Battle layout (480x270): enemies and party on the stage, status on the right,
 # and below BATTLE_BOTTOM_Y the command window (left) and the log window (right).
 const BATTLE_ENEMY_Y := 10
@@ -66,6 +71,7 @@ func _ready() -> void:
 	mode_layer=$ModeLayer; ui_layer=$UILayer; system_layer=$SystemLayer
 	SceneRouter.mode_requested.connect(_on_mode); runner=Runner.new(); add_child(runner); runner.say.connect(_show_say); runner.choice_requested.connect(_show_choice); runner.battle_requested.connect(_start_battle); runner.finished.connect(_on_event_finished)
 	runner.goto_requested.connect(_on_goto_requested); runner.sleep_requested.connect(_on_sleep_requested); runner.actor_enter_requested.connect(_on_actor_enter_requested)
+	facility=FacilityMenu.new(); facility.main=self; add_child(facility)
 	AudioManager.play_bgm(); show_title()
 	route_test=OS.get_cmdline_user_args().has("--route-test")
 	if route_test: call_deferred("_run_route_test")
@@ -87,7 +93,7 @@ func _setup_field_map(area: Variant, spawn: Vector2i = Vector2i(-1,-1)) -> void:
 	var a=Button.new(); a.text="話す"; a.position=Vector2(414,218); a.size=Vector2(54,42); a.focus_mode=Control.FOCUS_NONE; DQWindow.apply(a); a.pressed.connect(func(): if is_instance_valid(field_map): field_map.interact()); system_layer.add_child(a); field_controls.append(a)
 
 func _field_blocked() -> bool:
-	return runner.active or sleeping or dialogue_box != null
+	return runner.active or sleeping or dialogue_box != null or not mock_return.is_empty()
 
 func _on_event_finished(event_id: String) -> void:
 	if event_id=="opening":
@@ -183,8 +189,9 @@ func _on_field_interaction(kind: String, id: String) -> void:
 			if flags.get("ch01.exam.passed",false): pass
 			elif not flags.get("ch01.exam_announced",false): _say_once("",DataDB.text("exam.sleeping"))
 			else: runner.run("exam")
-		"board","lab": _say_once("","準備中です。")
-		"shop": _say_once("店主","いらっしゃい。")
+		"board": facility.show_quest_board()
+		"lab": facility.show_mock_menu()
+		"shop": facility.show_shop()
 		"npc":
 			var names={"headmaster":"アルベルト","elena":"エレナ","student_m":"生徒","student_f":"生徒","freshman_m":"新入生","freshman_f":"新入生"}
 			if id=="companion_m": _say_once("",DataDB.text("companion.m1.before"))
@@ -223,7 +230,7 @@ func _on_mode(mode: String, _payload: Dictionary) -> void:
 	elif mode == "chapter1_end": show_chapter_end()
 func show_title() -> void:
 	menu_open=false; menu_return_area=""
-	runner.cancel(); sleeping=false
+	runner.cancel(); sleeping=false; mock_return={}
 	if dialogue_box: dialogue_box.queue_free(); dialogue_box=null
 	_clear(); _label("魔法学校クロニクル",28); _label("ビルド %s" % BUILD_ID,10); _button("はじめから",show_create); _button("つづきから",show_load); _button("セーブ書き出し / 読み込み",show_transfer)
 func show_create() -> void:
@@ -363,6 +370,8 @@ func _toast(message: String) -> void:
 func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 	battle_return_area=field_map.area_id if is_instance_valid(field_map) else (GameState.data.location if GameState.data.location in ["forest","cave"] else "courtyard")
 	battle_return_cell=field_map.cell if is_instance_valid(field_map) else Vector2i(24,34) if battle_return_area=="forest" else Vector2i(18,17)
+	if not mock_return.is_empty():
+		battle_return_area=mock_return.area; battle_return_cell=mock_return.cell
 	_clear()
 	battle_win=false
 	battle_fled=false
@@ -392,6 +401,8 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 		enemies.append(actor)
 	if enemies.is_empty():
 		push_error("Battle requested without any valid enemies.")
+		if not mock_return.is_empty():
+			mock_return={}; _restore_battle_field()
 		runner.battle_done()
 		return
 	battle_core=Battle.new()
@@ -421,10 +432,8 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 		if not won:
 			route_failures+=1
 		else:
-			var xp=12
-			for enemy in battle_core.enemies:
-				xp+=int(enemy.get("exp",0))
-			GameState.grant_exp(xp)
+			GameState.grant_exp(_battle_exp())
+			_record_quest_kills()
 		_restore_battle_field()
 		runner.battle_done()
 		return
@@ -512,6 +521,7 @@ func _show_spell_menu() -> void:
 		var label=Label.new()
 		label.text="つかえる じゅもんがない"
 		list.add_child(label)
+	list.add_child(_battle_button("もどる",_show_battle_commands))
 
 func _show_item_menu() -> void:
 	_clear_battle_menu()
@@ -535,6 +545,7 @@ func _show_item_menu() -> void:
 		var label=Label.new()
 		label.text="どうぐがない"
 		list.add_child(label)
+	list.add_child(_battle_button("もどる",_show_battle_commands))
 
 func _clear_battle_menu() -> void:
 	for child in mode_layer.get_children():
@@ -599,7 +610,7 @@ func _play_next_battle_event() -> void:
 		"flee_failed": line="%sは にげられなかった！" % actor.get("name","")
 		"unavailable": line="MPが たりない！"
 		"victory": battle_win=true; line="まものを たおした！"
-		"defeat_party": _game_over(); return
+		"defeat_party": _party_wiped(); return
 		"defeat": line="%sを たおした！" % target.get("name","")
 	if not line.is_empty():
 		_battle_message(line)
@@ -630,7 +641,7 @@ func _finish_battle_action() -> void:
 			_restore_battle_field()
 		return
 	if battle_win: _battle_victory(); return
-	if battle_core.party.all(func(p): return p.hp<=0): _game_over(); return
+	if battle_core.party.all(func(p): return p.hp<=0): _party_wiped(); return
 	_request_battle_turn()
 
 func _request_battle_turn() -> void:
@@ -653,7 +664,10 @@ func _add_battle_display(enemies: Array) -> void:
 	_clear(); battle_party_nodes.clear(); battle_enemy_nodes.clear(); battle_status_labels.clear(); battle_hp_bars.clear(); battle_mp_bars.clear()
 	var stage=Control.new(); battle_stage=stage; battle_markers.clear(); stage.name="BattleStage"; stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); stage.mouse_filter=Control.MOUSE_FILTER_IGNORE; mode_layer.add_child(stage)
 	var bg=TextureRect.new(); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); var grad=Gradient.new(); grad.colors=PackedColorArray([Color(0.045,0.035,0.03),Color(0.16,0.13,0.11)]) if GameState.data.location=="cave" else PackedColorArray([Color(0.018,0.09,0.055),Color(0.06,0.22,0.12)]) if GameState.data.location=="forest" else PackedColorArray([Color(0.018,0.035,0.12),Color(0.055,0.09,0.2)]); var grad_texture=GradientTexture2D.new(); grad_texture.gradient=grad; grad_texture.fill_from=Vector2(0,0); grad_texture.fill_to=Vector2(0,1); bg.texture=grad_texture; bg.stretch_mode=TextureRect.STRETCH_SCALE; stage.add_child(bg)
+	if not mock_return.is_empty():
+		grad.colors=PackedColorArray([Color(0.12,0.26,0.5),Color(0.4,0.56,0.72)])
 	var ground=ColorRect.new(); ground.position=Vector2(0,132); ground.size=Vector2(480,138); ground.color=Color(0.17,0.14,0.12) if GameState.data.location=="cave" else Color(0.12,0.19,0.12) if GameState.data.location=="forest" else Color(0.16,0.18,0.25); stage.add_child(ground)
+	if not mock_return.is_empty(): _add_arena_backdrop(stage,ground)
 	var enemy_width=minf(185.0,348.0/maxf(1.0,float(enemies.size())))
 	for i in range(enemies.size()):
 		var enemy=enemies[i]; var texture=TextureRect.new(); texture.texture=load(_enemy_texture_path(str(enemy.id))); texture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; var art_size:=Vector2(135,100) if str(enemy.id) in ["enemy.forest_lord","enemy.exam_construct"] else Vector2(110,88); art_size.x=minf(art_size.x,enemy_width); texture.position=Vector2(180-enemy_width*enemies.size()/2+enemy_width*i+(enemy_width-art_size.x)/2,BATTLE_ENEMY_Y); texture.size=art_size; texture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED; stage.add_child(texture); battle_enemy_nodes.append(texture)
@@ -677,6 +691,15 @@ func _add_battle_display(enemies: Array) -> void:
 		var mpbar=ProgressBar.new(); mpbar.custom_minimum_size=Vector2(100,5); mpbar.show_percentage=false; mpbar.value=100.0*float(p.mp)/maxf(1.0,float(p.max_mp)); mpbar.add_theme_stylebox_override("fill",_bar_style(Color(0.2,0.45,1.0))); mpbar.add_theme_stylebox_override("background",_bar_style(Color(0.25,0.25,0.3))); box.add_child(mpbar); battle_mp_bars.append(mpbar); status_top+=62
 	var log_panel=DQWindow.box(stage,BATTLE_LOG_RECT)
 	battle_message_label=Label.new(); battle_message_label.add_theme_font_size_override("font_size",12); battle_message_label.add_theme_color_override("font_color",Color.WHITE); battle_message_label.autowrap_mode=TextServer.AUTOWRAP_ARBITRARY; battle_message_label.clip_text=true; battle_message_label.custom_minimum_size=Vector2(200,56); battle_message_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; log_panel.add_child(battle_message_label)
+
+# Stone floor with empty spectator tiers behind the fighters.
+func _add_arena_backdrop(stage: Control, ground: ColorRect) -> void:
+	ground.color=Color(0.46,0.43,0.38)
+	for tier in range(4):
+		var step_rect:=ColorRect.new(); step_rect.position=Vector2(0,80+tier*13); step_rect.size=Vector2(480,13)
+		step_rect.color=Color(0.34,0.32,0.31).lightened(tier*0.07); stage.add_child(step_rect)
+		var edge:=ColorRect.new(); edge.position=step_rect.position; edge.size=Vector2(480,2); edge.color=Color(0.66,0.62,0.54); stage.add_child(edge)
+	stage.move_child(ground,-1)
 
 func _battle_status_text(p: Dictionary) -> String:
 	return "%s Lv%d\nHP%d/%d MP%d/%d" % [p.name,p.level,p.hp,p.max_hp,p.mp,p.max_mp]
@@ -705,13 +728,53 @@ func _show_battle_commands() -> void:
 
 func _start_battle_from_existing() -> void:
 	_add_battle_display(battle_core.enemies); _request_battle_turn()
+func _battle_exp() -> int:
+	var xp:=12
+	for enemy in battle_core.enemies: xp+=int(enemy.get("exp",0))
+	return xp
+
+func _record_quest_kills() -> Array[String]:
+	return QuestLog.record_victory(GameState.data,battle_core.enemies,FacilityMenu.all_quests())
+
 func _battle_victory() -> void:
-	var xp=12; for e in battle_core.enemies: xp+=int(e.get("exp",0)); GameState.grant_exp(xp)
+	if not mock_return.is_empty():
+		_end_mock_battle(true)
+		return
+	var xp:=_battle_exp(); GameState.grant_exp(xp)
+	var quest_lines:=_record_quest_kills()
 	if runner.waiting:
 		_restore_battle_field()
 		runner.battle_done()
 		return
-	_clear(); _label("勝利！ 経験値 %d" % xp,22); _button("続ける",_restore_battle_field)
+	_clear(); _label("勝利！ 経験値 %d" % xp,22)
+	for line in quest_lines: _label(line,12)
+	_button("続ける",_restore_battle_field)
+
+# Mock battle: straight into the arena and the fight, no preparation screen. Same rules as
+# the year-end exam: win at 20% teacher HP (10% in year 6), teacher battle logic, no fleeing.
+func start_mock_battle(teacher_id: String) -> void:
+	if not mock_return.is_empty() or not is_instance_valid(field_map): return
+	mock_return={"area":field_map.area_id,"cell":field_map.cell}
+	field_map.pending_transition=true
+	await _fade_to("arena",Vector2i(-1,-1))
+	_start_battle([teacher_id],{"type":"enemy_hp_ratio","ratio":0.1 if GameState.data.year>=6 else 0.2})
+
+# Win or lose, the teacher revives and fully heals everyone. Used items stay used; only a
+# win gives experience. This is the one battle where a wiped party is not a game over.
+func _end_mock_battle(won: bool) -> void:
+	mock_return={}
+	battle_round_events.clear(); battle_event_index=0
+	var xp:=_battle_exp() if won else 0
+	if won: GameState.grant_exp(xp)
+	GameState.heal_party()
+	for p in GameState.data.party: p["poisoned"]=false
+	_clear(); _label("模擬戦に 勝った！ 経験値 %d" % xp if won else "模擬戦に 負けた……",22)
+	_label("先生が みんなを 回復してくれた。",12)
+	_button("続ける",_restore_battle_field)
+
+func _party_wiped() -> void:
+	if mock_return.is_empty(): _game_over()
+	else: _end_mock_battle(false)
 
 func _restore_battle_field() -> void:
 	_clear()

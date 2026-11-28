@@ -149,6 +149,11 @@
     "speed": 9,
     "exp": 25,
     "gold": 0,
+    "mdef": 4,
+    "spells": [
+      "spell.fire_1",
+      "spell.fire_2"
+    ],
     "resistances": {
       "water": 0.8
     },

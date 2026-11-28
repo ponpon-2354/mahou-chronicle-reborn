@@ -1,0 +1,190 @@
+extends Node
+# Shop, quest board and mock-battle selection. Each screen is a DQ window held in
+# main.dialogue_box, so field movement and talking stay locked while it is open.
+# Buttons work by touch / click; keys and a gamepad D-pad move the focus.
+
+const Economy = preload("res://scripts/core/economy.gd")
+const QuestLog = preload("res://scripts/core/quest_log.gd")
+const DQWindow = preload("res://scripts/ui/dq_window.gd")
+const MOCK_TEACHERS := ["enemy.teacher_mira", "enemy.teacher_elena"]
+const PLACE_NAMES := {"forest": "学院の森", "cave": "訓練洞窟"}
+
+var main
+var _quantity_window: Control
+var _quantity_step: Callable
+
+static func all_quests() -> Array:
+	var result: Array = []
+	var paths: Array = DataDB.files.keys().filter(func(p): return p.begins_with("quests/"))
+	paths.sort()
+	for path in paths: result.append_array(DataDB.files[path])
+	return result
+
+# ---- window helpers ----
+
+func close() -> void:
+	if main.dialogue_box: main.dialogue_box.queue_free()
+	main.dialogue_box = null
+	for control in main.field_controls: control.show()
+
+# Returns [header box, scrolling list]. The header stays put while the list scrolls.
+func _open(lines: Array, columns := 1) -> Array:
+	for control in main.field_controls: control.hide()
+	if main.dialogue_box: main.dialogue_box.queue_free()
+	main.dialogue_body = null
+	var panel := DQWindow.box(main.ui_layer)
+	panel.anchor_left = .12; panel.anchor_right = .88; panel.anchor_top = .05; panel.anchor_bottom = .95
+	main.dialogue_box = panel
+	var column := VBoxContainer.new(); column.add_theme_constant_override("separation", 3); panel.add_child(column)
+	for line in lines: _label(column, line)
+	var scroll := ScrollContainer.new(); scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; scroll.follow_focus = true; column.add_child(scroll)
+	var list := GridContainer.new(); list.columns = columns; list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("v_separation", 3); scroll.add_child(list)
+	return [column, list]
+
+func _label(parent: Node, text: String) -> Label:
+	var label := Label.new(); label.text = text; label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL; label.add_theme_font_size_override("font_size", 12)
+	parent.add_child(label)
+	return label
+
+func _button(parent: Node, text: String, cb: Callable, enabled := true) -> Button:
+	var button := Button.new(); button.text = text; button.disabled = not enabled
+	button.custom_minimum_size = Vector2(60, 26); button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 12); DQWindow.apply(button); button.pressed.connect(cb)
+	parent.add_child(button)
+	return button
+
+func _focus_first(node: Node) -> bool:
+	if node is Button and not node.disabled:
+		node.grab_focus()
+		return true
+	return node.get_children().any(_focus_first)
+
+# ---- shop ----
+
+func show_shop(message := "いらっしゃい。") -> void:
+	var list: GridContainer = _open(["店主「%s」" % message, "所持金 %dG" % GameState.data.gold])[1]
+	_button(list, "買う", show_buy_list)
+	_button(list, "売る", show_sell_list)
+	_button(list, "やめる", close)
+	_focus_first(list)
+
+func show_buy_list(message := "どれにする？") -> void:
+	var list: GridContainer = _open([message, "所持金 %dG" % GameState.data.gold])[1]
+	for record in Economy.stock(DataDB.files.get("items/basics.json", [])):
+		_button(list, "%s  %dG  （もちもの %d）" % [record.name, Economy.price_of(record), int(GameState.data.inventory.get(record.id, 0))], func(): _show_quantity(record, true))
+	_button(list, "もどる", show_shop.bind("ほかに用はあるかい？"))
+	_focus_first(list)
+
+func show_sell_list(message := "どれを売る？") -> void:
+	var list: GridContainer = _open([message, "所持金 %dG" % GameState.data.gold])[1]
+	for id in GameState.data.inventory:
+		var record := DataDB.get_record(str(id))
+		var owned := int(GameState.data.inventory[id])
+		if owned <= 0 or Economy.sell_price(record) <= 0: continue
+		_button(list, "%s  売値 %dG  （もちもの %d）" % [record.name, Economy.sell_price(record), owned], func(): _show_quantity(record, false))
+	if list.get_child_count() == 0: _label(list, "売れる物がない。")
+	_button(list, "もどる", show_shop.bind("ほかに用はあるかい？"))
+	_focus_first(list)
+
+func _show_quantity(record: Dictionary, buying: bool) -> void:
+	var owned := int(GameState.data.inventory.get(record.id, 0))
+	var limit := Economy.MAX_STACK - owned if buying else owned
+	var back := show_buy_list if buying else show_sell_list
+	if limit < 1:
+		back.call("%sは これ以上 持てないよ。" % record.name)
+		return
+	var unit := Economy.price_of(record) if buying else Economy.sell_price(record)
+	var parts := _open(["%s  1こ %dG  （もちもの %d）" % [record.name, unit, owned], "所持金 %dG　▲▼で 個数を かえる" % GameState.data.gold], 4)
+	var info := _label(parts[0], "")
+	parts[0].move_child(info, 2)
+	var row: GridContainer = parts[1]
+	var count := [1]
+	var buttons := {}
+	var refresh := func():
+		var total: int = unit * count[0]
+		var short: bool = buying and total > GameState.data.gold
+		info.text = "%d こ　合計 %dG%s" % [count[0], total, "\nお金が 足りない！" if short else ""]
+		if buttons.has("ok"): buttons.ok.disabled = short
+	var step := func(amount: int):
+		count[0] = clampi(count[0] + amount, 1, limit)
+		refresh.call()
+	_button(row, "▼", step.bind(-1))
+	_button(row, "▲", step.bind(1))
+	buttons.ok = _button(row, "買う" if buying else "売る", func():
+		var done: bool = Economy.buy(GameState.data, record, count[0]) if buying else Economy.sell(GameState.data, record, count[0])
+		if done: back.call("%sを %dこ %s！" % [record.name, count[0], "買った" if buying else "売った"]))
+	_button(row, "もどる", func(): back.call())
+	refresh.call()
+	_quantity_window = main.dialogue_box
+	_quantity_step = step
+	if not buttons.ok.disabled: buttons.ok.grab_focus()
+	else: _focus_first(row)
+
+# Up / down change the quantity (left / right still move between the buttons).
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(_quantity_window) or main.dialogue_box != _quantity_window: return
+	for pair in [["ui_up", 1], ["ui_down", -1]]:
+		if event.is_action_pressed(pair[0], true):
+			_quantity_step.call(pair[1])
+			get_viewport().set_input_as_handled()
+
+# ---- quest board ----
+
+func show_quest_board(message := "") -> void:
+	var quests := all_quests()
+	var reported := quests.filter(func(q): return QuestLog.state_of(GameState.data, q.id) == QuestLog.REPORTED).size()
+	var head := ["クエスト掲示板　（報告ずみ %d件）" % reported]
+	if message != "": head.append(message)
+	var list: GridContainer = _open(head)[1]
+	var shown := 0
+	for section in [[QuestLog.COMPLETE, "【達成・報告できる】"], ["", "【受けられる依頼】"], [QuestLog.ACTIVE, "【進行中】"]]:
+		var rows := quests.filter(func(q): return QuestLog.can_accept(GameState.data, q) if section[0] == "" else QuestLog.state_of(GameState.data, q.id) == section[0])
+		if rows.is_empty(): continue
+		_label(list, section[1])
+		for quest in rows:
+			var progress := "" if section[0] == "" else "  %d/%d" % [QuestLog.count_of(GameState.data, quest.id), int(quest.target_count)]
+			_button(list, quest.name + progress, show_quest.bind(quest))
+			shown += 1
+	if shown == 0: _label(list, "いま受けられる依頼はない。")
+	_button(list, "やめる", close)
+	_focus_first(list)
+
+func _reward_text(rewards: Dictionary) -> String:
+	var parts: Array[String] = ["%dG" % int(rewards.gold), "経験値 %d" % int(rewards.exp)]
+	for item in rewards.items: parts.append("%s×%d" % [DataDB.get_record(item.id).get("name", item.id), int(item.count)])
+	return "、".join(parts)
+
+func show_quest(quest: Dictionary) -> void:
+	var state := QuestLog.state_of(GameState.data, quest.id)
+	var status: String = {"": "未受注", QuestLog.ACTIVE: "進行中", QuestLog.COMPLETE: "達成"}.get(state, "報告ずみ")
+	var parts := _open(["%s　[%s]" % [quest.name, status]], 2)
+	var list: GridContainer = parts[1]
+	var target := str(DataDB.get_record(quest.target_enemy).get("name", quest.target_enemy))
+	_label(parts[0], "%s\n討伐：%s %d体（%d/%d）\n場所：%s\n報酬：%s" % [quest.description, target, int(quest.target_count), QuestLog.count_of(GameState.data, quest.id), int(quest.target_count), PLACE_NAMES.get(quest.location, quest.location), _reward_text(quest.rewards)])
+	parts[0].move_child(parts[0].get_child(parts[0].get_child_count() - 1), 1)
+	if state == "":
+		_button(list, "受注する", func():
+			if QuestLog.accept(GameState.data, quest): show_quest_board("「%s」を 受けた！" % quest.name))
+	elif state == QuestLog.COMPLETE:
+		_button(list, "報告する", func(): _report(quest))
+	_button(list, "もどる", func(): show_quest_board())
+	_focus_first(list)
+
+func _report(quest: Dictionary) -> void:
+	if not QuestLog.report(GameState.data, quest): return
+	GameState.grant_exp(int(quest.rewards.exp))
+	show_quest_board("報酬を 受け取った！ %s" % _reward_text(quest.rewards))
+
+# ---- mock battle ----
+
+func show_mock_menu() -> void:
+	var list: GridContainer = _open(["模擬戦の設備", "対戦する先生を選ぶと、すぐに始まります。", "勝てば経験値。負けても先生が回復してくれます。", "使った道具は戻りません。逃げられません。"])[1]
+	for id in MOCK_TEACHERS:
+		_button(list, str(DataDB.get_record(id).name), func():
+			close()
+			main.start_mock_battle(id))
+	_button(list, "やめる", close)
+	_focus_first(list)

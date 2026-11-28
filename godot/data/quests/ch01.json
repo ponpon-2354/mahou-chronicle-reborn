@@ -4,17 +4,18 @@
     "name": "森狼の討伐",
     "type": "bounty",
     "giver": "学院掲示板",
+    "description": "森の狼が薬草園の近くまで出てくる。数を減らしてほしい。",
     "requirements": {
       "flags": [
-        "ch01.exam_announced",
-        "quest.ch01.sub01.done",
-        "ch01.fire_learned",
-        "ch01.exam.passed"
+        "ch01.exam_announced"
       ]
     },
+    "target_enemy": "enemy.forest_wolf",
+    "target_count": 3,
+    "location": "forest",
     "rewards": {
-      "gold": 10,
-      "exp": 5,
+      "gold": 20,
+      "exp": 15,
       "items": [
         {
           "id": "item.herb",
@@ -22,7 +23,109 @@
         }
       ]
     },
-    "target_enemy": "enemy.forest_wolf",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "quest.ch01.sub02",
+    "name": "苔スライムの掃除",
+    "type": "bounty",
+    "giver": "学院掲示板",
+    "description": "訓練洞窟の足場がぬめって危ない。苔スライムを片づけてほしい。",
+    "requirements": {
+      "flags": [
+        "ch01.practical_briefed"
+      ]
+    },
+    "target_enemy": "enemy.moss_slime",
+    "target_count": 3,
+    "location": "cave",
+    "rewards": {
+      "gold": 15,
+      "exp": 10,
+      "items": []
+    },
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "quest.ch01.sub03",
+    "name": "岩甲虫を追い払え",
+    "type": "bounty",
+    "giver": "学院掲示板",
+    "description": "岩甲虫が洞窟の壁を削っている。崩れる前に退治してほしい。",
+    "requirements": {
+      "flags": [
+        "ch01.practical_briefed"
+      ]
+    },
+    "target_enemy": "enemy.rock_beetle",
+    "target_count": 2,
+    "location": "cave",
+    "rewards": {
+      "gold": 24,
+      "exp": 18,
+      "items": [
+        {
+          "id": "item.antidote_herb",
+          "count": 1
+        }
+      ]
+    },
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "quest.ch01.sub04",
+    "name": "キノコ小鬼の胞子",
+    "type": "bounty",
+    "giver": "学院掲示板",
+    "description": "洞窟のキノコ小鬼が胞子をまいている。増える前に倒してほしい。",
+    "requirements": {
+      "flags": [
+        "ch01.practical_briefed"
+      ]
+    },
+    "target_enemy": "enemy.mushroomling",
+    "target_count": 2,
+    "location": "cave",
+    "rewards": {
+      "gold": 18,
+      "exp": 14,
+      "items": [
+        {
+          "id": "item.herb",
+          "count": 2
+        }
+      ]
+    },
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "quest.ch01.sub05",
+    "name": "茨鳥の見回り",
+    "type": "bounty",
+    "giver": "学院掲示板",
+    "description": "森の見回り中に茨鳥が襲ってくる。追い払ってほしい。",
+    "requirements": {
+      "flags": [
+        "ch01.exam_announced"
+      ]
+    },
+    "target_enemy": "enemy.thorn_bird",
+    "target_count": 3,
+    "location": "forest",
+    "rewards": {
+      "gold": 22,
+      "exp": 16,
+      "items": [
+        {
+          "id": "item.magic_water",
+          "count": 1
+        }
+      ]
+    },
     "draft": false,
     "placeholder": true
   }

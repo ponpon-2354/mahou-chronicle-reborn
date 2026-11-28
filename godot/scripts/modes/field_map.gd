@@ -22,7 +22,7 @@ const INTERIORS := {
 }
 const WALKS = [preload("res://assets/sprites/sfc/hero_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_m_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_f_walk_sfc.png")]
 const NPCS = {"headmaster": preload("res://assets/sprites/sfc/npc_headmaster_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_sfc.png"), "teacher_mira": preload("res://assets/sprites/sfc/npc_teacher_mira_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_sfc.png")}
-const OBJECTS = {"desk": preload("res://assets/objects/desk.png"), "counter": preload("res://assets/objects/counter.png"), "pillar": preload("res://assets/objects/pillar.png"), "candelabra": preload("res://assets/objects/candelabra.png"), "banner": preload("res://assets/objects/banner.png"), "blackboard": preload("res://assets/objects/blackboard.png"), "bed_dq": preload("res://assets/objects/bed_dq.png"), "dresser": preload("res://assets/objects/dresser.png"), "mirror_stand": preload("res://assets/objects/mirror_stand.png"), "bookshelf_tall": preload("res://assets/objects/bookshelf_tall.png"), "chair": preload("res://assets/objects/chair.png"), "sink": preload("res://assets/objects/sink.png"), "jar": preload("res://assets/objects/jar.png"), "barrel": preload("res://assets/objects/barrel.png"), "crate": preload("res://assets/objects/crate.png"), "plant_pot": preload("res://assets/objects/plant_pot.png"), "table_set": preload("res://assets/objects/table_set.png"), "stove": preload("res://assets/objects/stove.png"), "lectern": preload("res://assets/objects/lectern.png"), "chest": preload("res://assets/objects/chest.png"), "rock": preload("res://assets/objects/rock.png")}
+const OBJECTS = {"desk": preload("res://assets/objects/desk.png"), "counter": preload("res://assets/objects/counter.png"), "pillar": preload("res://assets/objects/pillar.png"), "candelabra": preload("res://assets/objects/candelabra.png"), "banner": preload("res://assets/objects/banner.png"), "blackboard": preload("res://assets/objects/blackboard.png"), "bed_dq": preload("res://assets/objects/bed_dq.png"), "dresser": preload("res://assets/objects/dresser.png"), "mirror_stand": preload("res://assets/objects/mirror_stand.png"), "bookshelf_tall": preload("res://assets/objects/bookshelf_tall.png"), "chair": preload("res://assets/objects/chair.png"), "sink": preload("res://assets/objects/sink.png"), "jar": preload("res://assets/objects/jar.png"), "barrel": preload("res://assets/objects/barrel.png"), "crate": preload("res://assets/objects/crate.png"), "plant_pot": preload("res://assets/objects/plant_pot.png"), "table_set": preload("res://assets/objects/table_set.png"), "stove": preload("res://assets/objects/stove.png"), "lectern": preload("res://assets/objects/lectern.png"), "chest": preload("res://assets/objects/chest.png"), "rock": preload("res://assets/objects/rock.png"), "quest_board": preload("res://assets/objects/quest_board.png"), "mock_device": preload("res://assets/objects/mock_device.png")}
 const GOLEM = preload("res://assets/sprites/ai/enemy_forest_lord.png") # placeholder art for enemy.exam_construct
 const GOLEM_CELL := Vector2i(24,18)
 # Training cave: everything outside these floor rects is dark wall (one winding path + small rooms + deepest hall).
@@ -31,17 +31,23 @@ const CAVE_FLOOR: Array[Rect2i] = [
 	Rect2i(15,7,2,7), Rect2i(17,13,2,1), Rect2i(18,11,4,5), Rect2i(20,8,2,3), Rect2i(22,8,2,1), Rect2i(21,2,6,6)]
 const CAVE_WATER: Array[Rect2i] = [Rect2i(12,2,2,2), Rect2i(5,15,3,1), Rect2i(25,5,2,3), Rect2i(21,2,1,2)]
 const TILE := 16
+# Mock-battle arena: round stone floor, a wall, then rings of spectator seats on open ground.
+const ARENA_CENTER := Vector2(14.5,8.0)
+const ARENA_FLOOR_RADIUS := 5.6
+const ARENA_WALL_RADIUS := 6.6
+const ARENA_STANDS_RADIUS := 8.7
 const VIEW_TILES := Vector2i(30, 16)
 const MAPS := {
 	"courtyard": {"size": Vector2i(36,20), "floor":0, "spawn":Vector2i(18,17), "transitions": {Vector2i(18,0):["hall",Vector2i(15,15)], Vector2i(0,9):["dorm",Vector2i(21,7)], Vector2i(35,9):["shop",Vector2i(2,7)], Vector2i(23,0):["forest",Vector2i(24,34)], Vector2i(35,5):["cave",Vector2i(1,14)]}, "objects":[["rock",Vector2i(35,4)],["rock",Vector2i(35,6)]], "npcs":[["student_m",Vector2i(12,11)],["student_f",Vector2i(25,12)]]},
-	"hall": {"size":Vector2i(30,17), "floor":0, "spawn":Vector2i(15,14), "transitions": {Vector2i(15,16):["courtyard",Vector2i(18,2)], Vector2i(0,8):["classroom",Vector2i(21,7)], Vector2i(29,8):["dining",Vector2i(2,8)], Vector2i(15,1):["floor2",Vector2i(15,15)], Vector2i(27,14):["basement",Vector2i(2,2)]}, "objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(24,4)],["pillar",Vector2i(5,9)],["pillar",Vector2i(24,9)],["pillar",Vector2i(8,4)],["pillar",Vector2i(21,4)],["candelabra",Vector2i(8,8)],["candelabra",Vector2i(21,8)],["candelabra",Vector2i(8,12)],["candelabra",Vector2i(21,12)],["banner",Vector2i(13,2)],["lectern",Vector2i(14,3)],["plant_pot",Vector2i(1,1)],["plant_pot",Vector2i(28,1)]], "npcs":[["headmaster",Vector2i(15,4)],["elena",Vector2i(17,4)]]},
+	"hall": {"size":Vector2i(30,17), "floor":0, "spawn":Vector2i(15,14), "transitions": {Vector2i(15,16):["courtyard",Vector2i(18,2)], Vector2i(0,8):["classroom",Vector2i(21,7)], Vector2i(29,8):["dining",Vector2i(2,8)], Vector2i(15,1):["floor2",Vector2i(15,15)], Vector2i(27,14):["basement",Vector2i(2,2)]}, "objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(24,4)],["pillar",Vector2i(5,9)],["pillar",Vector2i(24,9)],["pillar",Vector2i(8,4)],["pillar",Vector2i(21,4)],["candelabra",Vector2i(8,8)],["candelabra",Vector2i(21,8)],["candelabra",Vector2i(8,12)],["candelabra",Vector2i(21,12)],["banner",Vector2i(13,2)],["lectern",Vector2i(14,3)],["plant_pot",Vector2i(1,1)],["plant_pot",Vector2i(28,1)],["quest_board",Vector2i(19,0),"board","quest_board"]], "npcs":[["headmaster",Vector2i(15,4)],["elena",Vector2i(17,4)]]},
 	"classroom": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["hall",Vector2i(2,8)]},"objects":[["blackboard",Vector2i(10,2)],["desk",Vector2i(5,6)],["desk",Vector2i(11,6)],["desk",Vector2i(17,6)],["desk",Vector2i(5,9)],["desk",Vector2i(11,9)],["desk",Vector2i(17,9)],["bookshelf_tall",Vector2i(8,0)],["bookshelf_tall",Vector2i(15,0)],["lectern",Vector2i(9,3)],["plant_pot",Vector2i(4,1)],["plant_pot",Vector2i(19,1)]],"npcs":[["student_f",Vector2i(19,7)]]},
 	"dining": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(2,8),"transitions":{Vector2i(0,8):["hall",Vector2i(27,8)]},"objects":[["stove",Vector2i(17,1)],["sink",Vector2i(18,1)],["jar",Vector2i(19,1)],["table_set",Vector2i(8,4)],["chair",Vector2i(7,4)],["chair",Vector2i(10,4)],["table_set",Vector2i(8,11)],["chair",Vector2i(7,11)],["chair",Vector2i(10,11)],["counter",Vector2i(18,9)],["barrel",Vector2i(22,1)],["crate",Vector2i(22,13)]],"npcs":[["student_f",Vector2i(18,10)]]},
 	"dorm": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["courtyard",Vector2i(2,9)]},"objects":[["bed_dq",Vector2i(4,1),"dorm","dorm"],["bed_dq",Vector2i(6,1),"dorm","dorm"],["bed_dq",Vector2i(11,1),"dorm","dorm"],["bed_dq",Vector2i(13,1),"dorm","dorm"],["dresser",Vector2i(8,1)],["mirror_stand",Vector2i(9,1)],["bookshelf_tall",Vector2i(16,1)],["table_set",Vector2i(11,9)],["chair",Vector2i(10,9)],["chair",Vector2i(13,9)],["plant_pot",Vector2i(1,13)],["plant_pot",Vector2i(22,13)]]},
 	"shop": {"size":Vector2i(20,13),"floor":12,"spawn":Vector2i(2,7),"transitions":{Vector2i(0,7):["courtyard",Vector2i(33,9)]},"objects":[["counter",Vector2i(8,2),"shop","shop"],["banner",Vector2i(5,-1)],["banner",Vector2i(12,-1)],["crate",Vector2i(1,1)],["crate",Vector2i(2,1)],["barrel",Vector2i(17,1)],["barrel",Vector2i(18,1)],["crate",Vector2i(18,11)],["plant_pot",Vector2i(1,11)],["plant_pot",Vector2i(17,11)]],"npcs":[["student_m",Vector2i(9,1)]]},
-	"floor2": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(15,15),"transitions":{Vector2i(15,16):["hall",Vector2i(15,2)],Vector2i(29,8):["tower",Vector2i(1,10)]},"objects":[["bookshelf_tall",Vector2i(3,1)],["bookshelf_tall",Vector2i(4,1)],["bookshelf_tall",Vector2i(5,1)],["bookshelf_tall",Vector2i(6,1)],["bookshelf_tall",Vector2i(7,1)],["bookshelf_tall",Vector2i(8,1)],["desk",Vector2i(20,4)],["chair",Vector2i(20,6)],["chair",Vector2i(21,6)],["lectern",Vector2i(22,4)],["banner",Vector2i(21,10)],["pillar",Vector2i(15,5)]],"npcs":[["headmaster",Vector2i(23,7)]]},
+	"floor2": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(15,15),"transitions":{Vector2i(15,16):["hall",Vector2i(15,2)],Vector2i(29,8):["tower",Vector2i(1,10)]},"objects":[["bookshelf_tall",Vector2i(3,1)],["bookshelf_tall",Vector2i(4,1)],["bookshelf_tall",Vector2i(5,1)],["bookshelf_tall",Vector2i(6,1)],["bookshelf_tall",Vector2i(7,1)],["bookshelf_tall",Vector2i(8,1)],["desk",Vector2i(20,4)],["chair",Vector2i(20,6)],["chair",Vector2i(21,6)],["lectern",Vector2i(22,4)],["banner",Vector2i(21,10)],["pillar",Vector2i(15,5)],["mock_device",Vector2i(25,2),"lab","mock_device"]],"npcs":[["headmaster",Vector2i(23,7)]]},
 	"tower": {"size":Vector2i(16,13),"floor":19,"spawn":Vector2i(2,10),"transitions":{Vector2i(0,10):["floor2",Vector2i(27,8)]},"objects":[["chest",Vector2i(12,8),"chest","tower_chest"],["bookshelf_tall",Vector2i(3,1)]]},
 	"basement": {"size":Vector2i(20,13),"floor":11,"spawn":Vector2i(2,2),"transitions":{Vector2i(0,2):["hall",Vector2i(26,13)]},"objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(14,4)],["banner",Vector2i(9,3)],["crate",Vector2i(4,1)],["crate",Vector2i(5,1)],["barrel",Vector2i(7,1)],["jar",Vector2i(12,1)],["barrel",Vector2i(1,11)],["crate",Vector2i(2,11)],["jar",Vector2i(17,11)],["crate",Vector2i(18,11)]]},
+	"arena": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(14,11),"transitions":{},"objects":[]},
 	"forest": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,34),"transitions":{Vector2i(24,35):["courtyard",Vector2i(23,1)]},"objects":[]},
 	"cave": {"size":Vector2i(28,18),"floor":1,"spawn":Vector2i(1,14),"transitions":{Vector2i(0,14):["courtyard",Vector2i(34,5)]},"objects":[["rock",Vector2i(8,12)],["rock",Vector2i(5,11)],["rock",Vector2i(16,5)],["rock",Vector2i(12,6)],["rock",Vector2i(20,14)],["rock",Vector2i(18,11)],["rock",Vector2i(26,2)],["rock",Vector2i(22,6)]]}
 }
@@ -155,10 +161,13 @@ func _build_map() -> void:
 				elif (area_id=="hall" and destination=="basement") or (destination in ["floor2","hall"] and area_id in ["tower","basement","floor2"]): tile_index=23
 				else: tile_index=5
 				if destination=="cave" or area_id=="cave": tile_index=23
+			if area_id=="arena": tile_index=0 if Vector2(c).distance_to(ARENA_CENTER)<ARENA_FLOOR_RADIUS else 2
 			var tile: Sprite2D
 			# Doorways and the sealed door (castle 21) keep their castle artwork.
 			if INTERIORS.has(area_id) and not (spec.transitions as Dictionary).has(c) and tile_index!=21:
 				tile=_interior_tile(c,tile_index)
+			elif area_id=="arena":
+				tile=_arena_tile(c)
 			else:
 				tile=_add_tile(FOREST if forest else CASTLE,tile_index,c)
 			if area_id=="cave" and tile_index!=23: tile.modulate=Color(0.72,0.62,0.52) if tile_index==1 else Color(0.6,0.7,0.85) if tile_index==13 else Color(0.5,0.44,0.4)
@@ -186,6 +195,18 @@ func _build_map() -> void:
 func _add_tile(atlas: Texture2D, index: int, c: Vector2i) -> Sprite2D:
 	var tile:=Sprite2D.new(); tile.texture=atlas; tile.region_enabled=true; tile.region_rect=Rect2((index%6)*16,floori(float(index)/6.0)*16,16,16); tile.position=_pos(c)+Vector2(0,-8); add_child(tile)
 	return tile
+
+func _arena_tile(c: Vector2i) -> Sprite2D:
+	var radius:=Vector2(c).distance_to(ARENA_CENTER)
+	if radius<ARENA_FLOOR_RADIUS:
+		var stone:=_add_tile(INTERIOR,5,c); stone.modulate=Color(1.15,1.08,0.95)
+		return stone
+	if radius<ARENA_WALL_RADIUS: return _add_tile(CASTLE,2,c)
+	if radius<ARENA_STANDS_RADIUS:
+		var inner:=radius<(ARENA_WALL_RADIUS+ARENA_STANDS_RADIUS)/2.0
+		var seat:=_add_tile(INTERIOR,2 if inner else 3,c); seat.modulate=Color(0.8,0.75,0.72) if inner else Color(0.72,0.68,0.66)
+		return seat
+	return _add_tile(FOREST,0,c)
 
 func _interior_tile(c: Vector2i, castle_index: int) -> Sprite2D:
 	var look: Dictionary=INTERIORS[area_id]

@@ -1,0 +1,47 @@
+extends RefCounted
+# Quest progress lives in CoreGameState.quests: id -> {"state": ..., "count": kills}.
+# No entry means not accepted yet. active -> complete -> reported; each quest pays once.
+
+const ACTIVE := "active"
+const COMPLETE := "complete"
+const REPORTED := "reported"
+const STATES := [ACTIVE, COMPLETE, REPORTED]
+
+static func state_of(state: CoreGameState, id: String) -> String:
+	return str(state.quests.get(id, {}).get("state", ""))
+
+static func count_of(state: CoreGameState, id: String) -> int:
+	return int(state.quests.get(id, {}).get("count", 0))
+
+static func can_accept(state: CoreGameState, quest: Dictionary) -> bool:
+	if state.quests.has(str(quest.id)): return false
+	return quest.requirements.flags.all(func(f): return bool(state.flags.get(f, false)))
+
+static func accept(state: CoreGameState, quest: Dictionary) -> bool:
+	if not can_accept(state, quest): return false
+	state.quests[str(quest.id)] = {"state": ACTIVE, "count": 0}
+	return true
+
+# Call once per won battle. Returns one progress message per quest that advanced.
+static func record_victory(state: CoreGameState, enemies: Array, quests: Array) -> Array[String]:
+	var messages: Array[String] = []
+	for quest in quests:
+		var id := str(quest.id)
+		if state_of(state, id) != ACTIVE: continue
+		var killed := enemies.filter(func(e): return str(e.id) == str(quest.target_enemy) and int(e.hp) <= 0).size()
+		if killed == 0: continue
+		var need := int(quest.target_count)
+		var count := mini(need, count_of(state, id) + killed)
+		state.quests[id] = {"state": COMPLETE if count >= need else ACTIVE, "count": count}
+		messages.append("依頼「%s」 %d/%d%s" % [quest.name, count, need, " 達成！" if count >= need else ""])
+	return messages
+
+# Pays gold and items. The caller grants rewards.exp (level-ups live in the GameState autoload).
+static func report(state: CoreGameState, quest: Dictionary) -> bool:
+	var id := str(quest.id)
+	if state_of(state, id) != COMPLETE: return false
+	state.quests[id]["state"] = REPORTED
+	state.gold += int(quest.rewards.gold)
+	for item in quest.rewards.items:
+		state.inventory[str(item.id)] = int(state.inventory.get(str(item.id), 0)) + int(item.count)
+	return true

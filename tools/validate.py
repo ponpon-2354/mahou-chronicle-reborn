@@ -62,14 +62,21 @@ def scan_event(v,where):
 for path in sorted((DATA/'events').glob('*.json')): scan_event(load(path),path.relative_to(ROOT))
 for f in sorted(used_flags-registered): err('data/flags.json',f'used flag is not registered: {f}')
 for f in sorted(registered-used_flags): warn('data/flags.json',f'registered flag is unused: {f}')
+encounters=load(DATA/'maps/encounters.json') or {}
 for path in sorted((DATA/'quests').glob('**/*.json')):
     qlist=load(path)
     if not isinstance(qlist,list): continue
     for i,q in enumerate(qlist):
         if not isinstance(q,dict): continue
         loc=f'{path.relative_to(ROOT)}[{i}]'
+        # Only kill-count quests have progress logic; anything else could never be completed.
+        if q.get('type')!='bounty': err(loc,f"quest type {q.get('type')} has no completion logic yet")
         target=q.get('target_enemy')
         if target is not None and target not in ids['enemy']: err(loc,f'unknown target_enemy {target}')
+        elif target is not None and target not in encounters.get(q.get('location'),[]): err(loc,f"target_enemy {target} never appears in {q.get('location')}")
+        count=q.get('target_count')
+        if not (isinstance(count,int) and not isinstance(count,bool) and count>=1): err(loc,'target_count must be an integer >= 1')
+        if any(str(f).startswith(str(q.get('id'))) for f in (q.get('requirements') or {}).get('flags',[])): err(loc,'a quest must not require its own flag')
         rewards=q.get('rewards',{})
         for item in rewards.get('items',[]) if isinstance(rewards,dict) else []:
             if isinstance(item,dict) and item.get('id') not in ids['item']: err(loc,f"unknown reward item {item.get('id')}")

@@ -11,9 +11,10 @@ var location: String = ""
 var year: int = 1
 var day: int = 1
 var difficulty: String = "normal"
+var quests: Dictionary = {}
 
 func to_dict() -> Dictionary:
-	return {"save_version":save_version, "playtime":playtime, "flags":flags.duplicate(true), "inventory":inventory.duplicate(true), "gold":gold, "party":party.duplicate(true), "location":location, "year":year, "day":day, "difficulty":difficulty}
+	return {"save_version":save_version, "playtime":playtime, "flags":flags.duplicate(true), "inventory":inventory.duplicate(true), "gold":gold, "party":party.duplicate(true), "location":location, "year":year, "day":day, "difficulty":difficulty, "quests":quests.duplicate(true)}
 
 func from_dict(d: Dictionary) -> bool:
 	if not validate_dict(d): return false
@@ -32,6 +33,10 @@ func from_dict(d: Dictionary) -> bool:
 	year = int(d.year)
 	day = int(d.day)
 	difficulty = str(d.difficulty)
+	# Saves made before the quest board have no "quests": every quest starts unaccepted.
+	quests = d.get("quests", {}).duplicate(true)
+	for quest_id in quests:
+		quests[quest_id]["count"] = int(quests[quest_id]["count"])
 	return true
 
 static func validate_dict(d: Dictionary) -> bool:
@@ -44,6 +49,9 @@ static func validate_dict(d: Dictionary) -> bool:
 		if not (key is String and _is_integer_number(d.inventory[key]) and d.inventory[key] >= 0): return false
 	for member in d.party:
 		if not (member is Dictionary and _is_integer_number(member.get("level", -1)) and _is_integer_number(member.get("exp", -1)) and _is_integer_number(member.get("hp", -1)) and _is_integer_number(member.get("mp", -1)) and member.get("spells", []) is Array): return false
+	if not d.get("quests", {}) is Dictionary: return false
+	for entry in d.get("quests", {}).values():
+		if not (entry is Dictionary and entry.get("state") in ["active", "complete", "reported"] and _is_integer_number(entry.get("count")) and entry.count >= 0): return false
 	return true
 
 static func _is_integer_number(value: Variant) -> bool:
