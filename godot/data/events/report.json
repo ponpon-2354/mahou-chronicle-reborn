@@ -4,6 +4,9 @@
   {"op": "say", "speaker": "ミラ先生", "text_key": "report.m1"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "report.m2"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "report.outro"},
+  {"op": "learn", "member": 0, "spells": ["spell.heal"]},
+  {"op": "learn", "member": 1, "spells": ["spell.heal"]},
+  {"op": "learn", "member": 2, "spells": ["spell.heal"]},
   {"op": "flag", "id": "ch01.report_done", "value": true},
   {"op": "autosave"},
   {"op": "move", "target": "chapter1_end"}

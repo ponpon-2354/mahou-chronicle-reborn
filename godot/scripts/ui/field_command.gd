@@ -1,0 +1,213 @@
+extends Node
+# Field command window (top-left entry, and ESC): じゅもん / どうぐ / つよさ / そうび,
+# plus save and title. It is a DQ window held in main.dialogue_box, so the field stays
+# where it is underneath, and movement and talking stay locked while it is open.
+
+const DQWindow = preload("res://scripts/ui/dq_window.gd")
+# Equipment data is not in the game yet: these are the slots shown, all empty.
+const EQUIP_SLOTS := ["武器", "防具"]
+
+var main
+var _panel: Control
+
+# Spells usable on the field: healing that targets an ally (spell.heal in the current data).
+static func field_usable(record: Dictionary) -> bool:
+	return str(record.get("element", "")) == "heal" and str(record.get("target", "")) == "ally"
+
+func is_open() -> bool:
+	return is_instance_valid(_panel) and main.dialogue_box == _panel
+
+func close() -> void:
+	if main.dialogue_box: main.dialogue_box.queue_free()
+	main.dialogue_box = null
+	_panel = null
+	for control in main.field_controls: control.show()
+
+# ---- window helpers ----
+
+# Returns the scrolling list. `lines` stay above it; the list holds the buttons.
+func _open(lines: Array, columns := 2) -> GridContainer:
+	for control in main.field_controls: control.hide()
+	if main.dialogue_box: main.dialogue_box.queue_free()
+	main.dialogue_body = null
+	var panel := DQWindow.box(main.ui_layer)
+	panel.anchor_left = .06; panel.anchor_right = .94; panel.anchor_top = .04; panel.anchor_bottom = .96
+	main.dialogue_box = panel; _panel = panel
+	var column := VBoxContainer.new(); column.add_theme_constant_override("separation", 3); panel.add_child(column)
+	for line in lines: _label(column, line)
+	var scroll := ScrollContainer.new(); scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; scroll.follow_focus = true; column.add_child(scroll)
+	var list := GridContainer.new(); list.columns = columns; list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("v_separation", 3); scroll.add_child(list)
+	return list
+
+func _label(parent: Node, text: String) -> Label:
+	var label := Label.new(); label.text = text; label.autowrap_mode = TextServer.AUTOWRAP_ARBITRARY
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL; label.add_theme_font_size_override("font_size", 12)
+	parent.add_child(label)
+	return label
+
+func _button(parent: Node, text: String, cb: Callable, enabled := true) -> Button:
+	var button := Button.new(); button.text = text; button.disabled = not enabled
+	button.custom_minimum_size = Vector2(60, 26); button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 12); DQWindow.apply(button); button.pressed.connect(cb)
+	parent.add_child(button)
+	return button
+
+func _focus_first(node: Node) -> bool:
+	if node is Button and not node.disabled:
+		node.grab_focus()
+		return true
+	return node.get_children().any(_focus_first)
+
+func _joined_indices() -> Array[int]:
+	var result: Array[int] = []
+	for i in GameState.data.party.size():
+		if bool(GameState.data.party[i].get("joined", false)): result.append(i)
+	return result
+
+# ---- top level ----
+
+func show_root() -> void:
+	var list := _open(["コマンド", "所持金 %dG" % GameState.data.gold])
+	_button(list, "じゅもん", show_casters)
+	_button(list, "どうぐ", show_items)
+	_button(list, "つよさ", show_status)
+	_button(list, "そうび", show_equipment)
+	_button(list, "セーブ", show_save_slots)
+	_button(list, "タイトルへ", main.show_title)
+	_button(list, "戻る", close)
+	_focus_first(list)
+
+# ---- じゅもん ----
+
+func show_casters() -> void:
+	var list := _open(["じゅもん", "だれの呪文？"])
+	for index in _joined_indices():
+		var p = GameState.data.party[index]
+		_button(list, "%s  HP %d/%d  MP %d/%d" % [p.name, p.hp, p.max_hp, p.mp, p.max_mp], show_spells.bind(index), int(p.hp) > 0)
+	_button(list, "もどる", show_root)
+	_focus_first(list)
+
+func show_spells(caster: int) -> void:
+	var p = GameState.data.party[caster]
+	var header := ["%sのじゅもん" % p.name, "MP %d/%d" % [p.mp, p.max_mp], "フィールドで使えるのは回復呪文だけです"]
+	if p.spells.is_empty(): header.append("まだ呪文を覚えていません")
+	var list := _open(header)
+	for sid in p.spells:
+		var record := DataDB.get_record(str(sid))
+		var cost := int(record.get("mp_cost", 0))
+		var usable := field_usable(record)
+		var text := "%s MP%d" % [str(record.get("name", sid)), cost]
+		if not usable: text += "（戦闘中のみ）"
+		elif int(p.mp) < cost: text += "（MP不足）"
+		_button(list, text, show_targets.bind(caster, str(sid)), usable and int(p.mp) >= cost)
+	_button(list, "もどる", show_casters)
+	_focus_first(list)
+
+func show_targets(caster: int, spell_id: String) -> void:
+	var record := DataDB.get_record(spell_id)
+	var list := _open(["だれに使う？", "%s  MP%d" % [str(record.get("name", spell_id)), int(record.get("mp_cost", 0))]])
+	for index in _joined_indices():
+		var t = GameState.data.party[index]
+		if int(t.hp) <= 0: continue
+		_button(list, "%s  HP %d/%d" % [t.name, t.hp, t.max_hp], _cast.bind(caster, spell_id, index))
+	_button(list, "もどる", show_spells.bind(caster))
+	_focus_first(list)
+
+func _cast(caster: int, spell_id: String, target: int) -> void:
+	var record := DataDB.get_record(spell_id)
+	var cost := int(record.get("mp_cost", 0))
+	var c = GameState.data.party[caster]; var t = GameState.data.party[target]
+	if int(c.mp) < cost:
+		main._toast("MPが足りません"); show_spells(caster); return
+	# Same rule as battle: the heal power, capped at the missing HP.
+	var amount := mini(int(record.get("power", 0)), int(t.max_hp) - int(t.hp))
+	if amount <= 0:
+		main._toast("%sのHPは満タンです" % t.name); show_targets(caster, spell_id); return
+	c.mp = int(c.mp) - cost
+	t.hp = int(t.hp) + amount
+	main._toast("%sは%sを唱えた！\n%sのHPが%d回復した" % [c.name, str(record.get("name", spell_id)), t.name, amount])
+	show_spells(caster)
+
+# ---- どうぐ ----
+
+func show_items() -> void:
+	var entries: Array = []
+	for id in GameState.data.inventory:
+		var count := int(GameState.data.inventory[id])
+		if count > 0: entries.append([str(id), count])
+	var list := _open(["もちもの"] if not entries.is_empty() else ["もちもの", "もちものはありません"])
+	for entry in entries:
+		_button(list, "%s ×%d" % [str(DataDB.get_record(entry[0]).get("name", entry[0])), entry[1]], _use_item.bind(entry[0]))
+	_button(list, "もどる", show_root)
+	_focus_first(list)
+
+func _use_item(id: String) -> void:
+	var inventory: Dictionary = GameState.data.inventory
+	if int(inventory.get(id, 0)) < 1:
+		main._toast("持っていません"); show_items(); return
+	if id == "item.return_feather":
+		_use_return_feather(); return
+	if id == "item.antidote_herb":
+		var any_poisoned := false
+		for p in GameState.data.party:
+			if bool(p.get("poisoned", false)): any_poisoned = true
+		if not any_poisoned:
+			main._toast("毒状態の仲間はいません"); return
+		for p in GameState.data.party: p["poisoned"] = false
+		inventory[id] = int(inventory[id]) - 1
+		main._toast("毒を消しました"); show_items(); return
+	inventory[id] = int(inventory[id]) - 1
+	for p in GameState.data.party:
+		if id == "item.herb": p.hp = mini(int(p.max_hp), int(p.hp) + 20)
+		else: p.mp = mini(int(p.max_mp), int(p.mp) + 12)
+	main._toast("使用しました"); show_items()
+
+func _use_return_feather() -> void:
+	var area: String = main.field_map.area_id if is_instance_valid(main.field_map) else ""
+	if area != "forest":
+		main._toast("森の中でだけ使えます"); return
+	GameState.data.inventory["item.return_feather"] = int(GameState.data.inventory["item.return_feather"]) - 1
+	close()
+	main._clear(); main._setup_field_map("courtyard", Vector2i(18, 17)); GameState.data.location = "school"
+	main._toast("学院に戻りました")
+
+# ---- つよさ ----
+
+func show_status() -> void:
+	var list := _open(["つよさ"], 1)
+	for index in _joined_indices():
+		var p = GameState.data.party[index]
+		_label(list, "%s  Lv%d  EXP %d" % [p.name, p.level, p.exp])
+		_label(list, "HP %d/%d  MP %d/%d" % [p.hp, p.max_hp, p.mp, p.max_mp])
+		_label(list, "攻撃 %d  防御 %d  魔法防御 %d  素早さ %d" % [int(p.get("attack", 0)), int(p.get("defense", 0)), int(p.get("mdef", 0)), int(p.get("speed", 0))])
+		var names: Array[String] = []
+		for sid in p.spells: names.append(str(DataDB.get_record(str(sid)).get("name", sid)))
+		_label(list, "魔法: %s" % ("・".join(names) if not names.is_empty() else "なし"))
+	_button(list, "もどる", show_root)
+	_focus_first(list)
+
+# ---- そうび ----
+
+func show_equipment() -> void:
+	var list := _open(["そうび", "装備データは未整備のため、現在は全員「なし」です。変更はまだできません。"], 1)
+	for index in _joined_indices():
+		var p = GameState.data.party[index]
+		var equipment: Dictionary = p.get("equipment", {})
+		_label(list, str(p.name))
+		for slot in EQUIP_SLOTS: _label(list, "  %s：%s" % [slot, str(equipment.get(slot, "なし"))])
+	_button(list, "もどる", show_root)
+	_focus_first(list)
+
+# ---- セーブ ----
+
+func show_save_slots() -> void:
+	var list := _open(["セーブ"], 1)
+	for i in 3:
+		_button(list, "スロット%dへ保存" % (i + 1), _save.bind("save_manual_%d" % (i + 1)))
+	_button(list, "もどる", show_root)
+	_focus_first(list)
+
+func _save(slot: String) -> void:
+	main._toast("保存しました" if SaveManager.save_slot(slot) else "保存できませんでした")

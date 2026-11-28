@@ -3,8 +3,9 @@ const Runner = preload("res://scripts/core/event_runner.gd")
 const Battle = preload("res://scripts/core/battle_core.gd")
 const DQWindow = preload("res://scripts/ui/dq_window.gd")
 const FacilityMenu = preload("res://scripts/ui/facility_menu.gd")
+const FieldCommand = preload("res://scripts/ui/field_command.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
-const BUILD_ID = "slice36-systems-20261129"
+const BUILD_ID = "slice37-ui-20261129"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -14,6 +15,14 @@ var dialogue_box: PanelContainer
 var dialogue_body: Label
 var dialogue_full_text := ""
 var dialogue_visible_chars := 0.0
+# Pages of the current line (long lines are split to fit the window) and the page being shown.
+var dialogue_pages: Array[String] = []
+var dialogue_page := 0
+var _dialogue_tap_frame := -1
+# Conversation window: top edge at 58% of the 480x270 screen, text width and height that fit 3 lines.
+const DIALOGUE_TOP := .58
+const DIALOGUE_TEXT_WIDTH := 418.0
+const DIALOGUE_TEXT_HEIGHT := 72.0
 var battle_core
 var battle_names: Array[String] = []
 var battle_win := false
@@ -49,10 +58,8 @@ var battle_round_events: Array = []
 var battle_fled := false
 var battle_return_area := "courtyard"
 var battle_return_cell := Vector2i(18,17)
-var menu_return_area := ""
-var menu_return_cell := Vector2i(-1,-1)
-var menu_open := false
 var facility: Node
+var field_command: Node
 # Non-empty from choosing a mock-battle teacher until that battle ends: {"area", "cell"} to go back to.
 var mock_return: Dictionary = {}
 # Battle layout (480x270): enemies and party on the stage, status on the right,
@@ -72,6 +79,7 @@ func _ready() -> void:
 	SceneRouter.mode_requested.connect(_on_mode); runner=Runner.new(); add_child(runner); runner.say.connect(_show_say); runner.choice_requested.connect(_show_choice); runner.battle_requested.connect(_start_battle); runner.finished.connect(_on_event_finished)
 	runner.goto_requested.connect(_on_goto_requested); runner.sleep_requested.connect(_on_sleep_requested); runner.actor_enter_requested.connect(_on_actor_enter_requested)
 	facility=FacilityMenu.new(); facility.main=self; add_child(facility)
+	field_command=FieldCommand.new(); field_command.main=self; add_child(field_command)
 	AudioManager.play_bgm(); show_title()
 	route_test=OS.get_cmdline_user_args().has("--route-test")
 	if route_test: call_deferred("_run_route_test")
@@ -91,6 +99,7 @@ func _setup_field_map(area: Variant, spawn: Vector2i = Vector2i(-1,-1)) -> void:
 	for spec in [["上","up",Vector2(42,168)],["左","left",Vector2(8,202)],["右","right",Vector2(76,202)],["下","down",Vector2(42,236)]]:
 		var b=Button.new(); b.text=spec[0]; b.position=spec[2]; b.size=Vector2(40,30); b.focus_mode=Control.FOCUS_NONE; DQWindow.apply(b); b.button_down.connect(func(): if is_instance_valid(field_map): field_map.press_direction(spec[1])); b.button_up.connect(func(): if is_instance_valid(field_map) and field_map.held_direction==spec[1]: field_map.held_direction=""); system_layer.add_child(b); field_controls.append(b)
 	var a=Button.new(); a.text="話す"; a.position=Vector2(414,218); a.size=Vector2(54,42); a.focus_mode=Control.FOCUS_NONE; DQWindow.apply(a); a.pressed.connect(func(): if is_instance_valid(field_map): field_map.interact()); system_layer.add_child(a); field_controls.append(a)
+	var command=Button.new(); command.text="コマンド"; command.position=Vector2(2,2); command.size=Vector2(64,22); command.focus_mode=Control.FOCUS_NONE; DQWindow.apply(command); command.pressed.connect(func(): if can_open_command(): show_menu()); system_layer.add_child(command); field_controls.append(command)
 
 func _field_blocked() -> bool:
 	return runner.active or sleeping or dialogue_box != null or not mock_return.is_empty()
@@ -229,7 +238,6 @@ func _on_mode(mode: String, _payload: Dictionary) -> void:
 	elif mode == "cave": show_cave()
 	elif mode == "chapter1_end": show_chapter_end()
 func show_title() -> void:
-	menu_open=false; menu_return_area=""
 	runner.cancel(); sleeping=false; mock_return={}
 	if dialogue_box: dialogue_box.queue_free(); dialogue_box=null
 	_clear(); _label("魔法学校クロニクル",28); _label("ビルド %s" % BUILD_ID,10); _button("はじめから",show_create); _button("つづきから",show_load); _button("セーブ書き出し / 読み込み",show_transfer)
@@ -251,11 +259,6 @@ func show_forest() -> void:
 	_clear(); _setup_field_map("forest"); GameState.data.location="forest"
 func show_cave() -> void:
 	_clear(); _setup_field_map("cave"); GameState.data.location="cave"
-func show_save_slots() -> void:
-	_clear(); _label("セーブスロット",23)
-	for i in 3:
-		var slot="save_manual_%d" % (i+1); _button("スロット%dへ保存" % (i+1),func(): _toast("保存しました" if SaveManager.save_slot(slot) else "保存できませんでした"))
-	_button("戻る",show_menu)
 func show_load() -> void:
 	_clear(); _label("つづきから",23)
 	for slot in ["save_manual_1","save_manual_2","save_manual_3","save_auto"]:
@@ -267,65 +270,59 @@ func show_transfer() -> void:
 	_button("読み込み",func(): _toast("読み込みました" if SaveManager.import_string("save_manual_1",edit.text) and SaveManager.load_slot("save_manual_1") else "文字列を確認してください"))
 	_button("タイトルへ",show_title)
 func show_menu() -> void:
-	if is_instance_valid(field_map):
-		menu_return_area=field_map.area_id; menu_return_cell=field_map.cell
-	elif not menu_open:
-		menu_return_area=""
-	menu_open=true
-	_clear(); _label("メニュー",24)
-	for p in GameState.data.party:
-		if not bool(p.get("joined",false)): continue
-		var line="%s Lv%d  HP %d/%d  MP %d/%d" % [p.name,p.level,p.hp,p.max_hp,p.mp,p.max_mp]
-		var spell_names: Array[String]=[]
-		for sid in p.get("spells",[]): spell_names.append(str(DataDB.get_record(str(sid)).get("name",str(sid))))
-		if not spell_names.is_empty(): line+="  魔法: "+"・".join(spell_names)
-		_label(line,12)
-	var item_parts: Array[String]=[]
-	for id in GameState.data.inventory:
-		var count=int(GameState.data.inventory[id])
-		if count>0: item_parts.append("%s×%d" % [str(DataDB.get_record(str(id)).get("name",str(id))),count])
-	_label("持ち物: %s" % ("、".join(item_parts) if not item_parts.is_empty() else "なし"),10); _button("薬草を使用",func(): _use_item("item.herb")); _button("魔法の水を使用",func(): _use_item("item.magic_water")); _button("解毒草を使用",func(): _use_item("item.antidote_herb")); _button("帰還の羽を使用",_use_return_feather)
-	_button("セーブ",show_save_slots); _button("タイトルへ",show_title); _button("戻る",_close_menu)
-func _close_menu() -> void:
-	menu_open=false
-	if menu_return_area!="":
-		var area=menu_return_area; var cell=menu_return_cell
-		_clear(); _setup_field_map(area,cell); GameState.data.location=_location_for(area)
-	else:
-		SceneRouter.go(GameState.data.location)
-func _use_item(id: String) -> void:
-	if GameState.data.inventory.get(id,0)<1: _toast("持っていません"); return
-	if id=="item.antidote_herb":
-		var any_poisoned=false
-		for p in GameState.data.party: if bool(p.get("poisoned",false)): any_poisoned=true
-		if not any_poisoned: _toast("毒状態の仲間はいません"); return
-		for p in GameState.data.party: p["poisoned"]=false
-		GameState.data.inventory[id]-=1
-		_toast("毒を消しました"); show_menu(); return
-	GameState.data.inventory[id]-=1
-	for p in GameState.data.party:
-		if id=="item.herb": p.hp=min(p.max_hp,p.hp+20)
-		else: p.mp=min(p.max_mp,p.mp+12)
-	_toast("使用しました"); show_menu()
-func _use_return_feather() -> void:
-	if GameState.data.inventory.get("item.return_feather",0)<1: _toast("持っていません"); return
-	if menu_return_area!="forest": _toast("森の中でだけ使えます"); return
-	GameState.data.inventory["item.return_feather"]-=1
-	menu_open=false; menu_return_area=""
-	_clear(); _setup_field_map("courtyard",Vector2i(18,17)); GameState.data.location="school"
-	_toast("学院に戻りました")
+	field_command.show_root()
 func _show_say(speaker: String, text: String) -> void:
 	if route_test: runner.advance(); return
 	for control in field_controls: control.hide()
 	if dialogue_box: dialogue_box.queue_free()
-	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.04; dialogue_box.anchor_right=.96; dialogue_box.anchor_top=.70; dialogue_box.anchor_bottom=.98
-	var v=VBoxContainer.new(); dialogue_box.add_child(v); dialogue_body=Label.new(); dialogue_full_text=("＊「%s」" % text) if speaker.is_empty() else "%s「%s」" % [speaker,text]; dialogue_visible_chars=0.0; dialogue_body.text=""; dialogue_body.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; v.add_child(dialogue_body); var b=Button.new(); b.text="▼"; DQWindow.apply(b); b.pressed.connect(func():
-		if dialogue_visible_chars < dialogue_full_text.length(): dialogue_visible_chars=dialogue_full_text.length(); dialogue_body.text=dialogue_full_text
+	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.04; dialogue_box.anchor_right=.96; dialogue_box.anchor_top=DIALOGUE_TOP; dialogue_box.anchor_bottom=.98
+	dialogue_box.mouse_filter=Control.MOUSE_FILTER_STOP
+	dialogue_box.gui_input.connect(_on_dialogue_gui_input)
+	var full:=("＊「%s」" % text) if speaker.is_empty() else "%s「%s」" % [speaker,text]
+	var v=VBoxContainer.new(); dialogue_box.add_child(v); dialogue_body=Label.new(); dialogue_body.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; dialogue_body.size_flags_vertical=Control.SIZE_EXPAND_FILL; v.add_child(dialogue_body)
+	# Long lines are split into pages that fit the window; each page is shown like a short line.
+	dialogue_pages=_paginate(full, dialogue_body.get_theme_font("font"), dialogue_body.get_theme_font_size("font_size"), DIALOGUE_TEXT_WIDTH, DIALOGUE_TEXT_HEIGHT)
+	var row=HBoxContainer.new(); row.alignment=BoxContainer.ALIGNMENT_END; v.add_child(row)
+	var b=Button.new(); b.text="▼"; b.custom_minimum_size=Vector2(32,20); b.focus_mode=Control.FOCUS_NONE; DQWindow.apply(b); b.pressed.connect(_dialogue_tap); row.add_child(b)
+	_set_dialogue_page(0)
+
+# Tap on the window (or ▼): finish typing first; the next tap turns the page or sends the line.
+# Only one advance per tap: a second event in the same frame (touch + emulated mouse) is ignored.
+func _dialogue_tap() -> void:
+	if dialogue_box == null or dialogue_body == null: return
+	if Engine.get_process_frames() == _dialogue_tap_frame: return
+	_dialogue_tap_frame=Engine.get_process_frames()
+	if dialogue_visible_chars < dialogue_full_text.length():
+		dialogue_visible_chars=dialogue_full_text.length(); dialogue_body.text=dialogue_full_text
+	elif dialogue_page+1 < dialogue_pages.size():
+		_set_dialogue_page(dialogue_page+1)
+	else:
+		dialogue_box.queue_free(); dialogue_box=null
+		for control in field_controls: control.show()
+		runner.advance()
+
+func _on_dialogue_gui_input(event: InputEvent) -> void:
+	var pressed := (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
+	if pressed:
+		get_viewport().set_input_as_handled()
+		_dialogue_tap()
+
+func _set_dialogue_page(index: int) -> void:
+	dialogue_page=index
+	dialogue_full_text=dialogue_pages[index]; dialogue_visible_chars=0.0; dialogue_body.text=""
+
+# Greedy split by measured height. The page text is kept as a whole string per page.
+func _paginate(text: String, font: Font, font_size: int, width: float, max_height: float) -> Array[String]:
+	var pages: Array[String] = []
+	var page := ""
+	for ch in text:
+		var candidate := page + ch
+		if page != "" and font.get_multiline_string_size(candidate, HORIZONTAL_ALIGNMENT_LEFT, width, font_size).y > max_height:
+			pages.append(page); page = ch
 		else:
-			dialogue_box.queue_free(); dialogue_box=null
-			for control in field_controls: control.show()
-			runner.advance()
-	); v.add_child(b)
+			page = candidate
+	if page != "" or pages.is_empty(): pages.append(page)
+	return pages
 
 func _process(delta: float) -> void:
 	battle_anim_clock += delta
@@ -788,12 +785,13 @@ func show_chapter_end() -> void:
 	_button("学院を歩く",func(): _clear(); _setup_field_map(area,cell); GameState.data.location=_location_for(area))
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
-		if menu_open: _close_menu()
-		elif dialogue_box != null: pass
-		elif field_transitioning or runner.active: pass
-		elif not is_instance_valid(field_map): pass
-		elif battle_stage != null and is_instance_valid(battle_stage): pass
-		else: show_menu()
+		if field_command.is_open(): field_command.close()
+		elif can_open_command(): show_menu()
+
+# The top-left entry and ESC open the same command window, only while the field is free.
+func can_open_command() -> bool:
+	if not is_instance_valid(field_map) or dialogue_box != null or field_transitioning or runner.active or sleeping: return false
+	return not (battle_stage != null and is_instance_valid(battle_stage))
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and battle_round_events.size()>0:
 		battle_event_timer=0; battle_event_index+=1; _play_next_battle_event(); get_viewport().set_input_as_handled()
