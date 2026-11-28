@@ -56,6 +56,23 @@ func _run() -> void:
 	map.cell=Vector2i(25,4); map.leader.position=map._pos(map.cell)
 	_check("courtyard -> forest transition by walking onto gate",await _enter_transition(Vector2i(23,0),"forest"))
 	_check("forest -> courtyard return by walking onto exit",await _enter_transition(Vector2i(24,35),"courtyard"))
+	# --- training cave: connection, BFS reachability and a real walk to the deepest hall and back
+	map.setup("courtyard",Vector2i(33,5)); await process_frame
+	_check("courtyard -> cave transition by walking onto the east gate",await _enter_transition(Vector2i(35,5),"cave"))
+	_check("cave arrival is the entrance (1,14)",map.cell==Vector2i(1,14))
+	GS.data.flags["ch01.practical_briefed"]=true
+	map.setup("cave",Vector2i(1,14)); await process_frame
+	var reached:=_reach(map.cell)
+	var unreached:=0
+	for y in range(map.map_size.y):
+		for x in range(map.map_size.x):
+			if not map.solids.has(Vector2i(x,y)) and not reached.has(Vector2i(x,y)): unreached+=1
+	print("cave walkable=",reached.size()," unreached=",unreached)
+	_check("cave BFS: every walkable cell is reachable from the entrance",unreached==0)
+	_check("cave BFS: the cell in front of Mira (24,4) is reachable",reached.has(Vector2i(24,4)) and map.places.get(Vector2i(24,3),[])==["cave_teacher","mira"])
+	_check("cave: walk from the entrance to Mira",await _walk_to(map.cell,Vector2i(24,4)))
+	_check("cave: walk back and exit to the courtyard",await _enter_transition(Vector2i(0,14),"courtyard") and map.cell==Vector2i(34,5))
+	GS.data.flags.erase("ch01.practical_briefed")
 	for route in [
 		["courtyard",Vector2i(2,9),Vector2i(0,9),"dorm"],
 		["dorm",Vector2i(21,7),Vector2i(23,7),"courtyard"],
@@ -78,14 +95,30 @@ func _run() -> void:
 	root.add_child(main)
 	await process_frame
 	GS.new_game(["アリス","ベン","クロエ"],[0,1,2],"normal")
-	main._setup_field_map("courtyard")
-	main._on_field_transition("forest",Vector2i(24,34))
-	_check("forest entry is blocked before group formation",main.field_map.area_id=="courtyard" and not main.field_map.pending_transition)
-	if main.dialogue_box:
-		main.dialogue_box.free()
+	for guard in [["cave","ch01.practical_briefed",Vector2i(34,5),"right",Vector2i(35,5)],["forest","ch01.exam_announced",Vector2i(23,1),"up",Vector2i(23,0)]]:
+		# the other story flags must not open this gate
+		GS.data.flags={"ch01.tour_done":true,"ch01.cave_done":true} if guard[0]=="forest" else {"ch01.tour_done":true,"ch01.lesson_done":true}
+		main._clear(); main._setup_field_map("courtyard",guard[2]); await process_frame; await process_frame
+		main.field_map.move_dir(guard[3]); await create_timer(0.3).timeout
+		_check("%s entry is blocked before %s" % [guard[0],guard[1]],main.field_map.area_id=="courtyard" and main.field_map.cell==guard[2] and not main.field_map.pending_transition and main.dialogue_box!=null)
+		if main.dialogue_box: main.dialogue_box.free(); main.dialogue_box=null
+		GS.data.flags[guard[1]]=true
+		main.field_map.move_dir(guard[3]); await create_timer(1.2).timeout
+		_check("%s entry opens with %s" % [guard[0],guard[1]],main.field_map.area_id==guard[0])
 	main.free()
 	print("Walk test: %d failure(s)." % failures)
 	quit(1 if failures>0 else 0)
+
+func _reach(start: Vector2i) -> Dictionary:
+	var seen:={start:true}
+	var queue:Array[Vector2i]=[start]
+	while not queue.is_empty():
+		var here:Vector2i=queue.pop_back()
+		for direction in [Vector2i.UP,Vector2i.DOWN,Vector2i.LEFT,Vector2i.RIGHT]:
+			var next:Vector2i=here+direction
+			if next.x<0 or next.y<0 or next.x>=map.map_size.x or next.y>=map.map_size.y or map.solids.has(next) or seen.has(next): continue
+			seen[next]=true; queue.append(next)
+	return seen
 
 func _capture_transition(area:String, spawn:Vector2i) -> void:
 	transition_area=area; transition_spawn=spawn
@@ -107,7 +140,9 @@ func _walk_to(start:Vector2i, goal:Vector2i) -> bool:
 	for next in path:
 		var delta=next-map.cell
 		map.move_dir("up" if delta==Vector2i.UP else "down" if delta==Vector2i.DOWN else "left" if delta==Vector2i.LEFT else "right")
-		await create_timer(0.18).timeout
+		for _wait in range(100):
+			await create_timer(0.02).timeout
+			if not map.walking or map.pending_transition: break
 	return map.cell==goal
 
 func _enter_transition(target:Vector2i, expected:String) -> bool:

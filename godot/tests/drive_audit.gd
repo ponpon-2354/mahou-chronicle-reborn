@@ -17,14 +17,15 @@ func _run() -> void:
 	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
 	for member in GameState.data.party:
 		member.joined = true
-	GameState.data.flags["ch01.group_formed"] = true
-	GameState.data.flags["ch01.fire_learned"] = true
+	GameState.data.day = 2
+	for flag in ["ch01.tour_done", "ch01.fire_learned", "ch01.lesson_done", "ch01.practical_briefed", "ch01.exam_announced"]:
+		GameState.data.flags[flag] = true
 	GameState.data.location = "school"
 	# Part 1: BFS audit of every area on a bare field map.
 	var MapScript = load("res://scripts/modes/field_map.gd")
 	var fm = MapScript.new()
 	add_child(fm)
-	for area in ["courtyard", "hall", "classroom", "dining", "dorm", "shop", "floor2", "tower", "basement", "forest"]:
+	for area in ["courtyard", "hall", "classroom", "dining", "dorm", "shop", "floor2", "tower", "basement", "forest", "cave"]:
 		fm.setup(area)
 		await get_tree().process_frame
 		var reached := {}
@@ -80,6 +81,13 @@ func _run() -> void:
 	_check("tower: leader sprite inside map bounds", lp.x >= 0 and lp.y >= 0 and lp.x <= 16 * 16 and lp.y <= 13 * 16 + 16)
 	await _step(main, "left")
 	_check("tower: west door exits back to floor2", main.field_map.area_id == "floor2")
+	main._clear()
+	main._setup_field_map("courtyard", Vector2i(33, 5))
+	await _settle(main)
+	for i in range(2): await _step(main, "right")
+	_check("party: courtyard east gate (35,5) reaches the cave", main.field_map.area_id == "cave" and main.field_map.cell == Vector2i(1, 14))
+	await _step(main, "left")
+	_check("party: cave west exit returns to courtyard (34,5)", main.field_map.area_id == "courtyard" and main.field_map.cell == Vector2i(34, 5))
 	print("Audit drive done: ", failures, " failure(s)")
 	get_tree().quit(failures)
 

@@ -1,0 +1,20 @@
+[
+  {"op": "say", "speaker": "エレナ", "text_key": "tour.start"},
+  {"op": "say", "speaker": "エレナ", "text_key": "tour.hall"},
+  {"op": "goto_area", "area": "courtyard", "spawn": [18, 4]},
+  {"op": "say", "speaker": "エレナ", "text_key": "tour.courtyard"},
+  {"op": "say", "speaker": "エレナ", "text_key": "tour.courtyard2"},
+  {"op": "goto_area", "area": "classroom", "spawn": [20, 7]},
+  {"op": "say", "speaker": "エレナ", "text_key": "tour.classroom"},
+  {"op": "goto_area", "area": "dining", "spawn": [3, 8]},
+  {"op": "say", "speaker": "エレナ", "text_key": "tour.dining"},
+  {"op": "goto_area", "area": "shop", "spawn": [5, 7]},
+  {"op": "say", "speaker": "エレナ", "text_key": "tour.shop"},
+  {"op": "goto_area", "area": "floor2", "spawn": [15, 15]},
+  {"op": "say", "speaker": "エレナ", "text_key": "tour.floor2"},
+  {"op": "say", "speaker": "エレナ", "text_key": "tour.floor2b"},
+  {"op": "goto_area", "area": "dorm", "spawn": [5, 8]},
+  {"op": "say", "speaker": "エレナ", "text_key": "tour.dorm"},
+  {"op": "say", "speaker": "エレナ", "text_key": "tour.free"},
+  {"op": "flag", "id": "ch01.tour_done", "value": true}
+]

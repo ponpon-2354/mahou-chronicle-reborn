@@ -1,40 +1,18 @@
 [
-  {
-    "op": "say",
-    "speaker": "ミラ先生",
-    "text_key": "lesson.intro"
-  },
-  {
-    "op": "say",
-    "speaker": "",
-    "text_key": "lesson.meet"
-  },
-  {
-    "op": "say",
-    "speaker": "ミラ先生",
-    "text_key": "lesson.assignment"
-  },
-  {
-    "op": "say",
-    "speaker": "{m2}",
-    "text_key": "lesson.join"
-  },
-  {
-    "op": "say",
-    "speaker": "{m1}",
-    "text_key": "lesson.join.m1"
-  },
-  {
-    "op": "flag",
-    "id": "ch01.fire_learned",
-    "value": true
-  },
-  {
-    "op": "flag",
-    "id": "ch01.group_formed",
-    "value": true
-  },
-  {
-    "op": "join"
-  }
+  {"op": "say", "speaker": "ミラ先生", "text_key": "lesson.intro"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "lesson.theory"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "lesson.practice_start"},
+  {"op": "say", "speaker": "", "text_key": "lesson.hero_success"},
+  {"op": "learn", "member": 0, "spells": ["spell.fire_1"]},
+  {"op": "flag", "id": "ch01.fire_learned", "value": true},
+  {"op": "say", "speaker": "{m1}", "text_key": "lesson.m1_fail"},
+  {"op": "say", "speaker": "{m0}", "text_key": "lesson.hero_tip"},
+  {"op": "say", "speaker": "", "text_key": "lesson.m1_success"},
+  {"op": "say", "speaker": "{m1}", "text_key": "lesson.m1_thanks"},
+  {"op": "say", "speaker": "{m0}", "text_key": "lesson.hero_name"},
+  {"op": "say", "speaker": "{m1}", "text_key": "lesson.m1_name"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "lesson.outro"},
+  {"op": "join", "member": 1, "spells": ["spell.fire_1"]},
+  {"op": "flag", "id": "ch01.lesson_done", "value": true},
+  {"op": "say", "speaker": "", "text_key": "lesson.joined"}
 ]

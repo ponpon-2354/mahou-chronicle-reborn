@@ -1,0 +1,3 @@
+[
+  {"op": "choice", "prompt": "今日はもう休みますか？", "options": [{"text": "寝る（翌日へ）", "commands": [{"op": "sleep"}, {"op": "say", "speaker": "", "text_key": "sleep.morning"}, {"op": "autosave"}]}, {"text": "まだ起きている", "commands": []}]}
+]

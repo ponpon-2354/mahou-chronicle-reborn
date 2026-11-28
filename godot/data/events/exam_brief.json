@@ -1,0 +1,7 @@
+[
+  {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief2"},
+  {"op": "say", "speaker": "{m2}", "text_key": "exam.brief.m2"},
+  {"op": "say", "speaker": "{m1}", "text_key": "exam.brief.m1"},
+  {"op": "flag", "id": "ch01.exam_announced", "value": true}
+]

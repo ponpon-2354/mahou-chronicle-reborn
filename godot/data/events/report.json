@@ -1,12 +1,10 @@
 [
-  {
-    "op": "say",
-    "speaker": "ミラ先生",
-    "text_key": "report.done"
-  },
-  {
-    "op": "flag",
-    "id": "ch01.report_done",
-    "value": true
-  }
+  {"op": "say", "speaker": "ミラ先生", "text_key": "report.done"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "report.hero"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "report.m1"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "report.m2"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "report.outro"},
+  {"op": "flag", "id": "ch01.report_done", "value": true},
+  {"op": "autosave"},
+  {"op": "move", "target": "chapter1_end"}
 ]

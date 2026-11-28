@@ -51,6 +51,15 @@ for cat in ids:
 flagsdoc=load(DATA/'flags.json')
 registered=set(flagsdoc.get('flags',[])) if isinstance(flagsdoc,dict) and isinstance(flagsdoc.get('flags'),list) else set()
 if not isinstance(flagsdoc,dict) or not matches(flagsdoc,load(DATA/'_schema/flags.schema.json')): err('data/flags.json','does not match flags schema')
+text=load(DATA/'text'/'ja.json') or {}
+def scan_event(v,where):
+    if isinstance(v,dict):
+        if v.get('op')=='flag': used_flags.add(v.get('id'))
+        if v.get('op')=='say' and v.get('text_key') not in text: err(where,f"unknown text_key {v.get('text_key')}")
+        for x in v.values(): scan_event(x,where)
+    elif isinstance(v,list):
+        for x in v: scan_event(x,where)
+for path in sorted((DATA/'events').glob('*.json')): scan_event(load(path),path.relative_to(ROOT))
 for f in sorted(used_flags-registered): err('data/flags.json',f'used flag is not registered: {f}')
 for f in sorted(registered-used_flags): warn('data/flags.json',f'registered flag is unused: {f}')
 for path in sorted((DATA/'quests').glob('**/*.json')):

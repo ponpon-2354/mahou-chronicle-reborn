@@ -28,7 +28,9 @@ func _run() -> void:
 	await get_tree().create_timer(1.0).timeout
 	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
 	for member in GameState.data.party:
-		member.joined = true
+		member.joined = member.id == "student.0"
+	GameState.data.flags["ch01.tour_done"] = true
+	GameState.data.day = 2
 	main._clear()
 	main._setup_field_map("classroom", Vector2i(21, 7))
 	await get_tree().create_timer(1.0).timeout
@@ -66,14 +68,15 @@ func _run() -> void:
 	await get_tree().create_timer(0.5).timeout
 	_check("classroom: lesson dialogue opened", main.dialogue_box != null)
 	# Advance dialogue by pressing the ▼ button until the event finishes.
-	for i in range(30):
-		if GameState.data.flags.get("ch01.fire_learned", false):
+	for i in range(80):
+		if GameState.data.flags.get("ch01.lesson_done", false) and not main.runner.active and main.dialogue_box == null:
 			break
 		var btn = _find_button(main, "▼")
 		if btn != null:
 			btn.pressed.emit()
 		await get_tree().create_timer(0.4).timeout
-	_check("classroom: lesson completed, fire learned", GameState.data.flags.get("ch01.fire_learned", false))
+	_check("classroom: lesson completed, fire learned", GameState.data.flags.get("ch01.fire_learned", false) and GameState.data.flags.get("ch01.lesson_done", false))
+	_check("classroom: male companion joined (party of 2)", GameState.data.party[1].joined and not GameState.data.party[2].joined)
 	await get_tree().create_timer(1.0).timeout
 	fm = main.field_map
 	print("after lesson cell=", fm.cell, " area=", fm.area_id, " leader_valid=", is_instance_valid(fm.leader))
@@ -91,13 +94,16 @@ func _run() -> void:
 		if main.field_map.area_id == "hall":
 			break
 	_check("classroom: east door exits to hall with party", main.field_map.area_id == "hall")
+	# The rest of the route needs the full party and an announced exam.
+	GameState.data.party[2].joined = true
+	GameState.data.flags["ch01.exam_announced"] = true
 	# Continue: hall south door -> courtyard -> north-east gate -> forest.
 	await _goto(main, Vector2i(2, 14))
 	await _goto(main, Vector2i(15, 14))
 	await _goto(main, Vector2i(15, 16))
 	_check("hall: south door reaches courtyard", main.field_map.area_id == "courtyard")
 	await _goto(main, Vector2i(23, 2))
-	print("at gate approach cell=", main.field_map.cell, " group_formed=", GameState.data.flags.get("ch01.group_formed", false))
+	print("at gate approach cell=", main.field_map.cell, " exam_announced=", GameState.data.flags.get("ch01.exam_announced", false))
 	for i in range(4):
 		await _hold(KEY_UP, 0.25)
 		if main.field_map.area_id == "forest":

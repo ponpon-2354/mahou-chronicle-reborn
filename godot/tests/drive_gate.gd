@@ -24,7 +24,9 @@ func _run() -> void:
 	for member in GameState.data.party:
 		member.joined = true
 	GameState.data.flags["ch01.fire_learned"] = true
-	GameState.data.flags["ch01.group_formed"] = true
+	GameState.data.flags["ch01.tour_done"] = true
+	GameState.data.flags["ch01.exam_announced"] = true
+	GameState.data.day = 2
 	main._clear()
 	main._setup_field_map("hall", Vector2i(15, 14))
 	await get_tree().create_timer(1.0).timeout
@@ -39,8 +41,8 @@ func _run() -> void:
 	await get_tree().create_timer(1.6).timeout
 	print("A: area=", main.field_map.area_id, " cell=", main.field_map.cell)
 	_check("A: door stepped on after fade-in transitions back to hall", main.field_map.area_id == "hall")
-	# --- Setup for B/C: courtyard just south of the forest gate, no group yet.
-	GameState.data.flags["ch01.group_formed"] = false
+	# --- Setup for B/C: courtyard just south of the forest gate, exam not announced.
+	GameState.data.flags["ch01.exam_announced"] = false
 	main._clear()
 	main._setup_field_map("courtyard", Vector2i(23, 1))
 	await get_tree().create_timer(1.0).timeout
@@ -59,10 +61,16 @@ func _run() -> void:
 	await get_tree().create_timer(0.3).timeout
 	print("B: after guard cell=", fm.cell, " area=", fm.area_id)
 	_check("B: guard rejection rolls back to (23,1)", fm.cell == Vector2i(23, 1) and fm.area_id == "courtyard")
-	GameState.data.flags["ch01.group_formed"] = true
+	# The guard message locks movement until it is closed.
+	fm.move_dir("down")
+	await get_tree().create_timer(0.3).timeout
+	_check("B: movement is locked while the guard message is open", fm.cell == Vector2i(23, 1))
+	main.dialogue_box.free()
+	main.dialogue_box = null
+	GameState.data.flags["ch01.exam_announced"] = true
 	fm.move_dir("up")
 	await get_tree().create_timer(1.6).timeout
 	print("B: after allowed cell=", main.field_map.cell, " area=", main.field_map.area_id)
-	_check("B: gate works once the group is formed", main.field_map.area_id == "forest")
+	_check("B: gate works once the exam is announced", main.field_map.area_id == "forest")
 	print("Gate drive done: ", failures, " failure(s)")
 	get_tree().quit(failures)

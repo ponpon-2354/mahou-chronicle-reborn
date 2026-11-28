@@ -9,10 +9,11 @@ var gold: int = 0
 var party: Array = []
 var location: String = ""
 var year: int = 1
+var day: int = 1
 var difficulty: String = "normal"
 
 func to_dict() -> Dictionary:
-	return {"save_version":save_version, "playtime":playtime, "flags":flags.duplicate(true), "inventory":inventory.duplicate(true), "gold":gold, "party":party.duplicate(true), "location":location, "year":year, "difficulty":difficulty}
+	return {"save_version":save_version, "playtime":playtime, "flags":flags.duplicate(true), "inventory":inventory.duplicate(true), "gold":gold, "party":party.duplicate(true), "location":location, "year":year, "day":day, "difficulty":difficulty}
 
 func from_dict(d: Dictionary) -> bool:
 	if not validate_dict(d): return false
@@ -29,6 +30,7 @@ func from_dict(d: Dictionary) -> bool:
 			member[field] = int(member[field])
 	location = str(d.location)
 	year = int(d.year)
+	day = int(d.day)
 	difficulty = str(d.difficulty)
 	return true
 
@@ -37,6 +39,7 @@ static func validate_dict(d: Dictionary) -> bool:
 	if not (d.get("playtime") is float or d.get("playtime") is int) or float(d.playtime) < 0: return false
 	if not (d.get("flags") is Dictionary and d.get("inventory") is Dictionary and d.get("party") is Array): return false
 	if not (d.get("location") is String and _is_integer_number(d.get("year")) and d.get("difficulty") is String): return false
+	if not (_is_integer_number(d.get("day")) and int(d.day) >= 1): return false
 	for key in d.inventory:
 		if not (key is String and _is_integer_number(d.inventory[key]) and d.inventory[key] >= 0): return false
 	for member in d.party:

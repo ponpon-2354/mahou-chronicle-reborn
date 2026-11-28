@@ -1,8 +1,14 @@
 {
   "flags": [
-    "ch01.forest.boss_cleared",
+    "ch01.tour_done",
     "ch01.fire_learned",
+    "ch01.lesson_done",
+    "ch01.practical_briefed",
+    "ch01.cave_done",
+    "ch01.cave_return_talked",
+    "ch01.exam_announced",
     "ch01.exam.passed",
+    "ch01.report_done",
     "quest.ch01.sub01.done"
   ]
 }

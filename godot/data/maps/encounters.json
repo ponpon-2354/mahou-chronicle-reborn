@@ -6,5 +6,10 @@
     "enemy.root_sprite",
     "enemy.mushroomling",
     "enemy.rock_beetle"
+  ],
+  "cave": [
+    "enemy.rock_beetle",
+    "enemy.mushroomling",
+    "enemy.moss_slime"
   ]
 }

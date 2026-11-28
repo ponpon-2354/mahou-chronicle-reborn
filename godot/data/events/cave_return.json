@@ -1,0 +1,6 @@
+[
+  {"op": "say", "speaker": "{m1}", "text_key": "cave.after.m1"},
+  {"op": "say", "speaker": "{m2}", "text_key": "cave.after.m2"},
+  {"op": "say", "speaker": "{m0}", "text_key": "cave.after.hero"},
+  {"op": "flag", "id": "ch01.cave_return_talked", "value": true}
+]

@@ -2,7 +2,7 @@ extends Control
 const Runner = preload("res://scripts/core/event_runner.gd")
 const Battle = preload("res://scripts/core/battle_core.gd")
 const DQWindow = preload("res://scripts/ui/dq_window.gd")
-const BUILD_ID = "slice33-fix6-20261129"
+const BUILD_ID = "slice34-ch1flow-20261128"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -18,9 +18,11 @@ var battle_win := false
 var battle_flee_allowed := false
 var battle_actor_cursor := 0
 var forest_steps := 0
+var sleeping := false
 var color_pick := 0
 var route_test := false
 var route_failures := 0
+var route_visited: Array[String] = []
 var field_controls: Array[Control] = []
 var field_transitioning := false
 var field_map
@@ -56,6 +58,7 @@ func _ready() -> void:
 		theme = load("res://fonts/theme.tres")
 	mode_layer=$ModeLayer; ui_layer=$UILayer; system_layer=$SystemLayer
 	SceneRouter.mode_requested.connect(_on_mode); runner=Runner.new(); add_child(runner); runner.say.connect(_show_say); runner.choice_requested.connect(_show_choice); runner.battle_requested.connect(_start_battle); runner.finished.connect(_on_event_finished)
+	runner.goto_requested.connect(_on_goto_requested); runner.sleep_requested.connect(_on_sleep_requested); runner.actor_enter_requested.connect(_on_actor_enter_requested)
 	AudioManager.play_bgm(); show_title()
 	route_test=OS.get_cmdline_user_args().has("--route-test")
 	if route_test: call_deferred("_run_route_test")
@@ -71,61 +74,127 @@ func _clear() -> void:
 	root_box=VBoxContainer.new(); root_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; root_box.size_flags_vertical=Control.SIZE_EXPAND_FILL; root_box.add_theme_constant_override("separation",5); root_box.alignment=BoxContainer.ALIGNMENT_CENTER; scroll.add_child(root_box)
 func _setup_field_map(area: Variant, spawn: Vector2i = Vector2i(-1,-1)) -> void:
 	field_controls.clear()
-	var MapScript=load("res://scripts/modes/field_map.gd"); field_map=MapScript.new(); field_map.z_index=-1; field_map.setup(area,spawn); field_map.interacted.connect(_on_field_interaction); field_map.encounter.connect(_on_field_encounter); field_map.transition_requested.connect(_on_field_transition); mode_layer.add_child(field_map)
+	var MapScript=load("res://scripts/modes/field_map.gd"); field_map=MapScript.new(); field_map.z_index=-1; field_map.blocker=_field_blocked; field_map.interacted.connect(_on_field_interaction); field_map.encounter.connect(_on_field_encounter); field_map.transition_requested.connect(_on_field_transition); mode_layer.add_child(field_map); field_map.setup(area,spawn) # in the tree first: setup reads GameState
 	for spec in [["上","up",Vector2(42,168)],["左","left",Vector2(8,202)],["右","right",Vector2(76,202)],["下","down",Vector2(42,236)]]:
 		var b=Button.new(); b.text=spec[0]; b.position=spec[2]; b.size=Vector2(40,30); b.focus_mode=Control.FOCUS_NONE; DQWindow.apply(b); b.button_down.connect(func(): if is_instance_valid(field_map): field_map.press_direction(spec[1])); b.button_up.connect(func(): if is_instance_valid(field_map) and field_map.held_direction==spec[1]: field_map.held_direction=""); system_layer.add_child(b); field_controls.append(b)
 	var a=Button.new(); a.text="話す"; a.position=Vector2(414,218); a.size=Vector2(54,42); a.focus_mode=Control.FOCUS_NONE; DQWindow.apply(a); a.pressed.connect(func(): if is_instance_valid(field_map): field_map.interact()); system_layer.add_child(a); field_controls.append(a)
 
+func _field_blocked() -> bool:
+	return runner.active or sleeping or dialogue_box != null
+
 func _on_event_finished(event_id: String) -> void:
-	if event_id=="lesson" and is_instance_valid(field_map) and field_map.area_id=="classroom":
-		field_map.setup("classroom",field_map.cell)
+	if event_id=="opening":
+		runner.run("tour")
+		return
+	# Rebuild the map so NPCs, followers and the golem match the new story state.
+	if is_instance_valid(field_map): field_map.setup(field_map.area_id,field_map.cell)
+
+func _location_for(area: String) -> String:
+	return area if area in ["forest","cave"] else "school"
 
 func _on_field_transition(area: String, spawn: Vector2i) -> void:
 	if field_transitioning: return
-	if field_map.area_id=="courtyard" and area=="forest" and not GameState.data.flags.get("ch01.group_formed",false):
-		field_map.cell-=field_map.facing; field_map.history.pop_front(); field_map.complete_transition(); _say_once("","まだ準備ができていない。まず教室で授業を受けよう。"); return
+	var guard_key:=""
+	if area=="forest" and not GameState.data.flags.get("ch01.exam_announced",false): guard_key="guard.forest"
+	if area=="cave" and not GameState.data.flags.get("ch01.practical_briefed",false): guard_key="guard.cave"
+	if guard_key!="":
+		field_map.cell-=field_map.facing; field_map.history.pop_front(); field_map.complete_transition(); _say_once("",DataDB.text(guard_key)); return
+	var from_area: String = field_map.area_id
+	await _fade_to(area,spawn)
+	if from_area=="cave" and area=="courtyard" and GameState.data.flags.get("ch01.cave_done",false) and not GameState.data.flags.get("ch01.cave_return_talked",false):
+		runner.run("cave_return")
+
+func _make_curtain() -> ColorRect:
+	var curtain=ColorRect.new(); curtain.color=Color.BLACK; curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); curtain.modulate.a=0; ui_layer.add_child(curtain)
+	return curtain
+
+func _fade_to(area: String, spawn: Vector2i) -> void:
 	field_transitioning=true
 	for control in field_controls: control.hide()
-	var curtain=ColorRect.new(); curtain.color=Color.BLACK; curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); curtain.modulate.a=0; ui_layer.add_child(curtain)
+	var curtain=_make_curtain()
 	var fade=create_tween(); fade.tween_property(curtain,"modulate:a",1.0,0.25); await get_tree().create_timer(0.3).timeout
 	field_map.setup(area,spawn)
 	field_map.pending_transition=true
-	GameState.data.location="forest" if area=="forest" else "school"
+	GameState.data.location=_location_for(area)
 	var in_tween=create_tween(); in_tween.tween_property(curtain,"modulate:a",0.0,0.25); await get_tree().create_timer(0.3).timeout
 	curtain.queue_free(); field_map.complete_transition(); field_transitioning=false
 	for control in field_controls: control.show()
 
+func _on_goto_requested(area: String, spawn: Vector2i) -> void:
+	if route_test:
+		route_visited.append(area)
+		field_map.setup(area,spawn); GameState.data.location=_location_for(area)
+	else:
+		await _fade_to(area,spawn)
+	runner.async_done()
+
+func _advance_day() -> void:
+	GameState.data.day+=1
+	GameState.heal_party()
+	if is_instance_valid(field_map): field_map.setup(field_map.area_id,field_map.cell)
+
+func _on_sleep_requested() -> void:
+	if route_test:
+		_advance_day()
+	else:
+		sleeping=true
+		for control in field_controls: control.hide()
+		var curtain=_make_curtain()
+		var fade=create_tween(); fade.tween_property(curtain,"modulate:a",1.0,0.5); await get_tree().create_timer(0.8).timeout
+		_advance_day()
+		var in_tween=create_tween(); in_tween.tween_property(curtain,"modulate:a",0.0,0.5); await get_tree().create_timer(0.55).timeout
+		curtain.queue_free(); sleeping=false
+		for control in field_controls: control.show()
+	runner.async_done()
+
+func _on_actor_enter_requested(actor: String, from: Vector2i, to: Vector2i) -> void:
+	if not route_test: await field_map.spawn_actor(actor,from,to).finished
+	runner.async_done()
+
 func _on_field_interaction(kind: String, id: String) -> void:
+	var flags: Dictionary = GameState.data.flags
 	match kind:
 		"classroom":
-			if not GameState.data.flags.get("ch01.fire_learned",false): runner.run("lesson")
-			elif GameState.data.flags.get("ch01.forest.boss_cleared",false) and not GameState.data.flags.get("ch01.report_done",false): runner.run("report")
-			elif GameState.data.flags.get("ch01.report_done",false): runner.run("exam")
-			else: _say_once("ミラ先生",DataDB.text("lesson.practice"))
-		"dorm": _show_dorm_choice()
+			if GameState.data.day<2: _say_once("ミラ先生",DataDB.text("lesson.before"))
+			elif not flags.get("ch01.lesson_done",false): runner.run("lesson")
+			elif not flags.get("ch01.practical_briefed",false): runner.run("practical_brief")
+			elif not flags.get("ch01.cave_done",false): pass # Mira is waiting in the cave
+			elif not flags.get("ch01.exam_announced",false): runner.run("exam_brief")
+			elif not flags.get("ch01.exam.passed",false): _say_once("ミラ先生",DataDB.text("exam.remind"))
+			elif not flags.get("ch01.report_done",false): runner.run("report")
+			else: _say_once("ミラ先生",DataDB.text("clear.mira"))
+		"cave_teacher":
+			if not flags.get("ch01.cave_done",false): runner.run("cave_done")
+			else: _say_once("ミラ先生",DataDB.text("cave.waiting"))
+		"dorm":
+			if flags.get("ch01.tour_done",false) and GameState.data.day==1: runner.run("sleep")
+			else: _show_dorm_choice()
 		"exit": _on_field_transition(id,Vector2i(24,34) if id=="forest" else Vector2i(18,17))
 		"chest": _say_once("","（からっぽ）")
 		"npc" when id=="sealed_door": _say_once("","扉は封印されている。")
 		"boss":
-			if not GameState.data.flags.get("ch01.group_formed",false): _say_once("","先に教室で授業を受けよう。")
-			elif not GameState.data.flags.get("ch01.forest.boss_cleared",false): runner.run("boss")
+			if flags.get("ch01.exam.passed",false): pass
+			elif not flags.get("ch01.exam_announced",false): _say_once("",DataDB.text("exam.sleeping"))
+			else: runner.run("exam")
 		"board","lab": _say_once("","準備中です。")
 		"shop": _say_once("店主","いらっしゃい。")
 		"npc":
-			var names={"headmaster":"アルベルト","elena":"エレナ","student_m":"生徒","student_f":"生徒"}
-			if id=="elena": _say_once("エレナ",DataDB.text("npc.elena"))
+			var names={"headmaster":"アルベルト","elena":"エレナ","student_m":"生徒","student_f":"生徒","freshman_m":"新入生","freshman_f":"新入生"}
+			if id=="companion_m": _say_once("",DataDB.text("companion.m1.before"))
+			elif id=="elena": _say_once("エレナ",DataDB.text("npc.elena"))
 			elif id=="headmaster": _say_once(names[id],DataDB.text("npc.headmaster"))
+			elif id.begins_with("freshman"): _say_once(names[id],DataDB.text("npc."+id))
 			else: _say_once(names.get(id,"生徒"),DataDB.text("npc.student"))
 
 func _on_field_encounter() -> void:
-	var list=DataDB.files.get("maps/encounters.json",{}).get("forest",[])
+	var list=DataDB.files.get("maps/encounters.json",{}).get(field_map.area_id,[])
 	if not list.is_empty(): call_deferred("_start_battle",[list.pick_random()],{})
 
 func _show_dorm_choice() -> void:
 	for control in field_controls: control.hide()
 	if dialogue_box: dialogue_box.queue_free()
-	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.55; dialogue_box.anchor_right=.96; dialogue_box.anchor_top=.56; dialogue_box.anchor_bottom=.88
-	var v=VBoxContainer.new(); dialogue_box.add_child(v)
+	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.55; dialogue_box.anchor_right=.96; dialogue_box.anchor_top=.50; dialogue_box.anchor_bottom=.92
+	var v=VBoxContainer.new(); dialogue_box.add_child(v); var title=Label.new(); title.text="ベッドで休みますか？"; v.add_child(title)
 	for answer in ["はい","いいえ"]:
 		var b=Button.new(); b.text=answer; DQWindow.apply(b); b.pressed.connect(func():
 			var accept=answer=="はい"
@@ -143,9 +212,12 @@ func _button(text: String, cb: Callable) -> Button:
 func _on_mode(mode: String, _payload: Dictionary) -> void:
 	if mode == "school": show_school()
 	elif mode == "forest": show_forest()
-	elif mode == "promotion": show_promotion()
+	elif mode == "cave": show_cave()
+	elif mode == "chapter1_end": show_chapter_end()
 func show_title() -> void:
 	menu_open=false; menu_return_area=""
+	runner.cancel(); sleeping=false
+	if dialogue_box: dialogue_box.queue_free(); dialogue_box=null
 	_clear(); _label("魔法学校クロニクル",28); _label("ビルド %s" % BUILD_ID,10); _button("はじめから",show_create); _button("つづきから",show_load); _button("セーブ書き出し / 読み込み",show_transfer)
 func show_create() -> void:
 	_clear(); _label("仲間を作成",24)
@@ -163,6 +235,8 @@ func show_school() -> void:
 	_clear(); _setup_field_map("courtyard"); GameState.data.location="school"
 func show_forest() -> void:
 	_clear(); _setup_field_map("forest"); GameState.data.location="forest"
+func show_cave() -> void:
+	_clear(); _setup_field_map("cave"); GameState.data.location="cave"
 func show_save_slots() -> void:
 	_clear(); _label("セーブスロット",23)
 	for i in 3:
@@ -171,7 +245,7 @@ func show_save_slots() -> void:
 func show_load() -> void:
 	_clear(); _label("つづきから",23)
 	for slot in ["save_manual_1","save_manual_2","save_manual_3","save_auto"]:
-		_button(slot,func(): if SaveManager.load_slot(slot): SceneRouter.go(GameState.data.location if GameState.data.location in ["forest","school"] else "school") else: _toast("このスロットにデータがありません"))
+		_button(slot,func(): if SaveManager.load_slot(slot): SceneRouter.go(GameState.data.location if GameState.data.location in ["forest","cave","school"] else "school") else: _toast("このスロットにデータがありません"))
 	_button("タイトルへ",show_title)
 func show_transfer() -> void:
 	_clear(); _label("セーブ文字列",22); var edit=TextEdit.new(); edit.custom_minimum_size=Vector2(400,110); edit.text=SaveManager.export_string(); root_box.add_child(edit)
@@ -181,9 +255,12 @@ func show_transfer() -> void:
 func show_menu() -> void:
 	if is_instance_valid(field_map):
 		menu_return_area=field_map.area_id; menu_return_cell=field_map.cell
+	elif not menu_open:
+		menu_return_area=""
 	menu_open=true
 	_clear(); _label("メニュー",24)
 	for p in GameState.data.party:
+		if not bool(p.get("joined",false)): continue
 		var line="%s Lv%d  HP %d/%d  MP %d/%d" % [p.name,p.level,p.hp,p.max_hp,p.mp,p.max_mp]
 		var spell_names: Array[String]=[]
 		for sid in p.get("spells",[]): spell_names.append(str(DataDB.get_record(str(sid)).get("name",str(sid))))
@@ -199,7 +276,7 @@ func _close_menu() -> void:
 	menu_open=false
 	if menu_return_area!="":
 		var area=menu_return_area; var cell=menu_return_cell
-		_clear(); _setup_field_map(area,cell); GameState.data.location="forest" if area=="forest" else "school"
+		_clear(); _setup_field_map(area,cell); GameState.data.location=_location_for(area)
 	else:
 		SceneRouter.go(GameState.data.location)
 func _use_item(id: String) -> void:
@@ -230,7 +307,10 @@ func _show_say(speaker: String, text: String) -> void:
 	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.04; dialogue_box.anchor_right=.96; dialogue_box.anchor_top=.70; dialogue_box.anchor_bottom=.98
 	var v=VBoxContainer.new(); dialogue_box.add_child(v); dialogue_body=Label.new(); dialogue_full_text=("＊「%s」" % text) if speaker.is_empty() else "%s「%s」" % [speaker,text]; dialogue_visible_chars=0.0; dialogue_body.text=""; dialogue_body.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; v.add_child(dialogue_body); var b=Button.new(); b.text="▼"; DQWindow.apply(b); b.pressed.connect(func():
 		if dialogue_visible_chars < dialogue_full_text.length(): dialogue_visible_chars=dialogue_full_text.length(); dialogue_body.text=dialogue_full_text
-		else: dialogue_box.queue_free(); dialogue_box=null; for control in field_controls: control.show(); runner.advance()
+		else:
+			dialogue_box.queue_free(); dialogue_box=null
+			for control in field_controls: control.show()
+			runner.advance()
 	); v.add_child(b)
 
 func _process(delta: float) -> void:
@@ -274,7 +354,7 @@ func _say_once(speaker: String, text: String) -> void: _show_say(speaker,text)
 func _toast(message: String) -> void:
 	var d=AcceptDialog.new(); d.dialog_text=message; system_layer.add_child(d); d.popup_centered()
 func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
-	battle_return_area=field_map.area_id if is_instance_valid(field_map) else ("forest" if GameState.data.location=="forest" else "courtyard")
+	battle_return_area=field_map.area_id if is_instance_valid(field_map) else (GameState.data.location if GameState.data.location in ["forest","cave"] else "courtyard")
 	battle_return_cell=field_map.cell if is_instance_valid(field_map) else Vector2i(24,34) if battle_return_area=="forest" else Vector2i(18,17)
 	_clear()
 	battle_win=false
@@ -288,6 +368,7 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 	battle_names.clear()
 	var party:Array=[]
 	for p in GameState.data.party:
+		if not bool(p.get("joined",false)): continue
 		var actor=p.duplicate(true)
 		actor.is_enemy=false
 		party.append(actor)
@@ -327,7 +408,7 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 					break
 			if won or battle_core.party.all(func(member): return member.hp<=0):
 				break
-		for i in range(GameState.data.party.size()):
+		for i in range(battle_core.party.size()):
 			GameState.data.party[i].hp=battle_core.party[i].hp
 			GameState.data.party[i].mp=battle_core.party[i].mp
 		if not won:
@@ -337,6 +418,7 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 			for enemy in battle_core.enemies:
 				xp+=int(enemy.get("exp",0))
 			GameState.grant_exp(xp)
+		_restore_battle_field()
 		runner.battle_done()
 		return
 	_add_battle_display(enemies)
@@ -545,7 +627,7 @@ func _battle_actor_node(id: String) -> Control:
 
 func _finish_battle_action() -> void:
 	battle_round_events.clear(); battle_event_index=0
-	for i in range(GameState.data.party.size()):
+	for i in range(battle_core.party.size()):
 		GameState.data.party[i].hp=battle_core.party[i].hp
 		GameState.data.party[i].mp=battle_core.party[i].mp
 	if battle_fled:
@@ -572,21 +654,21 @@ func _request_battle_turn() -> void:
 	_show_battle_commands()
 
 func _enemy_texture_path(enemy_id: String) -> String:
-	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.forest_lord":"enemy_forest_lord.png","enemy.teacher_elena":"npc_elena.png"}
+	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.forest_lord":"enemy_forest_lord.png","enemy.exam_construct":"enemy_forest_lord.png","enemy.teacher_elena":"npc_elena.png"}
 	return "res://assets/sprites/sfc/npc_teacher_mira_sfc.png" if enemy_id=="enemy.teacher_mira" else "res://assets/sprites/ai/%s" % images.get(enemy_id, "enemy_moss_slime.png")
 
 func _add_battle_display(enemies: Array) -> void:
 	_clear(); battle_party_nodes.clear(); battle_enemy_nodes.clear(); battle_status_labels.clear(); battle_hp_bars.clear(); battle_mp_bars.clear()
 	var stage=Control.new(); battle_stage=stage; battle_markers.clear(); stage.name="BattleStage"; stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); stage.mouse_filter=Control.MOUSE_FILTER_IGNORE; mode_layer.add_child(stage)
-	var bg=TextureRect.new(); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); var grad=Gradient.new(); grad.colors=PackedColorArray([Color(0.018,0.09,0.055),Color(0.06,0.22,0.12)]) if GameState.data.location=="forest" else PackedColorArray([Color(0.018,0.035,0.12),Color(0.055,0.09,0.2)]); var grad_texture=GradientTexture2D.new(); grad_texture.gradient=grad; grad_texture.fill_from=Vector2(0,0); grad_texture.fill_to=Vector2(0,1); bg.texture=grad_texture; bg.stretch_mode=TextureRect.STRETCH_SCALE; stage.add_child(bg)
-	var ground=ColorRect.new(); ground.position=Vector2(0,142); ground.size=Vector2(480,128); ground.color=Color(0.12,0.19,0.12) if GameState.data.location=="forest" else Color(0.16,0.18,0.25); stage.add_child(ground)
+	var bg=TextureRect.new(); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); var grad=Gradient.new(); grad.colors=PackedColorArray([Color(0.045,0.035,0.03),Color(0.16,0.13,0.11)]) if GameState.data.location=="cave" else PackedColorArray([Color(0.018,0.09,0.055),Color(0.06,0.22,0.12)]) if GameState.data.location=="forest" else PackedColorArray([Color(0.018,0.035,0.12),Color(0.055,0.09,0.2)]); var grad_texture=GradientTexture2D.new(); grad_texture.gradient=grad; grad_texture.fill_from=Vector2(0,0); grad_texture.fill_to=Vector2(0,1); bg.texture=grad_texture; bg.stretch_mode=TextureRect.STRETCH_SCALE; stage.add_child(bg)
+	var ground=ColorRect.new(); ground.position=Vector2(0,142); ground.size=Vector2(480,128); ground.color=Color(0.17,0.14,0.12) if GameState.data.location=="cave" else Color(0.12,0.19,0.12) if GameState.data.location=="forest" else Color(0.16,0.18,0.25); stage.add_child(ground)
 	var enemy_width=minf(185.0,360.0/maxf(1.0,float(enemies.size())))
 	for i in range(enemies.size()):
-		var enemy=enemies[i]; var texture=TextureRect.new(); texture.texture=load(_enemy_texture_path(str(enemy.id))); texture.position=Vector2(240-enemy_width*enemies.size()/2+enemy_width*i,39); texture.size=Vector2(110 if str(enemy.id)!="enemy.forest_lord" else 145,88 if str(enemy.id)!="enemy.forest_lord" else 110); texture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED; stage.add_child(texture); battle_enemy_nodes.append(texture)
+		var enemy=enemies[i]; var texture=TextureRect.new(); texture.texture=load(_enemy_texture_path(str(enemy.id))); texture.position=Vector2(240-enemy_width*enemies.size()/2+enemy_width*i,39); texture.size=Vector2(145,110) if str(enemy.id) in ["enemy.forest_lord","enemy.exam_construct"] else Vector2(110,88); texture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED; stage.add_child(texture); battle_enemy_nodes.append(texture)
 		var name_label=Label.new(); name_label.position=Vector2(texture.position.x,123); name_label.size=Vector2(texture.size.x,20); name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; name_label.text=str(enemy.name)+(" %s" % char(65+i) if candidates_same_name(enemies) else ""); name_label.add_theme_color_override("font_color",Color.YELLOW); stage.add_child(name_label)
 	var battle_textures=[preload("res://assets/sprites/sfc/hero_battle_sfc.png"),preload("res://assets/sprites/sfc/companion_m_battle_sfc.png"),preload("res://assets/sprites/sfc/companion_f_battle_sfc.png")]
-	for i in range(GameState.data.party.size()):
-		var p=GameState.data.party[i]
+	for i in range(battle_core.party.size()):
+		var p=battle_core.party[i]
 		var member=TextureRect.new()
 		member.texture=battle_textures[min(i,battle_textures.size()-1)]
 		member.position=Vector2(95+i*48,156)
@@ -630,13 +712,17 @@ func _restore_battle_field() -> void:
 	_setup_field_map(battle_return_area,battle_return_cell)
 func _game_over() -> void:
 	_clear(); _label("ゲームオーバー",26); _label("オートセーブがあればタイトルから再開できます"); _button("タイトルへ",show_title)
-func show_promotion() -> void:
-	_clear(); _label("2年生へ進級！",30); _label("プレイ時間 %.1f 分" % (GameState.data.playtime/60.0)); _label(DataDB.text("ending.congrats"),14); _button("学院を歩く",func(): SceneRouter.go("school")); _button("オートセーブ",func(): SaveManager.save_slot("save_auto"); _toast("進級状態を保存しました"))
+func show_chapter_end() -> void:
+	var area: String = field_map.area_id if is_instance_valid(field_map) else "courtyard"
+	var cell: Vector2i = field_map.cell if is_instance_valid(field_map) else Vector2i(-1,-1)
+	_clear(); _label(DataDB.text("chapter1.title"),30); _label(DataDB.text("chapter1.subtitle"),14); _label("プレイ時間 %.1f 分" % (GameState.data.playtime/60.0),12)
+	_button("学院を歩く",func(): _clear(); _setup_field_map(area,cell); GameState.data.location=_location_for(area))
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
 		if menu_open: _close_menu()
 		elif dialogue_box != null: pass
-		elif field_transitioning: pass
+		elif field_transitioning or runner.active: pass
+		elif not is_instance_valid(field_map): pass
 		elif battle_stage != null and is_instance_valid(battle_stage): pass
 		else: show_menu()
 func _unhandled_input(event: InputEvent) -> void:
@@ -644,17 +730,50 @@ func _unhandled_input(event: InputEvent) -> void:
 		battle_event_timer=0; battle_event_index+=1; _play_next_battle_event(); get_viewport().set_input_as_handled()
 
 func _run_route_test() -> void:
+	# Chapter 1 flow, driven through the same handlers the field uses. Dialogue, choices
+	# (always option 0), fades and battles resolve synchronously in route_test mode.
+	var checks: Array = []
+	var flag:=func(id: String) -> bool: return bool(GameState.data.flags.get(id,false))
+	var joined:=func() -> int: return GameState.data.party.filter(func(p): return p.joined).size()
 	GameState.new_game(["アリス","ベン","クロエ"],[0,1,2],"normal")
+	_clear(); _setup_field_map("hall",Vector2i(15,14))
 	runner.run("opening")
-	var opening_ok=GameState.data.location=="school"
-	runner.run("lesson")
-	var lesson_ok=GameState.data.flags.get("ch01.fire_learned",false) and GameState.data.flags.get("ch01.group_formed",false) and GameState.data.party.all(func(p): return p.joined and p.spells.has("spell.fire_1"))
-	SceneRouter.go("forest"); GameState.data.location="forest"; runner.run("boss")
-	var boss_ok=GameState.data.flags.get("ch01.forest.boss_cleared",false) and FileAccess.file_exists("user://save_auto.json")
-	runner.run("report")
-	var report_ok=GameState.data.flags.get("ch01.report_done",false)
-	runner.run("exam")
-	var exam_ok=GameState.data.flags.get("ch01.exam.passed",false) and SceneRouter.current_mode=="promotion"
-	for check in [["opening leaves party in school",opening_ok],["lesson teaches Fire and joins the group",lesson_ok],["boss defeat and autosave",boss_ok],["report event",report_ok],["exam threshold -> promotion",exam_ok],["all route battles won",route_failures==0]]:
+	checks.append(["character creation -> opening: hero alone on day 1",joined.call()==1 and GameState.data.day==1])
+	checks.append(["tour visits every spot in order and ends at the dorm",route_visited==["courtyard","classroom","dining","shop","floor2","dorm"] and flag.call("ch01.tour_done") and field_map.area_id=="dorm" and not runner.active])
+	_on_field_interaction("dorm","dorm")
+	var auto=SaveManager.core.load_game("save_auto")
+	checks.append(["sleeping advances to day 2, heals and autosaves",GameState.data.day==2 and auto!=null and auto.day==2])
+	_fade_free_move("classroom",Vector2i(21,7))
+	_on_field_interaction("classroom","lesson")
+	checks.append(["lesson: male companion joins (party of 2), both learn Fire",flag.call("ch01.lesson_done") and joined.call()==2 and GameState.data.party[0].spells.has("spell.fire_1") and GameState.data.party[1].spells.has("spell.fire_1")])
+	_on_field_interaction("classroom","lesson")
+	checks.append(["practical briefing: female companion joins (party of 3)",flag.call("ch01.practical_briefed") and joined.call()==3 and GameState.data.party[2].spells.has("spell.fire_1")])
+	_fade_free_move("cave",Vector2i(24,4))
+	var herbs:=int(GameState.data.inventory.get("item.herb",0))
+	_on_field_interaction("cave_teacher","mira")
+	auto=SaveManager.core.load_game("save_auto")
+	checks.append(["cave goal: 2 herbs, cave_done, autosave",flag.call("ch01.cave_done") and int(GameState.data.inventory["item.herb"])==herbs+2 and auto!=null and bool(auto.flags.get("ch01.cave_done",false))])
+	runner.run("cave_return")
+	_fade_free_move("classroom",Vector2i(21,7))
+	_on_field_interaction("classroom","lesson")
+	checks.append(["exam is announced",flag.call("ch01.exam_announced")])
+	_fade_free_move("forest",Vector2i(24,19))
+	_on_field_interaction("boss","exam_construct")
+	checks.append(["exam battle won against the construct and autosaved",flag.call("ch01.exam.passed") and FileAccess.file_exists("user://save_auto.json")])
+	_fade_free_move("classroom",Vector2i(21,7))
+	_on_field_interaction("classroom","lesson")
+	checks.append(["report -> chapter 1 clear card",flag.call("ch01.report_done") and SceneRouter.current_mode=="chapter1_end" and _has_label(root_box,DataDB.text("chapter1.title"))])
+	checks.append(["all route battles won",route_failures==0])
+	var failed:=0
+	for check in checks:
 		print(("PASS: " if check[1] else "FAIL: ")+str(check[0]))
-	get_tree().quit(0 if opening_ok and lesson_ok and boss_ok and report_ok and exam_ok and route_failures==0 else 1)
+		if not check[1]: failed+=1
+	get_tree().quit(1 if failed>0 else 0)
+
+func _fade_free_move(area: String, spawn: Vector2i) -> void:
+	field_map.setup(area,spawn); GameState.data.location=_location_for(area)
+
+func _has_label(node: Node, text: String) -> bool:
+	for child in node.get_children():
+		if child is Label and child.text==text: return true
+	return false

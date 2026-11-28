@@ -1,0 +1,292 @@
+extends Node
+# Plays chapter 1 through the real UI: walks the maps, presses the dialogue / choice /
+# battle buttons, and goes through the real fades. Random encounters are fought too.
+# Optional screenshots: pass `-- --shots=/some/dir`.
+
+var failures := 0
+var main
+var lines: Array[String] = []
+var battles: Array[String] = []
+var shot_dir := ""
+
+func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shots="): shot_dir = arg.trim_prefix("--shots=")
+	call_deferred("_run")
+
+func _check(label: String, passed: bool) -> void:
+	print(("PASS: " if passed else "FAIL: ") + label)
+	if not passed: failures += 1
+
+func _flag(id: String) -> bool:
+	return bool(GameState.data.flags.get(id, false))
+
+func _joined() -> int:
+	return GameState.data.party.filter(func(p): return p.joined).size()
+
+func _wait(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+func _button(node: Node, prefix: String) -> Button:
+	if node is Button and node.text.begins_with(prefix) and node.is_visible_in_tree() and not node.disabled and not node.is_queued_for_deletion(): return node
+	for child in node.get_children():
+		var found := _button(child, prefix)
+		if found != null: return found
+	return null
+
+func _in_battle() -> bool:
+	return is_instance_valid(main.battle_stage) and not main.battle_stage.is_queued_for_deletion()
+
+func _map_ready() -> bool:
+	return is_instance_valid(main.field_map) and is_instance_valid(main.field_map.leader) and not main.field_transitioning and not main.sleeping and not main.field_map.walking and not main.field_map.pending_transition
+
+# Clicks through dialogue, choices and battles until the player has control again.
+func _settle(choice := "") -> void:
+	var quiet := 0
+	for i in range(3000):
+		await _wait(0.1)
+		if _in_battle():
+			quiet = 0
+			if battles.is_empty() or battles.back() != str(main.battle_core.enemies[0].id) + "@" + str(main.battle_core.get_instance_id()):
+				battles.append(str(main.battle_core.enemies[0].id) + "@" + str(main.battle_core.get_instance_id()))
+				await _shot("battle_%d" % battles.size())
+			if main.battle_round_events.is_empty() and _in_battle():
+				var attack := _button(main.mode_layer, "こうげき")
+				if attack != null: attack.pressed.emit()
+			continue
+		if main.dialogue_box != null:
+			quiet = 0
+			var next := _button(main.dialogue_box, "▼")
+			if next != null:
+				if lines.is_empty() or lines.back() != main.dialogue_full_text: lines.append(main.dialogue_full_text)
+				next.pressed.emit()
+			else:
+				var option := _button(main.dialogue_box, choice) if choice != "" else null
+				if option != null: option.pressed.emit()
+			continue
+		var resume := _button(main, "続ける") # victory screen of a random encounter
+		if resume != null:
+			quiet = 0
+			resume.pressed.emit()
+			continue
+		if main.runner.active or not _map_ready():
+			quiet = 0
+			continue
+		quiet += 1
+		if quiet >= 3: return
+	_check("settle timed out", false)
+
+func _path(goal: Vector2i) -> Array[Vector2i]:
+	var fm = main.field_map
+	var previous := {fm.cell: fm.cell}
+	var queue: Array[Vector2i] = [fm.cell]
+	while not queue.is_empty():
+		var here: Vector2i = queue.pop_front()
+		if here == goal: break
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var n: Vector2i = here + d
+			if n.x < 0 or n.y < 0 or n.x >= fm.map_size.x or n.y >= fm.map_size.y or fm.solids.has(n) or previous.has(n): continue
+			if fm.transitions.has(n) and n != goal: continue
+			previous[n] = here
+			queue.append(n)
+	var path: Array[Vector2i] = []
+	if not previous.has(goal): return path
+	var at := goal
+	while at != fm.cell:
+		path.push_front(at)
+		at = previous[at]
+	return path
+
+func _dir(delta: Vector2i) -> String:
+	return "up" if delta == Vector2i.UP else "down" if delta == Vector2i.DOWN else "left" if delta == Vector2i.LEFT else "right"
+
+# Walks to a cell in the current area. Stops early if the area changes or a dialogue opens.
+func _walk(goal: Vector2i) -> bool:
+	var area: String = main.field_map.area_id
+	for i in range(300):
+		if not _map_ready() or main.dialogue_box != null or main.runner.active or _in_battle():
+			if main.dialogue_box != null or main.runner.active: return true
+			if is_instance_valid(main.field_map) and main.field_map.walking and not _in_battle():
+				await _wait(0.1) # let the step finish; it may open the plaza prompt
+				continue
+			await _settle()
+		if main.field_map.area_id != area: return true
+		if main.field_map.cell == goal: return true
+		var path := _path(goal)
+		if path.is_empty():
+			print("no path in ", area, " from ", main.field_map.cell, " to ", goal)
+			return false
+		main.field_map.move_dir(_dir(path[0] - main.field_map.cell))
+		await _wait(0.2)
+	return false
+
+func _go(route: Array) -> void:
+	for leg in route:
+		await _walk(leg[0])
+		await _settle()
+		if main.field_map.area_id != leg[1]:
+			_check("walk to %s (now %s %s)" % [leg[1], main.field_map.area_id, main.field_map.cell], false)
+			return
+
+# Stand on `from`, face `target`, press talk.
+func _talk(from: Vector2i, target: Vector2i, choice := "") -> void:
+	await _walk(from)
+	await _settle()
+	main.field_map.move_dir(_dir(target - from))
+	await _wait(0.2)
+	main.field_map.interact()
+	await _settle(choice)
+
+func _saw(key: String) -> bool:
+	var text := DataDB.text(key)
+	for i in range(GameState.data.party.size()):
+		text = text.replace("{m%d}" % i, str(GameState.data.party[i].name))
+	return lines.any(func(line): return line.contains(text))
+
+func _all_lines_seen(event_id: String) -> bool:
+	var missing: Array[String] = []
+	_collect_missing(DataDB.files["events/%s.json" % event_id], missing)
+	if not missing.is_empty(): print("missing lines in ", event_id, ": ", missing)
+	return missing.is_empty()
+
+func _collect_missing(commands: Array, missing: Array[String]) -> void:
+	for command in commands:
+		if command.op == "say" and not _saw(command.text_key): missing.append(command.text_key)
+		if command.op == "choice": _collect_missing(command.options[0].commands, missing)
+
+func _shot(label: String) -> void:
+	if shot_dir == "": return
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [shot_dir, label])
+
+func _run() -> void:
+	seed(34)
+	Engine.time_scale = 4.0
+	main = load("res://scenes/Main.tscn").instantiate()
+	add_child(main)
+	await _wait(1.0)
+	main.show_create()
+	await _wait(0.3)
+	_button(main, "入学式へ").pressed.emit()
+	await _wait(0.5)
+
+	# --- opening + tour: the player cannot walk or talk while the event owns them
+	var cell_before: Vector2i = main.field_map.cell
+	main.field_map.move_dir("left")
+	Input.action_press("ui_left")
+	await _wait(0.6)
+	Input.action_release("ui_left")
+	_check("tour: free movement is locked during the opening", main.field_map.cell == cell_before)
+	var line_before: String = main.dialogue_full_text
+	main.field_map.interact()
+	_check("tour: talk is locked during the opening", main.dialogue_full_text == line_before)
+	await _settle()
+	_check("opening and tour end in the dorm with only the hero", main.field_map.area_id == "dorm" and _flag("ch01.tour_done") and _joined() == 1)
+	_check("every opening / tour line is shown (no skipped lines)", _all_lines_seen("opening") and _all_lines_seen("tour"))
+
+	# --- day 1 free time, then bed
+	await _talk(Vector2i(3, 5), Vector2i(4, 5), "まだ起きている")
+	_check("bed: staying up keeps day 1", GameState.data.day == 1)
+	await _talk(Vector2i(3, 5), Vector2i(4, 5), "寝る")
+	var auto = SaveManager.core.load_game("save_auto")
+	_check("bed: sleeping gives day 2, morning line and autosave", GameState.data.day == 2 and _saw("sleep.morning") and auto != null and auto.day == 2)
+
+	# --- common lesson
+	await _go([[Vector2i(23, 7), "courtyard"], [Vector2i(18, 0), "hall"], [Vector2i(0, 8), "classroom"]])
+	await _shot("classroom_day2")
+	await _talk(Vector2i(13, 4), Vector2i(12, 4))
+	_check("lesson: party of 2, hero and companion know Fire", _flag("ch01.lesson_done") and _joined() == 2 and GameState.data.party[1].spells.has("spell.fire_1"))
+	_check("every lesson line is shown", _all_lines_seen("lesson"))
+	await _settle()
+	_check("lesson: companion follows as a party sprite", main.field_map.followers.size() == 1)
+
+	# --- practical briefing
+	await _talk(Vector2i(13, 4), Vector2i(12, 4))
+	_check("briefing: party of 3", _flag("ch01.practical_briefed") and _joined() == 3 and main.field_map.followers.size() == 2)
+	_check("every briefing line is shown", _all_lines_seen("practical_brief"))
+
+	# --- training cave
+	await _go([[Vector2i(23, 7), "hall"], [Vector2i(15, 16), "courtyard"]])
+	await _walk(Vector2i(33, 5))
+	await _settle()
+	await _shot("cave_gate")
+	await _go([[Vector2i(35, 5), "cave"]])
+	await _shot("cave_entrance")
+	# force one cave encounter so the cave table + return-to-cave path is always exercised
+	await _walk(Vector2i(6, 14))
+	await _settle()
+	var encounter_cell: Vector2i = main.field_map.cell
+	var fought := battles.size()
+	main.field_map.encounter.emit()
+	await _wait(0.5)
+	await _shot("cave_battle")
+	await _settle()
+	var cave_table: Array = DataDB.files["maps/encounters.json"]["cave"]
+	_check("cave encounter: enemy from the cave table, returns to the same cave cell", battles.size() == fought + 1 and cave_table.has(battles.back().get_slice("@", 0)) and main.field_map.area_id == "cave" and main.field_map.cell == encounter_cell)
+	var herbs := int(GameState.data.inventory.get("item.herb", 0))
+	await _walk(Vector2i(24, 4))
+	await _settle()
+	await _shot("cave_deepest")
+	await _talk(Vector2i(24, 4), Vector2i(24, 3))
+	_check("cave: goal reached on foot, 2 herbs", _flag("ch01.cave_done") and int(GameState.data.inventory.get("item.herb", 0)) == herbs + 2 and _all_lines_seen("cave_done"))
+	# the autosave made inside the cave loads back into the cave
+	_check("cave autosave loads", SaveManager.load_slot("save_auto") and GameState.data.location == "cave")
+	main.runner.cancel()
+	SceneRouter.go("cave")
+	await _settle()
+	_check("loaded game is back at the cave entrance", main.field_map.area_id == "cave")
+	await _go([[Vector2i(0, 14), "courtyard"]])
+	_check("cave exit plays the three impressions once", _flag("ch01.cave_return_talked") and _all_lines_seen("cave_return"))
+
+	# --- exam announcement and exam
+	await _go([[Vector2i(18, 0), "hall"], [Vector2i(0, 8), "classroom"]])
+	await _talk(Vector2i(13, 4), Vector2i(12, 4))
+	_check("exam announced", _flag("ch01.exam_announced") and _all_lines_seen("exam_brief"))
+	await _go([[Vector2i(23, 7), "hall"], [Vector2i(15, 16), "courtyard"], [Vector2i(23, 0), "forest"]])
+	await _walk(Vector2i(24, 20))
+	await _settle()
+	await _shot("forest_golem")
+	await _walk(Vector2i(24, 19))
+	await _settle("まだ準備する")
+	_check("plaza: stepping in asks for confirmation; declining starts no battle", _saw("exam.confirm") and not _flag("ch01.exam.passed") and not battles.any(func(b): return b.begins_with("enemy.exam_construct")))
+	var hp_before: Array = GameState.data.party.map(func(p): return "Lv%d HP%d" % [p.level, p.hp])
+	await _walk(Vector2i(24, 20))
+	await _settle()
+	await _walk(Vector2i(24, 19))
+	await _settle("挑む")
+	print("party before exam: ", hp_before, " after: ", GameState.data.party.map(func(p): return "Lv%d HP%d" % [p.level, p.hp]))
+	_check("exam: construct defeated through the battle UI", _flag("ch01.exam.passed") and battles.any(func(b): return b.begins_with("enemy.exam_construct")))
+	_check("every exam line is shown", _all_lines_seen("exam"))
+	_check("exam: golem is gone afterwards", not main.field_map.places.has(Vector2i(24, 18)))
+
+	# --- report -> chapter clear -> free roam
+	await _go([[Vector2i(24, 35), "courtyard"], [Vector2i(18, 0), "hall"], [Vector2i(0, 8), "classroom"]])
+	await _walk(Vector2i(13, 4))
+	await _settle()
+	main.field_map.move_dir("left")
+	await _wait(0.2)
+	main.field_map.interact()
+	for i in range(100):
+		await _wait(0.1)
+		if main.dialogue_box != null:
+			var next := _button(main.dialogue_box, "▼")
+			if next != null:
+				if lines.is_empty() or lines.back() != main.dialogue_full_text: lines.append(main.dialogue_full_text)
+				next.pressed.emit()
+		elif not main.runner.active:
+			break
+	await _wait(0.3)
+	await _shot("chapter_end")
+	var roam := _button(main, "学院を歩く")
+	_check("report: chapter 1 clear card is shown", _flag("ch01.report_done") and _all_lines_seen("report") and roam != null)
+	if roam != null:
+		roam.pressed.emit()
+		await _settle()
+		_check("free roam resumes in the classroom", main.field_map.area_id == "classroom")
+		await _go([[Vector2i(23, 7), "hall"], [Vector2i(15, 16), "courtyard"], [Vector2i(23, 0), "forest"], [Vector2i(24, 35), "courtyard"], [Vector2i(35, 5), "cave"], [Vector2i(0, 14), "courtyard"], [Vector2i(0, 9), "dorm"]])
+		GameState.data.party[0].hp = 1
+		await _talk(Vector2i(3, 5), Vector2i(4, 5), "はい")
+		_check("after clear: forest and cave stay open, bed heals without changing the day", GameState.data.party[0].hp == GameState.data.party[0].max_hp and GameState.data.day == 2)
+	print("battles fought: ", battles.map(func(b): return b.get_slice("@", 0)))
+	print("Chapter 1 drive done: ", failures, " failure(s)")
+	get_tree().quit(failures)

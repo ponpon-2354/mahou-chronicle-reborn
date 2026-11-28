@@ -6,7 +6,7 @@
     "giver": "学院掲示板",
     "requirements": {
       "flags": [
-        "ch01.forest.boss_cleared",
+        "ch01.exam_announced",
         "quest.ch01.sub01.done",
         "ch01.fire_learned",
         "ch01.exam.passed"
