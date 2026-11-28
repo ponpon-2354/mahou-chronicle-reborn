@@ -47,7 +47,7 @@ func make_button(label: String, pos: Vector2, size: Vector2, action: Callable) -
  var b:=Button.new(); b.text=label; b.position=pos; b.size=size; b.focus_mode=Control.FOCUS_ALL; b.add_theme_font_override("font",FONT); b.add_theme_font_size_override("font_size",12); b.pressed.connect(action); add_child(b); buttons.append(b); return b
 
 func make_label(text: String, pos: Vector2, size: Vector2, font_size := 14) -> Label:
- var l:=Label.new(); l.text=text; l.position=pos; l.size=size; l.add_theme_font_override("font",FONT); l.add_theme_font_size_override("font_size",font_size); add_child(l); return l
+ var l:=Label.new(); l.text=text; l.position=pos; l.size=size; l.mouse_filter=Control.MOUSE_FILTER_IGNORE; l.add_theme_font_override("font",FONT); l.add_theme_font_size_override("font_size",font_size); add_child(l); return l
 
 func show_title() -> void:
  screen="title"; overlay=""; clear_ui(); queue_redraw()
@@ -56,8 +56,8 @@ func show_title() -> void:
  make_button("つづきから",Vector2(160,118),Vector2(160,30),continue_game)
  make_button("セーブ書き出し / 読み込み",Vector2(135,154),Vector2(210,30),open_transfer)
  make_button("耐久テスト",Vector2(160,190),Vector2(160,30),start_stress)
- make_label("これは動作テスト版です。本編の絵は別途制作します",Vector2(18,226),Vector2(444,20),12).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- make_label("あそびかた：タップした場所へ移動／『戦闘』ボタンで戦闘テスト／『メニュー』からセーブ",Vector2(10,247),Vector2(460,18),9).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ make_label("これは動作テスト版です。本編の絵は別途制作します\niPhoneでは「共有→ホーム画面に追加」で全画面になります",Vector2(18,226),Vector2(444,38),10).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ make_label("あそびかた：タップした場所へ移動／『戦闘』ボタンで戦闘テスト／『メニュー』からセーブ",Vector2(10,254),Vector2(460,14),8).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  make_button("フルスクリーン",Vector2(340,8),Vector2(132,36),request_fullscreen)
  make_label("Phase 0 検証ビルド",Vector2(8,8),Vector2(180,18),10)
 
@@ -195,12 +195,23 @@ func _process(delta: float) -> void:
  if Input.is_action_just_pressed("ui_cancel") and screen=="field": if overlay!="": close_overlay()
 
 func _unhandled_input(event: InputEvent) -> void:
- if event is InputEventScreenTouch and event.pressed and screen=="field" and overlay=="":
-  var p=event.position/get_viewport_rect().size*Vector2(480,270)
-  if p.y<220: move_target=p.clamp(Vector2(24,50),Vector2(456,218)); moving=true; play_bgm()
- if event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT and screen=="field" and overlay=="":
-  var p=event.position/get_viewport_rect().size*Vector2(480,270)
-  if p.y<220: move_target=p.clamp(Vector2(24,50),Vector2(456,218)); moving=true; play_bgm()
+ if screen!="field" or overlay!="": return
+ var p := Vector2.ZERO
+ var update_target := false
+ if event is InputEventScreenTouch and event.pressed:
+  p=get_canvas_transform().affine_inverse()*event.position
+  update_target=true
+ elif event is InputEventScreenDrag:
+  p=get_canvas_transform().affine_inverse()*event.position
+  update_target=true
+ elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:
+  p=get_canvas_transform().affine_inverse()*event.position
+  update_target=true
+ elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+  p=get_canvas_transform().affine_inverse()*event.position
+  update_target=true
+ if update_target:
+  move_target=p.clamp(Vector2(24,50),Vector2(456,218)); moving=true; play_bgm()
 
 func _draw() -> void:
  if screen=="field": draw_field()

@@ -38,3 +38,12 @@
 - 縦向き案内に、横向きへの変更とホーム画面への追加案内を追加。
 - Godot 4.7.2 stable で headless import を実行し、GDScript の parse/runtime エラーなし。headless 起動（120フレーム）もエラーなし。エディタ import 時には実行環境のデバッグサーバーがソケット listen に失敗する警告が出るが、import 処理は完了。
 - Web release export 成功。`godot/build/web/` の出力を更新（index.html、JS、PCK、WASM など）。ビルド出力はリポジトリの ignore 対象。
+
+## fix2 修正・検証（2026-11-28）
+- タップ・マウス入力の座標を `get_canvas_transform().affine_inverse() * event.position` でキャンバス座標へ変換。画面のアスペクト比で表示領域が広がっても移動先がずれないようにした。タッチドラッグと左ボタン押下中のマウス移動も移動先を更新し、移動先はフィールド内に clamp。
+- `make_label` が生成するラベルを `MOUSE_FILTER_IGNORE` に設定。
+- タイトルに iPhone で「共有→ホーム画面に追加」すると全画面起動できる旨を表示。フルスクリーンボタンは維持。
+- 仮の512×512アイコン `godot/assets/pwa-icon.png` を生成し、プロジェクトアイコンおよび PWA アイコンに設定。Web export preset の PWA を有効化し、表示モードは standalone、画面向きは landscape に設定。`build/**` は export 対象から除外。
+- Godot 4.7.2 stable で headless 起動を120フレーム実行し、GDScript の parse/runtime エラーなし。Web release export 成功。`build/web/` に index.html、manifest、service worker、offline page、144/180/512px アイコン、JS、PCK、WASM を確認。manifest のアプリ名は「魔法学校クロニクル Phase 0」、orientation は landscape、display は standalone。
+- 検証環境では Godot のデバッグサーバーがソケットを listen できない警告と、書き込み禁止の `~/.config/godot/editor_settings-4.7.tres` への保存エラーが出る。120フレーム起動のログにはエラーなし。Web export は終了コード 0 で成果物を生成し、スクリプトエラーはなし。
+- PWA の Service Worker が旧版ファイルをキャッシュして更新が反映されない場合がある。更新確認時は Safari のサイトデータ／キャッシュを消去して再読み込みする。ホーム画面追加済みの場合はアイコンからの起動を閉じ、必要に応じてホーム画面の登録を削除してから再追加する。
