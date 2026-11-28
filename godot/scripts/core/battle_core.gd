@@ -20,20 +20,28 @@ func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: D
 			actor["max_hp"] = actor.get("hp", 1)
 
 func submit_command(actor_id: String, command: Dictionary) -> Array:
-	var events: Array = []
 	var actions: Array = [{"actor_id": actor_id, "command": command.duplicate(true)}]
+	return resolve_round(actions)
+
+func resolve_round(actions: Array) -> Array:
+	var events: Array = []
+	actions = actions.duplicate(true)
 	for actor in _combatants:
 		if actor.get("is_enemy", false) and actor.get("hp", 0) > 0:
 			var targets = _living(false)
-			if not targets.is_empty():
-				actions.append({"actor_id": actor.id, "command": {"type": "attack", "target_id": targets[0].id}})
+			if not targets.is_empty(): actions.append({"actor_id": actor.id, "command": {"type": "attack", "target_id": targets[rng.randi_range(0, targets.size()-1)].id}})
+	# Guard takes effect for the round before speed ordering so even a faster enemy
+	# cannot strike before the selected character has raised their guard.
+	for action in actions:
+		if str(action.command.get("type", "")) == "defend":
+			var guarding_actor = _find(str(action.actor_id))
+			if not guarding_actor.is_empty(): guarding_actor["defending"] = true
 	actions.sort_custom(func(a, b): return _speed(a.actor_id) > _speed(b.actor_id))
 	for action in actions:
 		var actor = _find(action.actor_id)
 		if actor.is_empty() or actor.get("hp", 0) <= 0: continue
 		var cmd: Dictionary = action.command
 		if str(cmd.get("type", "")) == "defend":
-			actor["defending"] = true
 			events.append({"type":"defend", "actor_id":actor.id})
 			continue
 		if str(cmd.get("type", "")) == "buff_attack":

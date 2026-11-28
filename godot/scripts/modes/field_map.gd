@@ -1,106 +1,155 @@
 extends Node2D
+signal interacted(kind: String, id: String)
+signal encounter
+signal transition_requested(area: String, spawn: Vector2i)
 
-const FOREST_TEXTURE = preload("res://assets/tiles_forest_ai.png")
-const ACADEMY_TEXTURE = preload("res://assets/tiles_academy_ai.png")
-const ALICE_WALK = preload("res://assets/sprites/ai/alice_walk.png")
-const NPC_ELENA = preload("res://assets/sprites/ai/npc_elena.png")
-const NPC_STUDENT_M = preload("res://assets/sprites/ai/npc_student_m.png")
-const NPC_STUDENT_F = preload("res://assets/sprites/ai/npc_student_f.png")
-
-var layer: TileMapLayer
-var player: Sprite2D
+const CASTLE = preload("res://assets/tiles_castle_sfc.png")
+const ACADEMY = preload("res://assets/tiles_academy_sfc.png")
+const FOREST = preload("res://assets/tiles_forest_sfc.png")
+const WALKS = [preload("res://assets/sprites/sfc/alice_walk_sfc.png"), preload("res://assets/sprites/sfc/ben_walk_sfc.png"), preload("res://assets/sprites/sfc/chloe_walk_sfc.png")]
+const NPCS = {"headmaster": preload("res://assets/sprites/sfc/npc_headmaster_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_sfc.png")}
+const OBJECTS = {"bed": preload("res://assets/objects/bed.png"), "bookshelf": preload("res://assets/objects/bookshelf.png"), "desk": preload("res://assets/objects/desk.png"), "counter": preload("res://assets/objects/counter.png"), "pillar": preload("res://assets/objects/pillar.png"), "candelabra": preload("res://assets/objects/candelabra.png"), "banner": preload("res://assets/objects/banner.png"), "table": preload("res://assets/objects/table.png"), "blackboard": preload("res://assets/objects/blackboard.png"), "stove": preload("res://assets/objects/stove.png"), "lectern": preload("res://assets/objects/lectern.png"), "chest": preload("res://assets/objects/chest.png")}
+const TILE := 16
+const VIEW_TILES := Vector2i(30, 16)
+const MAPS := {
+	"courtyard": {"size": Vector2i(36,20), "floor":0, "spawn":Vector2i(18,17), "transitions": {Vector2i(18,1):["hall",Vector2i(15,15)], Vector2i(2,9):["dorm",Vector2i(21,7)], Vector2i(33,9):["shop",Vector2i(2,7)], Vector2i(23,1):["forest",Vector2i(24,33)]}, "objects":[], "npcs":[["student_m",Vector2i(12,11)],["student_f",Vector2i(25,12)]]},
+	"hall": {"size":Vector2i(30,17), "floor":0, "spawn":Vector2i(15,14), "transitions": {Vector2i(15,15):["courtyard",Vector2i(18,2)], Vector2i(2,8):["classroom",Vector2i(21,12)], Vector2i(27,8):["dining",Vector2i(2,8)], Vector2i(15,1):["floor2",Vector2i(15,15)], Vector2i(27,14):["basement",Vector2i(2,2)]}, "objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(24,4)],["pillar",Vector2i(5,9)],["pillar",Vector2i(24,9)],["pillar",Vector2i(8,4)],["pillar",Vector2i(21,4)],["candelabra",Vector2i(8,8)],["candelabra",Vector2i(21,8)],["candelabra",Vector2i(8,12)],["candelabra",Vector2i(21,12)],["banner",Vector2i(13,2)],["lectern",Vector2i(14,3)]], "npcs":[["headmaster",Vector2i(15,4)]]},
+	"classroom": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,12),"transitions":{Vector2i(22,7):["hall",Vector2i(3,8)]},"objects":[["blackboard",Vector2i(10,2)],["desk",Vector2i(5,6)],["desk",Vector2i(11,6)],["desk",Vector2i(17,6)],["desk",Vector2i(5,9)],["desk",Vector2i(11,9)],["desk",Vector2i(17,9)]],"npcs":[["elena",Vector2i(12,4)]]},
+	"dining": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(2,8),"transitions":{Vector2i(1,8):["hall",Vector2i(26,8)]},"objects":[["table",Vector2i(5,5)],["table",Vector2i(12,5)],["table",Vector2i(5,10)],["table",Vector2i(12,10)],["stove",Vector2i(19,3)],["counter",Vector2i(18,9)]],"npcs":[["student_f",Vector2i(18,10)]]},
+	"dorm": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(22,7):["courtyard",Vector2i(3,9)]},"objects":[["bed",Vector2i(4,4),"dorm","dorm"],["bed",Vector2i(10,4),"dorm","dorm"],["bed",Vector2i(16,4),"dorm","dorm"],["bookshelf",Vector2i(3,9)]]},
+	"shop": {"size":Vector2i(20,13),"floor":12,"spawn":Vector2i(2,7),"transitions":{Vector2i(1,7):["courtyard",Vector2i(32,9)]},"objects":[["counter",Vector2i(8,5),"shop","shop"]],"npcs":[["student_m",Vector2i(9,4)]]},
+	"floor2": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(15,15),"transitions":{Vector2i(15,15):["hall",Vector2i(15,2)],Vector2i(27,8):["tower",Vector2i(2,10)]},"objects":[["bookshelf",Vector2i(3,3)],["bookshelf",Vector2i(5,3)],["bookshelf",Vector2i(7,3)],["bookshelf",Vector2i(3,7)],["bookshelf",Vector2i(5,7)],["bookshelf",Vector2i(7,7)],["desk",Vector2i(20,6)],["lectern",Vector2i(22,5)],["banner",Vector2i(21,10)],["pillar",Vector2i(15,5)]],"npcs":[["headmaster",Vector2i(23,7)]]},
+	"tower": {"size":Vector2i(16,13),"floor":19,"spawn":Vector2i(2,10),"transitions":{Vector2i(1,10):["floor2",Vector2i(26,8)]},"objects":[["chest",Vector2i(12,8),"chest","tower_chest"]]},
+	"basement": {"size":Vector2i(20,13),"floor":11,"spawn":Vector2i(2,2),"transitions":{Vector2i(1,2):["hall",Vector2i(26,13)]},"objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(14,4)],["banner",Vector2i(9,3)]]},
+	"forest": {"size":Vector2i(48,36),"floor":17,"spawn":Vector2i(24,34),"transitions":{Vector2i(24,34):["courtyard",Vector2i(22,2)]},"objects":[]}
+}
+var area_id := "courtyard"
 var forest := false
-var facing_row := 0
-var walk_phase := 0
-var cell := Vector2i(7, 4)
+var map_size := Vector2i(36,20)
+var cell := Vector2i(18,17)
+var facing := Vector2i.DOWN
+var leader: Sprite2D
+var followers: Array[Sprite2D] = []
+var history: Array[Vector2i] = []
+var solids: Dictionary = {}
+var places: Dictionary = {}
+var transitions: Dictionary = {}
+var elapsed := 0.0
+var steps := 0
+var walking := false
+var pending_transition := false
 
-func setup(is_forest: bool) -> void:
-	forest = is_forest
-	var tileset := TileSet.new()
-	tileset.tile_size = Vector2i(32, 32)
-	var atlas := TileSetAtlasSource.new()
-	atlas.texture = FOREST_TEXTURE if forest else ACADEMY_TEXTURE
-	atlas.texture_region_size = Vector2i(32, 32)
-	for y in range(4):
-		for x in range(6): atlas.create_tile(Vector2i(x, y))
-	tileset.add_source(atlas, 0)
-	layer = TileMapLayer.new()
-	layer.tile_set = tileset
-	add_child(layer)
-	if forest: _paint_forest()
-	else: _paint_academy()
-	if not forest: _add_npc(NPC_ELENA, Vector2i(3, 2)); _add_npc(NPC_STUDENT_M, Vector2i(11, 5)); _add_npc(NPC_STUDENT_F, Vector2i(4, 5))
-	player = Sprite2D.new()
-	player.texture = ALICE_WALK
-	player.region_enabled = true
-	player.region_rect = Rect2(34, 0, 34, 44)
-	player.scale = Vector2(0.6, 0.6)
-	player.position = _cell_position(cell) + Vector2(0, 2)
-	add_child(player)
+func setup(area: Variant = "courtyard", spawn: Vector2i = Vector2i(-1,-1)) -> void:
+	if area is bool: area_id = "forest" if area else "courtyard"
+	else: area_id = str(area)
+	if not MAPS.has(area_id): area_id = "courtyard"
+	forest = area_id == "forest"
+	var spec: Dictionary = MAPS[area_id]
+	map_size = spec.size
+	cell = spec.spawn if spawn.x < 0 else spawn
+	position = Vector2.ZERO
+	for child in get_children(): child.queue_free()
+	followers.clear(); history.clear(); solids.clear(); places.clear(); transitions.clear(); pending_transition=false; walking=false
+	_build_map()
+	for i in range(3):
+		var start := cell - Vector2i(0, i)
+		var sprite := Sprite2D.new(); sprite.texture=WALKS[i]; sprite.region_enabled=true; sprite.region_rect=Rect2(16,24,16,24); sprite.position=_pos(start); add_child(sprite)
+		if i == 0: leader=sprite
+		else: followers.append(sprite)
+		history.append(start)
+	var camera := Camera2D.new(); camera.name="Camera2D"; camera.position_smoothing_enabled=true; camera.position_smoothing_speed=8; camera.limit_left=0; camera.limit_top=0; camera.limit_right=map_size.x*TILE; camera.limit_bottom=map_size.y*TILE; camera.position=_camera_target(_pos(cell)); add_child(camera); camera.call_deferred("make_current")
 	set_process(true)
 
-func _set_tile(col: int, row: int, index: int) -> void:
-	layer.set_cell(Vector2i(col, row), 0, Vector2i(index % 6, index / 6))
+func _build_map() -> void:
+	var spec: Dictionary=MAPS[area_id]
+	var world:=Node2D.new(); world.name="Tiles"; add_child(world)
+	for y in range(map_size.y):
+		for x in range(map_size.x):
+			var c:=Vector2i(x,y); var tile_index=int(spec.floor)
+			if forest:
+				tile_index=17 if ((x*17+y*31+x*y*7)%9 < 5) else 22
+				if x==0 or y==0 or x==map_size.x-1 or y==map_size.y-1: tile_index=15
+			elif x==0 or y==0 or x==map_size.x-1 or y==map_size.y-1: tile_index=2
+			if area_id=="courtyard":
+				if x in range(16,20) and y in range(2,18): tile_index=22
+				if (x in range(3,8) or x in range(27,33)) and y in range(3,8): tile_index=17 if (x+y)%3==0 else 15
+				if x in range(6,9) and y in range(12,15): tile_index=17 if (x+y)%2==0 else 15
+				if x in range(7,11) and y in range(5,9): tile_index=13
+				if x in range(11,15) and y in range(8,10): tile_index=14
+				if Vector2i(x,y) in [Vector2i(18,1),Vector2i(2,9),Vector2i(33,9),Vector2i(23,1)]: tile_index=5
+			if area_id=="hall" and x in range(13,17) and y in range(2,15): tile_index=8 if x==13 else 7 if x in [14,15] else 9
+			if area_id=="classroom" and y==1 and x in [4,8,15,19]: tile_index=3
+			if area_id=="floor2" and x==15 and y>2 and y!=8: tile_index=2
+			if area_id=="floor2" and Vector2i(x,y)==Vector2i(27,8): tile_index=23
+			if area_id=="hall" and Vector2i(x,y)==Vector2i(15,1): tile_index=6
+			if area_id=="basement" and Vector2i(x,y)==Vector2i(2,2): tile_index=23
+			if area_id=="basement" and Vector2i(x,y)==Vector2i(17,2): tile_index=21
+			if (spec.transitions as Dictionary).has(c):
+				var destination:=str(spec.transitions[c][0])
+				if area_id=="hall" and destination=="floor2": tile_index=6
+				elif area_id=="floor2" and destination=="tower": tile_index=6
+				elif destination in ["floor2","hall"] and area_id in ["tower","basement","floor2"]: tile_index=23
+				else: tile_index=5
+			var tile:=Sprite2D.new(); tile.texture=FOREST if forest else CASTLE; tile.region_enabled=true; tile.region_rect=Rect2((tile_index%6)*16,floori(float(tile_index)/6.0)*16,16,16); tile.position=_pos(c)+Vector2(8,8); world.add_child(tile)
+			if tile_index in [2,3,4,5,13,15,21] and not (spec.transitions as Dictionary).has(c): solids[c]=true
+	for key in spec.transitions: transitions[key]=spec.transitions[key]
+	for entry in spec.objects:
+		var kind:String=entry[0]; var at:Vector2i=entry[1]; var obj:=Sprite2D.new(); obj.texture=OBJECTS[kind]; obj.position=_pos(at); add_child(obj)
+		var footprint:=Vector2i(maxi(1,ceili(float(obj.texture.get_width())/16.0)),maxi(1,ceili(float(obj.texture.get_height())/16.0)))
+		if kind!="banner":
+			for oy in range(footprint.y):
+				for ox in range(footprint.x): solids[at+Vector2i(ox,oy)]=true
+		if entry.size()>2: places[at]=[str(entry[2]),str(entry[3])]
+	for entry in spec.get("npcs",[]):
+		var npc:=Sprite2D.new(); npc.texture=NPCS[entry[0]]; npc.position=_pos(entry[1]); add_child(npc)
+		places[entry[1]]=["classroom","lesson"] if area_id=="classroom" and entry[0]=="elena" else ["shop","shop"] if area_id=="shop" else ["npc",str(entry[0])]
+		solids[entry[1]]=true
+	if forest: places[Vector2i(24,18)]=["boss","forest_lord"]
+	if area_id=="basement": places[Vector2i(17,2)]=["npc","sealed_door"]
 
-func _paint_forest() -> void:
-	for row in range(8):
-		for col in range(15):
-			var tile := 0
-			var roll := posmod(col * 37 + row * 71 + col * row * 13, 100)
-			if roll < 12: tile = [1, 2, 3, 21][posmod(col * 3 + row * 5, 4)]
-			if col >= 6 and col <= 8 and row >= 3 and row <= 5: tile = 4
-			if col == 0 or col == 14 or row == 0 or row == 7: tile = 6 if (col == 0 or col == 14) and (row == 0 or row == 7) or posmod(col + row, 2) == 0 else 7
-			_set_tile(col, row, tile)
-	_set_tile(7, 2, 15)
-	_set_tile(5, 4, 9)
-	_set_tile(9, 4, 10)
-	_set_tile(7, 6, 17)
-	_set_tile(4, 3, 10)
-	_set_tile(10, 5, 17)
-
-func _paint_academy() -> void:
-	for row in range(8):
-		for col in range(15):
-			var tile := 0
-			if row == 0: tile = 4 if col == 3 or col == 11 else 3
-			if row == 7 and col == 7: tile = 5
-			if col >= 5 and col <= 9 and row >= 3 and row <= 5: tile = 2
-			if row == 1 and col >= 1 and col <= 2: tile = 8
-			if row == 1 and col == 6: tile = 12
-			if row == 1 and (col == 9 or col == 10): tile = 7
-			if row == 1 and col == 13: tile = 15
-			if row == 6 and col == 12: tile = 17
-			_set_tile(col, row, tile)
-
-func _cell_position(where: Vector2i) -> Vector2:
-	return Vector2(where.x * 32 + 16, where.y * 32 + 16)
-
-func _add_npc(texture: Texture2D, at: Vector2i) -> void:
-	var npc := Sprite2D.new()
-	npc.texture = texture
-	npc.scale = Vector2(0.5, 0.5)
-	npc.position = _cell_position(at)
-	add_child(npc)
+func _pos(c: Vector2i) -> Vector2: return Vector2(c.x*TILE+8,c.y*TILE+16)
+func _camera_target(world_pos: Vector2) -> Vector2:
+	var viewport_size:=Vector2(480,270) if not is_inside_tree() else get_viewport_rect().size
+	var half:=viewport_size/2.0
+	var max_x:=map_size.x*TILE; var max_y:=map_size.y*TILE
+	return Vector2(max_x/2.0 if max_x<=viewport_size.x else clampf(world_pos.x,half.x,max_x-half.x), max_y/2.0 if max_y<=viewport_size.y else clampf(world_pos.y,half.y,max_y-half.y))
 
 func move_dir(direction: String) -> void:
-	var step := Vector2i.ZERO
+	if walking or pending_transition: return
 	match direction:
-		"up": step.y = -1; facing_row = 3
-		"down": step.y = 1; facing_row = 0
-		"left": step.x = -1; facing_row = 1
-		"right": step.x = 1; facing_row = 2
-	cell.x = clampi(cell.x + step.x, 0, 14)
-	cell.y = clampi(cell.y + step.y, 0, 7)
-	walk_phase = (walk_phase + 1) % 4
-	_update_player()
+		"up": facing=Vector2i.UP
+		"down": facing=Vector2i.DOWN
+		"left": facing=Vector2i.LEFT
+		"right": facing=Vector2i.RIGHT
+	var target:=cell+facing
+	if target.x<0 or target.y<0 or target.x>=map_size.x or target.y>=map_size.y or solids.has(target): return
+	cell=target; history.push_front(cell); walking=true; elapsed=0.0; steps+=1
+	if transitions.has(cell):
+		pending_transition=true; transition_requested.emit(str(transitions[cell][0]),transitions[cell][1]); return
+	if forest and steps%9==0 and randf()<0.22: encounter.emit()
+	var tween=create_tween(); tween.tween_property(leader,"position",_pos(cell),0.15)
+	for i in range(followers.size()): tween.parallel().tween_property(followers[i],"position",_pos(history[min(i+1,history.size()-1)]),0.15)
+	tween.finished.connect(func(): walking=false)
 
-func _update_player() -> void:
-	var frame: int = [0, 1, 2, 1][walk_phase] if walk_phase != 0 else 1
-	player.region_rect = Rect2(frame * 34, facing_row * 44, 34, 44)
-	player.position = _cell_position(cell) + Vector2(0, 2)
+func complete_transition() -> void:
+	walking=false; pending_transition=false
+func interact() -> void:
+	var target:=cell+facing
+	if places.has(target):
+		var place:Array=places[target]; interacted.emit(str(place[0]),str(place[1]))
+	elif forest and target.distance_to(Vector2i(24,18))<=1: interacted.emit("boss","forest_lord")
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	if leader:
+		var camera:=get_node_or_null("Camera2D") as Camera2D
+		if camera: camera.position=_camera_target(leader.position)
+	if walking and not pending_transition:
+		elapsed+=delta
+		var row=0 if facing==Vector2i.DOWN else 1 if facing==Vector2i.LEFT else 2 if facing==Vector2i.RIGHT else 3
+		var frame=[1,0,1,2][int(elapsed/0.075)%4]
+		for sprite in [leader]+followers: sprite.region_rect=Rect2(frame*16,row*24,16,24)
 	if Input.is_action_just_pressed("ui_up"): move_dir("up")
 	if Input.is_action_just_pressed("ui_down"): move_dir("down")
 	if Input.is_action_just_pressed("ui_left"): move_dir("left")
 	if Input.is_action_just_pressed("ui_right"): move_dir("right")
+	if Input.is_action_just_pressed("ui_accept"): interact()
