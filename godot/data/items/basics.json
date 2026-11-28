@@ -1,0 +1,46 @@
+[
+  {
+    "id": "item.herb",
+    "name": "薬草",
+    "kind": "consumable",
+    "price": 5,
+    "effect": {
+      "heal_hp": 20
+    },
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "item.magic_water",
+    "name": "魔法の水",
+    "kind": "consumable",
+    "price": 8,
+    "effect": {
+      "heal_mp": 12
+    },
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "item.antidote_herb",
+    "name": "解毒草",
+    "kind": "consumable",
+    "price": 4,
+    "effect": {
+      "heal_hp": 8
+    },
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "item.return_feather",
+    "name": "帰還の羽",
+    "kind": "consumable",
+    "price": 0,
+    "effect": {
+      "return_school": true
+    },
+    "draft": false,
+    "placeholder": true
+  }
+]

@@ -1,0 +1,21 @@
+[
+  {
+    "op": "say",
+    "speaker": "校長",
+    "text_key": "opening.headmaster"
+  },
+  {
+    "op": "say",
+    "speaker": "アルベルト",
+    "text_key": "opening.alberto"
+  },
+  {
+    "op": "say",
+    "speaker": "エレナ",
+    "text_key": "opening.elena"
+  },
+  {
+    "op": "move",
+    "target": "school"
+  }
+]

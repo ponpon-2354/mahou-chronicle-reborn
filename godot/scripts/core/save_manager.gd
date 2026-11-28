@@ -1,11 +1,11 @@
 extends RefCounted
-class_name SaveManager
+class_name CoreSaveManager
 
 const GameStateScript = preload("res://scripts/core/game_state.gd")
 const SLOT_NAMES := ["save_manual_1", "save_manual_2", "save_manual_3", "save_auto"]
 const CURRENT_VERSION := 1
 
-func save_game(slot: String, state: GameState) -> bool:
+func save_game(slot: String, state: CoreGameState) -> bool:
 	if not SLOT_NAMES.has(slot) or not GameStateScript.validate_dict(state.to_dict()): return false
 	var file = FileAccess.open("user://" + slot + ".json", FileAccess.WRITE)
 	if file == null: return false
@@ -13,7 +13,7 @@ func save_game(slot: String, state: GameState) -> bool:
 	file.flush()
 	return file.get_error() == OK
 
-func load_game(slot: String) -> GameState:
+func load_game(slot: String) -> CoreGameState:
 	if not SLOT_NAMES.has(slot): return null
 	var path = "user://" + slot + ".json"
 	if not FileAccess.file_exists(path): return null
@@ -27,7 +27,7 @@ func load_game(slot: String) -> GameState:
 	if not state.from_dict(migrated): return null
 	return state
 
-func export_string(state: GameState) -> String:
+func export_string(state: CoreGameState) -> String:
 	if not GameStateScript.validate_dict(state.to_dict()): return ""
 	var raw = JSON.stringify(state.to_dict()).to_utf8_buffer()
 	return Marshalls.raw_to_base64(raw.compress(FileAccess.COMPRESSION_DEFLATE))

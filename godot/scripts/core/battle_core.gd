@@ -32,6 +32,14 @@ func submit_command(actor_id: String, command: Dictionary) -> Array:
 		var actor = _find(action.actor_id)
 		if actor.is_empty() or actor.get("hp", 0) <= 0: continue
 		var cmd: Dictionary = action.command
+		if str(cmd.get("type", "")) == "defend":
+			actor["defending"] = true
+			events.append({"type":"defend", "actor_id":actor.id})
+			continue
+		if str(cmd.get("type", "")) == "buff_attack":
+			actor["attack_multiplier"] = maxf(float(actor.get("attack_multiplier", 1.0)), float(cmd.get("multiplier", 1.5)))
+			events.append({"type":"buff", "actor_id":actor.id, "multiplier":actor.attack_multiplier})
+			continue
 		var target = _find(str(cmd.get("target_id", "")))
 		if target.is_empty() or target.get("hp", 0) <= 0:
 			var candidates = _living(not actor.get("is_enemy", false))
@@ -45,11 +53,12 @@ func submit_command(actor_id: String, command: Dictionary) -> Array:
 				target.hp = int(target.hp) + actual
 				events.append({"type":"heal", "actor_id":actor.id, "target_id":target.id, "amount":actual})
 			_:
-				var raw = int(cmd.get("power", actor.get("attack", 1))) - int(target.get("defense", 0))
+				var raw = roundi(float(cmd.get("power", actor.get("attack", 1))) * float(actor.get("attack_multiplier", 1.0))) - int(target.get("defense", 0))
 				var element = str(cmd.get("element", "physical"))
 				var mult = float(target.get("resistances", {}).get(element, 1.0))
-				var amount = max(1, roundi(max(0, raw) * mult))
+				var amount = max(1, roundi(max(0, raw) * mult * (0.5 if target.get("defending", false) else 1.0)))
 				target.hp = max(0, int(target.hp) - amount)
+				target["defending"] = false
 				events.append({"type":"damage", "actor_id":actor.id, "target_id":target.id, "amount":amount})
 				if target.hp == 0: events.append({"type":"defeat", "actor_id":actor.id, "target_id":target.id})
 		if _check_victory(events): break

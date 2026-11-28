@@ -25,6 +25,9 @@
     },
     "draft": {
       "type": "boolean"
+    },
+    "placeholder": {
+      "type": "boolean"
     }
   },
   "required": [

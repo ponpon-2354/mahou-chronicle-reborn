@@ -1,0 +1,162 @@
+[
+  {
+    "id": "enemy.forest_wolf",
+    "name": "森狼",
+    "hp": 24,
+    "mp": 0,
+    "attack": 7,
+    "defense": 2,
+    "speed": 6,
+    "exp": 8,
+    "gold": 3,
+    "resistances": {
+      "fire": 1.25
+    },
+    "traits": [
+      "beast",
+      "pack"
+    ],
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "enemy.moss_slime",
+    "name": "苔スライム",
+    "hp": 30,
+    "mp": 4,
+    "attack": 5,
+    "defense": 4,
+    "speed": 2,
+    "exp": 7,
+    "gold": 2,
+    "resistances": {
+      "water": 1.5
+    },
+    "traits": [
+      "slime",
+      "slow"
+    ],
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "enemy.thorn_bird",
+    "name": "茨鳥",
+    "hp": 20,
+    "mp": 0,
+    "attack": 9,
+    "defense": 1,
+    "speed": 11,
+    "exp": 9,
+    "gold": 3,
+    "resistances": {
+      "fire": 1.2
+    },
+    "traits": [
+      "flying",
+      "fast"
+    ],
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "enemy.root_sprite",
+    "name": "根の精",
+    "hp": 26,
+    "mp": 8,
+    "attack": 6,
+    "defense": 3,
+    "speed": 5,
+    "exp": 10,
+    "gold": 4,
+    "resistances": {
+      "water": 0.5
+    },
+    "traits": [
+      "plant",
+      "magic"
+    ],
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "enemy.mushroomling",
+    "name": "キノコ小鬼",
+    "hp": 34,
+    "mp": 3,
+    "attack": 8,
+    "defense": 2,
+    "speed": 4,
+    "exp": 11,
+    "gold": 4,
+    "resistances": {
+      "fire": 1.5
+    },
+    "traits": [
+      "fungus",
+      "poison_spore"
+    ],
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "enemy.rock_beetle",
+    "name": "岩甲虫",
+    "hp": 42,
+    "mp": 0,
+    "attack": 10,
+    "defense": 8,
+    "speed": 1,
+    "exp": 14,
+    "gold": 5,
+    "resistances": {
+      "physical": 0.7
+    },
+    "traits": [
+      "armored",
+      "slow"
+    ],
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "enemy.forest_lord",
+    "name": "森の主",
+    "hp": 120,
+    "mp": 20,
+    "attack": 13,
+    "defense": 5,
+    "speed": 7,
+    "exp": 50,
+    "gold": 0,
+    "resistances": {
+      "fire": 1.1
+    },
+    "traits": [
+      "boss",
+      "guardian"
+    ],
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "enemy.teacher_elena",
+    "name": "教師エレナ",
+    "hp": 100,
+    "mp": 30,
+    "attack": 10,
+    "defense": 4,
+    "speed": 9,
+    "exp": 25,
+    "gold": 0,
+    "resistances": {
+      "water": 0.8
+    },
+    "traits": [
+      "teacher",
+      "trial"
+    ],
+    "draft": false,
+    "placeholder": true
+  }
+]

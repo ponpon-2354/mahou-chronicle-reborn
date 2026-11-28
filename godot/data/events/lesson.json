@@ -1,0 +1,16 @@
+[
+  {
+    "op": "say",
+    "speaker": "アルベルト",
+    "text_key": "lesson.fire"
+  },
+  {
+    "op": "flag",
+    "id": "ch01.fire_learned",
+    "value": true
+  },
+  {
+    "op": "move",
+    "target": "school"
+  }
+]

@@ -20,7 +20,7 @@ def sheet(path, colors):
         for x in (5,10): p[7*w+i*16+x]=(35,35,48,255)
     png(path,w,h,p)
 sheet(OUT/'characters.png',[(76,145,214),(215,117,125),(116,190,139),(186,146,220)])
-sheet(OUT/'enemies.png',[(160,210,110),(200,105,100)])
+sheet(OUT/'enemies.png',[(160,210,110),(200,105,100),(115,174,205),(196,136,205),(190,163,92),(125,143,158),(93,125,89),(115,128,180)])
 # tile palette 4x1, each tile 16x16
 p=[]; colors=[(66,120,73),(103,156,91),(110,104,153),(186,153,91)]
 for y in range(16):
@@ -39,4 +39,4 @@ with wave.open(str(OUT/'placeholder_bgm.wav'),'wb') as f:
   fade=min(1,(i% (rate//2))/300,((rate//2)-(i%(rate//2)))/300)
   v=int(4500*(1 if phase<.5 else -1)*max(0,fade)); frames.append(struct.pack('<h',v))
  f.writeframes(b''.join(frames))
-print('Generated placeholder textures and WAV in',OUT)
+print('Generated placeholder character, enemy, tile textures and looping WAV in',OUT)

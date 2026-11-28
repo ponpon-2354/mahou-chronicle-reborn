@@ -1,0 +1,31 @@
+[
+  {
+    "op": "say",
+    "speaker": "エレナ",
+    "text_key": "exam.start"
+  },
+  {
+    "op": "battle",
+    "enemies": [
+      "enemy.teacher_elena"
+    ],
+    "win_condition": {
+      "type": "enemy_hp_ratio",
+      "ratio": 0.2
+    }
+  },
+  {
+    "op": "flag",
+    "id": "ch01.exam.passed",
+    "value": true
+  },
+  {
+    "op": "say",
+    "speaker": "校長",
+    "text_key": "ending.congrats"
+  },
+  {
+    "op": "move",
+    "target": "promotion"
+  }
+]

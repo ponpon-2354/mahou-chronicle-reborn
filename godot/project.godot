@@ -2,7 +2,7 @@
 config_version=5
 
 [application]
-config/name="魔法学校クロニクル Phase 0"
+config/name="魔法学校クロニクル"
 config/icon="res://assets/pwa-icon.png"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
@@ -41,4 +41,9 @@ handheld/orientation=1
 defaults/default_clear_color=Color(0.055, 0.075, 0.11, 1)
 
 [autoload]
-Game="*res://scripts/game.gd"
+DataDB="*res://scripts/autoload/data_db.gd"
+GameState="*res://scripts/autoload/game_state.gd"
+SaveManager="*res://scripts/autoload/save_manager.gd"
+SceneRouter="*res://scripts/autoload/scene_router.gd"
+AudioManager="*res://scripts/autoload/audio_manager.gd"
+EventBus="*res://scripts/autoload/event_bus.gd"

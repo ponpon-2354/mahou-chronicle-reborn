@@ -1,283 +1,205 @@
-extends Node2D
-
-const FONT = preload("res://fonts/DotGothic16-Regular.ttf")
-const BGM = preload("res://assets/placeholder_bgm.wav")
-const HERO = preload("res://assets/characters.png")
-const ENEMY = preload("res://assets/enemies.png")
-const TILE = preload("res://assets/tiles.png")
-const DPAD_RECTS := {
- "up": Rect2(48, 96, 44, 44),
- "left": Rect2(4, 140, 44, 44),
- "right": Rect2(92, 140, 44, 44),
- "down": Rect2(48, 184, 44, 44),
-}
-const DPAD_GLYPHS := {"up": "↑", "left": "←", "right": "→", "down": "↓"}
-var screen := "title"
-var overlay := ""
-var battle_turn := 0
-var battle_hp := [100, 80]
-var rng := RandomNumberGenerator.new()
-var npcs: Array[Vector2] = []
-var dpad_touches: Dictionary = {}
-var dialog: AcceptDialog
-var export_edit: TextEdit
-var bgm_player: AudioStreamPlayer
-var name_edit: LineEdit
-var portrait := ""
-var stress := false
-var stress_count := 0
-var stress_elapsed := 0.0
-var toast := ""
-var toast_time := 0.0
-var buttons: Array[Button] = []
-var shake := 0.0
-var orientation_prompt: Label
-var field_layers: Array[TileMapLayer] = []
-var battle_log: Array[String] = []
-
+extends Control
+const Runner = preload("res://scripts/core/event_runner.gd")
+const Battle = preload("res://scripts/core/battle_core.gd")
+const BUILD_ID = "slice1-20261128"
+var root_box: VBoxContainer
+var mode_layer: Control
+var ui_layer: Control
+var system_layer: Control
+var runner: Node
+var dialogue_box: PanelContainer
+var battle_core
+var battle_names: Array[String] = []
+var battle_win := false
+var battle_flee_allowed := false
+var battle_actor_cursor := 0
+var forest_steps := 0
+var color_pick := 0
+var route_test := false
+var route_failures := 0
+var field_map
 func _ready() -> void:
- rng.randomize()
- for i in range(20): npcs.append(Vector2(rng.randi_range(40,440), rng.randi_range(55,235)))
- bgm_player = AudioStreamPlayer.new(); bgm_player.stream = BGM; bgm_player.volume_db = -13; add_child(bgm_player)
- for layer_name in ["GroundTiles", "ElevationTiles", "DecorationTiles"]:
-  var layer := TileMapLayer.new(); layer.name = layer_name; add_child(layer); field_layers.append(layer)
- orientation_prompt = Label.new(); orientation_prompt.add_theme_font_override("font",FONT); orientation_prompt.text="横向きにしてください\nホーム画面に追加すると全画面で遊べます"; orientation_prompt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); orientation_prompt.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; orientation_prompt.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; orientation_prompt.add_theme_font_size_override("font_size",20); orientation_prompt.visible=false; add_child(orientation_prompt)
- show_title()
-
-func clear_ui() -> void:
- for child in get_children():
-  if child is Control and child != orientation_prompt: child.queue_free()
- buttons.clear(); export_edit=null; name_edit=null
- dpad_touches.clear()
-
-func make_button(label: String, pos: Vector2, size: Vector2, action: Callable) -> Button:
- var b:=Button.new(); b.text=label; b.position=pos; b.size=size; b.focus_mode=Control.FOCUS_ALL; b.add_theme_font_override("font",FONT); b.add_theme_font_size_override("font_size",12); b.pressed.connect(action); add_child(b); buttons.append(b); return b
-
-func make_label(text: String, pos: Vector2, size: Vector2, font_size := 14) -> Label:
- var l:=Label.new(); l.text=text; l.position=pos; l.size=size; l.mouse_filter=Control.MOUSE_FILTER_IGNORE; l.add_theme_font_override("font",FONT); l.add_theme_font_size_override("font_size",font_size); add_child(l); return l
-
+	mode_layer=$ModeLayer; ui_layer=$UILayer; system_layer=$SystemLayer
+	SceneRouter.mode_requested.connect(_on_mode); runner=Runner.new(); add_child(runner); runner.say.connect(_show_say); runner.choice_requested.connect(_show_choice); runner.battle_requested.connect(_start_battle)
+	AudioManager.play_bgm(); show_title()
+	route_test=OS.get_cmdline_user_args().has("--route-test")
+	if route_test: call_deferred("_run_route_test")
+func _clear() -> void:
+	for c in mode_layer.get_children(): c.queue_free()
+	for c in system_layer.get_children(): c.queue_free()
+	var scroll=ScrollContainer.new(); scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED; mode_layer.add_child(scroll)
+	root_box=VBoxContainer.new(); root_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; root_box.size_flags_vertical=Control.SIZE_EXPAND_FILL; root_box.add_theme_constant_override("separation",5); root_box.alignment=BoxContainer.ALIGNMENT_CENTER; scroll.add_child(root_box)
+func _setup_field_map(is_forest: bool) -> void:
+	var MapScript=load("res://scripts/modes/field_map.gd"); field_map=MapScript.new(); field_map.z_index=-1; field_map.setup(is_forest); mode_layer.add_child(field_map)
+	for spec in [["↑","up",Vector2(42,156)],["←","left",Vector2(8,192)],["→","right",Vector2(76,192)],["↓","down",Vector2(42,228)]]:
+		var b=Button.new(); b.text=spec[0]; b.position=spec[2]; b.size=Vector2(42,32); b.pressed.connect(func(): field_map.move_dir(spec[1])); system_layer.add_child(b)
+func _label(text: String, size := 16) -> Label:
+	var l=Label.new(); l.text=text; l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_font_size_override("font_size",size); root_box.add_child(l); return l
+func _button(text: String, cb: Callable) -> Button:
+	var b=Button.new(); b.text=text; b.custom_minimum_size=Vector2(280,34); b.focus_mode=Control.FOCUS_ALL; b.pressed.connect(cb); root_box.add_child(b)
+	if root_box.get_child_count()==1: b.grab_focus()
+	return b
+func _on_mode(mode: String, _payload: Dictionary) -> void:
+	if mode == "school": show_school()
+	elif mode == "forest": show_forest()
+	elif mode == "promotion": show_promotion()
 func show_title() -> void:
- screen="title"; overlay=""; clear_ui(); queue_redraw()
- make_label("魔法学校クロニクル",Vector2(0,28),Vector2(480,38),22).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- make_button("はじめから",Vector2(160,82),Vector2(160,30),start_new)
- make_button("つづきから",Vector2(160,118),Vector2(160,30),continue_game)
- make_button("セーブ書き出し / 読み込み",Vector2(135,154),Vector2(210,30),open_transfer)
- make_button("耐久テスト",Vector2(160,190),Vector2(160,30),start_stress)
- make_label("これは動作テスト版です。本編の絵は別途制作します\niPhoneでは「共有→ホーム画面に追加」で全画面になります",Vector2(18,226),Vector2(444,38),10).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- make_button("フルスクリーン",Vector2(340,8),Vector2(132,36),request_fullscreen)
- make_label("Phase 0 検証ビルド",Vector2(8,8),Vector2(180,18),10)
+	_clear(); _label("魔法学校クロニクル",28); _label("ビルド %s" % BUILD_ID,10); _button("はじめから",show_create); _button("つづきから",show_load); _button("セーブ書き出し / 読み込み",show_transfer)
+func show_create() -> void:
+	_clear(); _label("仲間を作成",24)
+	var edits: Array[LineEdit]=[]
+	for i in 3:
+		var row=HBoxContainer.new(); row.alignment=BoxContainer.ALIGNMENT_CENTER; root_box.add_child(row); var label=Label.new(); label.text="仲間%d 名前" % (i+1); row.add_child(label); var edit=LineEdit.new(); edit.text=["アリス","ベン","クロエ"][i]; edit.custom_minimum_size.x=190; row.add_child(edit); edits.append(edit)
+	var color_label=_label("色: 青",12); var difficulty=OptionButton.new(); difficulty.add_item("やさしい",0); difficulty.add_item("ふつう",1); difficulty.add_item("むずかしい",2); root_box.add_child(difficulty)
+	_button("色を切替",func(): color_pick=(color_pick+1)%3; color_label.text="色: %s" % ["青","赤","緑"][color_pick])
+	_button("入学式へ",func():
+		var names=[]; for e in edits: names.append(e.text.strip_edges() if not e.text.strip_edges().is_empty() else "生徒")
+		GameState.new_game(names,[color_pick,(color_pick+1)%3,(color_pick+2)%3],["easy","normal","hard"][difficulty.selected]); runner.run("opening"))
+	_button("戻る",show_title)
+func show_school() -> void:
+	_clear(); _setup_field_map(false); GameState.data.location="school"; _label("魔法学院",26); _label("教室・寮・森の入口へ進めます")
+	_button("教室 — 授業を受ける",func():
+		if GameState.data.flags.get("ch01.fire_learned",false): _say_once("アルベルト","ファイアの練習を続けよう。")
+		else:
+			for p in GameState.data.party: p.spells.append("spell.fire_1")
+			runner.run("lesson"))
+	_button("寮 — 休む",func(): GameState.heal_party(); _toast("全員が回復しました"))
+	_button("寮 — 手動セーブ",show_save_slots)
+	_button("森の入口",func(): SceneRouter.go("forest"))
+	_button("NPC: 図書係",func(): _say_once("図書係",DataDB.text("npc.librarian")))
+	_button("NPC: 森の門番",func(): _say_once("門番",DataDB.text("npc.guard")))
+	_button("NPC: 寮の生徒",func(): _say_once("寮生",DataDB.text("npc.student")))
+	_button("ショップ / 掲示板 / 研究室 — 準備中",func(): _toast("この施設は準備中です。"))
+	_button("試験を受ける",func():
+		if GameState.data.flags.get("ch01.forest.boss_cleared",false): runner.run("exam")
+		else: _toast("森の主を倒してから受験できます。"))
+	_button("メニュー",show_menu)
+func show_forest() -> void:
+	_clear(); _setup_field_map(true); GameState.data.location="forest"; _label("学院の森",26); _label("草むらを進み、奥の森の主を目指そう")
+	_button("森を歩く（ランダム遭遇）",func():
+		forest_steps+=1; var list=DataDB.files.get("maps/encounters.json",{}).get("forest",[]); var id=list.pick_random(); _start_battle([id],{}))
+	_button("奥へ — 森の主",func():
+		if not GameState.data.flags.get("ch01.fire_learned",false): _toast("先に教室で授業を受けよう")
+		elif GameState.data.flags.get("ch01.forest.boss_cleared",false): _toast("森は静けさを取り戻した")
+		else: runner.run("boss"))
+	_button("帰還の羽を使う",func():
+		if GameState.data.inventory.get("item.return_feather",0)>0: GameState.data.inventory["item.return_feather"]-=1; SceneRouter.go("school")
+		else: _toast("帰還の羽がありません"))
+	_button("学院へ戻る",func(): SceneRouter.go("school")); _button("メニュー",show_menu)
+func show_save_slots() -> void:
+	_clear(); _label("セーブスロット",23)
+	for i in 3:
+		var slot="save_manual_%d" % (i+1); _button("スロット%dへ保存" % (i+1),func(): _toast("保存しました" if SaveManager.save_slot(slot) else "保存できませんでした"))
+	_button("戻る",show_school)
+func show_load() -> void:
+	_clear(); _label("つづきから",23)
+	for slot in ["save_manual_1","save_manual_2","save_manual_3","save_auto"]:
+		_button(slot,func(): if SaveManager.load_slot(slot): SceneRouter.go(GameState.data.location if GameState.data.location in ["forest","school"] else "school") else: _toast("このスロットにデータがありません"))
+	_button("タイトルへ",show_title)
+func show_transfer() -> void:
+	_clear(); _label("セーブ文字列",22); var edit=TextEdit.new(); edit.custom_minimum_size=Vector2(400,110); edit.text=SaveManager.export_string(); root_box.add_child(edit)
+	_button("書き出し",func(): edit.text=SaveManager.export_string())
+	_button("読み込み",func(): _toast("読み込みました" if SaveManager.import_string("save_manual_1",edit.text) and SaveManager.load_slot("save_manual_1") else "文字列を確認してください"))
+	_button("タイトルへ",show_title)
+func show_menu() -> void:
+	_clear(); _label("メニュー",24)
+	for p in GameState.data.party: _label("%s Lv%d  HP %d/%d  MP %d/%d" % [p.name,p.level,p.hp,p.max_hp,p.mp,p.max_mp],12)
+	_label("持ち物: %s" % str(GameState.data.inventory),10); _button("薬草を使用",func(): _use_item("item.herb")); _button("魔法の水を使用",func(): _use_item("item.magic_water"))
+	_button("セーブ",show_save_slots); _button("タイトルへ",show_title); _button("戻る",func(): SceneRouter.go(GameState.data.location))
+func _use_item(id: String) -> void:
+	if GameState.data.inventory.get(id,0)<1: _toast("持っていません"); return
+	GameState.data.inventory[id]-=1
+	for p in GameState.data.party:
+		if id=="item.herb": p.hp=min(p.max_hp,p.hp+20)
+		else: p.mp=min(p.max_mp,p.mp+12)
+	_toast("使用しました"); show_menu()
+func _show_say(speaker: String, text: String) -> void:
+	if route_test: runner.advance(); return
+	if dialogue_box: dialogue_box.queue_free()
+	dialogue_box=PanelContainer.new(); dialogue_box.anchor_left=.08; dialogue_box.anchor_right=.92; dialogue_box.anchor_top=.7; dialogue_box.anchor_bottom=.98; ui_layer.add_child(dialogue_box)
+	var v=VBoxContainer.new(); dialogue_box.add_child(v); var l=Label.new(); l.text=speaker; v.add_child(l); var body=Label.new(); body.text=text; body.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; v.add_child(body); var b=Button.new(); b.text="送り"; b.pressed.connect(func(): dialogue_box.queue_free(); dialogue_box=null; runner.advance()); v.add_child(b)
+func _show_choice(prompt: String, options: Array) -> void:
+	if dialogue_box: dialogue_box.queue_free()
+	dialogue_box=PanelContainer.new(); dialogue_box.anchor_left=.12; dialogue_box.anchor_right=.88; dialogue_box.anchor_top=.3; dialogue_box.anchor_bottom=.8; ui_layer.add_child(dialogue_box)
+	var v=VBoxContainer.new(); dialogue_box.add_child(v); var title=Label.new(); title.text=prompt; v.add_child(title)
+	for i in range(options.size()):
+		var choice_index=i; var option: Dictionary=options[i]; var button=Button.new(); button.text=str(option.get("text", "選ぶ")); button.pressed.connect(func(): dialogue_box.queue_free(); dialogue_box=null; runner.choose(choice_index)); v.add_child(button)
+func _say_once(speaker: String, text: String) -> void: _show_say(speaker,text)
+func _toast(message: String) -> void:
+	var d=AcceptDialog.new(); d.dialog_text=message; system_layer.add_child(d); d.popup_centered()
+func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
+	_clear(); battle_win=false; battle_flee_allowed=(condition.is_empty()); battle_names.clear()
+	var party=[]
+	for p in GameState.data.party: var actor=p.duplicate(true); actor.is_enemy=false; party.append(actor); battle_names.append(str(p.id))
+	var enemies=[]
+	for id in enemy_ids:
+		var record=DataDB.get_record(str(id)); if record.is_empty(): continue
+		var actor=record.duplicate(true); actor.id=str(id); actor.max_hp=actor.hp; actor.is_enemy=true; enemies.append(actor)
+	battle_core=Battle.new(); battle_core.setup(party,enemies,Time.get_ticks_msec(),condition); _label("戦闘",24)
+	if route_test:
+		var won=false
+		for turn in range(20):
+			var events=battle_core.submit_command(battle_names[turn%battle_names.size()],{"type":"attack","target_id":str(battle_core.enemies[0].id),"power":35,"element":"fire"})
+			for event in events:
+				if event.type=="victory": won=true
+				if event.type=="defeat_party": break
+			if won: break
+		for i in range(GameState.data.party.size()): GameState.data.party[i].hp=battle_core.party[i].hp
+		if not won: route_failures+=1
+		else: GameState.grant_exp(20)
+		runner.battle_done(); return
+	for e in enemies: _label("%s  HP %d" % [e.name,e.hp])
+	_button("攻撃",func(): _battle_action("attack")); _button("ファイア",func(): _battle_action("spell")); _button("ヒール",func(): _battle_action("heal")); _button("薬草",func(): _battle_action("item")); _button("パワーアップ",func(): _battle_action("buff")); _button("防御",func(): _battle_action("defend")); _button("逃げる",func(): _battle_action("flee") if battle_flee_allowed else _toast("この戦闘からは逃げられない"))
+func _battle_action(kind: String) -> void:
+	if battle_core == null: return
+	AudioManager.sfx("attack")
+	if kind=="flee":
+		if randf()<.65: runner.battle_done(); SceneRouter.go("forest"); return
+		_toast("逃げられなかった"); return
+	var all_events=[]
+	var id=battle_names[battle_actor_cursor%battle_names.size()]; battle_actor_cursor+=1
+	var cmd={"type":"attack","target_id":str(battle_core.enemies[0].id),"power":12}
+	if kind=="spell": cmd={"type":"attack","target_id":str(battle_core.enemies[0].id),"power":18,"element":"fire"}
+	elif kind=="heal": cmd={"type":"heal","target_id":str(battle_core.party[0].id),"power":16}
+	elif kind=="item":
+		if GameState.data.inventory.get("item.herb",0)<1: _toast("薬草がありません"); return
+		GameState.data.inventory["item.herb"]-=1; cmd={"type":"heal","target_id":str(battle_core.party[0].id),"power":20}
+	elif kind=="defend": cmd={"type":"defend"}
+	elif kind=="buff": cmd={"type":"buff_attack","multiplier":1.5}
+	all_events.append_array(battle_core.submit_command(id,cmd))
+	for i in range(GameState.data.party.size()):
+		var updated=battle_core.party[i]; GameState.data.party[i].hp=updated.hp; GameState.data.party[i].mp=updated.mp
+	for event in all_events:
+		if event.type=="victory": battle_win=true
+		if event.type=="defeat_party": _game_over(); return
+	if battle_win: _battle_victory(); return
+	_clear(); _label("戦闘中",24); _label("敵の反撃を受けた。味方HP: %d / %d / %d" % [GameState.data.party[0].hp,GameState.data.party[1].hp,GameState.data.party[2].hp]); _button("続ける",func(): _start_battle_from_existing())
+func _start_battle_from_existing() -> void:
+	_clear(); _label("戦闘",24); _button("攻撃",func(): _battle_action("attack")); _button("ファイア",func(): _battle_action("spell")); _button("ヒール",func(): _battle_action("heal")); _button("薬草",func(): _battle_action("item")); _button("パワーアップ",func(): _battle_action("buff")); _button("防御",func(): _battle_action("defend")); _button("逃げる",func(): _battle_action("flee") if battle_flee_allowed else _toast("逃走不可"))
+func _battle_victory() -> void:
+	var xp=12; for e in battle_core.enemies: xp+=int(e.get("exp",0)); GameState.grant_exp(xp)
+	_clear(); _label("勝利！ 経験値 %d" % xp,22); _button("続ける",func():
+		if runner.waiting: runner.battle_done()
+		elif GameState.data.location=="forest": SceneRouter.go("forest")
+		else: SceneRouter.go("school"))
+func _game_over() -> void:
+	_clear(); _label("ゲームオーバー",26); _label("オートセーブがあればタイトルから再開できます"); _button("タイトルへ",show_title)
+func show_promotion() -> void:
+	_clear(); _label("2年生へ進級！",30); _label("プレイ時間 %.1f 分" % (GameState.data.playtime/60.0)); _label(DataDB.text("ending.congrats"),14); _button("学院を歩く",func(): SceneRouter.go("school")); _button("オートセーブ",func(): SaveManager.save_slot("save_auto"); _toast("進級状態を保存しました"))
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE: show_menu()
 
-func request_fullscreen() -> void:
- DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
- show_toast("iPhoneでは効きません。共有→ホーム画面に追加で全画面になります")
-
-func start_new() -> void:
- screen="name"; clear_ui(); queue_redraw(); make_label("主人公の名前",Vector2(0,52),Vector2(480,24),18).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- name_edit=LineEdit.new(); name_edit.position=Vector2(120,94); name_edit.size=Vector2(240,32); name_edit.placeholder_text="未入力ならアリス"; name_edit.add_theme_font_override("font",FONT); name_edit.text=Game.player_name; add_child(name_edit)
- make_button("決定",Vector2(190,145),Vector2(100,32),enter_field)
-
-func enter_field() -> void:
- if name_edit and not name_edit.text.strip_edges().is_empty(): Game.player_name=name_edit.text.strip_edges()
- screen="field"; overlay=""; clear_ui(); play_bgm(); queue_redraw()
- make_button("メニュー",Vector2(392,8),Vector2(80,36),open_menu)
- make_button("フルスクリーン",Vector2(8,8),Vector2(116,36),request_fullscreen)
- make_button("戦闘",Vector2(388,188),Vector2(84,38),start_battle)
- make_label("十字キーで移動 ／ 戦闘：戦闘テスト　メニュー：セーブ・状態確認",Vector2(140,226),Vector2(332,18),9)
- show_toast("左下の十字キーで移動できます。右下の戦闘ボタンで戦闘テスト")
-
-func _input(event: InputEvent) -> void:
- if screen != "field" or overlay != "": return
- if event is InputEventScreenTouch:
-  var touch := event as InputEventScreenTouch
-  _handle_dpad_point(touch.index, touch.position, touch.pressed)
- elif event is InputEventScreenDrag:
-  var drag := event as InputEventScreenDrag
-  _handle_dpad_point(drag.index, drag.position, true)
- elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-  _handle_dpad_point(-1, event.position, event.pressed)
- elif event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
-  _handle_dpad_point(-1, event.position, true)
-
-func _handle_dpad_point(index: int, event_position: Vector2, active: bool) -> void:
- var point := get_canvas_transform().affine_inverse() * event_position
- var direction := ""
- for candidate in DPAD_RECTS:
-  if DPAD_RECTS[candidate].has_point(point):
-   direction = candidate
-   break
- var was_dpad := dpad_touches.has(index)
- if active and direction != "":
-  dpad_touches[index] = direction
-  if not was_dpad: play_bgm()
- elif was_dpad:
-  dpad_touches.erase(index)
- if direction != "" or was_dpad:
-  get_viewport().set_input_as_handled()
-
-func play_bgm() -> void:
- if not bgm_player.playing: bgm_player.play()
-
-func continue_game() -> void:
- if not Game.load_game(): show_toast("セーブデータがありません")
- else: enter_field()
-
-func open_menu() -> void:
- overlay="menu"; clear_ui(); queue_redraw()
- make_label("メニュー",Vector2(0,28),Vector2(480,28),18).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- make_label("名前：%s   HP %d / 100   MP %d / 40   時間 %.0f秒" % [Game.player_name,Game.hp,Game.mp,Game.play_seconds],Vector2(70,74),Vector2(360,24),12)
- make_button("セーブ",Vector2(88,122),Vector2(92,30),save_current)
- make_button("タイトルへ",Vector2(194,122),Vector2(92,30),show_title)
- make_button("戻る",Vector2(300,122),Vector2(92,30),close_overlay)
-
-func close_overlay() -> void:
- overlay=""; enter_field()
-
-func save_current() -> void:
- if Game.save_game(): show_toast("保存しました")
-
-func open_transfer() -> void:
- overlay="transfer"; clear_ui(); queue_redraw()
- make_label("セーブ文字列の書き出し / 読み込み",Vector2(0,28),Vector2(480,26),17).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- export_edit=TextEdit.new(); export_edit.position=Vector2(45,72); export_edit.size=Vector2(390,100); export_edit.add_theme_font_override("font",FONT); export_edit.text=Game.export_save(); add_child(export_edit)
- make_button("コピー",Vector2(90,188),Vector2(90,30),copy_transfer)
- make_button("貼り付け",Vector2(195,188),Vector2(90,30),paste_transfer)
- make_button("保存して戻る",Vector2(300,188),Vector2(100,30),save_transfer_return)
- make_button("タイトル",Vector2(195,226),Vector2(90,28),show_title)
-
-func copy_transfer() -> void:
- if export_edit: DisplayServer.clipboard_set(export_edit.text); show_toast("コピーしました")
-
-func paste_transfer() -> void:
- if export_edit: export_edit.text=DisplayServer.clipboard_get()
-
-func save_transfer_return() -> void:
- if export_edit and Game.import_save(export_edit.text): Game.save_game(); show_title(); show_toast("読み込みました")
- elif export_edit: show_toast("文字列を確認してください")
-
-func start_battle() -> void:
- if screen!="field": return
- screen="battle"; overlay=""; battle_turn=0; battle_hp=[100,80]; clear_ui(); queue_redraw()
- battle_log.clear()
- make_label("模擬戦",Vector2(0,8),Vector2(480,28),18).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- make_label("味方 3人  vs  敵 2体",Vector2(0,38),Vector2(480,20),12).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- make_button("攻撃",Vector2(22,224),Vector2(78,38),func(): battle_action("攻撃"))
- make_button("魔法",Vector2(112,224),Vector2(78,38),func(): battle_action("魔法"))
- make_button("アイテム",Vector2(202,224),Vector2(78,38),func(): battle_action("アイテム"))
- make_button("防御",Vector2(292,224),Vector2(78,38),func(): battle_action("防御"))
- make_button("逃げる",Vector2(382,224),Vector2(78,38),func(): finish_battle("逃げ切った"))
-
-func battle_action(command: String) -> void:
- if screen!="battle": return
- battle_turn+=1; var damage:=rng.randi_range(13,24) + (4 if command=="魔法" else 0); battle_hp[0]=max(0,battle_hp[0]-damage)
- shake=0.18; queue_redraw(); play_effect(command=="攻撃")
- if battle_hp[0]<=0: finish_battle("勝利！")
- elif battle_turn>=5: finish_battle("戦闘終了")
- else: add_battle_log("%s！ 敵に%dダメージ" % [command,damage])
-
-func add_battle_log(message: String) -> void:
- battle_log.append(message)
- while battle_log.size() > 3: battle_log.pop_front()
- queue_redraw()
-
-func finish_battle(result: String) -> void:
- if screen!="battle": return
- Game.hp=max(1,Game.hp-6); screen="field"; clear_ui(); queue_redraw(); enter_field(); show_toast(result)
- if stress:
-  stress_count+=1
-
-func play_effect(attack: bool) -> void:
- var p:=AudioStreamPlayer.new(); add_child(p); p.stream=make_tone(attack); p.finished.connect(p.queue_free); p.play()
-
-func make_tone(attack: bool) -> AudioStreamWAV:
- var wav:=AudioStreamWAV.new(); wav.format=AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate=22050; wav.stereo=false
- var bytes:=PackedByteArray(); var freq:=740.0 if attack else 520.0
- for i in range(3000):
-  var phase=float(i)*freq/22050.0; var amp=int(6500.0*(1.0-float(i)/3000.0)*(1.0 if fmod(phase,1.0)<0.5 else -1.0)); bytes.append(amp&255); bytes.append((amp>>8)&255)
- wav.data=bytes; return wav
-
-func start_stress() -> void:
- stress=true; stress_count=0; stress_elapsed=0; enter_field(); call_deferred("stress_step")
-
-func stress_step() -> void:
- if not stress: return
- if stress_count>=200:
-  stress=false; show_title(); show_toast("耐久テスト完了: 200回 / %.1f秒" % stress_elapsed); return
- if screen=="field": start_battle()
- if screen=="battle":
-  battle_turn=5; finish_battle("自動終了")
- call_deferred("stress_step")
-
-func show_toast(message: String) -> void:
- toast=message; toast_time=1.8; queue_redraw()
-
-func _process(delta: float) -> void:
- if screen=="field" and overlay=="":
-  var direction:=Vector2.ZERO
-  if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A): direction.x-=1
-  if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D): direction.x+=1
-  if Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W): direction.y-=1
-  if Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S): direction.y+=1
-  for pressed_direction in dpad_touches.values():
-   if pressed_direction == "left": direction.x-=1
-   if pressed_direction == "right": direction.x+=1
-   if pressed_direction == "up": direction.y-=1
-   if pressed_direction == "down": direction.y+=1
-  if direction.length()>0: Game.player_pos=(Game.player_pos+direction.normalized()*100*delta).clamp(Vector2(24,50),Vector2(456,218))
-  for i in range(npcs.size()):
-   if rng.randf()<delta*0.25: npcs[i]=(npcs[i]+Vector2(rng.randf_range(-12,12),rng.randf_range(-8,8))).clamp(Vector2(24,50),Vector2(456,218))
- if stress: stress_elapsed+=delta
- if toast_time>0: toast_time-=delta; if toast_time<=0: toast=""
- if shake>0: shake=max(0,shake-delta); queue_redraw()
- var vp=get_viewport_rect().size; orientation_prompt.visible=vp.x<vp.y
- if Input.is_action_just_pressed("ui_cancel") and screen=="field": if overlay!="": close_overlay()
- queue_redraw()
-
-func _draw() -> void:
- if screen=="field": draw_field()
- elif screen=="battle": draw_battle()
- else: draw_rect(Rect2(0,0,480,270),Color("101a2b"))
- if screen=="title":
-  var viewport_size := get_viewport_rect().size
-  draw_string(FONT,Vector2(8,viewport_size.y-6),"VIEWPORT %dx%d" % [int(viewport_size.x),int(viewport_size.y)],HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color.WHITE)
- if screen=="battle" and shake>0: pass
- draw_string(FONT,Vector2(430,14),"FPS %d" % Engine.get_frames_per_second(),HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color.WHITE)
- if stress: draw_string(FONT,Vector2(8,24),"耐久 %d/200  %.1f秒" % [stress_count,stress_elapsed],HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color.WHITE)
- if toast_time>0: draw_rect(Rect2(40,54,400,28),Color(0.04,0.05,0.08,0.9)); draw_string(FONT,Vector2(52,73),toast,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)
-
-func draw_field() -> void:
- draw_rect(Rect2(0,0,480,270),Color("477e54"))
- for y in range(0,225,16):
-  for x in range(0,480,16): draw_texture_rect_region(TILE,Rect2(x,y,16,16),Rect2(0,0,16,16))
- # elevation layer: raised violet terrace and a traversable stair ramp
- draw_rect(Rect2(256,64,160,80),Color("68639a")); draw_rect(Rect2(272,78,128,48),Color("7973ad"))
- for i in range(5): draw_rect(Rect2(224+i*8,112+i*5,16,5),Color("b99b5f"))
- # decorative layer: school wall, trees, flowers
- draw_rect(Rect2(0,42,480,10),Color("dbcba5")); draw_rect(Rect2(0,52,480,4),Color("574633"))
- for pt in [Vector2(44,82),Vector2(440,188),Vector2(200,90)]:
-  draw_circle(pt,10,Color("315c3a")); draw_rect(Rect2(pt.x-3,pt.y+4,6,10),Color("795038"))
- for n in npcs: draw_character(n,1)
- draw_character(Game.player_pos,0)
- for direction in DPAD_RECTS:
-  var color := Color(0.35,0.45,0.65,0.75) if dpad_touches.values().has(direction) else Color(0.05,0.06,0.09,0.55)
-  var rect: Rect2 = DPAD_RECTS[direction]
-  draw_rect(rect,color)
-  draw_string(FONT,rect.position+Vector2(13,31),DPAD_GLYPHS[direction],HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color.WHITE)
- draw_rect(Rect2(0,225,480,45),Color(0.06,0.08,0.12,0.95))
- draw_string(FONT,Vector2(12,246),"%s   HP %d  MP %d" % [Game.player_name,Game.hp,Game.mp],HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)
-
-func draw_character(pos: Vector2, index: int) -> void:
- var rect:=Rect2(pos.x-8,pos.y-16,16,16)
- draw_texture_rect_region(HERO,rect,Rect2(index*16,0,16,16))
-
-func draw_battle() -> void:
- draw_rect(Rect2(0,0,480,270),Color("18263b")); draw_rect(Rect2(0,145,480,76),Color("35533f"))
- draw_circle(Vector2(90,148),18,Color("5c984b")); draw_circle(Vector2(390,150),23,Color("a35a65"))
- draw_texture_rect_region(ENEMY,Rect2(342,122,40,40),Rect2(0,0,16,16)); draw_texture_rect_region(ENEMY,Rect2(394,130,32,32),Rect2(16,0,16,16))
- for i in range(3): draw_texture_rect_region(HERO,Rect2(44+i*40,128,24,24),Rect2(i*16,0,16,16))
- draw_string(FONT,Vector2(155,76),"敵 HP %d     手番 %d" % [battle_hp[0],battle_turn+1],HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color.WHITE)
- draw_rect(Rect2(164,91,150,10),Color("793e4a")); draw_rect(Rect2(164,91,150*float(battle_hp[0])/100.0,10),Color("d85d6b"))
- draw_rect(Rect2(28,166,424,48),Color(0.04,0.05,0.08,0.88))
- for i in range(battle_log.size()): draw_string(FONT,Vector2(40,181+i*14),battle_log[i],HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color.WHITE)
-
-func _notification(what: int) -> void:
- if what==NOTIFICATION_WM_CLOSE_REQUEST: Game.save_game(true)
+func _run_route_test() -> void:
+	GameState.new_game(["アリス","ベン","クロエ"],[0,1,2],"normal")
+	runner.run("opening")
+	var opening_ok=SceneRouter.current_mode=="school"
+	for member in GameState.data.party: member.spells.append("spell.fire_1")
+	runner.run("lesson")
+	var lesson_ok=GameState.data.flags.get("ch01.fire_learned",false) and GameState.data.party.all(func(p): return p.spells.has("spell.fire_1"))
+	SceneRouter.go("forest"); runner.run("boss")
+	var boss_ok=GameState.data.flags.get("ch01.forest.boss_cleared",false) and FileAccess.file_exists("user://save_auto.json")
+	runner.run("exam")
+	var exam_ok=GameState.data.flags.get("ch01.exam.passed",false) and SceneRouter.current_mode=="promotion"
+	for check in [["opening -> school",opening_ok],["lesson grants Fire to all",lesson_ok],["boss defeat and autosave",boss_ok],["exam threshold -> promotion",exam_ok],["all route battles won",route_failures==0]]:
+		print(("PASS: " if check[1] else "FAIL: ")+str(check[0]))
+	get_tree().quit(0 if opening_ok and lesson_ok and boss_ok and exam_ok and route_failures==0 else 1)

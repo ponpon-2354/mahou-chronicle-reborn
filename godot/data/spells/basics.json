@@ -1,0 +1,46 @@
+[
+  {
+    "id": "spell.fire_1",
+    "name": "ファイア",
+    "mp_cost": 3,
+    "power": 12,
+    "element": "fire",
+    "target": "single",
+    "description_key": "spell.fire.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.aqua",
+    "name": "アクア",
+    "mp_cost": 3,
+    "power": 13,
+    "element": "water",
+    "target": "single",
+    "description_key": "spell.aqua.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.heal",
+    "name": "ヒール",
+    "mp_cost": 4,
+    "power": 18,
+    "element": "heal",
+    "target": "ally",
+    "description_key": "spell.heal.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.power_up",
+    "name": "パワーアップ",
+    "mp_cost": 4,
+    "power": 1.5,
+    "element": "buff_attack",
+    "target": "self",
+    "description_key": "spell.power_up.description",
+    "draft": false,
+    "placeholder": true
+  }
+]

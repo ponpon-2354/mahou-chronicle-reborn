@@ -2,7 +2,7 @@
 """Validate project data using only the Python standard library."""
 import json, re, sys
 from pathlib import Path
-ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data'
+ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'godot'/'data'
 ERRORS=[]; WARNINGS=[]; used_flags=set(); ids={k:{} for k in ('enemy','spell','quest','item')}
 def err(where,msg): ERRORS.append(f'ERROR {where}: {msg}')
 def warn(where,msg): WARNINGS.append(f'WARNING {where}: {msg}')

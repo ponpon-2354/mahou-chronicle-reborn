@@ -1,17 +1,18 @@
 extends RefCounted
-class_name GameState
+class_name CoreGameState
 
 var save_version: int = 1
 var playtime: float = 0.0
 var flags: Dictionary = {}
 var inventory: Dictionary = {}
+var gold: int = 0
 var party: Array = []
 var location: String = ""
 var year: int = 1
 var difficulty: String = "normal"
 
 func to_dict() -> Dictionary:
-	return {"save_version":save_version, "playtime":playtime, "flags":flags.duplicate(true), "inventory":inventory.duplicate(true), "party":party.duplicate(true), "location":location, "year":year, "difficulty":difficulty}
+	return {"save_version":save_version, "playtime":playtime, "flags":flags.duplicate(true), "inventory":inventory.duplicate(true), "gold":gold, "party":party.duplicate(true), "location":location, "year":year, "difficulty":difficulty}
 
 func from_dict(d: Dictionary) -> bool:
 	if not validate_dict(d): return false
@@ -21,6 +22,7 @@ func from_dict(d: Dictionary) -> bool:
 	inventory = d.inventory.duplicate(true)
 	for item_id in inventory:
 		inventory[item_id] = int(inventory[item_id])
+	gold = int(d.get("gold", 0))
 	party = d.party.duplicate(true)
 	for member in party:
 		for field in ["level", "exp", "hp", "mp"]:

@@ -1,0 +1,25 @@
+[
+  {
+    "op": "say",
+    "speaker": "エレナ",
+    "text_key": "boss.before"
+  },
+  {
+    "op": "battle",
+    "enemies": [
+      "enemy.forest_lord"
+    ],
+    "win_condition": {
+      "type": "all_enemies_defeated"
+    }
+  },
+  {
+    "op": "flag",
+    "id": "ch01.forest.boss_cleared",
+    "value": true
+  },
+  {
+    "op": "move",
+    "target": "school"
+  }
+]

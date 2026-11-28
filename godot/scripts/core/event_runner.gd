@@ -1,0 +1,50 @@
+extends Node
+signal say(speaker: String, text: String)
+signal choice_requested(prompt: String, options: Array)
+signal battle_requested(enemies: Array, win_condition: Dictionary)
+signal finished
+var commands: Array = []
+var cursor := 0
+var waiting := false
+var current_event := ""
+func run(event_id: String) -> void:
+	var raw = DataDB.files.get("events/%s.json" % event_id, [])
+	commands = raw if raw is Array else []; cursor=0; current_event=event_id; EventBus.event_started.emit(event_id); _next()
+func advance() -> void:
+	if waiting: waiting=false; _next()
+func battle_done() -> void: waiting=false; _next()
+func choose(index: int) -> void:
+	if not waiting: return
+	var command: Dictionary = commands[cursor-1]
+	var options: Array = command.get("options", [])
+	if index < 0 or index >= options.size(): return
+	var branch: Array = options[index].get("commands", [])
+	for j in range(branch.size()): commands.insert(cursor+j, branch[j])
+	cursor += branch.size(); waiting=false; _next()
+func _next() -> void:
+	while cursor < commands.size():
+		var cmd: Dictionary = commands[cursor]; cursor+=1
+		match str(cmd.get("op", "")):
+			"say":
+				waiting=true; say.emit(str(cmd.get("speaker","")),DataDB.text(str(cmd.get("text_key","")))); return
+			"flag":
+				GameState.data.flags[str(cmd.id)]=cmd.get("value",true); EventBus.flag_changed.emit(str(cmd.id),cmd.get("value",true))
+				if str(cmd.id)=="ch01.forest.boss_cleared": SaveManager.save_slot("save_auto")
+			"give":
+				if cmd.has("item"): GameState.data.inventory[str(cmd.item)]=int(GameState.data.inventory.get(str(cmd.item),0))+int(cmd.get("count",1))
+				if cmd.has("gold"): GameState.data.gold += int(cmd.gold)
+				if cmd.has("exp"): GameState.grant_exp(int(cmd.exp))
+			"battle": waiting=true; battle_requested.emit(cmd.get("enemies",[]),cmd.get("win_condition",{})); return
+			"move": SceneRouter.go(str(cmd.get("target","school")))
+			"wait": waiting=true; get_tree().create_timer(float(cmd.get("seconds",0.2))).timeout.connect(advance); return
+			"choice":
+				var options: Array = cmd.get("options", [])
+				waiting=true; choice_requested.emit(str(cmd.get("prompt", "どうしますか？")),options); return
+			"if":
+				var cond: Dictionary = cmd.get("condition", {})
+				var actual = GameState.data.flags.get(str(cond.get("flag", "")), false)
+				var branch: Array = cmd.get("then", []) if actual == cond.get("equals", true) else cmd.get("else", [])
+				for j in range(branch.size()): commands.insert(cursor + j, branch[j])
+				cursor += branch.size()
+	EventBus.event_finished.emit(current_event)
+	finished.emit()

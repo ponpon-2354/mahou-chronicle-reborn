@@ -2,7 +2,7 @@
 """Count non-draft records by category."""
 import json
 from pathlib import Path
-DATA=Path(__file__).resolve().parents[1]/'data'
+DATA=Path(__file__).resolve().parents[1]/'godot'/'data'
 for cat in ('enemies','spells','quests','items'):
     total=0
     for p in sorted((DATA/cat).glob('**/*.json')):

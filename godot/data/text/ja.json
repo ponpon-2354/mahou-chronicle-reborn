@@ -1,0 +1,18 @@
+{
+  "opening.headmaster": "入学おめでとう。今日からここが君たちの学び舎だ。",
+  "opening.alberto": "基礎を大切に。魔法は練習の積み重ねだよ。",
+  "opening.elena": "困ったら先生に相談してね。森へ行く前に授業を受けて。",
+  "lesson.fire": "三人ともファイアを覚えた！",
+  "boss.before": "森を守る主よ、力をお貸しください。",
+  "exam.start": "教師エレナとの模擬戦です。HPを2割以下にすれば合格！",
+  "ending.congrats": "一年の学びを経て、君たちは二年生へ進級する。新しい冒険はここから始まる。",
+  "npc.librarian": "図書室には古い魔法の記録が眠っています。",
+  "npc.guard": "森では仲間と助け合うんだぞ。",
+  "npc.student": "寮で休めば、みんな元気になるよ。",
+  "facility.ready": "準備中です。",
+  "dialogue.continue": "つづける",
+  "spell.fire.description": "火球を放つ。",
+  "spell.aqua.description": "水弾を放つ。",
+  "spell.heal.description": "味方ひとりを回復。",
+  "spell.power_up.description": "攻撃力を高める。"
+}
