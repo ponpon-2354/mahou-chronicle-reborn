@@ -47,3 +47,18 @@
 - Godot 4.7.2 stable で headless 起動を120フレーム実行し、GDScript の parse/runtime エラーなし。Web release export 成功。`build/web/` に index.html、manifest、service worker、offline page、144/180/512px アイコン、JS、PCK、WASM を確認。manifest のアプリ名は「魔法学校クロニクル Phase 0」、orientation は landscape、display は standalone。
 - 検証環境では Godot のデバッグサーバーがソケットを listen できない警告と、書き込み禁止の `~/.config/godot/editor_settings-4.7.tres` への保存エラーが出る。120フレーム起動のログにはエラーなし。Web export は終了コード 0 で成果物を生成し、スクリプトエラーはなし。
 - PWA の Service Worker が旧版ファイルをキャッシュして更新が反映されない場合がある。更新確認時は Safari のサイトデータ／キャッシュを消去して再読み込みする。ホーム画面追加済みの場合はアイコンからの起動を閉じ、必要に応じてホーム画面の登録を削除してから再追加する。
+
+## fix3 修正・検証（2026-11-28）
+- 原因の見立て：`project.godot` の `window/size/window_width_override=960` / `window_height_override=540` がWebでも初期キャンバスサイズに影響し、`html/canvas_resize_policy=1` だけでは実機ブラウザの画面サイズ追従が不足している可能性がある。
+- `project.godot` からウィンドウサイズ上書きを削除。基準viewportは480×270のまま維持。
+- Web export の `html/head_include` に `html,body` の余白除去・100%サイズ・黒背景・overflow抑止と、`#canvas` の `100vw` 幅・`100vh` の後に `100dvh` を指定するCSSを追加。`resize` / `orientationchange` / `load` 時に `window.innerHeight` をキャンバス高さへ反映する処理も追加。
+- タイトル／フィールドのフルスクリーンボタンは維持し、要求時に「iPhoneでは効きません。共有→ホーム画面に追加で全画面になります」のトーストを表示。
+- Godot 4.7.2 stable でheadless起動を120フレーム実行し、終了コード0。実行ログにGDScriptのparse/runtimeエラーなし。Web release exportも終了コード0で成功。
+- 生成された `godot/build/web/index.html` を確認し、head内に指定CSSおよびリサイズ処理が含まれることを確認。headless import/export時にデバッグサーバーのlisten失敗と、書き込み禁止のユーザー設定・ログ保存エラーは出るが、いずれも今回の実行・exportを妨げず、ビルドは正常終了。
+
+## fix4 修正・検証（2026-11-28）
+- フィールドでのタップ・ドラッグ移動処理と `move_target` / `moving` を削除。キーボードの矢印・WASD移動は維持。
+- 指定座標に上下左右の40×40十字キーを追加。フォーカスを無効化し、各ボタンの `button_down` / `button_up` で個別の押下状態を保持、押されている方向へ連続移動する。方向を合成しているため同時押しで斜め移動できる。
+- 戦闘ボタンを (388,188) に移動。フィールド案内文、入場時トースト、タイトルの遊び方を十字キー操作に更新。トーストは下部操作部と重ならないよう上部に表示。
+- 指定の Godot 4.7.2 stable で headless 起動を120フレーム実行し、終了コード0。GDScriptのparse/runtimeエラーなし。ユーザーログ保存失敗のエラーは出るが起動を妨げない。
+- Web release export 成功（終了コード0）。`godot/build/web/index.html`、JS、PCK、WASM、manifest等を生成。export時に実行環境のデバッグサーバーlisten失敗とユーザー設定保存失敗のエラー表示があるが、exportは正常終了。

@@ -11,8 +11,7 @@ var battle_turn := 0
 var battle_hp := [100, 80]
 var rng := RandomNumberGenerator.new()
 var npcs: Array[Vector2] = []
-var move_target := Vector2.ZERO
-var moving := false
+var dpad_directions := {"up": false, "left": false, "right": false, "down": false}
 var dialog: AcceptDialog
 var export_edit: TextEdit
 var bgm_player: AudioStreamPlayer
@@ -42,6 +41,7 @@ func clear_ui() -> void:
  for child in get_children():
   if child is Control and child != orientation_prompt: child.queue_free()
  buttons.clear(); export_edit=null; name_edit=null
+ for direction in dpad_directions: dpad_directions[direction] = false
 
 func make_button(label: String, pos: Vector2, size: Vector2, action: Callable) -> Button:
  var b:=Button.new(); b.text=label; b.position=pos; b.size=size; b.focus_mode=Control.FOCUS_ALL; b.add_theme_font_override("font",FONT); b.add_theme_font_size_override("font_size",12); b.pressed.connect(action); add_child(b); buttons.append(b); return b
@@ -57,12 +57,13 @@ func show_title() -> void:
  make_button("セーブ書き出し / 読み込み",Vector2(135,154),Vector2(210,30),open_transfer)
  make_button("耐久テスト",Vector2(160,190),Vector2(160,30),start_stress)
  make_label("これは動作テスト版です。本編の絵は別途制作します\niPhoneでは「共有→ホーム画面に追加」で全画面になります",Vector2(18,226),Vector2(444,38),10).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- make_label("あそびかた：タップした場所へ移動／『戦闘』ボタンで戦闘テスト／『メニュー』からセーブ",Vector2(10,254),Vector2(460,14),8).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ make_label("あそびかた：十字キーで移動／『戦闘』ボタンで戦闘テスト／『メニュー』からセーブ",Vector2(10,254),Vector2(460,14),8).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  make_button("フルスクリーン",Vector2(340,8),Vector2(132,36),request_fullscreen)
  make_label("Phase 0 検証ビルド",Vector2(8,8),Vector2(180,18),10)
 
 func request_fullscreen() -> void:
  DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+ show_toast("iPhoneでは効きません。共有→ホーム画面に追加で全画面になります")
 
 func start_new() -> void:
  screen="name"; clear_ui(); queue_redraw(); make_label("主人公の名前",Vector2(0,52),Vector2(480,24),18).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -74,9 +75,21 @@ func enter_field() -> void:
  screen="field"; overlay=""; clear_ui(); play_bgm(); queue_redraw()
  make_button("メニュー",Vector2(392,8),Vector2(80,36),open_menu)
  make_button("フルスクリーン",Vector2(8,8),Vector2(116,36),request_fullscreen)
- make_button("戦闘",Vector2(8,180),Vector2(76,36),start_battle)
- make_label("タップした場所へ移動 ／ 矢印・WASDでも移動\n戦闘：戦闘テスト　メニュー：セーブ・状態確認",Vector2(92,226),Vector2(380,38),9)
- show_toast("タップで移動できます。右上のメニューからセーブ、左下の戦闘ボタンで戦闘テスト")
+ make_dpad_button("↑",Vector2(50,100),"up")
+ make_dpad_button("←",Vector2(6,144),"left")
+ make_dpad_button("→",Vector2(94,144),"right")
+ make_dpad_button("↓",Vector2(50,188),"down")
+ make_button("戦闘",Vector2(388,188),Vector2(84,38),start_battle)
+ make_label("十字キーで移動 ／ 戦闘：戦闘テスト　メニュー：セーブ・状態確認",Vector2(140,226),Vector2(332,18),9)
+ show_toast("左下の十字キーで移動できます。右下の戦闘ボタンで戦闘テスト")
+
+func make_dpad_button(label: String, pos: Vector2, direction: String) -> Button:
+ var b := make_button(label, pos, Vector2(40,40), func(): pass)
+ b.focus_mode = Control.FOCUS_NONE
+ b.add_theme_font_size_override("font_size",18)
+ b.button_down.connect(func(): dpad_directions[direction] = true; play_bgm())
+ b.button_up.connect(func(): dpad_directions[direction] = false)
+ return b
 
 func play_bgm() -> void:
  if not bgm_player.playing: bgm_player.play()
@@ -181,11 +194,11 @@ func _process(delta: float) -> void:
   if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D): direction.x+=1
   if Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W): direction.y-=1
   if Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S): direction.y+=1
-  if direction.length()>0: Game.player_pos=(Game.player_pos+direction.normalized()*100*delta).clamp(Vector2(24,50),Vector2(456,218)); moving=false
-  elif moving:
-   var diff=move_target-Game.player_pos
-   if diff.length()<4: Game.player_pos=move_target; moving=false
-   else: Game.player_pos+=diff.normalized()*110*delta
+  if dpad_directions["left"]: direction.x-=1
+  if dpad_directions["right"]: direction.x+=1
+  if dpad_directions["up"]: direction.y-=1
+  if dpad_directions["down"]: direction.y+=1
+  if direction.length()>0: Game.player_pos=(Game.player_pos+direction.normalized()*100*delta).clamp(Vector2(24,50),Vector2(456,218))
   for i in range(npcs.size()):
    if rng.randf()<delta*0.25: npcs[i]=(npcs[i]+Vector2(rng.randf_range(-12,12),rng.randf_range(-8,8))).clamp(Vector2(24,50),Vector2(456,218))
  if stress: stress_elapsed+=delta
@@ -194,25 +207,6 @@ func _process(delta: float) -> void:
  var vp=get_viewport_rect().size; orientation_prompt.visible=vp.x<vp.y
  if Input.is_action_just_pressed("ui_cancel") and screen=="field": if overlay!="": close_overlay()
 
-func _unhandled_input(event: InputEvent) -> void:
- if screen!="field" or overlay!="": return
- var p := Vector2.ZERO
- var update_target := false
- if event is InputEventScreenTouch and event.pressed:
-  p=get_canvas_transform().affine_inverse()*event.position
-  update_target=true
- elif event is InputEventScreenDrag:
-  p=get_canvas_transform().affine_inverse()*event.position
-  update_target=true
- elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed:
-  p=get_canvas_transform().affine_inverse()*event.position
-  update_target=true
- elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-  p=get_canvas_transform().affine_inverse()*event.position
-  update_target=true
- if update_target:
-  move_target=p.clamp(Vector2(24,50),Vector2(456,218)); moving=true; play_bgm()
-
 func _draw() -> void:
  if screen=="field": draw_field()
  elif screen=="battle": draw_battle()
@@ -220,7 +214,7 @@ func _draw() -> void:
  if screen=="battle" and shake>0: pass
  draw_string(FONT,Vector2(430,14),"FPS %d" % Engine.get_frames_per_second(),HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color.WHITE)
  if stress: draw_string(FONT,Vector2(8,24),"耐久 %d/200  %.1f秒" % [stress_count,stress_elapsed],HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color.WHITE)
- if toast_time>0: draw_rect(Rect2(80,185,320,28),Color(0.04,0.05,0.08,0.9)); draw_string(FONT,Vector2(92,204),toast,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)
+ if toast_time>0: draw_rect(Rect2(40,54,400,28),Color(0.04,0.05,0.08,0.9)); draw_string(FONT,Vector2(52,73),toast,HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)
 
 func draw_field() -> void:
  draw_rect(Rect2(0,0,480,270),Color("477e54"))
