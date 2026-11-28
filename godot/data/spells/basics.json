@@ -42,5 +42,16 @@
     "description_key": "spell.power_up.description",
     "draft": false,
     "placeholder": true
+  },
+  {
+    "id": "spell.fire_2",
+    "name": "ファイラ",
+    "mp_cost": 6,
+    "power": 20,
+    "element": "fire",
+    "target": "single",
+    "description_key": "spell.fire.description",
+    "draft": false,
+    "placeholder": false
   }
 ]

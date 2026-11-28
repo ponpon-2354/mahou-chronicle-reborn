@@ -158,5 +158,28 @@
     ],
     "draft": false,
     "placeholder": true
+  },
+  {
+    "id": "enemy.teacher_mira",
+    "name": "ミラ先生",
+    "hp": 100,
+    "mp": 30,
+    "attack": 9,
+    "defense": 3,
+    "mdef": 4,
+    "speed": 6,
+    "exp": 30,
+    "gold": 0,
+    "spells": [
+      "spell.fire_1",
+      "spell.fire_2"
+    ],
+    "resistances": {},
+    "traits": [
+      "teacher",
+      "trial"
+    ],
+    "draft": false,
+    "placeholder": false
   }
 ]

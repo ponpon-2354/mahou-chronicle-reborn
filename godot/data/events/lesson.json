@@ -1,8 +1,23 @@
 [
   {
     "op": "say",
-    "speaker": "アルベルト",
-    "text_key": "lesson.fire"
+    "speaker": "ミラ先生",
+    "text_key": "lesson.intro"
+  },
+  {
+    "op": "say",
+    "speaker": "",
+    "text_key": "lesson.meet"
+  },
+  {
+    "op": "say",
+    "speaker": "ミラ先生",
+    "text_key": "lesson.assignment"
+  },
+  {
+    "op": "say",
+    "speaker": "",
+    "text_key": "lesson.join"
   },
   {
     "op": "flag",
@@ -10,7 +25,11 @@
     "value": true
   },
   {
-    "op": "move",
-    "target": "school"
+    "op": "flag",
+    "id": "ch01.group_formed",
+    "value": true
+  },
+  {
+    "op": "join"
   }
 ]

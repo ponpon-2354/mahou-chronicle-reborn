@@ -59,6 +59,16 @@
     },
     "placeholder": {
       "type": "boolean"
+    },
+    "mdef": {
+      "type": "number",
+      "minimum": 0
+    },
+    "spells": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
     }
   },
   "required": [

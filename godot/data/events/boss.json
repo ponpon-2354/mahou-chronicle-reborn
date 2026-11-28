@@ -1,7 +1,7 @@
 [
   {
     "op": "say",
-    "speaker": "エレナ",
+    "speaker": "",
     "text_key": "boss.before"
   },
   {
@@ -19,7 +19,8 @@
     "value": true
   },
   {
-    "op": "move",
-    "target": "school"
+    "op": "say",
+    "speaker": "",
+    "text_key": "boss.after"
   }
 ]

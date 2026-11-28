@@ -2,7 +2,7 @@ extends Control
 const Runner = preload("res://scripts/core/event_runner.gd")
 const Battle = preload("res://scripts/core/battle_core.gd")
 const DQWindow = preload("res://scripts/ui/dq_window.gd")
-const BUILD_ID = "slice32-castle-20261128"
+const BUILD_ID = "slice33-story-20261128"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: Control
@@ -36,7 +36,10 @@ var battle_status_labels: Array = []
 var battle_hp_bars: Array = []
 var battle_mp_bars: Array = []
 var battle_message_label: Label
+var battle_stage: Control
+var battle_markers: Array[Label] = []
 var battle_actor_id := ""
+var battle_turn_actor := ""
 var battle_pending_command: Dictionary = {}
 var battle_round_events: Array = []
 func _ready() -> void:
@@ -60,11 +63,13 @@ func _setup_field_map(area: Variant, spawn: Vector2i = Vector2i(-1,-1)) -> void:
 	field_controls.clear()
 	var MapScript=load("res://scripts/modes/field_map.gd"); field_map=MapScript.new(); field_map.z_index=-1; field_map.setup(area,spawn); field_map.interacted.connect(_on_field_interaction); field_map.encounter.connect(_on_field_encounter); field_map.transition_requested.connect(_on_field_transition); mode_layer.add_child(field_map)
 	for spec in [["上","up",Vector2(42,168)],["左","left",Vector2(8,202)],["右","right",Vector2(76,202)],["下","down",Vector2(42,236)]]:
-		var b=Button.new(); b.text=spec[0]; b.position=spec[2]; b.size=Vector2(40,30); DQWindow.apply(b); b.pressed.connect(func(): if is_instance_valid(field_map): field_map.move_dir(spec[1])); system_layer.add_child(b); field_controls.append(b)
+		var b=Button.new(); b.text=spec[0]; b.position=spec[2]; b.size=Vector2(40,30); DQWindow.apply(b); b.button_down.connect(func(): if is_instance_valid(field_map): field_map.held_direction=spec[1]); b.button_up.connect(func(): if is_instance_valid(field_map) and field_map.held_direction==spec[1]: field_map.held_direction=""); system_layer.add_child(b); field_controls.append(b)
 	var a=Button.new(); a.text="話す"; a.position=Vector2(414,218); a.size=Vector2(54,42); DQWindow.apply(a); a.pressed.connect(func(): if is_instance_valid(field_map): field_map.interact()); system_layer.add_child(a); field_controls.append(a)
 
 func _on_field_transition(area: String, spawn: Vector2i) -> void:
 	if field_transitioning: return
+	if field_map.area_id=="courtyard" and area=="forest" and not GameState.data.flags.get("ch01.group_formed",false):
+		field_map.complete_transition(); _say_once("","まだ準備ができていない。まず教室で授業を受けよう。"); return
 	field_transitioning=true
 	for control in field_controls: control.hide()
 	var curtain=ColorRect.new(); curtain.color=Color.BLACK; curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); curtain.modulate.a=0; ui_layer.add_child(curtain)
@@ -89,7 +94,7 @@ func _on_field_interaction(kind: String, id: String) -> void:
 		"chest": _say_once("","（からっぽ）")
 		"npc" when id=="sealed_door": _say_once("","扉は封印されている。")
 		"boss":
-			if not GameState.data.flags.get("ch01.fire_learned",false): _say_once("","先に教室で授業を受けよう。")
+			if not GameState.data.flags.get("ch01.group_formed",false): _say_once("","先に教室で授業を受けよう。")
 			elif not GameState.data.flags.get("ch01.forest.boss_cleared",false): runner.run("boss")
 		"board","lab": _say_once("","準備中です。")
 		"shop": _say_once("店主","いらっしゃい。")
@@ -108,7 +113,7 @@ func _show_dorm_choice() -> void:
 	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.55; dialogue_box.anchor_right=.96; dialogue_box.anchor_top=.56; dialogue_box.anchor_bottom=.88
 	var v=VBoxContainer.new(); dialogue_box.add_child(v)
 	for answer in ["はい","いいえ"]:
-		var b=Button.new(); b.text="▶ " + answer; DQWindow.apply(b); b.pressed.connect(func():
+		var b=Button.new(); b.text=answer; DQWindow.apply(b); b.pressed.connect(func():
 			var accept=answer=="はい"
 			dialogue_box.queue_free(); dialogue_box=null
 			for control in field_controls: control.show()
@@ -118,7 +123,7 @@ func _show_dorm_choice() -> void:
 func _label(text: String, size := 16) -> Label:
 	var l=Label.new(); l.text=text; l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_font_size_override("font_size",size); root_box.add_child(l); return l
 func _button(text: String, cb: Callable) -> Button:
-	var b=Button.new(); b.text="▶ " + text; b.custom_minimum_size=Vector2(280,34); b.focus_mode=Control.FOCUS_ALL; DQWindow.apply(b); b.pressed.connect(cb); root_box.add_child(b)
+	var b=Button.new(); b.text=text; b.custom_minimum_size=Vector2(280,34); b.focus_mode=Control.FOCUS_ALL; DQWindow.apply(b); b.pressed.connect(cb); root_box.add_child(b)
 	if root_box.get_child_count()==1: b.grab_focus()
 	return b
 func _on_mode(mode: String, _payload: Dictionary) -> void:
@@ -186,7 +191,7 @@ func _process(delta: float) -> void:
 			var actor = battle_core.party[i]
 			battle_party_nodes[i].position.y = 166 + sin(battle_anim_clock * 2.2 + i) * 1.5
 			battle_party_nodes[i].modulate = Color(0.55,0.55,0.55) if actor.hp <= 0 else Color.WHITE
-			var marker=mode_layer.find_child("ActiveMarker%d" % i,true,false)
+			var marker=battle_markers[i] if i<battle_markers.size() else null
 			if marker: marker.position.y=150+sin(battle_anim_clock*5.0)*2.0
 		for i in range(battle_enemy_nodes.size()):
 			var actor = battle_core.enemies[i]
@@ -212,7 +217,7 @@ func _show_choice(prompt: String, options: Array) -> void:
 	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.12; dialogue_box.anchor_right=.88; dialogue_box.anchor_top=.3; dialogue_box.anchor_bottom=.8
 	var v=VBoxContainer.new(); dialogue_box.add_child(v); var title=Label.new(); title.text=prompt; v.add_child(title)
 	for i in range(options.size()):
-		var choice_index=i; var option: Dictionary=options[i]; var button=Button.new(); button.text="▶ " + str(option.get("text", "選ぶ")); DQWindow.apply(button); button.pressed.connect(func(): dialogue_box.queue_free(); dialogue_box=null; runner.choose(choice_index)); v.add_child(button)
+		var choice_index=i; var option: Dictionary=options[i]; var button=Button.new(); button.text=str(option.get("text", "選ぶ")); DQWindow.apply(button); button.pressed.connect(func(): dialogue_box.queue_free(); dialogue_box=null; runner.choose(choice_index)); v.add_child(button)
 func _say_once(speaker: String, text: String) -> void: _show_say(speaker,text)
 func _toast(message: String) -> void:
 	var d=AcceptDialog.new(); d.dialog_text=message; system_layer.add_child(d); d.popup_centered()
@@ -237,11 +242,10 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 		if not won: route_failures+=1
 		else: GameState.grant_exp(20)
 		runner.battle_done(); return
-	battle_actions.clear(); battle_actor_cursor=0; battle_log.clear(); _add_battle_display(enemies); _show_battle_commands()
+	battle_actions.clear(); battle_actor_cursor=0; battle_log.clear(); _add_battle_display(enemies); _request_battle_turn()
 func _battle_action(kind: String) -> void:
 	if battle_core == null: return
-	if kind=="flee":
-		if randf()<.65: runner.battle_done(); SceneRouter.go("forest"); return
+	if kind=="flee" and not battle_flee_allowed: return
 	if kind=="skill": _battle_message("まだ おぼえていない。"); return
 	if kind=="equip": _show_equip_menu(); return
 	if kind=="spell": _show_spell_menu(); return
@@ -256,30 +260,21 @@ func _first_living_enemy() -> Dictionary:
 	return {}
 
 func _submit_battle_command(cmd: Dictionary) -> void:
-	if battle_actor_cursor >= battle_names.size(): return
-	var actor_id=battle_names[battle_actor_cursor]
-	var target_id=str(cmd.get("target_id",""))
-	var candidates=battle_core.party if cmd.get("type","")=="heal" else battle_core.enemies
+	if battle_core == null or battle_turn_actor.is_empty(): return
+	var target_id=str(cmd.get("target_id","")); var candidates=battle_core.party if cmd.get("type","")=="heal" else battle_core.enemies
 	var alive=[]
 	for target in candidates:
 		if target.hp>0: alive.append(target)
-	if alive.size()>1:
-		battle_pending_command=cmd; _show_target_menu(alive); return
+	if alive.size()>1 and target_id.is_empty(): battle_pending_command=cmd; _show_target_menu(alive); return
 	if not alive.is_empty() and target_id.is_empty(): cmd["target_id"]=str(alive[0].id)
-	battle_actions.append({"actor_id":actor_id,"command":cmd.duplicate(true)})
-	battle_actor_cursor+=1
-	if battle_actor_cursor>=battle_names.size():
-		_clear_battle_menu(); battle_round_events=battle_core.resolve_round(battle_actions); battle_actions.clear(); battle_event_index=0; battle_event_timer=0; _play_next_battle_event()
-	else: _show_battle_commands()
+	_clear_battle_menu(); battle_round_events=battle_core.act(battle_turn_actor,cmd); battle_event_index=0; battle_event_timer=0; _play_next_battle_event()
 
 func _show_target_menu(targets: Array) -> void:
 	_clear_battle_menu(); var panel=DQWindow.box(mode_layer,Rect2(Vector2(250,185),Vector2(215,75))); var list=VBoxContainer.new(); panel.add_child(list)
 	for index in range(targets.size()):
 		var target=targets[index]; var suffix=" %s" % char(65+index) if candidates_same_name(targets) else ""
-		var b=Button.new(); b.text="▶ %s%s" % [target.name,suffix]; DQWindow.apply(b); b.pressed.connect(func():
-			battle_pending_command["target_id"]=str(target.id); battle_actions.append({"actor_id":battle_names[battle_actor_cursor],"command":battle_pending_command.duplicate(true)}); battle_actor_cursor+=1
-			if battle_actor_cursor>=battle_names.size(): battle_round_events=battle_core.resolve_round(battle_actions); battle_actions.clear(); battle_event_index=0; _play_next_battle_event()
-			else: _show_battle_commands()
+		var b=Button.new(); b.text="%s%s" % [target.name,suffix]; DQWindow.apply(b); b.pressed.connect(func():
+			battle_pending_command["target_id"]=str(target.id); _submit_battle_command(battle_pending_command)
 		); list.add_child(b)
 
 func candidates_same_name(targets: Array) -> bool:
@@ -293,7 +288,7 @@ func _show_spell_menu() -> void:
 	var member=battle_core.party[battle_actor_cursor]
 	for spell_id in member.get("spells",[]):
 		var spell=DataDB.get_record(str(spell_id)); if spell.is_empty(): continue
-		var cost=int(spell.get("mp_cost",0)); var button=Button.new(); button.text="▶ %s MP%d" % [spell.name,cost]; button.disabled=member.mp<cost; DQWindow.apply(button); button.pressed.connect(func():
+		var cost=int(spell.get("mp_cost",0)); var button=Button.new(); button.text="%s MP%d" % [spell.name,cost]; button.disabled=member.mp<cost; DQWindow.apply(button); button.pressed.connect(func():
 			member.mp-=cost; var el=str(spell.get("element","fire")); var cmd={"type":"attack","target_id":"","power":int(spell.get("power",12)),"element":el}
 			if el=="heal": cmd={"type":"heal","target_id":"","power":int(spell.get("power",18))}
 			_submit_battle_command(cmd)
@@ -304,7 +299,7 @@ func _show_item_menu() -> void:
 	_clear_battle_menu(); var panel=DQWindow.box(mode_layer,Rect2(Vector2(12,178),Vector2(230,82))); var list=VBoxContainer.new(); panel.add_child(list)
 	for item_id in GameState.data.inventory:
 		var count=int(GameState.data.inventory[item_id]); if count<=0: continue
-		var record=DataDB.get_record(str(item_id)); var button=Button.new(); button.text="▶ %s ×%d" % [record.get("name",item_id),count]; DQWindow.apply(button); button.pressed.connect(func():
+		var record=DataDB.get_record(str(item_id)); var button=Button.new(); button.text="%s ×%d" % [record.get("name",item_id),count]; DQWindow.apply(button); button.pressed.connect(func():
 			GameState.data.inventory[item_id]-=1; _submit_battle_command({"type":"heal","target_id":"","power":int(record.get("effect",{}).get("heal_hp",20))})
 		); list.add_child(button)
 	if list.get_child_count()==0: var label=Label.new(); label.text="どうぐがない"; list.add_child(label)
@@ -327,7 +322,7 @@ func _play_next_battle_event() -> void:
 		var target_node=_battle_actor_node(str(event.get("target_id","")))
 		if target_node:
 			target_node.modulate=Color(1.0,0.55,0.45) if event.type=="damage" else Color(0.55,1.0,0.55)
-			var pop=Label.new(); pop.text=str(event.amount); pop.position=target_node.position+Vector2(4,-12); pop.add_theme_font_size_override("font_size",20); pop.add_theme_color_override("font_color",Color(0.3,1.0,0.4) if event.type=="heal" else Color(1.0,0.68,0.16)); mode_layer.find_child("BattleStage").add_child(pop)
+			var pop=Label.new(); pop.text=str(event.amount); pop.position=target_node.position+Vector2(4,-12); pop.add_theme_font_size_override("font_size",20); pop.add_theme_color_override("font_color",Color(0.3,1.0,0.4) if event.type=="heal" else Color(1.0,0.68,0.16)); battle_stage.add_child(pop)
 			var tween=create_tween(); tween.tween_property(pop,"position:y",pop.position.y-18,0.65); tween.parallel().tween_property(pop,"modulate:a",0.0,0.65); tween.tween_callback(pop.queue_free)
 	match event.type:
 		"damage": line="%sの こうげき！ %sに %dの ダメージ！！" % [actor.get("name",""),target.get("name",""),event.amount]
@@ -356,14 +351,27 @@ func _finish_battle_round() -> void:
 	for i in range(GameState.data.party.size()): GameState.data.party[i].hp=battle_core.party[i].hp; GameState.data.party[i].mp=battle_core.party[i].mp
 	if battle_win: _battle_victory(); return
 	if battle_core.party.all(func(p): return p.hp<=0): _game_over(); return
-	battle_actor_cursor=0; _show_battle_commands()
+	_request_battle_turn()
+
+func _request_battle_turn() -> void:
+	battle_turn_actor=battle_core.next_actor_id()
+	if battle_turn_actor.is_empty():
+		battle_core.setup(battle_core.party,battle_core.enemies,Time.get_ticks_msec(),battle_core.win_condition)
+		battle_turn_actor=battle_core.next_actor_id()
+	if battle_turn_actor.is_empty(): return
+	if str(_battle_actor(battle_turn_actor).get("is_enemy",false))=="true":
+		battle_round_events=battle_core.act(battle_turn_actor,{}); battle_event_index=0; battle_event_timer=0; _play_next_battle_event(); return
+	for i in range(battle_names.size()):
+		if battle_names[i]==battle_turn_actor: battle_actor_cursor=i
+	_show_battle_commands()
+
 func _enemy_texture_path(enemy_id: String) -> String:
-	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.forest_lord":"enemy_forest_lord.png","enemy.teacher_elena":"npc_elena.png"}
+	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.forest_lord":"enemy_forest_lord.png","enemy.teacher_elena":"npc_elena.png","enemy.teacher_mira":"../sfc/npc_teacher_mira_sfc.png"}
 	return "res://assets/sprites/ai/%s" % images.get(enemy_id, "enemy_moss_slime.png")
 
 func _add_battle_display(enemies: Array) -> void:
 	_clear(); battle_party_nodes.clear(); battle_enemy_nodes.clear(); battle_status_labels.clear(); battle_hp_bars.clear(); battle_mp_bars.clear()
-	var stage=Control.new(); stage.name="BattleStage"; stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); stage.mouse_filter=Control.MOUSE_FILTER_IGNORE; mode_layer.add_child(stage)
+	var stage=Control.new(); battle_stage=stage; battle_markers.clear(); stage.name="BattleStage"; stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); stage.mouse_filter=Control.MOUSE_FILTER_IGNORE; mode_layer.add_child(stage)
 	var bg=TextureRect.new(); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); var grad=Gradient.new(); grad.colors=PackedColorArray([Color(0.018,0.09,0.055),Color(0.06,0.22,0.12)]) if GameState.data.location=="forest" else PackedColorArray([Color(0.018,0.035,0.12),Color(0.055,0.09,0.2)]); var grad_texture=GradientTexture2D.new(); grad_texture.gradient=grad; grad_texture.fill_from=Vector2(0,0); grad_texture.fill_to=Vector2(0,1); bg.texture=grad_texture; bg.stretch_mode=TextureRect.STRETCH_SCALE; stage.add_child(bg)
 	var ground=ColorRect.new(); ground.position=Vector2(0,142); ground.size=Vector2(480,128); ground.color=Color(0.12,0.19,0.12) if GameState.data.location=="forest" else Color(0.16,0.18,0.25); stage.add_child(ground)
 	var enemy_width=minf(185.0,360.0/maxf(1.0,float(enemies.size())))
@@ -373,32 +381,29 @@ func _add_battle_display(enemies: Array) -> void:
 	for i in range(GameState.data.party.size()):
 		var p=GameState.data.party[i]; var walk_paths={"hero.alice":"alice_walk_sfc.png","hero.ben":"ben_walk_sfc.png","hero.chloe":"chloe_walk_sfc.png"}; var path="res://assets/sprites/sfc/%s" % walk_paths.get(str(p.id),"alice_walk_sfc.png")
 		var member=TextureRect.new(); var sheet=load(path); var frame=AtlasTexture.new(); frame.atlas=sheet; frame.region=Rect2(0,48,16,24); member.texture=frame; member.position=Vector2(95+i*48,166); member.size=Vector2(32,48); member.stretch_mode=TextureRect.STRETCH_SCALE; member.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST; stage.add_child(member); battle_party_nodes.append(member)
-		var marker=Label.new(); marker.name="ActiveMarker%d" % i; marker.text="▼"; marker.position=Vector2(member.position.x+5,150); marker.add_theme_color_override("font_color",Color.YELLOW); marker.visible=i==battle_actor_cursor; stage.add_child(marker)
+		var marker=Label.new(); marker.name="ActiveMarker%d" % i; battle_markers.append(marker); marker.text="▼"; marker.position=Vector2(member.position.x+5,150); marker.add_theme_color_override("font_color",Color.YELLOW); marker.visible=i==battle_actor_cursor; stage.add_child(marker)
 	var status_top=5.0
 	for p in battle_core.party:
 		var panel=DQWindow.box(stage,Rect2(Vector2(365,status_top),Vector2(110,51))); var box=VBoxContainer.new(); box.add_theme_constant_override("separation",0); panel.add_child(box); var info=Label.new(); info.text="%s Lv%d  HP %d/%d  MP %d/%d" % [p.name,p.level,p.hp,p.max_hp,p.mp,p.max_mp]; info.add_theme_font_size_override("font_size",8); box.add_child(info); battle_status_labels.append(info)
 		var hpbar=ProgressBar.new(); hpbar.custom_minimum_size=Vector2(85,6); hpbar.show_percentage=false; hpbar.value=100.0*float(p.hp)/maxf(1.0,float(p.max_hp)); hpbar.add_theme_stylebox_override("fill",_bar_style(Color(0.15,0.82,0.25))); box.add_child(hpbar); battle_hp_bars.append(hpbar)
 		var mpbar=ProgressBar.new(); mpbar.custom_minimum_size=Vector2(85,6); mpbar.show_percentage=false; mpbar.value=100.0*float(p.mp)/maxf(1.0,float(p.max_mp)); mpbar.add_theme_stylebox_override("fill",_bar_style(Color(0.2,0.45,1.0))); box.add_child(mpbar); battle_mp_bars.append(mpbar); status_top+=54
 	battle_message_label=Label.new(); battle_message_label.position=Vector2(35,244); battle_message_label.size=Vector2(330,22); battle_message_label.add_theme_color_override("font_color",Color.WHITE); battle_message_label.add_theme_color_override("font_shadow_color",Color.BLACK); battle_message_label.add_theme_constant_override("shadow_offset_x",2); battle_message_label.add_theme_constant_override("shadow_offset_y",2); battle_message_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; stage.add_child(battle_message_label)
-	var escape=Button.new(); escape.text="▶ たたかう"; escape.position=Vector2(12,202); escape.size=Vector2(125,26); DQWindow.apply(escape); escape.pressed.connect(_show_battle_commands); stage.add_child(escape)
-	var flee=Button.new(); flee.text="にげる"; flee.position=Vector2(12,230); flee.size=Vector2(125,26); DQWindow.apply(flee); flee.disabled=not battle_flee_allowed; flee.pressed.connect(func(): _battle_action("flee")); stage.add_child(flee)
+	
 
 func _bar_style(color: Color) -> StyleBoxFlat:
 	var style=StyleBoxFlat.new(); style.bg_color=color; return style
 
 func _show_battle_commands() -> void:
 	_clear_battle_menu()
-	for child in mode_layer.get_children():
-		if child.name=="BattleStage":
-			for node in child.get_children():
-				if node.name.begins_with("ActiveMarker"): node.visible=node.name=="ActiveMarker%d" % battle_actor_cursor
+	for i in range(battle_markers.size()): battle_markers[i].visible=i==battle_actor_cursor
+	if true:
 		if battle_message_label: battle_message_label.text="%s の ばん" % battle_core.party[battle_actor_cursor].name
 	var panel=DQWindow.box(mode_layer,Rect2(Vector2(12,181),Vector2(205,82))); var heading=Label.new(); heading.text=battle_core.party[battle_actor_cursor].name; panel.add_child(heading); var grid=GridContainer.new(); grid.columns=2; panel.add_child(grid)
-	for pair in [["こうげき","attack"],["じゅもん","spell"],["ぼうぎょ","defend"],["とくぎ","skill"],["どうぐ","item"],["そうび","equip"]]:
+	for pair in [["こうげき","attack"],["じゅもん","spell"],["ぼうぎょ","defend"],["どうぐ","item"],["にげる","flee"]]:
 		var b=Button.new(); b.text=pair[0]; b.custom_minimum_size=Vector2(88,18); DQWindow.apply(b); b.pressed.connect(func(): _battle_action(pair[1])); grid.add_child(b)
 
 func _start_battle_from_existing() -> void:
-	_add_battle_display(battle_core.enemies); _show_battle_commands()
+	_add_battle_display(battle_core.enemies); _request_battle_turn()
 func _battle_victory() -> void:
 	var xp=12; for e in battle_core.enemies: xp+=int(e.get("exp",0)); GameState.grant_exp(xp)
 	_clear(); _label("勝利！ 経験値 %d" % xp,22); _button("続ける",func():

@@ -1,31 +1,56 @@
 [
   {
     "op": "say",
-    "speaker": "エレナ",
-    "text_key": "exam.start"
-  },
-  {
-    "op": "battle",
-    "enemies": [
-      "enemy.teacher_elena"
-    ],
-    "win_condition": {
-      "type": "enemy_hp_ratio",
-      "ratio": 0.2
-    }
+    "speaker": "ミラ先生",
+    "text_key": "report.done"
   },
   {
     "op": "flag",
-    "id": "ch01.exam.passed",
+    "id": "ch01.report_done",
     "value": true
   },
   {
-    "op": "say",
-    "speaker": "校長",
-    "text_key": "ending.congrats"
-  },
-  {
-    "op": "move",
-    "target": "promotion"
+    "op": "choice",
+    "prompt": "学年末試験を受けますか？",
+    "options": [
+      {
+        "text": "受ける",
+        "commands": [
+          {
+            "op": "say",
+            "speaker": "ミラ先生",
+            "text_key": "exam.start"
+          },
+          {
+            "op": "battle",
+            "enemies": [
+              "enemy.teacher_mira"
+            ],
+            "win_condition": {
+              "type": "enemy_hp_ratio",
+              "ratio": 0.2
+            }
+          },
+          {
+            "op": "flag",
+            "id": "ch01.exam.passed",
+            "value": true
+          },
+          {
+            "op": "say",
+            "speaker": "アルベルト",
+            "text_key": "ending.congrats"
+          },
+          {
+            "op": "move",
+            "target": "promotion"
+          }
+        ]
+      },
+      {
+        "text": "まだ",
+        "commands": []
+      }
+    ]
   }
 ]

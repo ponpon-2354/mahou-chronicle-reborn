@@ -26,7 +26,9 @@ func _next() -> void:
 		var cmd: Dictionary = commands[cursor]; cursor+=1
 		match str(cmd.get("op", "")):
 			"say":
-				waiting=true; say.emit(str(cmd.get("speaker","")),DataDB.text(str(cmd.get("text_key","")))); return
+				var line=DataDB.text(str(cmd.get("text_key","")))
+				for i in range(GameState.data.party.size()): line=line.replace("{m%d}" % i,str(GameState.data.party[i].name))
+				waiting=true; say.emit(str(cmd.get("speaker","")),line); return
 			"flag":
 				GameState.data.flags[str(cmd.id)]=cmd.get("value",true); EventBus.flag_changed.emit(str(cmd.id),cmd.get("value",true))
 				if str(cmd.id)=="ch01.forest.boss_cleared": SaveManager.save_slot("save_auto")
@@ -34,6 +36,9 @@ func _next() -> void:
 				if cmd.has("item"): GameState.data.inventory[str(cmd.item)]=int(GameState.data.inventory.get(str(cmd.item),0))+int(cmd.get("count",1))
 				if cmd.has("gold"): GameState.data.gold += int(cmd.gold)
 				if cmd.has("exp"): GameState.grant_exp(int(cmd.exp))
+			"join":
+				for i in range(1, GameState.data.party.size()): GameState.data.party[i]["joined"] = true
+				for p in GameState.data.party: if not p.spells.has("spell.fire_1"): p.spells.append("spell.fire_1")
 			"battle": waiting=true; battle_requested.emit(cmd.get("enemies",[]),cmd.get("win_condition",{})); return
 			"move": SceneRouter.go(str(cmd.get("target","school")))
 			"wait": waiting=true; get_tree().create_timer(float(cmd.get("seconds",0.2))).timeout.connect(advance); return
