@@ -27,7 +27,6 @@ var shake := 0.0
 var orientation_prompt: Label
 var field_layers: Array[TileMapLayer] = []
 var battle_log: Array[String] = []
-var viewport_diagnostic: Label
 
 func _ready() -> void:
  rng.randomize()
@@ -52,7 +51,6 @@ func make_label(text: String, pos: Vector2, size: Vector2, font_size := 14) -> L
 
 func show_title() -> void:
  screen="title"; overlay=""; clear_ui(); queue_redraw()
- viewport_diagnostic = make_label("",Vector2(8,254),Vector2(300,14),10)
  make_label("魔法学校クロニクル",Vector2(0,28),Vector2(480,38),22).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  make_button("はじめから",Vector2(160,82),Vector2(160,30),start_new)
  make_button("つづきから",Vector2(160,118),Vector2(160,30),continue_game)
@@ -189,9 +187,6 @@ func show_toast(message: String) -> void:
  toast=message; toast_time=1.8; queue_redraw()
 
 func _process(delta: float) -> void:
- if is_instance_valid(viewport_diagnostic):
-  var viewport_size := get_viewport_rect().size
-  viewport_diagnostic.text = "VIEWPORT %dx%d" % [int(viewport_size.x), int(viewport_size.y)]
  if screen=="field" and overlay=="":
   var direction:=Vector2.ZERO
   if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A): direction.x-=1
@@ -215,6 +210,9 @@ func _draw() -> void:
  if screen=="field": draw_field()
  elif screen=="battle": draw_battle()
  else: draw_rect(Rect2(0,0,480,270),Color("101a2b"))
+ if screen=="title":
+  var viewport_size := get_viewport_rect().size
+  draw_string(FONT,Vector2(8,viewport_size.y-6),"VIEWPORT %dx%d" % [int(viewport_size.x),int(viewport_size.y)],HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color.WHITE)
  if screen=="battle" and shake>0: pass
  draw_string(FONT,Vector2(430,14),"FPS %d" % Engine.get_frames_per_second(),HORIZONTAL_ALIGNMENT_LEFT,-1,10,Color.WHITE)
  if stress: draw_string(FONT,Vector2(8,24),"耐久 %d/200  %.1f秒" % [stress_count,stress_elapsed],HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color.WHITE)

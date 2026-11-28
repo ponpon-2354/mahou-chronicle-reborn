@@ -70,3 +70,10 @@
 - タイトル画面に診断ラベル「VIEWPORT WxH」（実ビューポートサイズ）を追加し、_processで毎フレーム更新。
 - headless起動120フレームでスクリプトエラーなし。Webエクスポート成功（出力フォルダを空にしてから再出力し、SW/manifest等の残骸がないことを確認）。index.html の canvasResizePolicy=2 とメタタグ含有を確認。
 - Codexの実行は最終検証ステップで異常終了（exit 101）したが、変更とエクスポート自体は完了していたため、統合側で残作業（クリーン再出力・本追記・commit）を実施した。
+
+## fix6 修正・検証（2026-11-28）
+- Web export の `html/head_include` に `load` 後300ms・1000ms・2500msで `window.dispatchEvent(new Event('resize'))` を実行する処理を追加。既存のCSS、`resize` / `orientationchange` / `load` のキャンバス高さ調整、`canvas_resize_policy=2` は維持。
+- fix5 の VIEWPORT 診断 Label と `_process` の毎フレーム更新を削除。タイトル画面の `_draw()` でのみ、実ビューポートサイズを白色10pxの `VIEWPORT WxH` として左下（x=8、y=viewport height−6）に描画。
+- Godot 4.7.2 stable で `--headless --quit-after 120` を実行し、終了コード0。GDScript の parse/runtime エラーなし。Fontconfig cache と `user://logs` の書き込み不可に関する環境エラー表示はあった。
+- Web release export 前に `godot/build/web/` 内を空にしてから出力し、終了コード0で成功。生成された `index.html` に遅延 resize dispatch と `canvasResizePolicy: 2` を確認。生成物は index.html、JS、PCK、WASM、アイコン類。Service Worker は生成されておらず、前回出力の残骸なし。
+- export 時に実行環境の Godot デバッグサーバー listen 失敗と `~/.config/godot/editor_settings-4.7.tres` 保存失敗が表示されたが、export は正常終了し成果物を生成。
