@@ -22,6 +22,7 @@ textures/canvas_textures/default_texture_filter=0
 textures/default_filters/texture_filter=0
 
 [gui]
+theme/custom="res://fonts/theme.tres"
 theme/default_font="res://fonts/DotGothic16-Regular.ttf"
 theme/default_font_size=12
 

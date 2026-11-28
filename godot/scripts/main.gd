@@ -1,7 +1,7 @@
 extends Control
 const Runner = preload("res://scripts/core/event_runner.gd")
 const Battle = preload("res://scripts/core/battle_core.gd")
-const BUILD_ID = "slice2-art-20261128"
+const BUILD_ID = "slice2-fontfix-20261128"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: Control
@@ -19,6 +19,11 @@ var route_test := false
 var route_failures := 0
 var field_map
 func _ready() -> void:
+	var jp_font = load("res://fonts/DotGothic16-Regular.ttf")
+	if jp_font != null:
+		ThemeDB.fallback_font = jp_font
+		ThemeDB.fallback_font_size = 16
+		theme = load("res://fonts/theme.tres")
 	mode_layer=$ModeLayer; ui_layer=$UILayer; system_layer=$SystemLayer
 	SceneRouter.mode_requested.connect(_on_mode); runner=Runner.new(); add_child(runner); runner.say.connect(_show_say); runner.choice_requested.connect(_show_choice); runner.battle_requested.connect(_start_battle)
 	AudioManager.play_bgm(); show_title()
