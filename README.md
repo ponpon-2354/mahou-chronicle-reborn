@@ -8,4 +8,5 @@
   - 通常の司令（章ごとの設計相談・レビュー）は **Sonnet**
   - 軽い確認は **Haiku**。Groq/DeepSeek橋渡し版は司令塔には使わない（中身がClaudeでなくなるため）
 - 開発順序は仕様書第17章に従う。Phase 0 = Godot 4 Web出力 × iPhone/iPad Safari の動作検証（起動・横画面・タップ・セーブ保持・メモリ）を最初に実施し、合格してから本編実装に入る。
+- Phase 0検証ビルド公開先（2026-11-28、千葉が承認）：https://ponpon-2354.github.io/mahou-chronicle-reborn/ （リポジトリ ponpon-2354/mahou-chronicle-reborn、公開用フォルダは ~/workspace/publish-mahou-phase0）
 - 数値目標（敵200種以上／魔法80種以上／装備5カテゴリ各30種以上／アイテム75種以上／サブクエスト200件以上／討伐100件以上／ダンジョン15以上／ボス20以上／メイン10章以上）は tools/ 配下の自動カウントで常時検証し、未達の間は「未完成」と扱う。
