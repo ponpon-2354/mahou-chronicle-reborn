@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cp1kppj7sui5y"
-path="res://.godot/imported/ben_walk_sfc.png-a78efa9d4378d8d0bd7cbcc87a1e28e3.ctex"
+uid="uid://cki4nrxn5r20y"
+path="res://.godot/imported/table_set.png-ce1fdf0be17588a2f227eca98f2eef60.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/sfc/ben_walk_sfc.png"
-dest_files=["res://.godot/imported/ben_walk_sfc.png-a78efa9d4378d8d0bd7cbcc87a1e28e3.ctex"]
+source_file="res://assets/objects/table_set.png"
+dest_files=["res://.godot/imported/table_set.png-ce1fdf0be17588a2f227eca98f2eef60.ctex"]
 
 [params]
 

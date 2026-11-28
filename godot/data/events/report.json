@@ -1,0 +1,12 @@
+[
+  {
+    "op": "say",
+    "speaker": "ミラ先生",
+    "text_key": "report.done"
+  },
+  {
+    "op": "flag",
+    "id": "ch01.report_done",
+    "value": true
+  }
+]

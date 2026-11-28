@@ -2,7 +2,7 @@ extends Control
 const Runner = preload("res://scripts/core/event_runner.gd")
 const Battle = preload("res://scripts/core/battle_core.gd")
 const DQWindow = preload("res://scripts/ui/dq_window.gd")
-const BUILD_ID = "slice33-story-20261128"
+const BUILD_ID = "slice33-fix3-20261128"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: Control
@@ -42,6 +42,12 @@ var battle_actor_id := ""
 var battle_turn_actor := ""
 var battle_pending_command: Dictionary = {}
 var battle_round_events: Array = []
+var battle_fled := false
+var battle_return_area := "courtyard"
+var battle_return_cell := Vector2i(18,17)
+var menu_return_area := ""
+var menu_return_cell := Vector2i(-1,-1)
+var menu_open := false
 func _ready() -> void:
 	var jp_font = load("res://fonts/DotGothic16-Regular.ttf")
 	if jp_font != null:
@@ -49,7 +55,7 @@ func _ready() -> void:
 		ThemeDB.fallback_font_size = 16
 		theme = load("res://fonts/theme.tres")
 	mode_layer=$ModeLayer; ui_layer=$UILayer; system_layer=$SystemLayer
-	SceneRouter.mode_requested.connect(_on_mode); runner=Runner.new(); add_child(runner); runner.say.connect(_show_say); runner.choice_requested.connect(_show_choice); runner.battle_requested.connect(_start_battle)
+	SceneRouter.mode_requested.connect(_on_mode); runner=Runner.new(); add_child(runner); runner.say.connect(_show_say); runner.choice_requested.connect(_show_choice); runner.battle_requested.connect(_start_battle); runner.finished.connect(_on_event_finished)
 	AudioManager.play_bgm(); show_title()
 	route_test=OS.get_cmdline_user_args().has("--route-test")
 	if route_test: call_deferred("_run_route_test")
@@ -57,6 +63,9 @@ func _clear() -> void:
 	field_controls.clear()
 	for c in mode_layer.get_children(): c.queue_free()
 	for c in system_layer.get_children(): c.queue_free()
+	field_map=null
+	battle_stage=null
+	battle_message_label=null
 	var scroll=ScrollContainer.new(); scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED; mode_layer.add_child(scroll)
 	root_box=VBoxContainer.new(); root_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; root_box.size_flags_vertical=Control.SIZE_EXPAND_FILL; root_box.add_theme_constant_override("separation",5); root_box.alignment=BoxContainer.ALIGNMENT_CENTER; scroll.add_child(root_box)
 func _setup_field_map(area: Variant, spawn: Vector2i = Vector2i(-1,-1)) -> void:
@@ -65,6 +74,10 @@ func _setup_field_map(area: Variant, spawn: Vector2i = Vector2i(-1,-1)) -> void:
 	for spec in [["上","up",Vector2(42,168)],["左","left",Vector2(8,202)],["右","right",Vector2(76,202)],["下","down",Vector2(42,236)]]:
 		var b=Button.new(); b.text=spec[0]; b.position=spec[2]; b.size=Vector2(40,30); DQWindow.apply(b); b.button_down.connect(func(): if is_instance_valid(field_map): field_map.held_direction=spec[1]); b.button_up.connect(func(): if is_instance_valid(field_map) and field_map.held_direction==spec[1]: field_map.held_direction=""); system_layer.add_child(b); field_controls.append(b)
 	var a=Button.new(); a.text="話す"; a.position=Vector2(414,218); a.size=Vector2(54,42); DQWindow.apply(a); a.pressed.connect(func(): if is_instance_valid(field_map): field_map.interact()); system_layer.add_child(a); field_controls.append(a)
+
+func _on_event_finished(event_id: String) -> void:
+	if event_id=="lesson" and is_instance_valid(field_map) and field_map.area_id=="classroom":
+		field_map.setup("classroom",field_map.cell)
 
 func _on_field_transition(area: String, spawn: Vector2i) -> void:
 	if field_transitioning: return
@@ -83,12 +96,10 @@ func _on_field_transition(area: String, spawn: Vector2i) -> void:
 func _on_field_interaction(kind: String, id: String) -> void:
 	match kind:
 		"classroom":
-			if GameState.data.flags.get("ch01.forest.boss_cleared",false): runner.run("exam")
-			elif GameState.data.flags.get("ch01.fire_learned",false): _say_once("エレナ","ファイアの練習を続けよう。")
-			else:
-				for p in GameState.data.party:
-					if not p.spells.has("spell.fire_1"): p.spells.append("spell.fire_1")
-				runner.run("lesson")
+			if not GameState.data.flags.get("ch01.fire_learned",false): runner.run("lesson")
+			elif GameState.data.flags.get("ch01.forest.boss_cleared",false) and not GameState.data.flags.get("ch01.report_done",false): runner.run("report")
+			elif GameState.data.flags.get("ch01.report_done",false): runner.run("exam")
+			else: _say_once("ミラ先生",DataDB.text("lesson.practice"))
 		"dorm": _show_dorm_choice()
 		"exit": _on_field_transition(id,Vector2i(24,34) if id=="forest" else Vector2i(18,17))
 		"chest": _say_once("","（からっぽ）")
@@ -99,9 +110,10 @@ func _on_field_interaction(kind: String, id: String) -> void:
 		"board","lab": _say_once("","準備中です。")
 		"shop": _say_once("店主","いらっしゃい。")
 		"npc":
-			var names={"headmaster":"校長","elena":"エレナ","student_m":"生徒","student_f":"生徒"}
-			if id=="elena" and GameState.data.flags.get("ch01.forest.boss_cleared",false): runner.run("exam")
-			else: _say_once(names.get(id,"生徒"),DataDB.text("npc.student") if id.begins_with("student") else "よく来たね。")
+			var names={"headmaster":"アルベルト","elena":"エレナ","student_m":"生徒","student_f":"生徒"}
+			if id=="elena": _say_once("エレナ",DataDB.text("npc.elena"))
+			elif id=="headmaster": _say_once(names[id],DataDB.text("npc.headmaster"))
+			else: _say_once(names.get(id,"生徒"),DataDB.text("npc.student"))
 
 func _on_field_encounter() -> void:
 	var list=DataDB.files.get("maps/encounters.json",{}).get("forest",[])
@@ -131,6 +143,7 @@ func _on_mode(mode: String, _payload: Dictionary) -> void:
 	elif mode == "forest": show_forest()
 	elif mode == "promotion": show_promotion()
 func show_title() -> void:
+	menu_open=false; menu_return_area=""
 	_clear(); _label("魔法学校クロニクル",28); _label("ビルド %s" % BUILD_ID,10); _button("はじめから",show_create); _button("つづきから",show_load); _button("セーブ書き出し / 読み込み",show_transfer)
 func show_create() -> void:
 	_clear(); _label("仲間を作成",24)
@@ -141,7 +154,8 @@ func show_create() -> void:
 	_button("色を切替",func(): color_pick=(color_pick+1)%3; color_label.text="色: %s" % ["青","赤","緑"][color_pick])
 	_button("入学式へ",func():
 		var names=[]; for e in edits: names.append(e.text.strip_edges() if not e.text.strip_edges().is_empty() else "生徒")
-		_clear(); _setup_field_map("hall",Vector2i(15,14)); GameState.data.location="school"; GameState.new_game(names,[color_pick,(color_pick+1)%3,(color_pick+2)%3],["easy","normal","hard"][difficulty.selected]); runner.run("opening"))
+		GameState.new_game(names,[color_pick,(color_pick+1)%3,(color_pick+2)%3],["easy","normal","hard"][difficulty.selected])
+		_clear(); _setup_field_map("hall",Vector2i(15,14)); runner.run("opening"))
 	_button("戻る",show_title)
 func show_school() -> void:
 	_clear(); _setup_field_map("courtyard"); GameState.data.location="school"
@@ -151,7 +165,7 @@ func show_save_slots() -> void:
 	_clear(); _label("セーブスロット",23)
 	for i in 3:
 		var slot="save_manual_%d" % (i+1); _button("スロット%dへ保存" % (i+1),func(): _toast("保存しました" if SaveManager.save_slot(slot) else "保存できませんでした"))
-	_button("戻る",show_school)
+	_button("戻る",show_menu)
 func show_load() -> void:
 	_clear(); _label("つづきから",23)
 	for slot in ["save_manual_1","save_manual_2","save_manual_3","save_auto"]:
@@ -163,10 +177,29 @@ func show_transfer() -> void:
 	_button("読み込み",func(): _toast("読み込みました" if SaveManager.import_string("save_manual_1",edit.text) and SaveManager.load_slot("save_manual_1") else "文字列を確認してください"))
 	_button("タイトルへ",show_title)
 func show_menu() -> void:
+	if is_instance_valid(field_map):
+		menu_return_area=field_map.area_id; menu_return_cell=field_map.cell
+	menu_open=true
 	_clear(); _label("メニュー",24)
-	for p in GameState.data.party: _label("%s Lv%d  HP %d/%d  MP %d/%d" % [p.name,p.level,p.hp,p.max_hp,p.mp,p.max_mp],12)
-	_label("持ち物: %s" % str(GameState.data.inventory),10); _button("薬草を使用",func(): _use_item("item.herb")); _button("魔法の水を使用",func(): _use_item("item.magic_water"))
-	_button("セーブ",show_save_slots); _button("タイトルへ",show_title); _button("戻る",func(): SceneRouter.go(GameState.data.location))
+	for p in GameState.data.party:
+		var line="%s Lv%d  HP %d/%d  MP %d/%d" % [p.name,p.level,p.hp,p.max_hp,p.mp,p.max_mp]
+		var spell_names: Array[String]=[]
+		for sid in p.get("spells",[]): spell_names.append(str(DataDB.get_record(str(sid)).get("name",str(sid))))
+		if not spell_names.is_empty(): line+="  魔法: "+"・".join(spell_names)
+		_label(line,12)
+	var item_parts: Array[String]=[]
+	for id in GameState.data.inventory:
+		var count=int(GameState.data.inventory[id])
+		if count>0: item_parts.append("%s×%d" % [str(DataDB.get_record(str(id)).get("name",str(id))),count])
+	_label("持ち物: %s" % ("、".join(item_parts) if not item_parts.is_empty() else "なし"),10); _button("薬草を使用",func(): _use_item("item.herb")); _button("魔法の水を使用",func(): _use_item("item.magic_water"))
+	_button("セーブ",show_save_slots); _button("タイトルへ",show_title); _button("戻る",_close_menu)
+func _close_menu() -> void:
+	menu_open=false
+	if menu_return_area!="":
+		var area=menu_return_area; var cell=menu_return_cell
+		_clear(); _setup_field_map(area,cell); GameState.data.location="forest" if area=="forest" else "school"
+	else:
+		SceneRouter.go(GameState.data.location)
 func _use_item(id: String) -> void:
 	if GameState.data.inventory.get(id,0)<1: _toast("持っていません"); return
 	GameState.data.inventory[id]-=1
@@ -186,11 +219,11 @@ func _show_say(speaker: String, text: String) -> void:
 
 func _process(delta: float) -> void:
 	battle_anim_clock += delta
-	if battle_core != null and battle_message_label != null:
+	if battle_core != null and is_instance_valid(battle_stage) and is_instance_valid(battle_message_label):
 		for i in range(battle_party_nodes.size()):
 			var actor = battle_core.party[i]
 			battle_party_nodes[i].position.y = 166 + sin(battle_anim_clock * 2.2 + i) * 1.5
-			battle_party_nodes[i].modulate = Color(0.55,0.55,0.55) if actor.hp <= 0 else Color.WHITE
+			battle_party_nodes[i].modulate = Color(0.55,0.55,0.55) if actor.hp <= 0 else Color(0.58,0.78,1.0) if float(actor.get("guard_rate",0.0))>0.0 else Color.WHITE
 			var marker=battle_markers[i] if i<battle_markers.size() else null
 			if marker: marker.position.y=150+sin(battle_anim_clock*5.0)*2.0
 		for i in range(battle_enemy_nodes.size()):
@@ -212,6 +245,9 @@ func _process(delta: float) -> void:
 		dialogue_visible_chars=minf(float(dialogue_full_text.length()),dialogue_visible_chars+delta*30.0)
 		dialogue_body.text=dialogue_full_text.substr(0,int(dialogue_visible_chars))
 func _show_choice(prompt: String, options: Array) -> void:
+	if route_test:
+		runner.choose(0)
+		return
 	for control in field_controls: control.hide()
 	if dialogue_box: dialogue_box.queue_free()
 	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.12; dialogue_box.anchor_right=.88; dialogue_box.anchor_top=.3; dialogue_box.anchor_bottom=.8
@@ -222,116 +258,261 @@ func _say_once(speaker: String, text: String) -> void: _show_say(speaker,text)
 func _toast(message: String) -> void:
 	var d=AcceptDialog.new(); d.dialog_text=message; system_layer.add_child(d); d.popup_centered()
 func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
-	_clear(); battle_win=false; battle_flee_allowed=(condition.is_empty()); battle_names.clear()
-	var party=[]
-	for p in GameState.data.party: var actor=p.duplicate(true); actor.is_enemy=false; party.append(actor); battle_names.append(str(p.id))
-	var enemies=[]
+	battle_return_area=field_map.area_id if is_instance_valid(field_map) else ("forest" if GameState.data.location=="forest" else "courtyard")
+	battle_return_cell=field_map.cell if is_instance_valid(field_map) else Vector2i(24,34) if battle_return_area=="forest" else Vector2i(18,17)
+	_clear()
+	battle_win=false
+	battle_fled=false
+	battle_flee_allowed=condition.is_empty()
+	battle_actor_cursor=0
+	battle_turn_actor=""
+	battle_round_events.clear()
+	battle_event_index=0
+	battle_event_timer=0.0
+	battle_names.clear()
+	var party:Array=[]
+	for p in GameState.data.party:
+		var actor=p.duplicate(true)
+		actor.is_enemy=false
+		party.append(actor)
+		battle_names.append(str(p.id))
+	var enemies:Array=[]
 	for id in enemy_ids:
-		var record=DataDB.get_record(str(id)); if record.is_empty(): continue
-		var actor=record.duplicate(true); actor.id=str(id); actor.max_hp=actor.hp; actor.is_enemy=true; enemies.append(actor)
-	battle_core=Battle.new(); battle_core.setup(party,enemies,Time.get_ticks_msec(),condition); _label("戦闘",24)
+		var record=DataDB.get_record(str(id))
+		if record.is_empty():
+			continue
+		var actor=record.duplicate(true)
+		actor.id=str(id)
+		actor.max_hp=actor.hp
+		actor.is_enemy=true
+		enemies.append(actor)
+	if enemies.is_empty():
+		push_error("Battle requested without any valid enemies.")
+		runner.battle_done()
+		return
+	battle_core=Battle.new()
+	battle_core.setup(party,enemies,Time.get_ticks_msec(),condition)
 	if route_test:
 		var won=false
-		for turn in range(20):
-			var events=battle_core.submit_command(battle_names[turn%battle_names.size()],{"type":"attack","target_id":str(battle_core.enemies[0].id),"power":35,"element":"fire"})
+		for _action_index in range(120):
+			var actor_id=battle_core.next_actor_id()
+			if actor_id.is_empty():
+				battle_core.start_round()
+				actor_id=battle_core.next_actor_id()
+			if actor_id.is_empty():
+				break
+			var actor=battle_core._find(actor_id)
+			var command={"type":"attack","target_id":str(battle_core.enemies[0].id),"power":35,"element":"fire"}
+			var events=battle_core.act(actor_id,command) if not actor.get("is_enemy",false) else battle_core.act(actor_id,{})
 			for event in events:
-				if event.type=="victory": won=true
-				if event.type=="defeat_party": break
-			if won: break
-		for i in range(GameState.data.party.size()): GameState.data.party[i].hp=battle_core.party[i].hp
-		if not won: route_failures+=1
-		else: GameState.grant_exp(20)
-		runner.battle_done(); return
-	battle_actions.clear(); battle_actor_cursor=0; battle_log.clear(); _add_battle_display(enemies); _request_battle_turn()
-func _battle_action(kind: String) -> void:
-	if battle_core == null: return
-	if kind=="flee" and not battle_flee_allowed: return
-	if kind=="skill": _battle_message("まだ おぼえていない。"); return
-	if kind=="equip": _show_equip_menu(); return
-	if kind=="spell": _show_spell_menu(); return
-	if kind=="item": _show_item_menu(); return
-	var cmd={"type":"attack","target_id":"","power":12}
-	if kind=="defend": cmd={"type":"defend"}
-	_submit_battle_command(cmd)
+				if event.type=="victory":
+					won=true
+				elif event.type=="defeat_party":
+					break
+			if won or battle_core.party.all(func(member): return member.hp<=0):
+				break
+		for i in range(GameState.data.party.size()):
+			GameState.data.party[i].hp=battle_core.party[i].hp
+			GameState.data.party[i].mp=battle_core.party[i].mp
+		if not won:
+			route_failures+=1
+		else:
+			var xp=12
+			for enemy in battle_core.enemies:
+				xp+=int(enemy.get("exp",0))
+			GameState.grant_exp(xp)
+		runner.battle_done()
+		return
+	_add_battle_display(enemies)
+	_request_battle_turn()
 
-func _first_living_enemy() -> Dictionary:
-	for enemy in battle_core.enemies:
-		if enemy.hp > 0: return enemy
-	return {}
+func _battle_action(kind: String) -> void:
+	if battle_core==null or battle_turn_actor.is_empty():
+		return
+	match kind:
+		"attack":
+			_submit_battle_command({"type":"attack","target_id":"","power":int(_battle_actor(battle_turn_actor).get("attack",12))})
+		"spell":
+			_show_spell_menu()
+		"defend":
+			if int(_battle_actor(battle_turn_actor).get("mp",0))>=2:
+				_submit_battle_command({"type":"defend"})
+		"item":
+			_show_item_menu()
+		"flee":
+			if battle_flee_allowed:
+				_submit_battle_command({"type":"flee"})
 
 func _submit_battle_command(cmd: Dictionary) -> void:
-	if battle_core == null or battle_turn_actor.is_empty(): return
-	var target_id=str(cmd.get("target_id","")); var candidates=battle_core.party if cmd.get("type","")=="heal" else battle_core.enemies
-	var alive=[]
+	if battle_core==null or battle_turn_actor.is_empty():
+		return
+	var typ=str(cmd.get("type",""))
+	var healing=typ in ["heal","item"] or (typ=="spell" and str(cmd.get("element",""))=="heal")
+	var requires_target=typ in ["attack","heal","item"] or (typ=="spell" and str(cmd.get("element",""))!="buff_attack")
+	var candidates:Array=battle_core.party if healing else battle_core.enemies
+	var living:Array=[]
 	for target in candidates:
-		if target.hp>0: alive.append(target)
-	if alive.size()>1 and target_id.is_empty(): battle_pending_command=cmd; _show_target_menu(alive); return
-	if not alive.is_empty() and target_id.is_empty(): cmd["target_id"]=str(alive[0].id)
-	_clear_battle_menu(); battle_round_events=battle_core.act(battle_turn_actor,cmd); battle_event_index=0; battle_event_timer=0; _play_next_battle_event()
+		if int(target.hp)>0:
+			living.append(target)
+	if requires_target and living.is_empty():
+		return
+	if requires_target and living.size()>1 and str(cmd.get("target_id","")).is_empty():
+		battle_pending_command=cmd.duplicate(true)
+		_show_target_menu(living)
+		return
+	if requires_target and str(cmd.get("target_id","")).is_empty():
+		cmd["target_id"]=str(living[0].id)
+	_clear_battle_menu()
+	battle_round_events=battle_core.act(battle_turn_actor,cmd)
+	battle_event_index=0
+	battle_event_timer=0
+	_play_next_battle_event()
 
 func _show_target_menu(targets: Array) -> void:
-	_clear_battle_menu(); var panel=DQWindow.box(mode_layer,Rect2(Vector2(250,185),Vector2(215,75))); var list=VBoxContainer.new(); panel.add_child(list)
+	_clear_battle_menu()
+	var panel=DQWindow.box(mode_layer,Rect2(Vector2(250,185),Vector2(215,75)))
+	var list=VBoxContainer.new()
+	panel.add_child(list)
 	for index in range(targets.size()):
-		var target=targets[index]; var suffix=" %s" % char(65+index) if candidates_same_name(targets) else ""
-		var b=Button.new(); b.text="%s%s" % [target.name,suffix]; DQWindow.apply(b); b.pressed.connect(func():
-			battle_pending_command["target_id"]=str(target.id); _submit_battle_command(battle_pending_command)
-		); list.add_child(b)
+		var target=targets[index]
+		var suffix=" %s" % char(65+index) if candidates_same_name(targets) else ""
+		var button=Button.new()
+		button.text="%s%s" % [target.get("name",target.id),suffix]
+		DQWindow.apply(button)
+		button.pressed.connect(func():
+			battle_pending_command["target_id"]=str(target.id)
+			_submit_battle_command(battle_pending_command)
+		)
+		list.add_child(button)
 
 func candidates_same_name(targets: Array) -> bool:
-	if targets.size()<2: return false
+	if targets.size()<2:
+		return false
 	for target in targets:
-		if target.name!=targets[0].name: return false
+		if target.name!=targets[0].name:
+			return false
 	return true
 
 func _show_spell_menu() -> void:
-	_clear_battle_menu(); var panel=DQWindow.box(mode_layer,Rect2(Vector2(12,178),Vector2(230,82))); var list=VBoxContainer.new(); panel.add_child(list)
-	var member=battle_core.party[battle_actor_cursor]
+	_clear_battle_menu()
+	var panel=DQWindow.box(mode_layer,Rect2(Vector2(12,178),Vector2(230,82)))
+	var list=VBoxContainer.new()
+	panel.add_child(list)
+	var member=_battle_actor(battle_turn_actor)
 	for spell_id in member.get("spells",[]):
-		var spell=DataDB.get_record(str(spell_id)); if spell.is_empty(): continue
-		var cost=int(spell.get("mp_cost",0)); var button=Button.new(); button.text="%s MP%d" % [spell.name,cost]; button.disabled=member.mp<cost; DQWindow.apply(button); button.pressed.connect(func():
-			member.mp-=cost; var el=str(spell.get("element","fire")); var cmd={"type":"attack","target_id":"","power":int(spell.get("power",12)),"element":el}
-			if el=="heal": cmd={"type":"heal","target_id":"","power":int(spell.get("power",18))}
-			_submit_battle_command(cmd)
-		); list.add_child(button)
-	if list.get_child_count()==0: var label=Label.new(); label.text="つかえる じゅもんがない"; list.add_child(label)
+		var spell=DataDB.get_record(str(spell_id))
+		if spell.is_empty():
+			continue
+		var cost=int(spell.get("mp_cost",0))
+		var element=str(spell.get("element","fire"))
+		var button=Button.new()
+		button.text="%s MP%d" % [spell.name,cost]
+		button.disabled=int(member.mp)<cost
+		DQWindow.apply(button)
+		button.pressed.connect(func():
+			_submit_battle_command({"type":"spell","target_id":"","power":spell.get("power",12),"element":element,"mp_cost":cost})
+		)
+		list.add_child(button)
+	if list.get_child_count()==0:
+		var label=Label.new()
+		label.text="つかえる じゅもんがない"
+		list.add_child(label)
 
 func _show_item_menu() -> void:
-	_clear_battle_menu(); var panel=DQWindow.box(mode_layer,Rect2(Vector2(12,178),Vector2(230,82))); var list=VBoxContainer.new(); panel.add_child(list)
+	_clear_battle_menu()
+	var panel=DQWindow.box(mode_layer,Rect2(Vector2(12,178),Vector2(230,82)))
+	var list=VBoxContainer.new()
+	panel.add_child(list)
 	for item_id in GameState.data.inventory:
-		var count=int(GameState.data.inventory[item_id]); if count<=0: continue
-		var record=DataDB.get_record(str(item_id)); var button=Button.new(); button.text="%s ×%d" % [record.get("name",item_id),count]; DQWindow.apply(button); button.pressed.connect(func():
-			GameState.data.inventory[item_id]-=1; _submit_battle_command({"type":"heal","target_id":"","power":int(record.get("effect",{}).get("heal_hp",20))})
-		); list.add_child(button)
-	if list.get_child_count()==0: var label=Label.new(); label.text="どうぐがない"; list.add_child(label)
-
-func _show_equip_menu() -> void:
-	_clear_battle_menu(); var panel=DQWindow.box(mode_layer,Rect2(Vector2(12,175),Vector2(300,82))); var label=Label.new(); label.text="そうび（確認のみ）\n%s\n%s" % [battle_core.party[battle_actor_cursor].name,str(battle_core.party[battle_actor_cursor].get("equipment",{}))]; panel.add_child(label)
-	var close=Button.new(); close.text="とじる"; DQWindow.apply(close); close.position=Vector2(325,220); close.pressed.connect(_show_battle_commands); mode_layer.add_child(close)
+		var count=int(GameState.data.inventory[item_id])
+		if count<=0:
+			continue
+		var record=DataDB.get_record(str(item_id))
+		var effect:Dictionary=record.get("effect",{})
+		var hp_amount=int(effect.get("heal_hp",0))
+		var mp_amount=int(effect.get("heal_mp",0))
+		if hp_amount<=0 and mp_amount<=0:
+			continue
+		var button=Button.new()
+		button.text="%s ×%d" % [record.get("name",item_id),count]
+		DQWindow.apply(button)
+		button.pressed.connect(func():
+			GameState.data.inventory[item_id]-=1
+			_submit_battle_command({"type":"item","target_id":"","power":hp_amount if hp_amount>0 else mp_amount,"element":"heal" if hp_amount>0 else "restore_mp"})
+		)
+		list.add_child(button)
+	if list.get_child_count()==0:
+		var label=Label.new()
+		label.text="どうぐがない"
+		list.add_child(label)
 
 func _clear_battle_menu() -> void:
 	for child in mode_layer.get_children():
-		if child.name!="BattleStage": child.queue_free()
+		if child!=battle_stage:
+			mode_layer.remove_child(child)
+			child.free()
 
 func _battle_message(message: String) -> void:
-	if battle_message_label: battle_message_label.text=message
+	if is_instance_valid(battle_message_label): battle_message_label.text=message
 
 func _play_next_battle_event() -> void:
-	if battle_event_index>=battle_round_events.size(): _finish_battle_round(); return
-	var event=battle_round_events[battle_event_index]; var actor=_battle_actor(str(event.get("actor_id",""))); var target=_battle_actor(str(event.get("target_id",""))); var line=""
-	if event.type in ["damage","heal"]:
+	if battle_event_index>=battle_round_events.size():
+		_finish_battle_action()
+		return
+	var event=battle_round_events[battle_event_index]
+	var actor=_battle_actor(str(event.get("actor_id","")))
+	var target=_battle_actor(str(event.get("target_id","")))
+	var line=""
+	if event.type in ["damage","heal","restore_mp"]:
 		var target_node=_battle_actor_node(str(event.get("target_id","")))
-		if target_node:
-			target_node.modulate=Color(1.0,0.55,0.45) if event.type=="damage" else Color(0.55,1.0,0.55)
-			var pop=Label.new(); pop.text=str(event.amount); pop.position=target_node.position+Vector2(4,-12); pop.add_theme_font_size_override("font_size",20); pop.add_theme_color_override("font_color",Color(0.3,1.0,0.4) if event.type=="heal" else Color(1.0,0.68,0.16)); battle_stage.add_child(pop)
-			var tween=create_tween(); tween.tween_property(pop,"position:y",pop.position.y-18,0.65); tween.parallel().tween_property(pop,"modulate:a",0.0,0.65); tween.tween_callback(pop.queue_free)
+		if is_instance_valid(target_node) and is_instance_valid(battle_stage):
+			var original_color=target_node.self_modulate
+			var flash=create_tween()
+			flash.tween_property(target_node,"self_modulate",Color(1.0,0.55,0.45) if event.type=="damage" else Color(0.55,1.0,0.55),0.08)
+			flash.tween_property(target_node,"self_modulate",original_color,0.18)
+			var pop=Label.new()
+			pop.text=str(event.amount)
+			pop.position=target_node.position+Vector2(4,-12)
+			pop.add_theme_font_size_override("font_size",20)
+			pop.add_theme_color_override("font_color",Color(0.3,1.0,0.4) if event.type!="damage" else Color(1.0,0.68,0.16))
+			battle_stage.add_child(pop)
+			var pop_tween=create_tween()
+			pop_tween.tween_property(pop,"position:y",pop.position.y-18,0.65)
+			pop_tween.parallel().tween_property(pop,"modulate:a",0.0,0.65)
+			pop_tween.tween_callback(pop.queue_free)
+			if event.type=="damage" and str(event.get("element","physical"))!="physical":
+				var overlay=ColorRect.new()
+				overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				overlay.color=Color(1.0,0.25,0.12,0.22) if event.element=="fire" else Color(0.2,0.5,1.0,0.22)
+				overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
+				battle_stage.add_child(overlay)
+				var flash_tween=create_tween()
+				flash_tween.tween_property(overlay,"modulate:a",0.0,0.3)
+				flash_tween.tween_callback(overlay.queue_free)
+		if event.type=="damage":
+			var actor_node=_battle_actor_node(str(event.get("actor_id","")))
+			if is_instance_valid(actor_node):
+				var origin=actor_node.position
+				var step=Vector2(7.0 if origin.x<240.0 else -7.0,0.0)
+				var action_tween=create_tween()
+				action_tween.tween_property(actor_node,"position",origin+step,0.12)
+				action_tween.tween_property(actor_node,"position",origin,0.12)
 	match event.type:
-		"damage": line="%sの こうげき！ %sに %dの ダメージ！！" % [actor.get("name",""),target.get("name",""),event.amount]
+		"damage":
+			var action="じゅもん" if event.get("action","")=="spell" else "こうげき"
+			line="%sの %s！ %sに %dの ダメージ！！" % [actor.get("name",""),action,target.get("name",""),event.amount]
 		"heal": line="%sは %sを かいふくした！" % [actor.get("name",""),target.get("name","")]
+		"restore_mp": line="%sは %sの MPを かいふくした！" % [actor.get("name",""),target.get("name","")]
 		"defend": line="%sは みを まもっている。" % actor.get("name","")
+		"buff": line="%sの こうげきりょくが あがった！" % actor.get("name","")
+		"flee": battle_fled=true; line="%sは にげだした！" % actor.get("name","")
+		"flee_failed": line="%sは にげられなかった！" % actor.get("name","")
+		"unavailable": line="MPが たりない！"
 		"victory": battle_win=true; line="まものを たおした！"
 		"defeat_party": _game_over(); return
 		"defeat": line="%sを たおした！" % target.get("name","")
-	if line!="": _battle_message(line)
+	if not line.is_empty():
+		_battle_message(line)
 	battle_event_timer=0
 
 func _battle_actor(id: String) -> Dictionary:
@@ -346,9 +527,18 @@ func _battle_actor_node(id: String) -> Control:
 		if str(battle_core.enemies[i].id)==id and i<battle_enemy_nodes.size(): return battle_enemy_nodes[i]
 	return null
 
-func _finish_battle_round() -> void:
+func _finish_battle_action() -> void:
 	battle_round_events.clear(); battle_event_index=0
-	for i in range(GameState.data.party.size()): GameState.data.party[i].hp=battle_core.party[i].hp; GameState.data.party[i].mp=battle_core.party[i].mp
+	for i in range(GameState.data.party.size()):
+		GameState.data.party[i].hp=battle_core.party[i].hp
+		GameState.data.party[i].mp=battle_core.party[i].mp
+	if battle_fled:
+		if runner.waiting:
+			_restore_battle_field()
+			runner.battle_done()
+		else:
+			_restore_battle_field()
+		return
 	if battle_win: _battle_victory(); return
 	if battle_core.party.all(func(p): return p.hp<=0): _game_over(); return
 	_request_battle_turn()
@@ -356,18 +546,18 @@ func _finish_battle_round() -> void:
 func _request_battle_turn() -> void:
 	battle_turn_actor=battle_core.next_actor_id()
 	if battle_turn_actor.is_empty():
-		battle_core.setup(battle_core.party,battle_core.enemies,Time.get_ticks_msec(),battle_core.win_condition)
+		battle_core.start_round()
 		battle_turn_actor=battle_core.next_actor_id()
 	if battle_turn_actor.is_empty(): return
-	if str(_battle_actor(battle_turn_actor).get("is_enemy",false))=="true":
+	if bool(_battle_actor(battle_turn_actor).get("is_enemy",false)):
 		battle_round_events=battle_core.act(battle_turn_actor,{}); battle_event_index=0; battle_event_timer=0; _play_next_battle_event(); return
 	for i in range(battle_names.size()):
 		if battle_names[i]==battle_turn_actor: battle_actor_cursor=i
 	_show_battle_commands()
 
 func _enemy_texture_path(enemy_id: String) -> String:
-	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.forest_lord":"enemy_forest_lord.png","enemy.teacher_elena":"npc_elena.png","enemy.teacher_mira":"../sfc/npc_teacher_mira_sfc.png"}
-	return "res://assets/sprites/ai/%s" % images.get(enemy_id, "enemy_moss_slime.png")
+	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.forest_lord":"enemy_forest_lord.png","enemy.teacher_elena":"npc_elena.png"}
+	return "res://assets/sprites/sfc/npc_teacher_mira_sfc.png" if enemy_id=="enemy.teacher_mira" else "res://assets/sprites/ai/%s" % images.get(enemy_id, "enemy_moss_slime.png")
 
 func _add_battle_display(enemies: Array) -> void:
 	_clear(); battle_party_nodes.clear(); battle_enemy_nodes.clear(); battle_status_labels.clear(); battle_hp_bars.clear(); battle_mp_bars.clear()
@@ -378,9 +568,17 @@ func _add_battle_display(enemies: Array) -> void:
 	for i in range(enemies.size()):
 		var enemy=enemies[i]; var texture=TextureRect.new(); texture.texture=load(_enemy_texture_path(str(enemy.id))); texture.position=Vector2(240-enemy_width*enemies.size()/2+enemy_width*i,39); texture.size=Vector2(110 if str(enemy.id)!="enemy.forest_lord" else 145,88 if str(enemy.id)!="enemy.forest_lord" else 110); texture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED; stage.add_child(texture); battle_enemy_nodes.append(texture)
 		var name_label=Label.new(); name_label.position=Vector2(texture.position.x,123); name_label.size=Vector2(texture.size.x,20); name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; name_label.text=str(enemy.name)+(" %s" % char(65+i) if candidates_same_name(enemies) else ""); name_label.add_theme_color_override("font_color",Color.YELLOW); stage.add_child(name_label)
+	var battle_textures=[preload("res://assets/sprites/sfc/hero_battle_sfc.png"),preload("res://assets/sprites/sfc/companion_m_battle_sfc.png"),preload("res://assets/sprites/sfc/companion_f_battle_sfc.png")]
 	for i in range(GameState.data.party.size()):
-		var p=GameState.data.party[i]; var walk_paths={"hero.alice":"alice_walk_sfc.png","hero.ben":"ben_walk_sfc.png","hero.chloe":"chloe_walk_sfc.png"}; var path="res://assets/sprites/sfc/%s" % walk_paths.get(str(p.id),"alice_walk_sfc.png")
-		var member=TextureRect.new(); var sheet=load(path); var frame=AtlasTexture.new(); frame.atlas=sheet; frame.region=Rect2(0,48,16,24); member.texture=frame; member.position=Vector2(95+i*48,166); member.size=Vector2(32,48); member.stretch_mode=TextureRect.STRETCH_SCALE; member.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST; stage.add_child(member); battle_party_nodes.append(member)
+		var p=GameState.data.party[i]
+		var member=TextureRect.new()
+		member.texture=battle_textures[min(i,battle_textures.size()-1)]
+		member.position=Vector2(95+i*48,156)
+		member.size=Vector2(32,48)
+		member.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		member.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		stage.add_child(member)
+		battle_party_nodes.append(member)
 		var marker=Label.new(); marker.name="ActiveMarker%d" % i; battle_markers.append(marker); marker.text="▼"; marker.position=Vector2(member.position.x+5,150); marker.add_theme_color_override("font_color",Color.YELLOW); marker.visible=i==battle_actor_cursor; stage.add_child(marker)
 	var status_top=5.0
 	for p in battle_core.party:
@@ -396,26 +594,32 @@ func _bar_style(color: Color) -> StyleBoxFlat:
 func _show_battle_commands() -> void:
 	_clear_battle_menu()
 	for i in range(battle_markers.size()): battle_markers[i].visible=i==battle_actor_cursor
-	if true:
-		if battle_message_label: battle_message_label.text="%s の ばん" % battle_core.party[battle_actor_cursor].name
+	if battle_message_label: battle_message_label.text="%s の ばん" % battle_core.party[battle_actor_cursor].name
 	var panel=DQWindow.box(mode_layer,Rect2(Vector2(12,181),Vector2(205,82))); var heading=Label.new(); heading.text=battle_core.party[battle_actor_cursor].name; panel.add_child(heading); var grid=GridContainer.new(); grid.columns=2; panel.add_child(grid)
 	for pair in [["こうげき","attack"],["じゅもん","spell"],["ぼうぎょ","defend"],["どうぐ","item"],["にげる","flee"]]:
-		var b=Button.new(); b.text=pair[0]; b.custom_minimum_size=Vector2(88,18); DQWindow.apply(b); b.pressed.connect(func(): _battle_action(pair[1])); grid.add_child(b)
+		var b=Button.new(); b.text=pair[0]; b.custom_minimum_size=Vector2(88,18); b.disabled=(pair[1]=="flee" and not battle_flee_allowed) or (pair[1]=="defend" and int(_battle_actor(battle_turn_actor).get("mp",0))<2); DQWindow.apply(b); b.pressed.connect(func(): _battle_action(pair[1])); grid.add_child(b)
 
 func _start_battle_from_existing() -> void:
 	_add_battle_display(battle_core.enemies); _request_battle_turn()
 func _battle_victory() -> void:
 	var xp=12; for e in battle_core.enemies: xp+=int(e.get("exp",0)); GameState.grant_exp(xp)
-	_clear(); _label("勝利！ 経験値 %d" % xp,22); _button("続ける",func():
-		if runner.waiting: runner.battle_done()
-		elif GameState.data.location=="forest": SceneRouter.go("forest")
-		else: SceneRouter.go("school"))
+	if runner.waiting:
+		_restore_battle_field()
+		runner.battle_done()
+		return
+	_clear(); _label("勝利！ 経験値 %d" % xp,22); _button("続ける",_restore_battle_field)
+
+func _restore_battle_field() -> void:
+	_clear()
+	_setup_field_map(battle_return_area,battle_return_cell)
 func _game_over() -> void:
 	_clear(); _label("ゲームオーバー",26); _label("オートセーブがあればタイトルから再開できます"); _button("タイトルへ",show_title)
 func show_promotion() -> void:
 	_clear(); _label("2年生へ進級！",30); _label("プレイ時間 %.1f 分" % (GameState.data.playtime/60.0)); _label(DataDB.text("ending.congrats"),14); _button("学院を歩く",func(): SceneRouter.go("school")); _button("オートセーブ",func(): SaveManager.save_slot("save_auto"); _toast("進級状態を保存しました"))
 func _unhandled_key_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE: show_menu()
+	if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
+		if menu_open: _close_menu()
+		else: show_menu()
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and battle_round_events.size()>0:
 		battle_event_timer=0; battle_event_index+=1; _play_next_battle_event(); get_viewport().set_input_as_handled()
@@ -424,13 +628,14 @@ func _run_route_test() -> void:
 	GameState.new_game(["アリス","ベン","クロエ"],[0,1,2],"normal")
 	runner.run("opening")
 	var opening_ok=GameState.data.location=="school"
-	for member in GameState.data.party: member.spells.append("spell.fire_1")
 	runner.run("lesson")
-	var lesson_ok=GameState.data.flags.get("ch01.fire_learned",false) and GameState.data.party.all(func(p): return p.spells.has("spell.fire_1"))
-	SceneRouter.go("forest"); runner.run("boss")
+	var lesson_ok=GameState.data.flags.get("ch01.fire_learned",false) and GameState.data.flags.get("ch01.group_formed",false) and GameState.data.party.all(func(p): return p.joined and p.spells.has("spell.fire_1"))
+	SceneRouter.go("forest"); GameState.data.location="forest"; runner.run("boss")
 	var boss_ok=GameState.data.flags.get("ch01.forest.boss_cleared",false) and FileAccess.file_exists("user://save_auto.json")
+	runner.run("report")
+	var report_ok=GameState.data.flags.get("ch01.report_done",false)
 	runner.run("exam")
 	var exam_ok=GameState.data.flags.get("ch01.exam.passed",false) and SceneRouter.current_mode=="promotion"
-	for check in [["opening -> school",opening_ok],["lesson grants Fire to all",lesson_ok],["boss defeat and autosave",boss_ok],["exam threshold -> promotion",exam_ok],["all route battles won",route_failures==0]]:
+	for check in [["opening leaves party in school",opening_ok],["lesson teaches Fire and joins the group",lesson_ok],["boss defeat and autosave",boss_ok],["report event",report_ok],["exam threshold -> promotion",exam_ok],["all route battles won",route_failures==0]]:
 		print(("PASS: " if check[1] else "FAIL: ")+str(check[0]))
-	get_tree().quit(0 if opening_ok and lesson_ok and boss_ok and exam_ok and route_failures==0 else 1)
+	get_tree().quit(0 if opening_ok and lesson_ok and boss_ok and report_ok and exam_ok and route_failures==0 else 1)

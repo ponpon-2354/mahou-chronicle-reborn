@@ -2,14 +2,14 @@ extends Node
 signal say(speaker: String, text: String)
 signal choice_requested(prompt: String, options: Array)
 signal battle_requested(enemies: Array, win_condition: Dictionary)
-signal finished
+signal finished(event_id: String)
 var commands: Array = []
 var cursor := 0
 var waiting := false
 var current_event := ""
 func run(event_id: String) -> void:
 	var raw = DataDB.files.get("events/%s.json" % event_id, [])
-	commands = raw if raw is Array else []; cursor=0; current_event=event_id; EventBus.event_started.emit(event_id); _next()
+	commands = raw.duplicate(true) if raw is Array else []; cursor=0; current_event=event_id; EventBus.event_started.emit(event_id); _next()
 func advance() -> void:
 	if waiting: waiting=false; _next()
 func battle_done() -> void: waiting=false; _next()
@@ -20,15 +20,19 @@ func choose(index: int) -> void:
 	if index < 0 or index >= options.size(): return
 	var branch: Array = options[index].get("commands", [])
 	for j in range(branch.size()): commands.insert(cursor+j, branch[j])
-	cursor += branch.size(); waiting=false; _next()
+	waiting=false; _next()
 func _next() -> void:
 	while cursor < commands.size():
 		var cmd: Dictionary = commands[cursor]; cursor+=1
 		match str(cmd.get("op", "")):
 			"say":
 				var line=DataDB.text(str(cmd.get("text_key","")))
-				for i in range(GameState.data.party.size()): line=line.replace("{m%d}" % i,str(GameState.data.party[i].name))
-				waiting=true; say.emit(str(cmd.get("speaker","")),line); return
+				var speaker=str(cmd.get("speaker",""))
+				for i in range(GameState.data.party.size()):
+					var placeholder="{m%d}" % i
+					line=line.replace(placeholder,str(GameState.data.party[i].name))
+					speaker=speaker.replace(placeholder,str(GameState.data.party[i].name))
+				waiting=true; say.emit(speaker,line); return
 			"flag":
 				GameState.data.flags[str(cmd.id)]=cmd.get("value",true); EventBus.flag_changed.emit(str(cmd.id),cmd.get("value",true))
 				if str(cmd.id)=="ch01.forest.boss_cleared": SaveManager.save_slot("save_auto")
@@ -50,6 +54,5 @@ func _next() -> void:
 				var actual = GameState.data.flags.get(str(cond.get("flag", "")), false)
 				var branch: Array = cmd.get("then", []) if actual == cond.get("equals", true) else cmd.get("else", [])
 				for j in range(branch.size()): commands.insert(cursor + j, branch[j])
-				cursor += branch.size()
 	EventBus.event_finished.emit(current_event)
-	finished.emit()
+	finished.emit(current_event)

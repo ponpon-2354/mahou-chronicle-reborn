@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cukip385mwxnt"
-path="res://.godot/imported/hero_ben_sfc.png-47aba8eaa2deb3ca5eb8f218a323a63e.ctex"
+uid="uid://cu26skd7xpjct"
+path="res://.godot/imported/dresser.png-3f7c7268c5c611b092964859958df9e8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/sfc/hero_ben_sfc.png"
-dest_files=["res://.godot/imported/hero_ben_sfc.png-47aba8eaa2deb3ca5eb8f218a323a63e.ctex"]
+source_file="res://assets/objects/dresser.png"
+dest_files=["res://.godot/imported/dresser.png-3f7c7268c5c611b092964859958df9e8.ctex"]
 
 [params]
 

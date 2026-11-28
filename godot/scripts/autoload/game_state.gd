@@ -14,4 +14,13 @@ func grant_exp(amount: int) -> void:
 	for p in data.party:
 		p.exp += amount
 		while p.exp >= int(p.level)*20:
-			p.exp -= int(p.level)*20; p.level += 1; p.max_hp += 8; p.max_mp += 3; p.attack += 1; p.mdef += 1; p.defense += 1; p.hp=p.max_hp; p.mp=p.max_mp
+			p.exp -= int(p.level)*20
+			p.level += 1
+			p.max_hp += 8
+			p.max_mp += 3
+			p.attack += 1
+			if p.level%2==0:
+				p.mdef += 1
+			p.defense += 1
+			p.hp=p.max_hp
+			p.mp=p.max_mp

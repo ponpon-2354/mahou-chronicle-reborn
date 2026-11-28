@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dfhr6d10ciaha"
-path="res://.godot/imported/hero_alice_sfc.png-856470301bf8211ff88b73895b7527fb.ctex"
+uid="uid://ctuxkbgi5vby2"
+path="res://.godot/imported/sink.png-938b856e9262743037568850576c06d1.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/sfc/hero_alice_sfc.png"
-dest_files=["res://.godot/imported/hero_alice_sfc.png-856470301bf8211ff88b73895b7527fb.ctex"]
+source_file="res://assets/objects/sink.png"
+dest_files=["res://.godot/imported/sink.png-938b856e9262743037568850576c06d1.ctex"]
 
 [params]
 

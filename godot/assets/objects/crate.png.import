@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bwggq67x4y6oc"
-path="res://.godot/imported/chloe_walk_sfc.png-ccea9e7c67509f5bef16662786d0225b.ctex"
+uid="uid://dtpkhb1dcyap2"
+path="res://.godot/imported/crate.png-51a975db0fe7a934b9a9ee367a1654ca.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/sfc/chloe_walk_sfc.png"
-dest_files=["res://.godot/imported/chloe_walk_sfc.png-ccea9e7c67509f5bef16662786d0225b.ctex"]
+source_file="res://assets/objects/crate.png"
+dest_files=["res://.godot/imported/crate.png-51a975db0fe7a934b9a9ee367a1654ca.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmvk8i8nfbj2c"
-path="res://.godot/imported/alice_walk_sfc.png-c90f4904d5465b74cbc12d91e6f287b0.ctex"
+uid="uid://bekje32y3hc67"
+path="res://.godot/imported/mirror_stand.png-a79db462e424e2ee0bee3151ff809717.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/sfc/alice_walk_sfc.png"
-dest_files=["res://.godot/imported/alice_walk_sfc.png-c90f4904d5465b74cbc12d91e6f287b0.ctex"]
+source_file="res://assets/objects/mirror_stand.png"
+dest_files=["res://.godot/imported/mirror_stand.png-a79db462e424e2ee0bee3151ff809717.ctex"]
 
 [params]
 

@@ -3,6 +3,7 @@ extends SceneTree
 const MapScript = preload("res://scripts/modes/field_map.gd")
 var map: Node2D
 var failures := 0
+var GS: Node
 var transition_area := ""
 var transition_spawn := Vector2i.ZERO
 var lesson_fired := false
@@ -15,19 +16,31 @@ func _check(label: String, ok: bool) -> void:
 	if not ok: failures += 1
 
 func _run() -> void:
+	GS = root.get_node("GameState")
+	GS.new_game(["アリス","ベン","クロエ"],[0,1,2],"normal")
 	map=MapScript.new(); root.add_child(map); map.transition_requested.connect(_capture_transition)
 	map.setup("courtyard")
 	await process_frame
-	var camera=map.get_node("Camera2D") as Camera2D
+	var camera=map.camera
+	_check("unjoined companions are not drawn at start",map.followers.is_empty())
 	var before=camera.position
-	await _walk_to(Vector2i(18,17),Vector2i(18,16))
+	await _walk_to(Vector2i(18,17),Vector2i(19,17))
 	_check("camera follows the leader while walking", camera.position.distance_to(before)>1.0)
 	_check("camera clamps to map edges", camera.position.y <= map.map_size.y*16-135 and camera.position.x >= 240)
 
+	var old_camera=camera
 	map.setup("courtyard"); await process_frame
-	var ok_hall=await _enter_transition(Vector2i(18,1),"hall")
+	_check("map setup replaces camera reference immediately",not is_instance_valid(old_camera) and is_instance_valid(map.camera))
+	camera=map.camera
+	var camera_before=camera.position
+	await _walk_to(Vector2i(18,17),Vector2i(19,17))
+	_check("camera follows after repeated map setup",camera.position.distance_to(camera_before)>1.0)
+	for member in GS.data.party: member.joined=true
+	map.setup("courtyard"); await process_frame
+	_check("joined companions are drawn",map.followers.size()==2)
+	var ok_hall=await _enter_transition(Vector2i(18,0),"hall")
 	_check("courtyard -> hall transition by walking onto door",ok_hall)
-	var ok_class=await _enter_transition(Vector2i(2,8),"classroom")
+	var ok_class=await _enter_transition(Vector2i(0,8),"classroom")
 	_check("hall -> classroom transition by walking onto door",ok_class)
 	var classroom_reached=await _walk_to(map.cell,Vector2i(12,5))
 	var lesson_cb=func(kind:String,id:String):
@@ -35,32 +48,42 @@ func _run() -> void:
 	map.interacted.connect(lesson_cb)
 	if classroom_reached:
 		map.facing=Vector2i.UP; map.interact()
-	_check("Elena can be reached and emits the lesson trigger",classroom_reached and lesson_fired)
+	_check("Mira can be reached and emits the lesson trigger",classroom_reached and lesson_fired)
 
 	map.setup("hall",Vector2i(15,14)); await process_frame
 	_check("hall -> floor2 transition by walking onto stairs",await _enter_transition(Vector2i(15,1),"floor2"))
 	map.setup("courtyard"); await process_frame
 	map.cell=Vector2i(25,4); map.leader.position=map._pos(map.cell)
-	_check("courtyard -> forest transition by walking onto gate",await _enter_transition(Vector2i(23,1),"forest"))
-	_check("forest -> courtyard return by walking onto exit",await _enter_transition(Vector2i(24,34),"courtyard"))
+	_check("courtyard -> forest transition by walking onto gate",await _enter_transition(Vector2i(23,0),"forest"))
+	_check("forest -> courtyard return by walking onto exit",await _enter_transition(Vector2i(24,35),"courtyard"))
 	for route in [
-		["courtyard",Vector2i(3,9),Vector2i(2,9),"dorm"],
-		["dorm",Vector2i(21,7),Vector2i(22,7),"courtyard"],
-		["courtyard",Vector2i(32,9),Vector2i(33,9),"shop"],
-		["shop",Vector2i(2,7),Vector2i(1,7),"courtyard"],
-		["hall",Vector2i(26,8),Vector2i(27,8),"dining"],
-		["dining",Vector2i(2,8),Vector2i(1,8),"hall"],
-		["hall",Vector2i(15,14),Vector2i(15,15),"courtyard"],
+		["courtyard",Vector2i(2,9),Vector2i(0,9),"dorm"],
+		["dorm",Vector2i(21,7),Vector2i(23,7),"courtyard"],
+		["courtyard",Vector2i(33,9),Vector2i(35,9),"shop"],
+		["shop",Vector2i(1,7),Vector2i(0,7),"courtyard"],
+		["hall",Vector2i(28,8),Vector2i(29,8),"dining"],
+		["dining",Vector2i(1,8),Vector2i(0,8),"hall"],
+		["hall",Vector2i(15,14),Vector2i(15,16),"courtyard"],
 		["hall",Vector2i(26,14),Vector2i(27,14),"basement"],
-		["basement",Vector2i(2,2),Vector2i(1,2),"hall"],
-		["floor2",Vector2i(26,8),Vector2i(27,8),"tower"],
-		["tower",Vector2i(2,10),Vector2i(1,10),"floor2"],
-		["classroom",Vector2i(21,7),Vector2i(22,7),"hall"],
-		["floor2",Vector2i(15,14),Vector2i(15,15),"hall"]
+		["basement",Vector2i(1,2),Vector2i(0,2),"hall"],
+		["floor2",Vector2i(28,8),Vector2i(29,8),"tower"],
+		["tower",Vector2i(1,10),Vector2i(0,10),"floor2"],
+		["classroom",Vector2i(22,7),Vector2i(23,7),"hall"],
+		["floor2",Vector2i(15,14),Vector2i(15,16),"hall"]
 	]:
 		map.setup(route[0],route[1]); await process_frame
 		var passed=await _enter_transition(route[2],route[3])
 		_check("%s -> %s transition is walkable" % [route[0],route[3]],passed)
+	var main=load("res://scenes/Main.tscn").instantiate()
+	root.add_child(main)
+	await process_frame
+	GS.new_game(["アリス","ベン","クロエ"],[0,1,2],"normal")
+	main._setup_field_map("courtyard")
+	main._on_field_transition("forest",Vector2i(24,34))
+	_check("forest entry is blocked before group formation",main.field_map.area_id=="courtyard" and not main.field_map.pending_transition)
+	if main.dialogue_box:
+		main.dialogue_box.free()
+	main.free()
 	print("Walk test: %d failure(s)." % failures)
 	quit(1 if failures>0 else 0)
 

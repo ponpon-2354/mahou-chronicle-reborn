@@ -1,15 +1,5 @@
 [
   {
-    "op": "say",
-    "speaker": "ミラ先生",
-    "text_key": "report.done"
-  },
-  {
-    "op": "flag",
-    "id": "ch01.report_done",
-    "value": true
-  },
-  {
     "op": "choice",
     "prompt": "学年末試験を受けますか？",
     "options": [

@@ -20,7 +20,17 @@
   },
   {
     "op": "say",
-    "speaker": "",
-    "text_key": "boss.after"
+    "speaker": "{m0}",
+    "text_key": "boss.after.hero"
+  },
+  {
+    "op": "say",
+    "speaker": "{m1}",
+    "text_key": "boss.after.m1"
+  },
+  {
+    "op": "say",
+    "speaker": "{m2}",
+    "text_key": "boss.after.m2"
   }
 ]

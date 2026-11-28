@@ -16,8 +16,13 @@
   },
   {
     "op": "say",
-    "speaker": "",
+    "speaker": "{m2}",
     "text_key": "lesson.join"
+  },
+  {
+    "op": "say",
+    "speaker": "{m1}",
+    "text_key": "lesson.join.m1"
   },
   {
     "op": "flag",
