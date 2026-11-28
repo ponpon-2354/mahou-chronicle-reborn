@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1795841806|4812899';
+const CACHE_VERSION = '1795842222|5006253';
 /** @type {string} */
 const CACHE_PREFIX = '魔法学校クロニクル Phase -sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
