@@ -27,6 +27,7 @@ var shake := 0.0
 var orientation_prompt: Label
 var field_layers: Array[TileMapLayer] = []
 var battle_log: Array[String] = []
+var viewport_diagnostic: Label
 
 func _ready() -> void:
  rng.randomize()
@@ -51,13 +52,13 @@ func make_label(text: String, pos: Vector2, size: Vector2, font_size := 14) -> L
 
 func show_title() -> void:
  screen="title"; overlay=""; clear_ui(); queue_redraw()
+ viewport_diagnostic = make_label("",Vector2(8,254),Vector2(300,14),10)
  make_label("魔法学校クロニクル",Vector2(0,28),Vector2(480,38),22).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  make_button("はじめから",Vector2(160,82),Vector2(160,30),start_new)
  make_button("つづきから",Vector2(160,118),Vector2(160,30),continue_game)
  make_button("セーブ書き出し / 読み込み",Vector2(135,154),Vector2(210,30),open_transfer)
  make_button("耐久テスト",Vector2(160,190),Vector2(160,30),start_stress)
  make_label("これは動作テスト版です。本編の絵は別途制作します\niPhoneでは「共有→ホーム画面に追加」で全画面になります",Vector2(18,226),Vector2(444,38),10).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- make_label("あそびかた：十字キーで移動／『戦闘』ボタンで戦闘テスト／『メニュー』からセーブ",Vector2(10,254),Vector2(460,14),8).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  make_button("フルスクリーン",Vector2(340,8),Vector2(132,36),request_fullscreen)
  make_label("Phase 0 検証ビルド",Vector2(8,8),Vector2(180,18),10)
 
@@ -188,6 +189,9 @@ func show_toast(message: String) -> void:
  toast=message; toast_time=1.8; queue_redraw()
 
 func _process(delta: float) -> void:
+ if is_instance_valid(viewport_diagnostic):
+  var viewport_size := get_viewport_rect().size
+  viewport_diagnostic.text = "VIEWPORT %dx%d" % [int(viewport_size.x), int(viewport_size.y)]
  if screen=="field" and overlay=="":
   var direction:=Vector2.ZERO
   if Input.is_key_pressed(KEY_LEFT) or Input.is_key_pressed(KEY_A): direction.x-=1

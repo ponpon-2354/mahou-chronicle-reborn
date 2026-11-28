@@ -62,3 +62,11 @@
 - 戦闘ボタンを (388,188) に移動。フィールド案内文、入場時トースト、タイトルの遊び方を十字キー操作に更新。トーストは下部操作部と重ならないよう上部に表示。
 - 指定の Godot 4.7.2 stable で headless 起動を120フレーム実行し、終了コード0。GDScriptのparse/runtimeエラーなし。ユーザーログ保存失敗のエラーは出るが起動を妨げない。
 - Web release export 成功（終了コード0）。`godot/build/web/index.html`、JS、PCK、WASM、manifest等を生成。export時に実行環境のデバッグサーバーlisten失敗とユーザー設定保存失敗のエラー表示があるが、exportは正常終了。
+
+## fix5 修正・検証（2026-11-28、統合側で追記）
+- クラウドブラウザ（PC版Chromium、ウィンドウ1919×998）で実測し、policy=1 ではゲーム表示が480×270のまま広がらないことを確認。GodotのJS既定値に合わせ `html/canvas_resize_policy` を 2 に変更。
+- PWAを無効化（Service Workerの旧版キャッシュ固着の再発防止）。export_icon=true に変更し、apple-touch-iconが生成されるようにした。
+- head_include に apple-mobile-web-app-capable / mobile-web-app-capable / status-bar-style のメタタグと apple-touch-icon リンクを追加（iOSのホーム画面全画面起動に必要）。
+- タイトル画面に診断ラベル「VIEWPORT WxH」（実ビューポートサイズ）を追加し、_processで毎フレーム更新。
+- headless起動120フレームでスクリプトエラーなし。Webエクスポート成功（出力フォルダを空にしてから再出力し、SW/manifest等の残骸がないことを確認）。index.html の canvasResizePolicy=2 とメタタグ含有を確認。
+- Codexの実行は最終検証ステップで異常終了（exit 101）したが、変更とエクスポート自体は完了していたため、統合側で残作業（クリーン再出力・本追記・commit）を実施した。
