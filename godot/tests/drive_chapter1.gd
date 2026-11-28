@@ -185,9 +185,9 @@ func _run() -> void:
 	_check("every opening / tour line is shown (no skipped lines)", _all_lines_seen("opening") and _all_lines_seen("tour"))
 
 	# --- day 1 free time, then bed
-	await _talk(Vector2i(3, 5), Vector2i(4, 5), "まだ起きている")
+	await _talk(Vector2i(3, 2), Vector2i(4, 2), "まだ起きている")
 	_check("bed: staying up keeps day 1", GameState.data.day == 1)
-	await _talk(Vector2i(3, 5), Vector2i(4, 5), "寝る")
+	await _talk(Vector2i(3, 2), Vector2i(4, 2), "寝る")
 	var auto = SaveManager.core.load_game("save_auto")
 	_check("bed: sleeping gives day 2, morning line and autosave", GameState.data.day == 2 and _saw("sleep.morning") and auto != null and auto.day == 2)
 
@@ -285,7 +285,7 @@ func _run() -> void:
 		_check("free roam resumes in the classroom", main.field_map.area_id == "classroom")
 		await _go([[Vector2i(23, 7), "hall"], [Vector2i(15, 16), "courtyard"], [Vector2i(23, 0), "forest"], [Vector2i(24, 35), "courtyard"], [Vector2i(35, 5), "cave"], [Vector2i(0, 14), "courtyard"], [Vector2i(0, 9), "dorm"]])
 		GameState.data.party[0].hp = 1
-		await _talk(Vector2i(3, 5), Vector2i(4, 5), "はい")
+		await _talk(Vector2i(3, 2), Vector2i(4, 2), "はい")
 		_check("after clear: forest and cave stay open, bed heals without changing the day", GameState.data.party[0].hp == GameState.data.party[0].max_hp and GameState.data.day == 2)
 	print("battles fought: ", battles.map(func(b): return b.get_slice("@", 0)))
 	print("Chapter 1 drive done: ", failures, " failure(s)")

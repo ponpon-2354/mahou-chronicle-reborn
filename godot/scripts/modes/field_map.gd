@@ -6,9 +6,23 @@ signal transition_requested(area: String, spawn: Vector2i)
 const CASTLE = preload("res://assets/tiles_castle_sfc.png")
 const ACADEMY = preload("res://assets/tiles_academy_sfc.png")
 const FOREST = preload("res://assets/tiles_forest_sfc.png")
+const INTERIOR = preload("res://assets/tiles_interior_sfc.png")
+# Interior areas are *drawn* from the interior atlas. Collision still comes from the castle
+# tile index computed in _build_map, so changing the look never changes where you can walk.
+# floor: interior atlas index (-1 keeps the castle floor), windows: x positions on the north wall.
+const INTERIORS := {
+	"hall": {"floor":0, "windows":[3,7,22,26], "banners":[13,17], "rugs":[Rect2i(12,2,6,4),Rect2i(13,6,4,9)]},
+	"classroom": {"floor":0, "windows":[2,6,17,21], "rugs":[Rect2i(9,3,6,3)]},
+	"dining": {"floor":2, "windows":[4,9,14], "rugs":[Rect2i(7,2,4,5),Rect2i(7,9,4,5)]},
+	"dorm": {"floor":1, "windows":[2,10,14,22], "rugs":[Rect2i(4,3,4,2),Rect2i(11,3,4,2),Rect2i(9,8,6,4)]},
+	"shop": {"floor":3, "windows":[3,15], "rugs":[]},
+	"floor2": {"floor":0, "windows":[2,10,18,26], "rugs":[Rect2i(3,3,6,3),Rect2i(19,3,5,5)], "marble":Rect2i(17,1,12,8)},
+	"tower": {"floor":-1, "windows":[5,10], "rugs":[]},
+	"basement": {"floor":2, "floor_tint":Color(0.52,0.44,0.38), "windows":[], "rugs":[]},
+}
 const WALKS = [preload("res://assets/sprites/sfc/hero_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_m_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_f_walk_sfc.png")]
 const NPCS = {"headmaster": preload("res://assets/sprites/sfc/npc_headmaster_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_sfc.png"), "teacher_mira": preload("res://assets/sprites/sfc/npc_teacher_mira_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_sfc.png")}
-const OBJECTS = {"bed": preload("res://assets/objects/bed.png"), "bookshelf": preload("res://assets/objects/bookshelf.png"), "desk": preload("res://assets/objects/desk.png"), "counter": preload("res://assets/objects/counter.png"), "pillar": preload("res://assets/objects/pillar.png"), "candelabra": preload("res://assets/objects/candelabra.png"), "banner": preload("res://assets/objects/banner.png"), "table": preload("res://assets/objects/table.png"), "blackboard": preload("res://assets/objects/blackboard.png"), "stove": preload("res://assets/objects/stove.png"), "lectern": preload("res://assets/objects/lectern.png"), "chest": preload("res://assets/objects/chest.png"), "rock": preload("res://assets/objects/rock.png")}
+const OBJECTS = {"desk": preload("res://assets/objects/desk.png"), "counter": preload("res://assets/objects/counter.png"), "pillar": preload("res://assets/objects/pillar.png"), "candelabra": preload("res://assets/objects/candelabra.png"), "banner": preload("res://assets/objects/banner.png"), "blackboard": preload("res://assets/objects/blackboard.png"), "bed_dq": preload("res://assets/objects/bed_dq.png"), "dresser": preload("res://assets/objects/dresser.png"), "mirror_stand": preload("res://assets/objects/mirror_stand.png"), "bookshelf_tall": preload("res://assets/objects/bookshelf_tall.png"), "chair": preload("res://assets/objects/chair.png"), "sink": preload("res://assets/objects/sink.png"), "jar": preload("res://assets/objects/jar.png"), "barrel": preload("res://assets/objects/barrel.png"), "crate": preload("res://assets/objects/crate.png"), "plant_pot": preload("res://assets/objects/plant_pot.png"), "table_set": preload("res://assets/objects/table_set.png"), "stove": preload("res://assets/objects/stove.png"), "lectern": preload("res://assets/objects/lectern.png"), "chest": preload("res://assets/objects/chest.png"), "rock": preload("res://assets/objects/rock.png")}
 const GOLEM = preload("res://assets/sprites/ai/enemy_forest_lord.png") # placeholder art for enemy.exam_construct
 const GOLEM_CELL := Vector2i(24,18)
 # Training cave: everything outside these floor rects is dark wall (one winding path + small rooms + deepest hall).
@@ -20,14 +34,14 @@ const TILE := 16
 const VIEW_TILES := Vector2i(30, 16)
 const MAPS := {
 	"courtyard": {"size": Vector2i(36,20), "floor":0, "spawn":Vector2i(18,17), "transitions": {Vector2i(18,0):["hall",Vector2i(15,15)], Vector2i(0,9):["dorm",Vector2i(21,7)], Vector2i(35,9):["shop",Vector2i(2,7)], Vector2i(23,0):["forest",Vector2i(24,34)], Vector2i(35,5):["cave",Vector2i(1,14)]}, "objects":[["rock",Vector2i(35,4)],["rock",Vector2i(35,6)]], "npcs":[["student_m",Vector2i(12,11)],["student_f",Vector2i(25,12)]]},
-	"hall": {"size":Vector2i(30,17), "floor":0, "spawn":Vector2i(15,14), "transitions": {Vector2i(15,16):["courtyard",Vector2i(18,2)], Vector2i(0,8):["classroom",Vector2i(21,7)], Vector2i(29,8):["dining",Vector2i(2,8)], Vector2i(15,1):["floor2",Vector2i(15,15)], Vector2i(27,14):["basement",Vector2i(2,2)]}, "objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(24,4)],["pillar",Vector2i(5,9)],["pillar",Vector2i(24,9)],["pillar",Vector2i(8,4)],["pillar",Vector2i(21,4)],["candelabra",Vector2i(8,8)],["candelabra",Vector2i(21,8)],["candelabra",Vector2i(8,12)],["candelabra",Vector2i(21,12)],["banner",Vector2i(13,2)],["lectern",Vector2i(14,3)]], "npcs":[["headmaster",Vector2i(15,4)],["elena",Vector2i(17,4)]]},
-	"classroom": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["hall",Vector2i(2,8)]},"objects":[["blackboard",Vector2i(10,2)],["desk",Vector2i(5,6)],["desk",Vector2i(11,6)],["desk",Vector2i(17,6)],["desk",Vector2i(5,9)],["desk",Vector2i(11,9)],["desk",Vector2i(17,9)]],"npcs":[["student_f",Vector2i(19,7)]]},
-	"dining": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(2,8),"transitions":{Vector2i(0,8):["hall",Vector2i(27,8)]},"objects":[["table",Vector2i(5,5)],["table",Vector2i(12,5)],["table",Vector2i(5,10)],["table",Vector2i(12,10)],["stove",Vector2i(19,3)],["counter",Vector2i(18,9)]],"npcs":[["student_f",Vector2i(18,10)]]},
-	"dorm": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["courtyard",Vector2i(2,9)]},"objects":[["bed",Vector2i(4,4),"dorm","dorm"],["bed",Vector2i(10,4),"dorm","dorm"],["bed",Vector2i(16,4),"dorm","dorm"],["bookshelf",Vector2i(3,9)]]},
-	"shop": {"size":Vector2i(20,13),"floor":12,"spawn":Vector2i(2,7),"transitions":{Vector2i(0,7):["courtyard",Vector2i(33,9)]},"objects":[["counter",Vector2i(8,5),"shop","shop"]],"npcs":[["student_m",Vector2i(9,4)]]},
-	"floor2": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(15,15),"transitions":{Vector2i(15,16):["hall",Vector2i(15,2)],Vector2i(29,8):["tower",Vector2i(1,10)]},"objects":[["bookshelf",Vector2i(3,3)],["bookshelf",Vector2i(5,3)],["bookshelf",Vector2i(7,3)],["bookshelf",Vector2i(3,7)],["bookshelf",Vector2i(5,7)],["bookshelf",Vector2i(7,7)],["desk",Vector2i(20,6)],["lectern",Vector2i(22,5)],["banner",Vector2i(21,10)],["pillar",Vector2i(15,5)]],"npcs":[["headmaster",Vector2i(23,7)]]},
-	"tower": {"size":Vector2i(16,13),"floor":19,"spawn":Vector2i(2,10),"transitions":{Vector2i(0,10):["floor2",Vector2i(27,8)]},"objects":[["chest",Vector2i(12,8),"chest","tower_chest"]]},
-	"basement": {"size":Vector2i(20,13),"floor":11,"spawn":Vector2i(2,2),"transitions":{Vector2i(0,2):["hall",Vector2i(26,13)]},"objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(14,4)],["banner",Vector2i(9,3)]]},
+	"hall": {"size":Vector2i(30,17), "floor":0, "spawn":Vector2i(15,14), "transitions": {Vector2i(15,16):["courtyard",Vector2i(18,2)], Vector2i(0,8):["classroom",Vector2i(21,7)], Vector2i(29,8):["dining",Vector2i(2,8)], Vector2i(15,1):["floor2",Vector2i(15,15)], Vector2i(27,14):["basement",Vector2i(2,2)]}, "objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(24,4)],["pillar",Vector2i(5,9)],["pillar",Vector2i(24,9)],["pillar",Vector2i(8,4)],["pillar",Vector2i(21,4)],["candelabra",Vector2i(8,8)],["candelabra",Vector2i(21,8)],["candelabra",Vector2i(8,12)],["candelabra",Vector2i(21,12)],["banner",Vector2i(13,2)],["lectern",Vector2i(14,3)],["plant_pot",Vector2i(1,1)],["plant_pot",Vector2i(28,1)]], "npcs":[["headmaster",Vector2i(15,4)],["elena",Vector2i(17,4)]]},
+	"classroom": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["hall",Vector2i(2,8)]},"objects":[["blackboard",Vector2i(10,2)],["desk",Vector2i(5,6)],["desk",Vector2i(11,6)],["desk",Vector2i(17,6)],["desk",Vector2i(5,9)],["desk",Vector2i(11,9)],["desk",Vector2i(17,9)],["bookshelf_tall",Vector2i(8,0)],["bookshelf_tall",Vector2i(15,0)],["lectern",Vector2i(9,3)],["plant_pot",Vector2i(4,1)],["plant_pot",Vector2i(19,1)]],"npcs":[["student_f",Vector2i(19,7)]]},
+	"dining": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(2,8),"transitions":{Vector2i(0,8):["hall",Vector2i(27,8)]},"objects":[["stove",Vector2i(17,1)],["sink",Vector2i(18,1)],["jar",Vector2i(19,1)],["table_set",Vector2i(8,4)],["chair",Vector2i(7,4)],["chair",Vector2i(10,4)],["table_set",Vector2i(8,11)],["chair",Vector2i(7,11)],["chair",Vector2i(10,11)],["counter",Vector2i(18,9)],["barrel",Vector2i(22,1)],["crate",Vector2i(22,13)]],"npcs":[["student_f",Vector2i(18,10)]]},
+	"dorm": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["courtyard",Vector2i(2,9)]},"objects":[["bed_dq",Vector2i(4,1),"dorm","dorm"],["bed_dq",Vector2i(6,1),"dorm","dorm"],["bed_dq",Vector2i(11,1),"dorm","dorm"],["bed_dq",Vector2i(13,1),"dorm","dorm"],["dresser",Vector2i(8,1)],["mirror_stand",Vector2i(9,1)],["bookshelf_tall",Vector2i(16,1)],["table_set",Vector2i(11,9)],["chair",Vector2i(10,9)],["chair",Vector2i(13,9)],["plant_pot",Vector2i(1,13)],["plant_pot",Vector2i(22,13)]]},
+	"shop": {"size":Vector2i(20,13),"floor":12,"spawn":Vector2i(2,7),"transitions":{Vector2i(0,7):["courtyard",Vector2i(33,9)]},"objects":[["counter",Vector2i(8,2),"shop","shop"],["banner",Vector2i(5,-1)],["banner",Vector2i(12,-1)],["crate",Vector2i(1,1)],["crate",Vector2i(2,1)],["barrel",Vector2i(17,1)],["barrel",Vector2i(18,1)],["crate",Vector2i(18,11)],["plant_pot",Vector2i(1,11)],["plant_pot",Vector2i(17,11)]],"npcs":[["student_m",Vector2i(9,1)]]},
+	"floor2": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(15,15),"transitions":{Vector2i(15,16):["hall",Vector2i(15,2)],Vector2i(29,8):["tower",Vector2i(1,10)]},"objects":[["bookshelf_tall",Vector2i(3,1)],["bookshelf_tall",Vector2i(4,1)],["bookshelf_tall",Vector2i(5,1)],["bookshelf_tall",Vector2i(6,1)],["bookshelf_tall",Vector2i(7,1)],["bookshelf_tall",Vector2i(8,1)],["desk",Vector2i(20,4)],["chair",Vector2i(20,6)],["chair",Vector2i(21,6)],["lectern",Vector2i(22,4)],["banner",Vector2i(21,10)],["pillar",Vector2i(15,5)]],"npcs":[["headmaster",Vector2i(23,7)]]},
+	"tower": {"size":Vector2i(16,13),"floor":19,"spawn":Vector2i(2,10),"transitions":{Vector2i(0,10):["floor2",Vector2i(27,8)]},"objects":[["chest",Vector2i(12,8),"chest","tower_chest"],["bookshelf_tall",Vector2i(3,1)]]},
+	"basement": {"size":Vector2i(20,13),"floor":11,"spawn":Vector2i(2,2),"transitions":{Vector2i(0,2):["hall",Vector2i(26,13)]},"objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(14,4)],["banner",Vector2i(9,3)],["crate",Vector2i(4,1)],["crate",Vector2i(5,1)],["barrel",Vector2i(7,1)],["jar",Vector2i(12,1)],["barrel",Vector2i(1,11)],["crate",Vector2i(2,11)],["jar",Vector2i(17,11)],["crate",Vector2i(18,11)]]},
 	"forest": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,34),"transitions":{Vector2i(24,35):["courtyard",Vector2i(23,1)]},"objects":[]},
 	"cave": {"size":Vector2i(28,18),"floor":1,"spawn":Vector2i(1,14),"transitions":{Vector2i(0,14):["courtyard",Vector2i(34,5)]},"objects":[["rock",Vector2i(8,12)],["rock",Vector2i(5,11)],["rock",Vector2i(16,5)],["rock",Vector2i(12,6)],["rock",Vector2i(20,14)],["rock",Vector2i(18,11)],["rock",Vector2i(26,2)],["rock",Vector2i(22,6)]]}
 }
@@ -73,7 +87,7 @@ func setup(area: Variant = "courtyard", spawn: Vector2i = Vector2i(-1,-1)) -> vo
 	_build_map()
 	if cell.x<0 or cell.y<0 or cell.x>=map_size.x or cell.y>=map_size.y or solids.has(cell): cell=spec.spawn
 	call_deferred("_build_party_sprites")
-	camera = Camera2D.new(); camera.name="Camera2D"; camera.position_smoothing_enabled=false; camera.limit_left=0; camera.limit_top=0; camera.limit_right=map_size.x*TILE; camera.limit_bottom=map_size.y*TILE; camera.position=_camera_target(_pos(cell)); add_child(camera); camera.call_deferred("make_current")
+	camera = Camera2D.new(); camera.name="Camera2D"; camera.position_smoothing_enabled=false; camera.limit_left=0; camera.limit_top=_view_top(); camera.limit_right=map_size.x*TILE; camera.limit_bottom=map_size.y*TILE; camera.position=_camera_target(_pos(cell)); add_child(camera); camera.call_deferred("make_current")
 	set_process(true)
 
 func _build_party_sprites() -> void:
@@ -83,12 +97,20 @@ func _build_party_sprites() -> void:
 	if gs==null: return
 	for i in range(3):
 		if i >= gs.data.party.size() or not bool(gs.data.party[i].get("joined",i==0)): continue
-		var start := cell - Vector2i(0, i)
+		# One cell behind the previous member; if that is a wall or a doorway, share the cell.
+		var start: Vector2i = cell
+		if i > 0:
+			var ahead: Vector2i = history.back()
+			start = ahead - facing if _is_open(ahead - facing) else ahead
 		var sprite := Sprite2D.new(); sprite.texture=WALKS[i]; sprite.region_enabled=true; sprite.region_rect=Rect2(16,24,16,24); sprite.offset=Vector2(0,-12); sprite.position=_pos(start); add_child(sprite)
 		party_sprites.append(sprite)
 		if i == 0: leader=sprite
 		else: followers.append(sprite)
 		history.append(start)
+	if leader: move_child(leader,-1) # drawn on top when someone shares the cell
+
+func _is_open(c: Vector2i) -> bool:
+	return c.x>=0 and c.y>=0 and c.x<map_size.x and c.y<map_size.y and not solids.has(c) and not (MAPS[area_id].transitions as Dictionary).has(c)
 
 func _build_map() -> void:
 	var spec: Dictionary=MAPS[area_id]
@@ -133,10 +155,16 @@ func _build_map() -> void:
 				elif (area_id=="hall" and destination=="basement") or (destination in ["floor2","hall"] and area_id in ["tower","basement","floor2"]): tile_index=23
 				else: tile_index=5
 				if destination=="cave" or area_id=="cave": tile_index=23
-			var tile:=Sprite2D.new(); tile.texture=FOREST if forest else CASTLE; tile.region_enabled=true; tile.region_rect=Rect2((tile_index%6)*16,floori(float(tile_index)/6.0)*16,16,16); tile.position=_pos(c)+Vector2(0,-8); add_child(tile)
+			var tile: Sprite2D
+			# Doorways and the sealed door (castle 21) keep their castle artwork.
+			if INTERIORS.has(area_id) and not (spec.transitions as Dictionary).has(c) and tile_index!=21:
+				tile=_interior_tile(c,tile_index)
+			else:
+				tile=_add_tile(FOREST if forest else CASTLE,tile_index,c)
 			if area_id=="cave" and tile_index!=23: tile.modulate=Color(0.72,0.62,0.52) if tile_index==1 else Color(0.6,0.7,0.85) if tile_index==13 else Color(0.5,0.44,0.4)
 			var blocked=tile_index in [6,7,8,10,12,22] if forest else tile_index in [2,3,4,13,15,16,20,21]
 			if blocked and not (spec.transitions as Dictionary).has(c): solids[c]=true
+	if INTERIORS.has(area_id): _build_north_wall()
 	for key in spec.transitions: transitions[key]=spec.transitions[key]
 	for entry in spec.objects:
 		var kind:String=entry[0]; var at:Vector2i=entry[1]; var obj:=Sprite2D.new(); obj.texture=OBJECTS[kind]; obj.position=_pos(at); add_child(obj)
@@ -154,6 +182,48 @@ func _build_map() -> void:
 		if not _flag("ch01.exam.passed"): _add_golem()
 		for rock in [Vector2i(21,17),Vector2i(27,19),Vector2i(22,21),Vector2i(26,16)]: solids[rock]=true
 	if area_id=="basement": places[Vector2i(17,2)]=["npc","sealed_door"]
+
+func _add_tile(atlas: Texture2D, index: int, c: Vector2i) -> Sprite2D:
+	var tile:=Sprite2D.new(); tile.texture=atlas; tile.region_enabled=true; tile.region_rect=Rect2((index%6)*16,floori(float(index)/6.0)*16,16,16); tile.position=_pos(c)+Vector2(0,-8); add_child(tile)
+	return tile
+
+func _interior_tile(c: Vector2i, castle_index: int) -> Sprite2D:
+	var look: Dictionary=INTERIORS[area_id]
+	var right:=map_size.x-1
+	if c.y==0:
+		var corner:=c.x==0 or c.x==right
+		var trim:=_add_tile(INTERIOR,9 if corner else 8,c); trim.flip_h=c.x==right
+		return trim
+	if c.x==0 or c.x==right or c.y==map_size.y-1 or castle_index==2: return _add_tile(INTERIOR,5,c) # side / south / partition walls
+	for rect in look.rugs:
+		if rect.has_point(c): return _rug_tile(c,look.rugs)
+	if look.has("marble") and look.marble.has_point(c):
+		return _add_tile(INTERIOR,19 if c.y==look.marble.end.y-1 else 18,c)
+	if int(look.floor)<0: return _add_tile(CASTLE,int(MAPS[area_id].floor),c)
+	var floor_tile:=_add_tile(INTERIOR,int(look.floor),c)
+	floor_tile.modulate=look.get("floor_tint",Color.WHITE)
+	return floor_tile
+
+# Overlapping rects form one rug: a cell gets a gold edge / corner on the sides with no rug neighbour.
+# Atlas art: 10 has its fringe at the bottom, 11 has its corner at the bottom right.
+func _rug_tile(c: Vector2i, rects: Array) -> Sprite2D:
+	var open := func(d: Vector2i) -> bool: return not rects.any(func(r): return r.has_point(c+d))
+	var up: bool=open.call(Vector2i.UP); var down: bool=open.call(Vector2i.DOWN); var left: bool=open.call(Vector2i.LEFT); var rightward: bool=open.call(Vector2i.RIGHT)
+	var index:=4; var turn:=0.0
+	if (up or down) and (left or rightward):
+		index=11; turn=(PI if left else -PI/2) if up else (PI/2 if left else 0.0)
+	elif up or down or left or rightward:
+		index=10; turn=0.0 if down else PI if up else PI/2 if left else -PI/2
+	var tile:=_add_tile(INTERIOR,index,c); tile.rotation=turn
+	return tile
+
+# Second row of the north wall, drawn above the map (y=-1) so no walkable cell is lost.
+func _build_north_wall() -> void:
+	var look: Dictionary=INTERIORS[area_id]
+	for x in range(map_size.x):
+		var index:=7 if x in look.get("banners",[]) else 6 if x in look.windows else 5
+		var wall:=_add_tile(INTERIOR,index,Vector2i(x,-1))
+		if area_id=="basement": wall.modulate=Color(0.7,0.7,0.75)
 
 func _flag(id: String) -> bool:
 	var gs=_game_state()
@@ -213,11 +283,12 @@ func is_blocked() -> bool:
 	return blocker.is_valid() and bool(blocker.call())
 
 func _pos(c: Vector2i) -> Vector2: return Vector2(c.x*TILE+8,c.y*TILE+16)
+func _view_top() -> int: return -TILE if INTERIORS.has(area_id) else 0
 func _camera_target(world_pos: Vector2) -> Vector2:
 	var viewport_size:=Vector2(480,270) if not is_inside_tree() else get_viewport_rect().size
 	var half:=viewport_size/2.0
-	var max_x:=map_size.x*TILE; var max_y:=map_size.y*TILE
-	return Vector2(max_x/2.0 if max_x<=viewport_size.x else clampf(world_pos.x,half.x,max_x-half.x), max_y/2.0 if max_y<=viewport_size.y else clampf(world_pos.y,half.y,max_y-half.y))
+	var max_x:=map_size.x*TILE; var max_y:=map_size.y*TILE; var min_y:=_view_top()
+	return Vector2(max_x/2.0 if max_x<=viewport_size.x else clampf(world_pos.x,half.x,max_x-half.x), (min_y+max_y)/2.0 if max_y-min_y<=viewport_size.y else clampf(world_pos.y,min_y+half.y,max_y-half.y))
 
 func move_dir(direction: String) -> void:
 	if walking or pending_transition or not is_instance_valid(leader) or is_blocked(): return

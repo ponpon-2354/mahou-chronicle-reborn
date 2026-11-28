@@ -2,7 +2,7 @@ extends Control
 const Runner = preload("res://scripts/core/event_runner.gd")
 const Battle = preload("res://scripts/core/battle_core.gd")
 const DQWindow = preload("res://scripts/ui/dq_window.gd")
-const BUILD_ID = "slice34-ch1flow-20261128"
+const BUILD_ID = "slice35-interior-20261129"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -50,6 +50,13 @@ var battle_return_cell := Vector2i(18,17)
 var menu_return_area := ""
 var menu_return_cell := Vector2i(-1,-1)
 var menu_open := false
+# Battle layout (480x270): enemies and party on the stage, status on the right,
+# and below BATTLE_BOTTOM_Y the command window (left) and the log window (right).
+const BATTLE_ENEMY_Y := 10
+const BATTLE_PARTY_Y := 140
+const BATTLE_BOTTOM_Y := 194
+const BATTLE_COMMAND_RECT := Rect2(8,BATTLE_BOTTOM_Y,232,70)
+const BATTLE_LOG_RECT := Rect2(246,BATTLE_BOTTOM_Y,226,70)
 func _ready() -> void:
 	var jp_font = load("res://fonts/DotGothic16-Regular.ttf")
 	if jp_font != null:
@@ -318,17 +325,17 @@ func _process(delta: float) -> void:
 	if battle_core != null and is_instance_valid(battle_stage) and is_instance_valid(battle_message_label):
 		for i in range(battle_party_nodes.size()):
 			var actor = battle_core.party[i]
-			battle_party_nodes[i].position.y = 166 + sin(battle_anim_clock * 2.2 + i) * 1.5
+			battle_party_nodes[i].position.y = BATTLE_PARTY_Y + sin(battle_anim_clock * 2.2 + i) * 1.5
 			battle_party_nodes[i].modulate = Color(0.55,0.55,0.55) if actor.hp <= 0 else Color(0.58,0.78,1.0) if float(actor.get("guard_rate",0.0))>0.0 else Color.WHITE
 			var marker=battle_markers[i] if i<battle_markers.size() else null
-			if marker: marker.position.y=150+sin(battle_anim_clock*5.0)*2.0
+			if marker: marker.position.y=BATTLE_PARTY_Y-16+sin(battle_anim_clock*5.0)*2.0
 		for i in range(battle_enemy_nodes.size()):
 			var actor = battle_core.enemies[i]
-			battle_enemy_nodes[i].position.y = 39 + sin(battle_anim_clock * 1.7 + i) * 2.0
+			battle_enemy_nodes[i].position.y = BATTLE_ENEMY_Y + sin(battle_anim_clock * 1.7 + i) * 2.0
 			battle_enemy_nodes[i].visible = actor.hp > 0
 		for i in range(battle_status_labels.size()):
 			var p = battle_core.party[i]
-			battle_status_labels[i].text = "%s Lv%d  HP %d/%d  MP %d/%d" % [p.name,p.level,p.hp,p.max_hp,p.mp,p.max_mp]
+			battle_status_labels[i].text = _battle_status_text(p)
 			battle_status_labels[i].add_theme_color_override("font_color", Color.YELLOW if float(p.hp)/maxf(1.0,float(p.max_hp)) <= .25 else Color.WHITE)
 			battle_hp_bars[i].value=100.0*float(p.hp)/maxf(1.0,float(p.max_hp)); battle_mp_bars[i].value=100.0*float(p.mp)/maxf(1.0,float(p.max_mp))
 		if not battle_round_events.is_empty():
@@ -468,16 +475,11 @@ func _submit_battle_command(cmd: Dictionary) -> void:
 
 func _show_target_menu(targets: Array) -> void:
 	_clear_battle_menu()
-	var panel=DQWindow.box(mode_layer,Rect2(Vector2(250,185),Vector2(215,75)))
-	var list=VBoxContainer.new()
-	panel.add_child(list)
+	var list=_battle_menu_grid(2)
 	for index in range(targets.size()):
 		var target=targets[index]
 		var suffix=" %s" % char(65+index) if candidates_same_name(targets) else ""
-		var button=Button.new()
-		button.text="%s%s" % [target.get("name",target.id),suffix]
-		DQWindow.apply(button)
-		button.pressed.connect(func():
+		var button=_battle_button("%s%s" % [target.get("name",target.id),suffix],func():
 			battle_pending_command["target_id"]=str(target.id)
 			_submit_battle_command(battle_pending_command)
 		)
@@ -493,9 +495,7 @@ func candidates_same_name(targets: Array) -> bool:
 
 func _show_spell_menu() -> void:
 	_clear_battle_menu()
-	var panel=DQWindow.box(mode_layer,Rect2(Vector2(12,178),Vector2(230,82)))
-	var list=VBoxContainer.new()
-	panel.add_child(list)
+	var list=_battle_menu_grid(2)
 	var member=_battle_actor(battle_turn_actor)
 	for spell_id in member.get("spells",[]):
 		var spell=DataDB.get_record(str(spell_id))
@@ -503,13 +503,10 @@ func _show_spell_menu() -> void:
 			continue
 		var cost=int(spell.get("mp_cost",0))
 		var element=str(spell.get("element","fire"))
-		var button=Button.new()
-		button.text="%s MP%d" % [spell.name,cost]
-		button.disabled=int(member.mp)<cost
-		DQWindow.apply(button)
-		button.pressed.connect(func():
+		var button=_battle_button("%s MP%d" % [spell.name,cost],func():
 			_submit_battle_command({"type":"spell","target_id":"","power":spell.get("power",12),"element":element,"mp_cost":cost})
 		)
+		button.disabled=int(member.mp)<cost
 		list.add_child(button)
 	if list.get_child_count()==0:
 		var label=Label.new()
@@ -518,9 +515,7 @@ func _show_spell_menu() -> void:
 
 func _show_item_menu() -> void:
 	_clear_battle_menu()
-	var panel=DQWindow.box(mode_layer,Rect2(Vector2(12,178),Vector2(230,82)))
-	var list=VBoxContainer.new()
-	panel.add_child(list)
+	var list=_battle_menu_grid(2)
 	for item_id in GameState.data.inventory:
 		var count=int(GameState.data.inventory[item_id])
 		if count<=0:
@@ -531,10 +526,7 @@ func _show_item_menu() -> void:
 		var mp_amount=int(effect.get("heal_mp",0))
 		if hp_amount<=0 and mp_amount<=0:
 			continue
-		var button=Button.new()
-		button.text="%s ×%d" % [record.get("name",item_id),count]
-		DQWindow.apply(button)
-		button.pressed.connect(func():
+		var button=_battle_button("%s ×%d" % [record.get("name",item_id),count],func():
 			GameState.data.inventory[item_id]-=1
 			_submit_battle_command({"type":"item","target_id":"","power":hp_amount if hp_amount>0 else mp_amount,"element":"heal" if hp_amount>0 else "restore_mp"})
 		)
@@ -661,30 +653,44 @@ func _add_battle_display(enemies: Array) -> void:
 	_clear(); battle_party_nodes.clear(); battle_enemy_nodes.clear(); battle_status_labels.clear(); battle_hp_bars.clear(); battle_mp_bars.clear()
 	var stage=Control.new(); battle_stage=stage; battle_markers.clear(); stage.name="BattleStage"; stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); stage.mouse_filter=Control.MOUSE_FILTER_IGNORE; mode_layer.add_child(stage)
 	var bg=TextureRect.new(); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); var grad=Gradient.new(); grad.colors=PackedColorArray([Color(0.045,0.035,0.03),Color(0.16,0.13,0.11)]) if GameState.data.location=="cave" else PackedColorArray([Color(0.018,0.09,0.055),Color(0.06,0.22,0.12)]) if GameState.data.location=="forest" else PackedColorArray([Color(0.018,0.035,0.12),Color(0.055,0.09,0.2)]); var grad_texture=GradientTexture2D.new(); grad_texture.gradient=grad; grad_texture.fill_from=Vector2(0,0); grad_texture.fill_to=Vector2(0,1); bg.texture=grad_texture; bg.stretch_mode=TextureRect.STRETCH_SCALE; stage.add_child(bg)
-	var ground=ColorRect.new(); ground.position=Vector2(0,142); ground.size=Vector2(480,128); ground.color=Color(0.17,0.14,0.12) if GameState.data.location=="cave" else Color(0.12,0.19,0.12) if GameState.data.location=="forest" else Color(0.16,0.18,0.25); stage.add_child(ground)
-	var enemy_width=minf(185.0,360.0/maxf(1.0,float(enemies.size())))
+	var ground=ColorRect.new(); ground.position=Vector2(0,132); ground.size=Vector2(480,138); ground.color=Color(0.17,0.14,0.12) if GameState.data.location=="cave" else Color(0.12,0.19,0.12) if GameState.data.location=="forest" else Color(0.16,0.18,0.25); stage.add_child(ground)
+	var enemy_width=minf(185.0,348.0/maxf(1.0,float(enemies.size())))
 	for i in range(enemies.size()):
-		var enemy=enemies[i]; var texture=TextureRect.new(); texture.texture=load(_enemy_texture_path(str(enemy.id))); texture.position=Vector2(240-enemy_width*enemies.size()/2+enemy_width*i,39); texture.size=Vector2(145,110) if str(enemy.id) in ["enemy.forest_lord","enemy.exam_construct"] else Vector2(110,88); texture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED; stage.add_child(texture); battle_enemy_nodes.append(texture)
-		var name_label=Label.new(); name_label.position=Vector2(texture.position.x,123); name_label.size=Vector2(texture.size.x,20); name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; name_label.text=str(enemy.name)+(" %s" % char(65+i) if candidates_same_name(enemies) else ""); name_label.add_theme_color_override("font_color",Color.YELLOW); stage.add_child(name_label)
+		var enemy=enemies[i]; var texture=TextureRect.new(); texture.texture=load(_enemy_texture_path(str(enemy.id))); texture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; var art_size:=Vector2(135,100) if str(enemy.id) in ["enemy.forest_lord","enemy.exam_construct"] else Vector2(110,88); art_size.x=minf(art_size.x,enemy_width); texture.position=Vector2(180-enemy_width*enemies.size()/2+enemy_width*i+(enemy_width-art_size.x)/2,BATTLE_ENEMY_Y); texture.size=art_size; texture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED; stage.add_child(texture); battle_enemy_nodes.append(texture)
+		var name_label=Label.new(); name_label.position=Vector2(texture.position.x,BATTLE_ENEMY_Y+101); name_label.size=Vector2(texture.size.x,20); name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; name_label.text=str(enemy.name)+(" %s" % char(65+i) if candidates_same_name(enemies) else ""); name_label.add_theme_color_override("font_color",Color.YELLOW); stage.add_child(name_label)
 	var battle_textures=[preload("res://assets/sprites/sfc/hero_battle_sfc.png"),preload("res://assets/sprites/sfc/companion_m_battle_sfc.png"),preload("res://assets/sprites/sfc/companion_f_battle_sfc.png")]
 	for i in range(battle_core.party.size()):
 		var p=battle_core.party[i]
 		var member=TextureRect.new()
 		member.texture=battle_textures[min(i,battle_textures.size()-1)]
-		member.position=Vector2(95+i*48,156)
+		member.position=Vector2(116+i*52,BATTLE_PARTY_Y)
 		member.size=Vector2(32,48)
 		member.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		member.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 		stage.add_child(member)
 		battle_party_nodes.append(member)
-		var marker=Label.new(); marker.name="ActiveMarker%d" % i; battle_markers.append(marker); marker.text="▼"; marker.position=Vector2(member.position.x+5,150); marker.add_theme_color_override("font_color",Color.YELLOW); marker.visible=i==battle_actor_cursor; stage.add_child(marker)
-	var status_top=5.0
+		var marker=Label.new(); marker.name="ActiveMarker%d" % i; battle_markers.append(marker); marker.text="▼"; marker.position=Vector2(member.position.x+10,BATTLE_PARTY_Y-16); marker.add_theme_color_override("font_color",Color.YELLOW); marker.visible=i==battle_actor_cursor; stage.add_child(marker)
+	var status_top=4.0
 	for p in battle_core.party:
-		var panel=DQWindow.box(stage,Rect2(Vector2(365,status_top),Vector2(110,51))); var box=VBoxContainer.new(); box.add_theme_constant_override("separation",0); panel.add_child(box); var info=Label.new(); info.text="%s Lv%d  HP %d/%d  MP %d/%d" % [p.name,p.level,p.hp,p.max_hp,p.mp,p.max_mp]; info.add_theme_font_size_override("font_size",8); box.add_child(info); battle_status_labels.append(info)
-		var hpbar=ProgressBar.new(); hpbar.custom_minimum_size=Vector2(85,6); hpbar.show_percentage=false; hpbar.value=100.0*float(p.hp)/maxf(1.0,float(p.max_hp)); hpbar.add_theme_stylebox_override("fill",_bar_style(Color(0.15,0.82,0.25))); box.add_child(hpbar); battle_hp_bars.append(hpbar)
-		var mpbar=ProgressBar.new(); mpbar.custom_minimum_size=Vector2(85,6); mpbar.show_percentage=false; mpbar.value=100.0*float(p.mp)/maxf(1.0,float(p.max_mp)); mpbar.add_theme_stylebox_override("fill",_bar_style(Color(0.2,0.45,1.0))); box.add_child(mpbar); battle_mp_bars.append(mpbar); status_top+=54
-	battle_message_label=Label.new(); battle_message_label.position=Vector2(35,244); battle_message_label.size=Vector2(330,22); battle_message_label.add_theme_color_override("font_color",Color.WHITE); battle_message_label.add_theme_color_override("font_shadow_color",Color.BLACK); battle_message_label.add_theme_constant_override("shadow_offset_x",2); battle_message_label.add_theme_constant_override("shadow_offset_y",2); battle_message_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; stage.add_child(battle_message_label)
-	
+		var panel=DQWindow.box(stage,Rect2(Vector2(358,status_top),Vector2(118,58))); var box=VBoxContainer.new(); box.add_theme_constant_override("separation",1); panel.add_child(box); var info=Label.new(); info.text=_battle_status_text(p); info.add_theme_font_size_override("font_size",10); info.add_theme_constant_override("line_spacing",0); info.clip_text=true; info.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS; info.custom_minimum_size=Vector2(100,32); box.add_child(info); battle_status_labels.append(info)
+		var hpbar=ProgressBar.new(); hpbar.custom_minimum_size=Vector2(100,5); hpbar.show_percentage=false; hpbar.value=100.0*float(p.hp)/maxf(1.0,float(p.max_hp)); hpbar.add_theme_stylebox_override("fill",_bar_style(Color(0.15,0.82,0.25))); hpbar.add_theme_stylebox_override("background",_bar_style(Color(0.25,0.25,0.3))); box.add_child(hpbar); battle_hp_bars.append(hpbar)
+		var mpbar=ProgressBar.new(); mpbar.custom_minimum_size=Vector2(100,5); mpbar.show_percentage=false; mpbar.value=100.0*float(p.mp)/maxf(1.0,float(p.max_mp)); mpbar.add_theme_stylebox_override("fill",_bar_style(Color(0.2,0.45,1.0))); mpbar.add_theme_stylebox_override("background",_bar_style(Color(0.25,0.25,0.3))); box.add_child(mpbar); battle_mp_bars.append(mpbar); status_top+=62
+	var log_panel=DQWindow.box(stage,BATTLE_LOG_RECT)
+	battle_message_label=Label.new(); battle_message_label.add_theme_font_size_override("font_size",12); battle_message_label.add_theme_color_override("font_color",Color.WHITE); battle_message_label.autowrap_mode=TextServer.AUTOWRAP_ARBITRARY; battle_message_label.clip_text=true; battle_message_label.custom_minimum_size=Vector2(200,56); battle_message_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; log_panel.add_child(battle_message_label)
+
+func _battle_status_text(p: Dictionary) -> String:
+	return "%s Lv%d\nHP%d/%d MP%d/%d" % [p.name,p.level,p.hp,p.max_hp,p.mp,p.max_mp]
+
+# Command buttons and the spell / item / target lists all live in the same lower-left window.
+func _battle_menu_grid(columns: int) -> GridContainer:
+	var panel=DQWindow.box(mode_layer,BATTLE_COMMAND_RECT)
+	var scroll=ScrollContainer.new(); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED; panel.add_child(scroll)
+	var grid=GridContainer.new(); grid.columns=columns; grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL; grid.add_theme_constant_override("h_separation",4); grid.add_theme_constant_override("v_separation",4); scroll.add_child(grid)
+	return grid
+
+func _battle_button(text: String, cb: Callable) -> Button:
+	var b=Button.new(); b.text=text; b.custom_minimum_size=Vector2(68,26); b.size_flags_horizontal=Control.SIZE_EXPAND_FILL; b.clip_text=true; b.add_theme_font_size_override("font_size",12); DQWindow.apply(b); b.pressed.connect(cb)
+	return b
 
 func _bar_style(color: Color) -> StyleBoxFlat:
 	var style=StyleBoxFlat.new(); style.bg_color=color; return style
@@ -693,9 +699,9 @@ func _show_battle_commands() -> void:
 	_clear_battle_menu()
 	for i in range(battle_markers.size()): battle_markers[i].visible=i==battle_actor_cursor
 	if battle_message_label: battle_message_label.text="%s の ばん" % battle_core.party[battle_actor_cursor].name
-	var panel=DQWindow.box(mode_layer,Rect2(Vector2(12,181),Vector2(205,82))); var heading=Label.new(); heading.text=battle_core.party[battle_actor_cursor].name; panel.add_child(heading); var grid=GridContainer.new(); grid.columns=2; panel.add_child(grid)
+	var grid=_battle_menu_grid(3)
 	for pair in [["こうげき","attack"],["じゅもん","spell"],["ぼうぎょ","defend"],["どうぐ","item"],["にげる","flee"]]:
-		var b=Button.new(); b.text=pair[0]; b.custom_minimum_size=Vector2(88,18); b.disabled=(pair[1]=="flee" and not battle_flee_allowed) or (pair[1]=="defend" and int(_battle_actor(battle_turn_actor).get("mp",0))<2); DQWindow.apply(b); b.pressed.connect(func(): _battle_action(pair[1])); grid.add_child(b)
+		var b=_battle_button(pair[0],func(): _battle_action(pair[1])); b.disabled=(pair[1]=="flee" and not battle_flee_allowed) or (pair[1]=="defend" and int(_battle_actor(battle_turn_actor).get("mp",0))<2); grid.add_child(b)
 
 func _start_battle_from_existing() -> void:
 	_add_battle_display(battle_core.enemies); _request_battle_turn()
