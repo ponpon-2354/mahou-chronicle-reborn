@@ -1,7 +1,7 @@
 extends Control
 const Runner = preload("res://scripts/core/event_runner.gd")
 const Battle = preload("res://scripts/core/battle_core.gd")
-const BUILD_ID = "slice1-20261128"
+const BUILD_ID = "slice2-art-20261128"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: Control
@@ -148,7 +148,7 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 		if not won: route_failures+=1
 		else: GameState.grant_exp(20)
 		runner.battle_done(); return
-	for e in enemies: _label("%s  HP %d" % [e.name,e.hp])
+	_add_battle_display(enemies)
 	_button("攻撃",func(): _battle_action("attack")); _button("ファイア",func(): _battle_action("spell")); _button("ヒール",func(): _battle_action("heal")); _button("薬草",func(): _battle_action("item")); _button("パワーアップ",func(): _battle_action("buff")); _button("防御",func(): _battle_action("defend")); _button("逃げる",func(): _battle_action("flee") if battle_flee_allowed else _toast("この戦闘からは逃げられない"))
 func _battle_action(kind: String) -> void:
 	if battle_core == null: return
@@ -174,8 +174,23 @@ func _battle_action(kind: String) -> void:
 		if event.type=="defeat_party": _game_over(); return
 	if battle_win: _battle_victory(); return
 	_clear(); _label("戦闘中",24); _label("敵の反撃を受けた。味方HP: %d / %d / %d" % [GameState.data.party[0].hp,GameState.data.party[1].hp,GameState.data.party[2].hp]); _button("続ける",func(): _start_battle_from_existing())
+func _enemy_texture_path(enemy_id: String) -> String:
+	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.forest_lord":"enemy_forest_lord.png","enemy.teacher_elena":"npc_elena.png"}
+	return "res://assets/sprites/ai/%s" % images.get(enemy_id, "enemy_moss_slime.png")
+
+func _add_battle_display(enemies: Array) -> void:
+	var enemy_row=HBoxContainer.new(); enemy_row.alignment=BoxContainer.ALIGNMENT_CENTER; root_box.add_child(enemy_row)
+	for enemy in enemies:
+		var stack=VBoxContainer.new(); stack.alignment=BoxContainer.ALIGNMENT_CENTER
+		var center=CenterContainer.new(); center.add_child(stack); enemy_row.add_child(center)
+		var texture_rect=TextureRect.new(); texture_rect.texture=load(_enemy_texture_path(str(enemy.id))); texture_rect.custom_minimum_size=Vector2(120 if str(enemy.id)!="enemy.forest_lord" else 170,120 if str(enemy.id)!="enemy.forest_lord" else 170); texture_rect.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED; stack.add_child(texture_rect)
+		var name_label=Label.new(); name_label.text="%s  HP %d" % [enemy.name,enemy.hp]; name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; stack.add_child(name_label)
+	var party_row=HBoxContainer.new(); party_row.alignment=BoxContainer.ALIGNMENT_CENTER; root_box.add_child(party_row)
+	for path in ["hero_alice.png","hero_ben.png","hero_chloe.png"]:
+		var hero=TextureRect.new(); hero.texture=load("res://assets/sprites/ai/%s" % path); hero.custom_minimum_size=Vector2(48,64); hero.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED; party_row.add_child(hero)
+
 func _start_battle_from_existing() -> void:
-	_clear(); _label("戦闘",24); _button("攻撃",func(): _battle_action("attack")); _button("ファイア",func(): _battle_action("spell")); _button("ヒール",func(): _battle_action("heal")); _button("薬草",func(): _battle_action("item")); _button("パワーアップ",func(): _battle_action("buff")); _button("防御",func(): _battle_action("defend")); _button("逃げる",func(): _battle_action("flee") if battle_flee_allowed else _toast("逃走不可"))
+	_clear(); _label("戦闘",24); _add_battle_display(battle_core.enemies); _button("攻撃",func(): _battle_action("attack")); _button("ファイア",func(): _battle_action("spell")); _button("ヒール",func(): _battle_action("heal")); _button("薬草",func(): _battle_action("item")); _button("パワーアップ",func(): _battle_action("buff")); _button("防御",func(): _battle_action("defend")); _button("逃げる",func(): _battle_action("flee") if battle_flee_allowed else _toast("逃走不可"))
 func _battle_victory() -> void:
 	var xp=12; for e in battle_core.enemies: xp+=int(e.get("exp",0)); GameState.grant_exp(xp)
 	_clear(); _label("勝利！ 経験値 %d" % xp,22); _button("続ける",func():
