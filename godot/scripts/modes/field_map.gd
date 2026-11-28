@@ -18,7 +18,7 @@ const MAPS := {
 	"dining": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(2,8),"transitions":{Vector2i(0,8):["hall",Vector2i(27,8)]},"objects":[["table",Vector2i(5,5)],["table",Vector2i(12,5)],["table",Vector2i(5,10)],["table",Vector2i(12,10)],["stove",Vector2i(19,3)],["counter",Vector2i(18,9)]],"npcs":[["student_f",Vector2i(18,10)]]},
 	"dorm": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["courtyard",Vector2i(2,9)]},"objects":[["bed",Vector2i(4,4),"dorm","dorm"],["bed",Vector2i(10,4),"dorm","dorm"],["bed",Vector2i(16,4),"dorm","dorm"],["bookshelf",Vector2i(3,9)]]},
 	"shop": {"size":Vector2i(20,13),"floor":12,"spawn":Vector2i(2,7),"transitions":{Vector2i(0,7):["courtyard",Vector2i(33,9)]},"objects":[["counter",Vector2i(8,5),"shop","shop"]],"npcs":[["student_m",Vector2i(9,4)]]},
-	"floor2": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(15,15),"transitions":{Vector2i(15,16):["hall",Vector2i(15,2)],Vector2i(29,8):["tower",Vector2i(27,8)]},"objects":[["bookshelf",Vector2i(3,3)],["bookshelf",Vector2i(5,3)],["bookshelf",Vector2i(7,3)],["bookshelf",Vector2i(3,7)],["bookshelf",Vector2i(5,7)],["bookshelf",Vector2i(7,7)],["desk",Vector2i(20,6)],["lectern",Vector2i(22,5)],["banner",Vector2i(21,10)],["pillar",Vector2i(15,5)]],"npcs":[["headmaster",Vector2i(23,7)]]},
+	"floor2": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(15,15),"transitions":{Vector2i(15,16):["hall",Vector2i(15,2)],Vector2i(29,8):["tower",Vector2i(1,10)]},"objects":[["bookshelf",Vector2i(3,3)],["bookshelf",Vector2i(5,3)],["bookshelf",Vector2i(7,3)],["bookshelf",Vector2i(3,7)],["bookshelf",Vector2i(5,7)],["bookshelf",Vector2i(7,7)],["desk",Vector2i(20,6)],["lectern",Vector2i(22,5)],["banner",Vector2i(21,10)],["pillar",Vector2i(15,5)]],"npcs":[["headmaster",Vector2i(23,7)]]},
 	"tower": {"size":Vector2i(16,13),"floor":19,"spawn":Vector2i(2,10),"transitions":{Vector2i(0,10):["floor2",Vector2i(27,8)]},"objects":[["chest",Vector2i(12,8),"chest","tower_chest"]]},
 	"basement": {"size":Vector2i(20,13),"floor":11,"spawn":Vector2i(2,2),"transitions":{Vector2i(0,2):["hall",Vector2i(26,13)]},"objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(14,4)],["banner",Vector2i(9,3)]]},
 	"forest": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,34),"transitions":{Vector2i(24,35):["courtyard",Vector2i(23,1)]},"objects":[]}
@@ -40,11 +40,13 @@ var solids: Dictionary = {}
 var places: Dictionary = {}
 var transitions: Dictionary = {}
 var elapsed := 0.0
+var pending_elapsed := 0.0
 var steps := 0
 var walking := false
 var pending_transition := false
 var camera: Camera2D
 var held_direction := ""
+var queued_direction := ""
 
 
 func setup(area: Variant = "courtyard", spawn: Vector2i = Vector2i(-1,-1)) -> void:
@@ -58,8 +60,9 @@ func setup(area: Variant = "courtyard", spawn: Vector2i = Vector2i(-1,-1)) -> vo
 	cell = spec.spawn if spawn.x < 0 else spawn
 	position = Vector2.ZERO
 	for child in get_children(): remove_child(child); child.free()
-	leader=null; camera=null; followers.clear(); history.clear(); party_sprites.clear(); solids.clear(); places.clear(); transitions.clear(); pending_transition=false; walking=false; held_direction=""
+	leader=null; camera=null; followers.clear(); history.clear(); party_sprites.clear(); solids.clear(); places.clear(); transitions.clear(); pending_transition=false; walking=false; held_direction=""; queued_direction=""
 	_build_map()
+	if cell.x<0 or cell.y<0 or cell.x>=map_size.x or cell.y>=map_size.y or solids.has(cell): cell=spec.spawn
 	call_deferred("_build_party_sprites")
 	camera = Camera2D.new(); camera.name="Camera2D"; camera.position_smoothing_enabled=false; camera.limit_left=0; camera.limit_top=0; camera.limit_right=map_size.x*TILE; camera.limit_bottom=map_size.y*TILE; camera.position=_camera_target(_pos(cell)); add_child(camera); camera.call_deferred("make_current")
 	set_process(true)
@@ -152,17 +155,19 @@ func move_dir(direction: String) -> void:
 		"right": facing=Vector2i.RIGHT
 	_face_sprites()
 	var target:=cell+facing
-	if target.x<0 or target.y<0 or target.x>=map_size.x or target.y>=map_size.y or solids.has(target): return
+	var cell_out=cell.x<0 or cell.y<0 or cell.x>=map_size.x or cell.y>=map_size.y
+	var target_out=target.x<0 or target.y<0 or target.x>=map_size.x or target.y>=map_size.y
+	if (target_out and not cell_out) or solids.has(target): return
 	cell=target; history.push_front(cell); walking=true; elapsed=0.0; steps+=1
 	if transitions.has(cell):
 		pending_transition=true; transition_requested.emit(str(transitions[cell][0]),transitions[cell][1]); return
-	if forest and steps%9==0 and randf()<0.22: encounter.emit()
+	if forest and steps%6==0 and randf()<0.25: encounter.emit()
 	var tween=create_tween(); tween.tween_property(leader,"position",_pos(cell),0.15)
 	for i in range(followers.size()): tween.parallel().tween_property(followers[i],"position",_pos(history[min(i+1,history.size()-1)]),0.15)
 	tween.finished.connect(func(): walking=false)
 
 func complete_transition() -> void:
-	walking=false; pending_transition=false; held_direction=""
+	walking=false; pending_transition=false; pending_elapsed=0.0; held_direction=""; queued_direction=""
 
 func _face_sprites() -> void:
 	var row=0 if facing==Vector2i.DOWN else 1 if facing==Vector2i.LEFT else 2 if facing==Vector2i.RIGHT else 3
@@ -173,6 +178,13 @@ func interact() -> void:
 		var place:Array=places[target]; interacted.emit(str(place[0]),str(place[1]))
 	elif forest and target.distance_to(Vector2i(24,18))<=1: interacted.emit("boss","forest_lord")
 
+func press_direction(d: String) -> void:
+	held_direction=d; queued_direction=d
+
+func _input(event: InputEvent) -> void:
+	for d in ["up","down","left","right"]:
+		if event.is_action_pressed("ui_"+d): queued_direction=d
+
 func _process(delta: float) -> void:
 	if is_instance_valid(leader):
 		if is_instance_valid(camera): camera.position=_camera_target(leader.position)
@@ -182,11 +194,18 @@ func _process(delta: float) -> void:
 		var row=0 if facing==Vector2i.DOWN else 1 if facing==Vector2i.LEFT else 2 if facing==Vector2i.RIGHT else 3
 		var frame=[1,0,1,2][int(elapsed/0.075)%4]
 		for sprite in [leader]+followers: sprite.region_rect=Rect2(frame*16,row*24,16,24)
+	if pending_transition:
+		pending_elapsed+=delta
+		if pending_elapsed>2.0: complete_transition()
+	else: pending_elapsed=0.0
 	var direction=held_direction
 	if direction.is_empty():
 		if Input.is_action_pressed("ui_up"): direction="up"
 		elif Input.is_action_pressed("ui_down"): direction="down"
 		elif Input.is_action_pressed("ui_left"): direction="left"
 		elif Input.is_action_pressed("ui_right"): direction="right"
-	if not direction.is_empty() and not walking: move_dir(direction)
+	if direction.is_empty(): direction=queued_direction
+	if not direction.is_empty() and not walking:
+		queued_direction=""
+		move_dir(direction)
 	if Input.is_action_just_pressed("ui_accept"): interact()

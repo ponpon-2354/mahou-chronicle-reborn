@@ -2,11 +2,11 @@ extends Control
 const Runner = preload("res://scripts/core/event_runner.gd")
 const Battle = preload("res://scripts/core/battle_core.gd")
 const DQWindow = preload("res://scripts/ui/dq_window.gd")
-const BUILD_ID = "slice33-fix3-20261128"
+const BUILD_ID = "slice33-fix6-20261129"
 var root_box: VBoxContainer
 var mode_layer: Control
-var ui_layer: Control
-var system_layer: Control
+var ui_layer: CanvasLayer
+var system_layer: CanvasLayer
 var runner: Node
 var dialogue_box: PanelContainer
 var dialogue_body: Label
@@ -63,17 +63,18 @@ func _clear() -> void:
 	field_controls.clear()
 	for c in mode_layer.get_children(): c.queue_free()
 	for c in system_layer.get_children(): c.queue_free()
+	for c in ui_layer.get_children(): if c != dialogue_box: c.queue_free()
 	field_map=null
 	battle_stage=null
 	battle_message_label=null
-	var scroll=ScrollContainer.new(); scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED; mode_layer.add_child(scroll)
+	var scroll=ScrollContainer.new(); scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED; ui_layer.add_child(scroll)
 	root_box=VBoxContainer.new(); root_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; root_box.size_flags_vertical=Control.SIZE_EXPAND_FILL; root_box.add_theme_constant_override("separation",5); root_box.alignment=BoxContainer.ALIGNMENT_CENTER; scroll.add_child(root_box)
 func _setup_field_map(area: Variant, spawn: Vector2i = Vector2i(-1,-1)) -> void:
 	field_controls.clear()
 	var MapScript=load("res://scripts/modes/field_map.gd"); field_map=MapScript.new(); field_map.z_index=-1; field_map.setup(area,spawn); field_map.interacted.connect(_on_field_interaction); field_map.encounter.connect(_on_field_encounter); field_map.transition_requested.connect(_on_field_transition); mode_layer.add_child(field_map)
 	for spec in [["上","up",Vector2(42,168)],["左","left",Vector2(8,202)],["右","right",Vector2(76,202)],["下","down",Vector2(42,236)]]:
-		var b=Button.new(); b.text=spec[0]; b.position=spec[2]; b.size=Vector2(40,30); DQWindow.apply(b); b.button_down.connect(func(): if is_instance_valid(field_map): field_map.held_direction=spec[1]); b.button_up.connect(func(): if is_instance_valid(field_map) and field_map.held_direction==spec[1]: field_map.held_direction=""); system_layer.add_child(b); field_controls.append(b)
-	var a=Button.new(); a.text="話す"; a.position=Vector2(414,218); a.size=Vector2(54,42); DQWindow.apply(a); a.pressed.connect(func(): if is_instance_valid(field_map): field_map.interact()); system_layer.add_child(a); field_controls.append(a)
+		var b=Button.new(); b.text=spec[0]; b.position=spec[2]; b.size=Vector2(40,30); b.focus_mode=Control.FOCUS_NONE; DQWindow.apply(b); b.button_down.connect(func(): if is_instance_valid(field_map): field_map.press_direction(spec[1])); b.button_up.connect(func(): if is_instance_valid(field_map) and field_map.held_direction==spec[1]: field_map.held_direction=""); system_layer.add_child(b); field_controls.append(b)
+	var a=Button.new(); a.text="話す"; a.position=Vector2(414,218); a.size=Vector2(54,42); a.focus_mode=Control.FOCUS_NONE; DQWindow.apply(a); a.pressed.connect(func(): if is_instance_valid(field_map): field_map.interact()); system_layer.add_child(a); field_controls.append(a)
 
 func _on_event_finished(event_id: String) -> void:
 	if event_id=="lesson" and is_instance_valid(field_map) and field_map.area_id=="classroom":
@@ -82,14 +83,15 @@ func _on_event_finished(event_id: String) -> void:
 func _on_field_transition(area: String, spawn: Vector2i) -> void:
 	if field_transitioning: return
 	if field_map.area_id=="courtyard" and area=="forest" and not GameState.data.flags.get("ch01.group_formed",false):
-		field_map.complete_transition(); _say_once("","まだ準備ができていない。まず教室で授業を受けよう。"); return
+		field_map.cell-=field_map.facing; field_map.history.pop_front(); field_map.complete_transition(); _say_once("","まだ準備ができていない。まず教室で授業を受けよう。"); return
 	field_transitioning=true
 	for control in field_controls: control.hide()
 	var curtain=ColorRect.new(); curtain.color=Color.BLACK; curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); curtain.modulate.a=0; ui_layer.add_child(curtain)
-	var fade=create_tween(); fade.tween_property(curtain,"modulate:a",1.0,0.25); await fade.finished
+	var fade=create_tween(); fade.tween_property(curtain,"modulate:a",1.0,0.25); await get_tree().create_timer(0.3).timeout
 	field_map.setup(area,spawn)
+	field_map.pending_transition=true
 	GameState.data.location="forest" if area=="forest" else "school"
-	var in_tween=create_tween(); in_tween.tween_property(curtain,"modulate:a",0.0,0.25); await in_tween.finished
+	var in_tween=create_tween(); in_tween.tween_property(curtain,"modulate:a",0.0,0.25); await get_tree().create_timer(0.3).timeout
 	curtain.queue_free(); field_map.complete_transition(); field_transitioning=false
 	for control in field_controls: control.show()
 
@@ -117,7 +119,7 @@ func _on_field_interaction(kind: String, id: String) -> void:
 
 func _on_field_encounter() -> void:
 	var list=DataDB.files.get("maps/encounters.json",{}).get("forest",[])
-	if not list.is_empty(): _start_battle([list.pick_random()],{})
+	if not list.is_empty(): call_deferred("_start_battle",[list.pick_random()],{})
 
 func _show_dorm_choice() -> void:
 	for control in field_controls: control.hide()
@@ -191,7 +193,7 @@ func show_menu() -> void:
 	for id in GameState.data.inventory:
 		var count=int(GameState.data.inventory[id])
 		if count>0: item_parts.append("%s×%d" % [str(DataDB.get_record(str(id)).get("name",str(id))),count])
-	_label("持ち物: %s" % ("、".join(item_parts) if not item_parts.is_empty() else "なし"),10); _button("薬草を使用",func(): _use_item("item.herb")); _button("魔法の水を使用",func(): _use_item("item.magic_water"))
+	_label("持ち物: %s" % ("、".join(item_parts) if not item_parts.is_empty() else "なし"),10); _button("薬草を使用",func(): _use_item("item.herb")); _button("魔法の水を使用",func(): _use_item("item.magic_water")); _button("解毒草を使用",func(): _use_item("item.antidote_herb")); _button("帰還の羽を使用",_use_return_feather)
 	_button("セーブ",show_save_slots); _button("タイトルへ",show_title); _button("戻る",_close_menu)
 func _close_menu() -> void:
 	menu_open=false
@@ -202,11 +204,25 @@ func _close_menu() -> void:
 		SceneRouter.go(GameState.data.location)
 func _use_item(id: String) -> void:
 	if GameState.data.inventory.get(id,0)<1: _toast("持っていません"); return
+	if id=="item.antidote_herb":
+		var any_poisoned=false
+		for p in GameState.data.party: if bool(p.get("poisoned",false)): any_poisoned=true
+		if not any_poisoned: _toast("毒状態の仲間はいません"); return
+		for p in GameState.data.party: p["poisoned"]=false
+		GameState.data.inventory[id]-=1
+		_toast("毒を消しました"); show_menu(); return
 	GameState.data.inventory[id]-=1
 	for p in GameState.data.party:
 		if id=="item.herb": p.hp=min(p.max_hp,p.hp+20)
 		else: p.mp=min(p.max_mp,p.mp+12)
 	_toast("使用しました"); show_menu()
+func _use_return_feather() -> void:
+	if GameState.data.inventory.get("item.return_feather",0)<1: _toast("持っていません"); return
+	if menu_return_area!="forest": _toast("森の中でだけ使えます"); return
+	GameState.data.inventory["item.return_feather"]-=1
+	menu_open=false; menu_return_area=""
+	_clear(); _setup_field_map("courtyard",Vector2i(18,17)); GameState.data.location="school"
+	_toast("学院に戻りました")
 func _show_say(speaker: String, text: String) -> void:
 	if route_test: runner.advance(); return
 	for control in field_controls: control.hide()
@@ -619,6 +635,9 @@ func show_promotion() -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
 		if menu_open: _close_menu()
+		elif dialogue_box != null: pass
+		elif field_transitioning: pass
+		elif battle_stage != null and is_instance_valid(battle_stage): pass
 		else: show_menu()
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and battle_round_events.size()>0:
