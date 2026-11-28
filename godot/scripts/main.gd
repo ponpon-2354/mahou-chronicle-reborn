@@ -279,10 +279,10 @@ func _show_say(speaker: String, text: String) -> void:
 	dialogue_box.mouse_filter=Control.MOUSE_FILTER_STOP
 	dialogue_box.gui_input.connect(_on_dialogue_gui_input)
 	var full:=("＊「%s」" % text) if speaker.is_empty() else "%s「%s」" % [speaker,text]
-	var v=VBoxContainer.new(); dialogue_box.add_child(v); dialogue_body=Label.new(); dialogue_body.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; dialogue_body.size_flags_vertical=Control.SIZE_EXPAND_FILL; v.add_child(dialogue_body)
+	var v=VBoxContainer.new(); v.mouse_filter=Control.MOUSE_FILTER_IGNORE; dialogue_box.add_child(v); dialogue_body=Label.new(); dialogue_body.mouse_filter=Control.MOUSE_FILTER_IGNORE; dialogue_body.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART; dialogue_body.size_flags_vertical=Control.SIZE_EXPAND_FILL; v.add_child(dialogue_body)
 	# Long lines are split into pages that fit the window; each page is shown like a short line.
 	dialogue_pages=_paginate(full, dialogue_body.get_theme_font("font"), dialogue_body.get_theme_font_size("font_size"), DIALOGUE_TEXT_WIDTH, DIALOGUE_TEXT_HEIGHT)
-	var row=HBoxContainer.new(); row.alignment=BoxContainer.ALIGNMENT_END; v.add_child(row)
+	var row=HBoxContainer.new(); row.mouse_filter=Control.MOUSE_FILTER_IGNORE; row.alignment=BoxContainer.ALIGNMENT_END; v.add_child(row)
 	var b=Button.new(); b.text="▼"; b.custom_minimum_size=Vector2(32,20); b.focus_mode=Control.FOCUS_NONE; DQWindow.apply(b); b.pressed.connect(_dialogue_tap); row.add_child(b)
 	_set_dialogue_page(0)
 
@@ -302,7 +302,7 @@ func _dialogue_tap() -> void:
 		runner.advance()
 
 func _on_dialogue_gui_input(event: InputEvent) -> void:
-	var pressed := (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
+	var pressed: bool = (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
 	if pressed:
 		get_viewport().set_input_as_handled()
 		_dialogue_tap()
