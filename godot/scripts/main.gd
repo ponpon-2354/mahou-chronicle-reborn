@@ -27,6 +27,7 @@ var buttons: Array[Button] = []
 var shake := 0.0
 var orientation_prompt: Label
 var field_layers: Array[TileMapLayer] = []
+var battle_log: Array[String] = []
 
 func _ready() -> void:
  rng.randomize()
@@ -34,7 +35,7 @@ func _ready() -> void:
  bgm_player = AudioStreamPlayer.new(); bgm_player.stream = BGM; bgm_player.volume_db = -13; add_child(bgm_player)
  for layer_name in ["GroundTiles", "ElevationTiles", "DecorationTiles"]:
   var layer := TileMapLayer.new(); layer.name = layer_name; add_child(layer); field_layers.append(layer)
- orientation_prompt = Label.new(); orientation_prompt.add_theme_font_override("font",FONT); orientation_prompt.text="横向きにしてください"; orientation_prompt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); orientation_prompt.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; orientation_prompt.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; orientation_prompt.add_theme_font_size_override("font_size",24); orientation_prompt.visible=false; add_child(orientation_prompt)
+ orientation_prompt = Label.new(); orientation_prompt.add_theme_font_override("font",FONT); orientation_prompt.text="横向きにしてください\nホーム画面に追加すると全画面で遊べます"; orientation_prompt.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); orientation_prompt.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; orientation_prompt.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; orientation_prompt.add_theme_font_size_override("font_size",20); orientation_prompt.visible=false; add_child(orientation_prompt)
  show_title()
 
 func clear_ui() -> void:
@@ -55,7 +56,13 @@ func show_title() -> void:
  make_button("つづきから",Vector2(160,118),Vector2(160,30),continue_game)
  make_button("セーブ書き出し / 読み込み",Vector2(135,154),Vector2(210,30),open_transfer)
  make_button("耐久テスト",Vector2(160,190),Vector2(160,30),start_stress)
- make_label("Phase 0 検証ビルド",Vector2(8,245),Vector2(200,18),10)
+ make_label("これは動作テスト版です。本編の絵は別途制作します",Vector2(18,226),Vector2(444,20),12).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ make_label("あそびかた：タップした場所へ移動／『戦闘』ボタンで戦闘テスト／『メニュー』からセーブ",Vector2(10,247),Vector2(460,18),9).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ make_button("フルスクリーン",Vector2(340,8),Vector2(132,36),request_fullscreen)
+ make_label("Phase 0 検証ビルド",Vector2(8,8),Vector2(180,18),10)
+
+func request_fullscreen() -> void:
+ DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 
 func start_new() -> void:
  screen="name"; clear_ui(); queue_redraw(); make_label("主人公の名前",Vector2(0,52),Vector2(480,24),18).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -65,10 +72,11 @@ func start_new() -> void:
 func enter_field() -> void:
  if name_edit and not name_edit.text.strip_edges().is_empty(): Game.player_name=name_edit.text.strip_edges()
  screen="field"; overlay=""; clear_ui(); play_bgm(); queue_redraw()
- make_button("メニュー",Vector2(405,8),Vector2(68,26),open_menu)
- make_button("話す / 戦闘",Vector2(8,230),Vector2(112,28),start_battle)
- make_button("戦闘",Vector2(128,230),Vector2(70,28),start_battle)
- make_label("←↑↓→ / WASD 移動・タップで移動",Vector2(8,8),Vector2(290,20),10)
+ make_button("メニュー",Vector2(392,8),Vector2(80,36),open_menu)
+ make_button("フルスクリーン",Vector2(8,8),Vector2(116,36),request_fullscreen)
+ make_button("戦闘",Vector2(8,180),Vector2(76,36),start_battle)
+ make_label("タップした場所へ移動 ／ 矢印・WASDでも移動\n戦闘：戦闘テスト　メニュー：セーブ・状態確認",Vector2(92,226),Vector2(380,38),9)
+ show_toast("タップで移動できます。右上のメニューからセーブ、左下の戦闘ボタンで戦闘テスト")
 
 func play_bgm() -> void:
  if not bgm_player.playing: bgm_player.play()
@@ -113,13 +121,14 @@ func save_transfer_return() -> void:
 func start_battle() -> void:
  if screen!="field": return
  screen="battle"; overlay=""; battle_turn=0; battle_hp=[100,80]; clear_ui(); queue_redraw()
+ battle_log.clear()
  make_label("模擬戦",Vector2(0,8),Vector2(480,28),18).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
  make_label("味方 3人  vs  敵 2体",Vector2(0,38),Vector2(480,20),12).horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
- make_button("攻撃",Vector2(32,220),Vector2(76,30),func(): battle_action("攻撃"))
- make_button("魔法",Vector2(118,220),Vector2(76,30),func(): battle_action("魔法"))
- make_button("アイテム",Vector2(204,220),Vector2(76,30),func(): battle_action("アイテム"))
- make_button("防御",Vector2(290,220),Vector2(76,30),func(): battle_action("防御"))
- make_button("逃げる",Vector2(376,220),Vector2(76,30),func(): finish_battle("逃げ切った"))
+ make_button("攻撃",Vector2(22,224),Vector2(78,38),func(): battle_action("攻撃"))
+ make_button("魔法",Vector2(112,224),Vector2(78,38),func(): battle_action("魔法"))
+ make_button("アイテム",Vector2(202,224),Vector2(78,38),func(): battle_action("アイテム"))
+ make_button("防御",Vector2(292,224),Vector2(78,38),func(): battle_action("防御"))
+ make_button("逃げる",Vector2(382,224),Vector2(78,38),func(): finish_battle("逃げ切った"))
 
 func battle_action(command: String) -> void:
  if screen!="battle": return
@@ -127,7 +136,12 @@ func battle_action(command: String) -> void:
  shake=0.18; queue_redraw(); play_effect(command=="攻撃")
  if battle_hp[0]<=0: finish_battle("勝利！")
  elif battle_turn>=5: finish_battle("戦闘終了")
- else: show_toast("%s！ 敵に%dダメージ" % [command,damage])
+ else: add_battle_log("%s！ 敵に%dダメージ" % [command,damage])
+
+func add_battle_log(message: String) -> void:
+ battle_log.append(message)
+ while battle_log.size() > 3: battle_log.pop_front()
+ queue_redraw()
 
 func finish_battle(result: String) -> void:
  if screen!="battle": return
@@ -224,6 +238,8 @@ func draw_battle() -> void:
  for i in range(3): draw_texture_rect_region(HERO,Rect2(44+i*40,128,24,24),Rect2(i*16,0,16,16))
  draw_string(FONT,Vector2(155,76),"敵 HP %d     手番 %d" % [battle_hp[0],battle_turn+1],HORIZONTAL_ALIGNMENT_LEFT,-1,14,Color.WHITE)
  draw_rect(Rect2(164,91,150,10),Color("793e4a")); draw_rect(Rect2(164,91,150*float(battle_hp[0])/100.0,10),Color("d85d6b"))
+ draw_rect(Rect2(28,166,424,48),Color(0.04,0.05,0.08,0.88))
+ for i in range(battle_log.size()): draw_string(FONT,Vector2(40,181+i*14),battle_log[i],HORIZONTAL_ALIGNMENT_LEFT,-1,11,Color.WHITE)
 
 func _notification(what: int) -> void:
  if what==NOTIFICATION_WM_CLOSE_REQUEST: Game.save_game(true)

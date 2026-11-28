@@ -30,3 +30,11 @@
 
 ## 次の段階
 - 実機検証（設計書§2.2の12項目）は、HTTPSホスティング先と千葉の実機（iPhone/iPad）が決まり次第実施し、結果を docs/phase0-report.md にまとめて Claude に合否判定を仰ぐ。
+
+## fix1 修正・検証（2026-11-28）
+- Web export の `html/canvas_resize_policy` を Canvas（1）に変更。
+- タイトルに動作テスト版の説明・遊び方・フルスクリーンボタンを追加。フィールドにもフルスクリーンボタンを置き、操作案内を画面下部に常時表示。フィールド入場時は移動・メニュー・戦闘ボタンの案内をトースト表示。
+- フィールドと戦闘の操作ボタンを高さ36px以上に変更。戦闘中の行動結果は戦闘画面内ログに最新3行を表示。
+- 縦向き案内に、横向きへの変更とホーム画面への追加案内を追加。
+- Godot 4.7.2 stable で headless import を実行し、GDScript の parse/runtime エラーなし。headless 起動（120フレーム）もエラーなし。エディタ import 時には実行環境のデバッグサーバーがソケット listen に失敗する警告が出るが、import 処理は完了。
+- Web release export 成功。`godot/build/web/` の出力を更新（index.html、JS、PCK、WASM など）。ビルド出力はリポジトリの ignore 対象。
