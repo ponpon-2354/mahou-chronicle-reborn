@@ -77,3 +77,12 @@
 - Godot 4.7.2 stable で `--headless --quit-after 120` を実行し、終了コード0。GDScript の parse/runtime エラーなし。Fontconfig cache と `user://logs` の書き込み不可に関する環境エラー表示はあった。
 - Web release export 前に `godot/build/web/` 内を空にしてから出力し、終了コード0で成功。生成された `index.html` に遅延 resize dispatch と `canvasResizePolicy: 2` を確認。生成物は index.html、JS、PCK、WASM、アイコン類。Service Worker は生成されておらず、前回出力の残骸なし。
 - export 時に実行環境の Godot デバッグサーバー listen 失敗と `~/.config/godot/editor_settings-4.7.tres` 保存失敗が表示されたが、export は正常終了し成果物を生成。
+
+## fix7 修正・検証（2026-11-28）
+- フィールドの十字キー Button 4個を廃止し、指定座標の44×44領域を `_input` で直接判定する方式に変更。画面タッチ/ドラッグと左マウス押下/移動を入力indexごとに保持し、領域間のドラッグ移動・領域外への移動・releaseで方向を更新または解除する。
+- 十字キーの入力方向を既存のキーボード/WASD移動と合成。各領域内の入力はhandledにし、領域外のイベントは他のボタンに渡す。画面遷移時は保持中の入力を消去。
+- `_draw()` のフィールド描画に半透明の矩形と白色18pxの矢印を追加し、押下中の方向を明るく表示。
+- Godot 4.7.2 stable で `--headless --path godot --quit-after 120` を実行、終了コード0。GDScriptのparse/runtimeエラーなし。Fontconfig cache と `user://logs` 書き込み不可の環境エラー表示あり。
+- `godot/build/web/` の内容を全削除してから Web release export を実施、終了コード0で成功。index.html、JS、PCK、WASM、アイコン類を新規生成。Service Worker等の前回出力残骸なし。
+- export時にFontconfig cache、Godotデバッグサーバーlisten、ユーザー設定保存に関する環境エラー表示があったが、exportは正常終了し成果物を生成。
+- （統合側の追加修正）_process の末尾に毎フレームの queue_redraw() を追加。従来は shake 中しか再描画されず、フィールド移動やNPCの動き、十字キーの押下表示が画面に反映されない構造だった。これも「動かせない」印象の一因だった可能性がある。

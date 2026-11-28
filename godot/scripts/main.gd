@@ -5,13 +5,20 @@ const BGM = preload("res://assets/placeholder_bgm.wav")
 const HERO = preload("res://assets/characters.png")
 const ENEMY = preload("res://assets/enemies.png")
 const TILE = preload("res://assets/tiles.png")
+const DPAD_RECTS := {
+ "up": Rect2(48, 96, 44, 44),
+ "left": Rect2(4, 140, 44, 44),
+ "right": Rect2(92, 140, 44, 44),
+ "down": Rect2(48, 184, 44, 44),
+}
+const DPAD_GLYPHS := {"up": "↑", "left": "←", "right": "→", "down": "↓"}
 var screen := "title"
 var overlay := ""
 var battle_turn := 0
 var battle_hp := [100, 80]
 var rng := RandomNumberGenerator.new()
 var npcs: Array[Vector2] = []
-var dpad_directions := {"up": false, "left": false, "right": false, "down": false}
+var dpad_touches: Dictionary = {}
 var dialog: AcceptDialog
 var export_edit: TextEdit
 var bgm_player: AudioStreamPlayer
@@ -41,7 +48,7 @@ func clear_ui() -> void:
  for child in get_children():
   if child is Control and child != orientation_prompt: child.queue_free()
  buttons.clear(); export_edit=null; name_edit=null
- for direction in dpad_directions: dpad_directions[direction] = false
+ dpad_touches.clear()
 
 func make_button(label: String, pos: Vector2, size: Vector2, action: Callable) -> Button:
  var b:=Button.new(); b.text=label; b.position=pos; b.size=size; b.focus_mode=Control.FOCUS_ALL; b.add_theme_font_override("font",FONT); b.add_theme_font_size_override("font_size",12); b.pressed.connect(action); add_child(b); buttons.append(b); return b
@@ -74,21 +81,38 @@ func enter_field() -> void:
  screen="field"; overlay=""; clear_ui(); play_bgm(); queue_redraw()
  make_button("メニュー",Vector2(392,8),Vector2(80,36),open_menu)
  make_button("フルスクリーン",Vector2(8,8),Vector2(116,36),request_fullscreen)
- make_dpad_button("↑",Vector2(50,100),"up")
- make_dpad_button("←",Vector2(6,144),"left")
- make_dpad_button("→",Vector2(94,144),"right")
- make_dpad_button("↓",Vector2(50,188),"down")
  make_button("戦闘",Vector2(388,188),Vector2(84,38),start_battle)
  make_label("十字キーで移動 ／ 戦闘：戦闘テスト　メニュー：セーブ・状態確認",Vector2(140,226),Vector2(332,18),9)
  show_toast("左下の十字キーで移動できます。右下の戦闘ボタンで戦闘テスト")
 
-func make_dpad_button(label: String, pos: Vector2, direction: String) -> Button:
- var b := make_button(label, pos, Vector2(40,40), func(): pass)
- b.focus_mode = Control.FOCUS_NONE
- b.add_theme_font_size_override("font_size",18)
- b.button_down.connect(func(): dpad_directions[direction] = true; play_bgm())
- b.button_up.connect(func(): dpad_directions[direction] = false)
- return b
+func _input(event: InputEvent) -> void:
+ if screen != "field" or overlay != "": return
+ if event is InputEventScreenTouch:
+  var touch := event as InputEventScreenTouch
+  _handle_dpad_point(touch.index, touch.position, touch.pressed)
+ elif event is InputEventScreenDrag:
+  var drag := event as InputEventScreenDrag
+  _handle_dpad_point(drag.index, drag.position, true)
+ elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+  _handle_dpad_point(-1, event.position, event.pressed)
+ elif event is InputEventMouseMotion and (event.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+  _handle_dpad_point(-1, event.position, true)
+
+func _handle_dpad_point(index: int, event_position: Vector2, active: bool) -> void:
+ var point := get_canvas_transform().affine_inverse() * event_position
+ var direction := ""
+ for candidate in DPAD_RECTS:
+  if DPAD_RECTS[candidate].has_point(point):
+   direction = candidate
+   break
+ var was_dpad := dpad_touches.has(index)
+ if active and direction != "":
+  dpad_touches[index] = direction
+  if not was_dpad: play_bgm()
+ elif was_dpad:
+  dpad_touches.erase(index)
+ if direction != "" or was_dpad:
+  get_viewport().set_input_as_handled()
 
 func play_bgm() -> void:
  if not bgm_player.playing: bgm_player.play()
@@ -193,10 +217,11 @@ func _process(delta: float) -> void:
   if Input.is_key_pressed(KEY_RIGHT) or Input.is_key_pressed(KEY_D): direction.x+=1
   if Input.is_key_pressed(KEY_UP) or Input.is_key_pressed(KEY_W): direction.y-=1
   if Input.is_key_pressed(KEY_DOWN) or Input.is_key_pressed(KEY_S): direction.y+=1
-  if dpad_directions["left"]: direction.x-=1
-  if dpad_directions["right"]: direction.x+=1
-  if dpad_directions["up"]: direction.y-=1
-  if dpad_directions["down"]: direction.y+=1
+  for pressed_direction in dpad_touches.values():
+   if pressed_direction == "left": direction.x-=1
+   if pressed_direction == "right": direction.x+=1
+   if pressed_direction == "up": direction.y-=1
+   if pressed_direction == "down": direction.y+=1
   if direction.length()>0: Game.player_pos=(Game.player_pos+direction.normalized()*100*delta).clamp(Vector2(24,50),Vector2(456,218))
   for i in range(npcs.size()):
    if rng.randf()<delta*0.25: npcs[i]=(npcs[i]+Vector2(rng.randf_range(-12,12),rng.randf_range(-8,8))).clamp(Vector2(24,50),Vector2(456,218))
@@ -205,6 +230,7 @@ func _process(delta: float) -> void:
  if shake>0: shake=max(0,shake-delta); queue_redraw()
  var vp=get_viewport_rect().size; orientation_prompt.visible=vp.x<vp.y
  if Input.is_action_just_pressed("ui_cancel") and screen=="field": if overlay!="": close_overlay()
+ queue_redraw()
 
 func _draw() -> void:
  if screen=="field": draw_field()
@@ -231,6 +257,11 @@ func draw_field() -> void:
   draw_circle(pt,10,Color("315c3a")); draw_rect(Rect2(pt.x-3,pt.y+4,6,10),Color("795038"))
  for n in npcs: draw_character(n,1)
  draw_character(Game.player_pos,0)
+ for direction in DPAD_RECTS:
+  var color := Color(0.35,0.45,0.65,0.75) if dpad_touches.values().has(direction) else Color(0.05,0.06,0.09,0.55)
+  var rect: Rect2 = DPAD_RECTS[direction]
+  draw_rect(rect,color)
+  draw_string(FONT,rect.position+Vector2(13,31),DPAD_GLYPHS[direction],HORIZONTAL_ALIGNMENT_LEFT,-1,18,Color.WHITE)
  draw_rect(Rect2(0,225,480,45),Color(0.06,0.08,0.12,0.95))
  draw_string(FONT,Vector2(12,246),"%s   HP %d  MP %d" % [Game.player_name,Game.hp,Game.mp],HORIZONTAL_ALIGNMENT_LEFT,-1,12,Color.WHITE)
 
