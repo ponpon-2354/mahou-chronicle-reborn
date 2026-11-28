@@ -1,0 +1,20 @@
+[
+  {
+    "id": "enemy.forest_wolf",
+    "name": "森狼",
+    "hp": 24,
+    "mp": 0,
+    "attack": 7,
+    "defense": 2,
+    "speed": 6,
+    "exp": 8,
+    "gold": 3,
+    "resistances": {
+      "fire": 1.25
+    },
+    "traits": [
+      "beast"
+    ],
+    "draft": false
+  }
+]

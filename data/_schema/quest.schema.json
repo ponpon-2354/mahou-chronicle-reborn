@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Quest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9_]+)+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "enum": [
+        "sub",
+        "bounty",
+        "main"
+      ]
+    },
+    "giver": {
+      "type": "string",
+      "minLength": 1
+    },
+    "requirements": {
+      "type": "object"
+    },
+    "rewards": {
+      "type": "object",
+      "properties": {
+        "gold": {
+          "type": "number",
+          "minimum": 0
+        },
+        "exp": {
+          "type": "number",
+          "minimum": 0
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9_]+)+$"
+              },
+              "count": {
+                "type": "number",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "id",
+              "count"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "target_enemy": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9_]+)+$"
+    },
+    "draft": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "type",
+    "giver",
+    "requirements",
+    "rewards",
+    "draft"
+  ]
+}

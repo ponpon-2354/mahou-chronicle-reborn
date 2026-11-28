@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Enemy",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9_]+)+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "hp": {
+      "type": "number",
+      "minimum": 1
+    },
+    "mp": {
+      "type": "number",
+      "minimum": 0
+    },
+    "attack": {
+      "type": "number",
+      "minimum": 0
+    },
+    "defense": {
+      "type": "number",
+      "minimum": 0
+    },
+    "speed": {
+      "type": "number",
+      "minimum": 0
+    },
+    "exp": {
+      "type": "number",
+      "minimum": 0
+    },
+    "gold": {
+      "type": "number",
+      "minimum": 0
+    },
+    "resistances": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number",
+        "minimum": 0
+      }
+    },
+    "traits": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "draft": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "hp",
+    "mp",
+    "attack",
+    "defense",
+    "speed",
+    "exp",
+    "gold",
+    "resistances",
+    "traits",
+    "draft"
+  ]
+}

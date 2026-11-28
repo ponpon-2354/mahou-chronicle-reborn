@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""Validate project data using only the Python standard library."""
+import json, re, sys
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]; DATA=ROOT/'data'
+ERRORS=[]; WARNINGS=[]; used_flags=set(); ids={k:{} for k in ('enemy','spell','quest','item')}
+def err(where,msg): ERRORS.append(f'ERROR {where}: {msg}')
+def warn(where,msg): WARNINGS.append(f'WARNING {where}: {msg}')
+def load(path):
+    try: return json.loads(path.read_text(encoding='utf-8'))
+    except Exception as e: err(path.relative_to(ROOT),f'JSON parse error: {e}'); return None
+def matches(v,s):
+    if 'enum' in s and v not in s['enum']: return False
+    t=s.get('type')
+    if isinstance(t,list): return any(matches(v,dict(s,type=x)) for x in t)
+    if t=='object':
+        if not isinstance(v,dict): return False
+        if any(k not in v for k in s.get('required',[])): return False
+        if s.get('additionalProperties') is False and any(k not in s.get('properties',{}) for k in v): return False
+        return all(matches(v[k],sub) for k,sub in s.get('properties',{}).items() if k in v) and all(matches(x,s['additionalProperties']) for k,x in v.items() if k not in s.get('properties',{}) and isinstance(s.get('additionalProperties'),dict))
+    if t=='array': return isinstance(v,list) and (not s.get('uniqueItems') or len(set(map(json.dumps,v)))==len(v)) and all(matches(x,s['items']) for x in v)
+    if t=='string': return isinstance(v,str) and len(v)>=s.get('minLength',0) and (not s.get('pattern') or re.fullmatch(s['pattern'],v) is not None)
+    if t=='boolean': return isinstance(v,bool)
+    if t=='number': return isinstance(v,(int,float)) and not isinstance(v,bool) and v>=s.get('minimum',float('-inf'))
+    return True
+for cat in ids:
+    schema=load(DATA/'_schema'/f'{cat}.schema.json')
+    if not schema: continue
+    folder={'enemy':'enemies','spell':'spells','quest':'quests','item':'items'}[cat]
+    for path in sorted((DATA/folder).glob('**/*.json')):
+        records=load(path)
+        if not isinstance(records,list): err(path.relative_to(ROOT),'expected an array of records'); continue
+        for i,rec in enumerate(records):
+            loc=f'{path.relative_to(ROOT)}[{i}]'
+            if not matches(rec,schema): err(loc,'does not match schema (required keys, types, ranges, or values)')
+            if isinstance(rec,dict):
+                ident=rec.get('id')
+                if isinstance(ident,str):
+                    if ident in ids[cat]: err(loc,f'duplicate id {ident} (also {ids[cat][ident]})')
+                    else: ids[cat][ident]=loc
+                if cat=='quest':
+                    def seek(v):
+                        if isinstance(v,dict):
+                            for k,x in v.items():
+                                if k in ('flag','flag_id') and isinstance(x,str): used_flags.add(x)
+                                if k=='flags' and isinstance(x,list): used_flags.update(y for y in x if isinstance(y,str))
+                                seek(x)
+                        elif isinstance(v,list):
+                            for x in v: seek(x)
+                    seek(rec.get('requirements',{}))
+flagsdoc=load(DATA/'flags.json')
+registered=set(flagsdoc.get('flags',[])) if isinstance(flagsdoc,dict) and isinstance(flagsdoc.get('flags'),list) else set()
+if not isinstance(flagsdoc,dict) or not matches(flagsdoc,load(DATA/'_schema/flags.schema.json')): err('data/flags.json','does not match flags schema')
+for f in sorted(used_flags-registered): err('data/flags.json',f'used flag is not registered: {f}')
+for f in sorted(registered-used_flags): warn('data/flags.json',f'registered flag is unused: {f}')
+for path in sorted((DATA/'quests').glob('**/*.json')):
+    qlist=load(path)
+    if not isinstance(qlist,list): continue
+    for i,q in enumerate(qlist):
+        if not isinstance(q,dict): continue
+        loc=f'{path.relative_to(ROOT)}[{i}]'
+        target=q.get('target_enemy')
+        if target is not None and target not in ids['enemy']: err(loc,f'unknown target_enemy {target}')
+        rewards=q.get('rewards',{})
+        for item in rewards.get('items',[]) if isinstance(rewards,dict) else []:
+            if isinstance(item,dict) and item.get('id') not in ids['item']: err(loc,f"unknown reward item {item.get('id')}")
+for line in WARNINGS+ERRORS: print(line)
+print(f'Validation: {len(ERRORS)} error(s), {len(WARNINGS)} warning(s).')
+if ERRORS: sys.exit(1)
+print('PASS: all data files are valid.')

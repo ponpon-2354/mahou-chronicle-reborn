@@ -1,0 +1,26 @@
+[
+  {
+    "id": "quest.ch01.sub01",
+    "name": "森狼の討伐",
+    "type": "bounty",
+    "giver": "学院掲示板",
+    "requirements": {
+      "flags": [
+        "ch01.forest.boss_cleared",
+        "quest.ch01.sub01.done"
+      ]
+    },
+    "rewards": {
+      "gold": 10,
+      "exp": 5,
+      "items": [
+        {
+          "id": "item.herb",
+          "count": 1
+        }
+      ]
+    },
+    "target_enemy": "enemy.forest_wolf",
+    "draft": false
+  }
+]

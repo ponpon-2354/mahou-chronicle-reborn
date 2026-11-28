@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spell",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9_]+)+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mp_cost": {
+      "type": "number",
+      "minimum": 0
+    },
+    "power": {
+      "type": "number",
+      "minimum": 0
+    },
+    "element": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "enum": [
+        "single",
+        "all",
+        "ally",
+        "all_allies",
+        "self"
+      ]
+    },
+    "description_key": {
+      "type": "string",
+      "minLength": 1
+    },
+    "draft": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "mp_cost",
+    "power",
+    "element",
+    "target",
+    "description_key",
+    "draft"
+  ]
+}

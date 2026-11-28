@@ -1,0 +1,45 @@
+extends RefCounted
+class_name GameState
+
+var save_version: int = 1
+var playtime: float = 0.0
+var flags: Dictionary = {}
+var inventory: Dictionary = {}
+var party: Array = []
+var location: String = ""
+var year: int = 1
+var difficulty: String = "normal"
+
+func to_dict() -> Dictionary:
+	return {"save_version":save_version, "playtime":playtime, "flags":flags.duplicate(true), "inventory":inventory.duplicate(true), "party":party.duplicate(true), "location":location, "year":year, "difficulty":difficulty}
+
+func from_dict(d: Dictionary) -> bool:
+	if not validate_dict(d): return false
+	save_version = int(d.save_version)
+	playtime = float(d.playtime)
+	flags = d.flags.duplicate(true)
+	inventory = d.inventory.duplicate(true)
+	for item_id in inventory:
+		inventory[item_id] = int(inventory[item_id])
+	party = d.party.duplicate(true)
+	for member in party:
+		for field in ["level", "exp", "hp", "mp"]:
+			member[field] = int(member[field])
+	location = str(d.location)
+	year = int(d.year)
+	difficulty = str(d.difficulty)
+	return true
+
+static func validate_dict(d: Dictionary) -> bool:
+	if int(d.get("save_version", -1)) != 1: return false
+	if not (d.get("playtime") is float or d.get("playtime") is int) or float(d.playtime) < 0: return false
+	if not (d.get("flags") is Dictionary and d.get("inventory") is Dictionary and d.get("party") is Array): return false
+	if not (d.get("location") is String and _is_integer_number(d.get("year")) and d.get("difficulty") is String): return false
+	for key in d.inventory:
+		if not (key is String and _is_integer_number(d.inventory[key]) and d.inventory[key] >= 0): return false
+	for member in d.party:
+		if not (member is Dictionary and _is_integer_number(member.get("level", -1)) and _is_integer_number(member.get("exp", -1)) and _is_integer_number(member.get("hp", -1)) and _is_integer_number(member.get("mp", -1)) and member.get("spells", []) is Array): return false
+	return true
+
+static func _is_integer_number(value: Variant) -> bool:
+	return (value is int or value is float) and float(value) == floorf(float(value))
