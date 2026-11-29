@@ -21,7 +21,7 @@ const INTERIORS := {
 	"basement": {"floor":2, "floor_tint":Color(0.52,0.44,0.38), "windows":[], "rugs":[]},
 }
 const WALKS = [preload("res://assets/sprites/sfc/hero_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_m_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_f_walk_sfc.png")]
-const NPCS = {"headmaster": preload("res://assets/sprites/sfc/npc_headmaster_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_sfc.png"), "teacher_mira": preload("res://assets/sprites/sfc/npc_teacher_mira_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_sfc.png")}
+const NPCS = {"headmaster": preload("res://assets/sprites/sfc/npc_headmaster_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_sfc.png"), "teacher_mira": preload("res://assets/sprites/sfc/npc_teacher_mira_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_sfc.png"), "student_m2": preload("res://assets/sprites/sfc/npc_student_m2_sfc.png"), "student_f2": preload("res://assets/sprites/sfc/npc_student_f2_sfc.png"), "shopkeeper": preload("res://assets/sprites/sfc/npc_shopkeeper_sfc.png")}
 const OBJECTS = {"desk": preload("res://assets/objects/desk.png"), "counter": preload("res://assets/objects/counter.png"), "pillar": preload("res://assets/objects/pillar.png"), "candelabra": preload("res://assets/objects/candelabra.png"), "banner": preload("res://assets/objects/banner.png"), "blackboard": preload("res://assets/objects/blackboard.png"), "bed_dq": preload("res://assets/objects/bed_dq.png"), "dresser": preload("res://assets/objects/dresser.png"), "mirror_stand": preload("res://assets/objects/mirror_stand.png"), "bookshelf_tall": preload("res://assets/objects/bookshelf_tall.png"), "chair": preload("res://assets/objects/chair.png"), "sink": preload("res://assets/objects/sink.png"), "jar": preload("res://assets/objects/jar.png"), "barrel": preload("res://assets/objects/barrel.png"), "crate": preload("res://assets/objects/crate.png"), "plant_pot": preload("res://assets/objects/plant_pot.png"), "table_set": preload("res://assets/objects/table_set.png"), "stove": preload("res://assets/objects/stove.png"), "lectern": preload("res://assets/objects/lectern.png"), "chest": preload("res://assets/objects/chest.png"), "rock": preload("res://assets/objects/rock.png"), "quest_board": preload("res://assets/objects/quest_board.png"), "mock_device": preload("res://assets/objects/mock_device.png")}
 const GOLEM = preload("res://assets/sprites/ai/enemy_forest_lord.png") # placeholder art for enemy.exam_construct
 const GOLEM_CELL := Vector2i(24,18)
@@ -43,7 +43,7 @@ const MAPS := {
 	"classroom": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["hall",Vector2i(2,8)]},"objects":[["blackboard",Vector2i(10,2)],["desk",Vector2i(5,6)],["desk",Vector2i(11,6)],["desk",Vector2i(17,6)],["desk",Vector2i(5,9)],["desk",Vector2i(11,9)],["desk",Vector2i(17,9)],["bookshelf_tall",Vector2i(8,0)],["bookshelf_tall",Vector2i(15,0)],["lectern",Vector2i(9,3)],["plant_pot",Vector2i(4,1)],["plant_pot",Vector2i(19,1)]],"npcs":[["student_f",Vector2i(19,7)]]},
 	"dining": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(2,8),"transitions":{Vector2i(0,8):["hall",Vector2i(27,8)]},"objects":[["stove",Vector2i(17,1)],["sink",Vector2i(18,1)],["jar",Vector2i(19,1)],["table_set",Vector2i(8,4)],["chair",Vector2i(7,4)],["chair",Vector2i(10,4)],["table_set",Vector2i(8,11)],["chair",Vector2i(7,11)],["chair",Vector2i(10,11)],["counter",Vector2i(18,9)],["barrel",Vector2i(22,1)],["crate",Vector2i(22,13)]],"npcs":[["student_f",Vector2i(18,10)]]},
 	"dorm": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["courtyard",Vector2i(2,9)]},"objects":[["bed_dq",Vector2i(4,1),"dorm","dorm"],["bed_dq",Vector2i(6,1),"dorm","dorm"],["bed_dq",Vector2i(11,1),"dorm","dorm"],["bed_dq",Vector2i(13,1),"dorm","dorm"],["dresser",Vector2i(8,1)],["mirror_stand",Vector2i(9,1)],["bookshelf_tall",Vector2i(16,1)],["table_set",Vector2i(11,9)],["chair",Vector2i(10,9)],["chair",Vector2i(13,9)],["plant_pot",Vector2i(1,13)],["plant_pot",Vector2i(22,13)]]},
-	"shop": {"size":Vector2i(20,13),"floor":12,"spawn":Vector2i(2,7),"transitions":{Vector2i(0,7):["courtyard",Vector2i(33,9)]},"objects":[["counter",Vector2i(8,2),"shop","shop"],["banner",Vector2i(5,-1)],["banner",Vector2i(12,-1)],["crate",Vector2i(1,1)],["crate",Vector2i(2,1)],["barrel",Vector2i(17,1)],["barrel",Vector2i(18,1)],["crate",Vector2i(18,11)],["plant_pot",Vector2i(1,11)],["plant_pot",Vector2i(17,11)]],"npcs":[["student_m",Vector2i(9,1)]]},
+	"shop": {"size":Vector2i(20,13),"floor":12,"spawn":Vector2i(2,7),"transitions":{Vector2i(0,7):["courtyard",Vector2i(33,9)]},"objects":[["counter",Vector2i(8,2),"shop","shop"],["banner",Vector2i(5,-1)],["banner",Vector2i(12,-1)],["crate",Vector2i(1,1)],["crate",Vector2i(2,1)],["barrel",Vector2i(17,1)],["barrel",Vector2i(18,1)],["crate",Vector2i(18,11)],["plant_pot",Vector2i(1,11)],["plant_pot",Vector2i(17,11)]],"npcs":[["shopkeeper",Vector2i(9,1)]]},
 	"floor2": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(15,15),"transitions":{Vector2i(15,16):["hall",Vector2i(15,2)],Vector2i(29,8):["tower",Vector2i(1,10)]},"objects":[["bookshelf_tall",Vector2i(3,1)],["bookshelf_tall",Vector2i(4,1)],["bookshelf_tall",Vector2i(5,1)],["bookshelf_tall",Vector2i(6,1)],["bookshelf_tall",Vector2i(7,1)],["bookshelf_tall",Vector2i(8,1)],["desk",Vector2i(20,4)],["chair",Vector2i(20,6)],["chair",Vector2i(21,6)],["lectern",Vector2i(22,4)],["banner",Vector2i(21,10)],["pillar",Vector2i(15,5)],["mock_device",Vector2i(25,2),"lab","mock_device"]],"npcs":[["headmaster",Vector2i(23,7)]]},
 	"tower": {"size":Vector2i(16,13),"floor":19,"spawn":Vector2i(2,10),"transitions":{Vector2i(0,10):["floor2",Vector2i(27,8)]},"objects":[["chest",Vector2i(12,8),"chest","tower_chest"],["bookshelf_tall",Vector2i(3,1)]]},
 	"basement": {"size":Vector2i(20,13),"floor":11,"spawn":Vector2i(2,2),"transitions":{Vector2i(0,2):["hall",Vector2i(26,13)]},"objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(14,4)],["banner",Vector2i(9,3)],["crate",Vector2i(4,1)],["crate",Vector2i(5,1)],["barrel",Vector2i(7,1)],["jar",Vector2i(12,1)],["barrel",Vector2i(1,11)],["crate",Vector2i(2,11)],["jar",Vector2i(17,11)],["crate",Vector2i(18,11)]]},
@@ -186,7 +186,7 @@ func _build_map() -> void:
 		if entry.size()>2:
 			for oy in range(footprint.y):
 				for ox in range(footprint.x): places[at+Vector2i(ox,oy)]=[str(entry[2]),str(entry[3])]
-	for entry in _npcs_for(spec): _add_npc(str(entry[0]),entry[1])
+	for entry in _npcs_for(spec): _add_npc(str(entry[0]),entry[1],str(entry[2]) if entry.size()>2 else "")
 	if forest:
 		if not _flag("ch01.exam.passed"): _add_golem()
 		for rock in [Vector2i(21,17),Vector2i(27,19),Vector2i(22,21),Vector2i(26,16)]: solids[rock]=true
@@ -256,9 +256,9 @@ func _npcs_for(spec: Dictionary) -> Array:
 	var gs=_game_state()
 	var day: int = 1 if gs==null else int(gs.data.day)
 	if day==1 and area_id=="courtyard":
-		for entry in [["freshman_m",Vector2i(13,13)],["freshman_f",Vector2i(14,15)],["freshman_m",Vector2i(26,15)],["freshman_f",Vector2i(30,12)],["freshman_f",Vector2i(13,4)]]: list.append(entry)
+		for entry in [["freshman_m",Vector2i(13,13)],["freshman_f",Vector2i(14,15)],["freshman_m",Vector2i(26,15),"student_m2"],["freshman_f",Vector2i(30,12),"student_f2"],["freshman_f",Vector2i(13,4)]]: list.append(entry)
 	if day==1 and area_id=="hall":
-		for entry in [["freshman_m",Vector2i(11,11)],["freshman_f",Vector2i(19,11)],["freshman_f",Vector2i(11,6)],["freshman_m",Vector2i(19,7)]]: list.append(entry)
+		for entry in [["freshman_m",Vector2i(11,11)],["freshman_f",Vector2i(19,11)],["freshman_f",Vector2i(11,6),"student_f2"],["freshman_m",Vector2i(19,7),"student_m2"]]: list.append(entry)
 	# Mira leaves the classroom to wait at the bottom of the cave until the practical is done.
 	var in_cave_practical := _flag("ch01.practical_briefed") and not _flag("ch01.cave_done")
 	if area_id=="classroom":
@@ -268,16 +268,19 @@ func _npcs_for(spec: Dictionary) -> Array:
 		list.append(["teacher_mira",Vector2i(24,3)])
 	return list
 
-func _actor_sprite(kind: String) -> Sprite2D:
+# art: optional NPCS key that overrides the art for this placement (same kind, different look).
+func _actor_sprite(kind: String, art: String = "") -> Sprite2D:
 	var sprite:=Sprite2D.new()
 	if kind in ["companion_m","companion_f"]:
 		sprite.texture=WALKS[1 if kind=="companion_m" else 2]; sprite.region_enabled=true; sprite.region_rect=Rect2(16,0,16,24); sprite.offset=Vector2(0,-12)
 	else:
-		sprite.texture=NPCS[kind.replace("freshman","student")]; sprite.offset=Vector2(0,-float(sprite.texture.get_height())/2.0)
+		sprite.texture=NPCS[art if art!="" else kind.replace("freshman","student")]
+		# Feet stay on the same line for every NPC height (standard 16x24 NPCs: feet at +12).
+		sprite.offset=Vector2(0,12.0-float(sprite.texture.get_height()))
 	return sprite
 
-func _add_npc(kind: String, at: Vector2i) -> void:
-	var npc:=_actor_sprite(kind); npc.position=_pos(at); add_child(npc)
+func _add_npc(kind: String, at: Vector2i, art: String = "") -> void:
+	var npc:=_actor_sprite(kind, art); npc.position=_pos(at); add_child(npc)
 	if area_id=="classroom" and kind=="teacher_mira": places[at]=["classroom","lesson"]
 	elif area_id=="cave" and kind=="teacher_mira": places[at]=["cave_teacher","mira"]
 	elif area_id=="shop": places[at]=["shop","shop"]
