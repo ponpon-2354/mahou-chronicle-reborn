@@ -1,9 +1,9 @@
 extends RefCounted
 class_name DQWindow
 
-static func apply(panel: Control) -> void:
+static func apply(panel: Control, alpha: float = 0.97) -> void:
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.063, 0.063, 0.125, 0.97)
+	style.bg_color = Color(0.063, 0.063, 0.125, alpha)
 	style.border_color = Color.WHITE
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(0)
@@ -16,9 +16,9 @@ static func apply(panel: Control) -> void:
 	panel.add_theme_color_override("font_pressed_color", Color.WHITE)
 	panel.add_theme_color_override("font_hover_color", Color.WHITE)
 
-static func box(parent: Node, rect: Rect2 = Rect2()) -> PanelContainer:
+static func box(parent: Node, rect: Rect2 = Rect2(), alpha: float = 0.97) -> PanelContainer:
 	var panel := PanelContainer.new()
-	apply(panel)
+	apply(panel, alpha)
 	if rect.size != Vector2.ZERO:
 		panel.position = rect.position
 		panel.size = rect.size

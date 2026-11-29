@@ -5,7 +5,7 @@ const DQWindow = preload("res://scripts/ui/dq_window.gd")
 const FacilityMenu = preload("res://scripts/ui/facility_menu.gd")
 const FieldCommand = preload("res://scripts/ui/field_command.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
-const BUILD_ID = "slice-bgm-20261129"
+const BUILD_ID = "slice310-battle-20261129"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -45,10 +45,12 @@ var battle_event_timer := 0.0
 var battle_anim_clock := 0.0
 var battle_party_nodes: Array = []
 var battle_enemy_nodes: Array = []
+var battle_enemy_shadows: Array = []
 var battle_status_labels: Array = []
 var battle_hp_bars: Array = []
 var battle_mp_bars: Array = []
 var battle_message_label: Label
+var battle_log_panel: PanelContainer
 var battle_stage: Control
 var battle_markers: Array[Label] = []
 var battle_actor_id := ""
@@ -62,13 +64,29 @@ var facility: Node
 var field_command: Node
 # Non-empty from choosing a mock-battle teacher until that battle ends: {"area", "cell"} to go back to.
 var mock_return: Dictionary = {}
-# Battle layout (480x270): enemies and party on the stage, status on the right,
-# and below BATTLE_BOTTOM_Y the command window (left) and the log window (right).
-const BATTLE_ENEMY_Y := 10
-const BATTLE_PARTY_Y := 140
-const BATTLE_BOTTOM_Y := 194
-const BATTLE_COMMAND_RECT := Rect2(8,BATTLE_BOTTOM_Y,232,70)
-const BATTLE_LOG_RECT := Rect2(246,BATTLE_BOTTOM_Y,226,70)
+# Battle layout (480x270, slice 3.10): status windows in a row across the top, enemies centred
+# on the stage with their feet on BATTLE_GROUND_Y, party backs standing just above the command
+# window, and below BATTLE_BOTTOM_Y the command window (left) and the log window (right).
+# Enemy art is drawn at native size (pixel art), so positions are feet-based, not scaled.
+const BATTLE_GROUND_Y := 148
+const BATTLE_ENEMY_CENTER_X := 240.0
+const BATTLE_ENEMY_SPACING := 80.0
+const BATTLE_FLYING_LIFT := 8
+const BATTLE_NAME_Y := 150
+const BATTLE_PARTY_SIZE := 64
+const BATTLE_PARTY_FEET_Y := 216
+const BATTLE_PARTY_TOP := BATTLE_PARTY_FEET_Y - BATTLE_PARTY_SIZE
+const BATTLE_PARTY_CENTER_X := 232.0
+const BATTLE_PARTY_SPACING := 127.0
+const BATTLE_STATUS_RECT_Y := 4
+const BATTLE_STATUS_RECT_SIZE := Vector2(146, 46)
+const BATTLE_STATUS_SPACING := 159
+const BATTLE_WINDOW_ALPHA := 0.72
+const BATTLE_BOTTOM_Y := 220
+const BATTLE_COMMAND_RECT := Rect2(8,BATTLE_BOTTOM_Y,464,46)
+const BATTLE_LOG_RECT := Rect2(8,BATTLE_BOTTOM_Y,464,46)
+const BATTLE_FLYING_ENEMIES := ["enemy.thorn_bird"]
+const BATTLE_ART_DIR := "res://assets/battle_sfc/"
 func _ready() -> void:
 	var jp_font = load("res://fonts/DotGothic16-Regular.ttf")
 	if jp_font != null:
@@ -91,6 +109,7 @@ func _clear() -> void:
 	field_map=null
 	battle_stage=null
 	battle_message_label=null
+	battle_log_panel=null
 	var scroll=ScrollContainer.new(); scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED; ui_layer.add_child(scroll)
 	root_box=VBoxContainer.new(); root_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; root_box.size_flags_vertical=Control.SIZE_EXPAND_FILL; root_box.add_theme_constant_override("separation",5); root_box.alignment=BoxContainer.ALIGNMENT_CENTER; scroll.add_child(root_box)
 func _setup_field_map(area: Variant, spawn: Vector2i = Vector2i(-1,-1)) -> void:
@@ -331,14 +350,13 @@ func _process(delta: float) -> void:
 	if battle_core != null and is_instance_valid(battle_stage) and is_instance_valid(battle_message_label):
 		for i in range(battle_party_nodes.size()):
 			var actor = battle_core.party[i]
-			battle_party_nodes[i].position.y = BATTLE_PARTY_Y + sin(battle_anim_clock * 2.2 + i) * 1.5
 			battle_party_nodes[i].modulate = Color(0.55,0.55,0.55) if actor.hp <= 0 else Color(0.58,0.78,1.0) if float(actor.get("guard_rate",0.0))>0.0 else Color.WHITE
 			var marker=battle_markers[i] if i<battle_markers.size() else null
-			if marker: marker.position.y=BATTLE_PARTY_Y-16+sin(battle_anim_clock*5.0)*2.0
+			if marker: marker.position.y=BATTLE_PARTY_TOP-14+sin(battle_anim_clock*5.0)*2.0
 		for i in range(battle_enemy_nodes.size()):
 			var actor = battle_core.enemies[i]
-			battle_enemy_nodes[i].position.y = BATTLE_ENEMY_Y + sin(battle_anim_clock * 1.7 + i) * 2.0
 			battle_enemy_nodes[i].visible = actor.hp > 0
+			if i < battle_enemy_shadows.size(): battle_enemy_shadows[i].visible = actor.hp > 0
 		for i in range(battle_status_labels.size()):
 			var p = battle_core.party[i]
 			battle_status_labels[i].text = _battle_status_text(p)
@@ -550,6 +568,7 @@ func _show_item_menu() -> void:
 	list.add_child(_battle_button("もどる",_show_battle_commands))
 
 func _clear_battle_menu() -> void:
+	if is_instance_valid(battle_log_panel): battle_log_panel.visible=true
 	for child in mode_layer.get_children():
 		if child!=battle_stage:
 			mode_layer.remove_child(child)
@@ -659,58 +678,85 @@ func _request_battle_turn() -> void:
 	_show_battle_commands()
 
 func _enemy_texture_path(enemy_id: String) -> String:
-	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.forest_lord":"enemy_forest_lord.png","enemy.exam_construct":"enemy_forest_lord.png","enemy.teacher_elena":"npc_elena.png"}
-	return "res://assets/sprites/sfc/npc_teacher_mira_sfc.png" if enemy_id=="enemy.teacher_mira" else "res://assets/sprites/ai/%s" % images.get(enemy_id, "enemy_moss_slime.png")
+	match enemy_id:
+		"enemy.teacher_mira": return "res://assets/sprites/sfc/npc_teacher_mira_sfc.png"
+		"enemy.teacher_elena": return "res://assets/sprites/sfc/npc_elena_sfc.png"
+	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.forest_lord":"enemy_forest_lord.png","enemy.exam_construct":"enemy_exam_construct.png"}
+	return BATTLE_ART_DIR+"enemies/"+images.get(enemy_id,"enemy_moss_slime.png")
+
+# Battle background by place. A mock battle is always in the arena; the exam construct fight
+# (in the forest boss zone) is set in the academy; everything else follows the return area.
+func _battle_background_path(enemies: Array) -> String:
+	if not mock_return.is_empty(): return BATTLE_ART_DIR+"backgrounds/bg_arena.png"
+	for enemy in enemies:
+		if str(enemy.id)=="enemy.exam_construct": return BATTLE_ART_DIR+"backgrounds/bg_academy.png"
+	var by_area={"forest":"bg_forest","cave":"bg_cave","courtyard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
+	return BATTLE_ART_DIR+"backgrounds/%s.png" % by_area.get(battle_return_area,"bg_academy")
+
+# Teacher mock opponents are 16x24 field sprites; they are shown at a whole 3x so the pixels stay crisp.
+func _battle_enemy_scale(enemy_id: String) -> float:
+	return 3.0 if enemy_id in FacilityMenu.MOCK_TEACHERS else 1.0
 
 func _add_battle_display(enemies: Array) -> void:
-	_clear(); battle_party_nodes.clear(); battle_enemy_nodes.clear(); battle_status_labels.clear(); battle_hp_bars.clear(); battle_mp_bars.clear()
+	_clear(); battle_party_nodes.clear(); battle_enemy_nodes.clear(); battle_enemy_shadows.clear(); battle_status_labels.clear(); battle_hp_bars.clear(); battle_mp_bars.clear()
 	var stage=Control.new(); battle_stage=stage; battle_markers.clear(); stage.name="BattleStage"; stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); stage.mouse_filter=Control.MOUSE_FILTER_IGNORE; mode_layer.add_child(stage)
-	var bg=TextureRect.new(); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); var grad=Gradient.new(); grad.colors=PackedColorArray([Color(0.045,0.035,0.03),Color(0.16,0.13,0.11)]) if GameState.data.location=="cave" else PackedColorArray([Color(0.018,0.09,0.055),Color(0.06,0.22,0.12)]) if GameState.data.location=="forest" else PackedColorArray([Color(0.018,0.035,0.12),Color(0.055,0.09,0.2)]); var grad_texture=GradientTexture2D.new(); grad_texture.gradient=grad; grad_texture.fill_from=Vector2(0,0); grad_texture.fill_to=Vector2(0,1); bg.texture=grad_texture; bg.stretch_mode=TextureRect.STRETCH_SCALE; stage.add_child(bg)
-	if not mock_return.is_empty():
-		grad.colors=PackedColorArray([Color(0.12,0.26,0.5),Color(0.4,0.56,0.72)])
-	var ground=ColorRect.new(); ground.position=Vector2(0,132); ground.size=Vector2(480,138); ground.color=Color(0.17,0.14,0.12) if GameState.data.location=="cave" else Color(0.12,0.19,0.12) if GameState.data.location=="forest" else Color(0.16,0.18,0.25); stage.add_child(ground)
-	if not mock_return.is_empty(): _add_arena_backdrop(stage,ground)
-	var enemy_width=minf(185.0,348.0/maxf(1.0,float(enemies.size())))
-	for i in range(enemies.size()):
-		var enemy=enemies[i]; var texture=TextureRect.new(); texture.texture=load(_enemy_texture_path(str(enemy.id))); texture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; var art_size:=Vector2(135,100) if str(enemy.id) in ["enemy.forest_lord","enemy.exam_construct"] else Vector2(110,88); art_size.x=minf(art_size.x,enemy_width); texture.position=Vector2(180-enemy_width*enemies.size()/2+enemy_width*i+(enemy_width-art_size.x)/2,BATTLE_ENEMY_Y); texture.size=art_size; texture.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED; stage.add_child(texture); battle_enemy_nodes.append(texture)
-		var name_label=Label.new(); name_label.position=Vector2(texture.position.x,BATTLE_ENEMY_Y+101); name_label.size=Vector2(texture.size.x,20); name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; name_label.text=str(enemy.name)+(" %s" % char(65+i) if candidates_same_name(enemies) else ""); name_label.add_theme_color_override("font_color",Color.YELLOW); stage.add_child(name_label)
-	var battle_textures=[preload("res://assets/sprites/sfc/hero_battle_sfc.png"),preload("res://assets/sprites/sfc/companion_m_battle_sfc.png"),preload("res://assets/sprites/sfc/companion_f_battle_sfc.png")]
-	for i in range(battle_core.party.size()):
-		var p=battle_core.party[i]
+	var bg=TextureRect.new(); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); bg.texture=load(_battle_background_path(enemies)); bg.stretch_mode=TextureRect.STRETCH_SCALE; bg.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST; bg.mouse_filter=Control.MOUSE_FILTER_IGNORE; stage.add_child(bg)
+	# Party backs (64x64, right hand), centred under the stage above the command window. Drawn first so the
+	# enemies (the targets) stay on top where the two overlap.
+	var battle_textures=[preload("res://assets/sprites/sfc/hero_battle_back.png"),preload("res://assets/sprites/sfc/companion_m_battle_back.png"),preload("res://assets/sprites/sfc/companion_f_battle_back.png")]
+	var party_count=battle_core.party.size()
+	for i in range(party_count):
 		var member=TextureRect.new()
 		member.texture=battle_textures[min(i,battle_textures.size()-1)]
-		member.position=Vector2(116+i*52,BATTLE_PARTY_Y)
-		member.size=Vector2(32,48)
+		var center_x=BATTLE_PARTY_CENTER_X+(i-(party_count-1)/2.0)*BATTLE_PARTY_SPACING
+		member.position=Vector2(center_x-BATTLE_PARTY_SIZE/2.0,BATTLE_PARTY_TOP)
+		member.size=Vector2(BATTLE_PARTY_SIZE,BATTLE_PARTY_SIZE)
 		member.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		member.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 		stage.add_child(member)
 		battle_party_nodes.append(member)
-		var marker=Label.new(); marker.name="ActiveMarker%d" % i; battle_markers.append(marker); marker.text="▼"; marker.position=Vector2(member.position.x+10,BATTLE_PARTY_Y-16); marker.add_theme_color_override("font_color",Color.YELLOW); marker.visible=i==battle_actor_cursor; stage.add_child(marker)
-	var status_top=4.0
-	for p in battle_core.party:
-		var panel=DQWindow.box(stage,Rect2(Vector2(358,status_top),Vector2(118,58))); var box=VBoxContainer.new(); box.add_theme_constant_override("separation",1); panel.add_child(box); var info=Label.new(); info.text=_battle_status_text(p); info.add_theme_font_size_override("font_size",10); info.add_theme_constant_override("line_spacing",0); info.clip_text=true; info.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS; info.custom_minimum_size=Vector2(100,32); box.add_child(info); battle_status_labels.append(info)
-		var hpbar=ProgressBar.new(); hpbar.custom_minimum_size=Vector2(100,5); hpbar.show_percentage=false; hpbar.value=100.0*float(p.hp)/maxf(1.0,float(p.max_hp)); hpbar.add_theme_stylebox_override("fill",_bar_style(Color(0.15,0.82,0.25))); hpbar.add_theme_stylebox_override("background",_bar_style(Color(0.25,0.25,0.3))); box.add_child(hpbar); battle_hp_bars.append(hpbar)
-		var mpbar=ProgressBar.new(); mpbar.custom_minimum_size=Vector2(100,5); mpbar.show_percentage=false; mpbar.value=100.0*float(p.mp)/maxf(1.0,float(p.max_mp)); mpbar.add_theme_stylebox_override("fill",_bar_style(Color(0.2,0.45,1.0))); mpbar.add_theme_stylebox_override("background",_bar_style(Color(0.25,0.25,0.3))); box.add_child(mpbar); battle_mp_bars.append(mpbar); status_top+=62
-	var log_panel=DQWindow.box(stage,BATTLE_LOG_RECT)
-	battle_message_label=Label.new(); battle_message_label.add_theme_font_size_override("font_size",12); battle_message_label.add_theme_color_override("font_color",Color.WHITE); battle_message_label.autowrap_mode=TextServer.AUTOWRAP_ARBITRARY; battle_message_label.clip_text=true; battle_message_label.custom_minimum_size=Vector2(200,56); battle_message_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; log_panel.add_child(battle_message_label)
+		var marker=Label.new(); marker.name="ActiveMarker%d" % i; battle_markers.append(marker); marker.text="▼"; marker.position=Vector2(center_x-6,BATTLE_PARTY_TOP-14); marker.add_theme_color_override("font_color",Color.YELLOW); marker.visible=i==battle_actor_cursor; stage.add_child(marker)
+	# Enemies: centred as a group, native size, feet on the ground line (flying ones hover above it).
+	for i in range(enemies.size()):
+		var enemy=enemies[i]; var enemy_id=str(enemy.id)
+		var art:Texture2D=load(_enemy_texture_path(enemy_id)); var scale_factor=_battle_enemy_scale(enemy_id)
+		var art_size:Vector2=art.get_size()*scale_factor
+		var center_x=BATTLE_ENEMY_CENTER_X+(i-(enemies.size()-1)/2.0)*BATTLE_ENEMY_SPACING
+		var feet_y:=float(BATTLE_GROUND_Y-(BATTLE_FLYING_LIFT if enemy_id in BATTLE_FLYING_ENEMIES else 0))
+		var shadow:=ColorRect.new(); shadow.position=Vector2(center_x-art_size.x*0.35,BATTLE_GROUND_Y-2); shadow.size=Vector2(art_size.x*0.7,4); shadow.color=Color(0,0,0,0.3); shadow.mouse_filter=Control.MOUSE_FILTER_IGNORE; stage.add_child(shadow); battle_enemy_shadows.append(shadow)
+		var texture=TextureRect.new(); texture.texture=art; texture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; texture.stretch_mode=TextureRect.STRETCH_SCALE; texture.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		texture.position=Vector2(center_x-art_size.x/2.0,feet_y-art_size.y); texture.size=art_size; stage.add_child(texture); battle_enemy_nodes.append(texture)
+		var name_label=Label.new(); name_label.position=Vector2(center_x-60,BATTLE_NAME_Y); name_label.size=Vector2(120,16); name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; name_label.text=str(enemy.name)+(" %s" % char(65+i) if candidates_same_name(enemies) else ""); name_label.add_theme_color_override("font_color",Color.YELLOW); name_label.add_theme_color_override("font_outline_color",Color.BLACK); name_label.add_theme_constant_override("outline_size",3); stage.add_child(name_label)
+	# Status: a row of three half-transparent windows across the top.
+	for i in range(battle_core.party.size()):
+		var p=battle_core.party[i]
+		var panel=DQWindow.box(stage,Rect2(Vector2(8+i*BATTLE_STATUS_SPACING,BATTLE_STATUS_RECT_Y),BATTLE_STATUS_RECT_SIZE),BATTLE_WINDOW_ALPHA)
+		panel.add_theme_stylebox_override("panel",_status_style())
+		var box=VBoxContainer.new(); box.add_theme_constant_override("separation",1); panel.add_child(box); var info=Label.new(); info.text=_battle_status_text(p); info.add_theme_font_size_override("font_size",10); info.add_theme_constant_override("line_spacing",0); info.clip_text=true; info.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS; info.custom_minimum_size=Vector2(130,24); box.add_child(info); battle_status_labels.append(info)
+		var hpbar=ProgressBar.new(); hpbar.custom_minimum_size=Vector2(130,4); hpbar.show_percentage=false; hpbar.value=100.0*float(p.hp)/maxf(1.0,float(p.max_hp)); hpbar.add_theme_stylebox_override("fill",_bar_style(Color(0.15,0.82,0.25))); hpbar.add_theme_stylebox_override("background",_bar_style(Color(0.25,0.25,0.3))); box.add_child(hpbar); battle_hp_bars.append(hpbar)
+		var mpbar=ProgressBar.new(); mpbar.custom_minimum_size=Vector2(130,4); mpbar.show_percentage=false; mpbar.value=100.0*float(p.mp)/maxf(1.0,float(p.max_mp)); mpbar.add_theme_stylebox_override("fill",_bar_style(Color(0.2,0.45,1.0))); mpbar.add_theme_stylebox_override("background",_bar_style(Color(0.25,0.25,0.3))); box.add_child(mpbar); battle_mp_bars.append(mpbar)
+	battle_log_panel=DQWindow.box(stage,BATTLE_LOG_RECT,BATTLE_WINDOW_ALPHA)
+	battle_message_label=Label.new(); battle_message_label.add_theme_font_size_override("font_size",12); battle_message_label.add_theme_color_override("font_color",Color.WHITE); battle_message_label.autowrap_mode=TextServer.AUTOWRAP_ARBITRARY; battle_message_label.clip_text=true; battle_message_label.custom_minimum_size=Vector2(440,34); battle_message_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; battle_log_panel.add_child(battle_message_label)
 
-# Stone floor with empty spectator tiers behind the fighters.
-func _add_arena_backdrop(stage: Control, ground: ColorRect) -> void:
-	ground.color=Color(0.46,0.43,0.38)
-	for tier in range(4):
-		var step_rect:=ColorRect.new(); step_rect.position=Vector2(0,80+tier*13); step_rect.size=Vector2(480,13)
-		step_rect.color=Color(0.34,0.32,0.31).lightened(tier*0.07); stage.add_child(step_rect)
-		var edge:=ColorRect.new(); edge.position=step_rect.position; edge.size=Vector2(480,2); edge.color=Color(0.66,0.62,0.54); stage.add_child(edge)
-	stage.move_child(ground,-1)
+# Status windows are shorter than the command windows, so they get tighter margins.
+func _status_style() -> StyleBoxFlat:
+	var style:=StyleBoxFlat.new()
+	style.bg_color=Color(0.063,0.063,0.125,BATTLE_WINDOW_ALPHA)
+	style.border_color=Color.WHITE
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(0)
+	style.content_margin_left=6; style.content_margin_right=6; style.content_margin_top=3; style.content_margin_bottom=3
+	return style
 
 func _battle_status_text(p: Dictionary) -> String:
 	return "%s Lv%d\nHP%d/%d MP%d/%d" % [p.name,p.level,p.hp,p.max_hp,p.mp,p.max_mp]
 
 # Command buttons and the spell / item / target lists all live in the same lower-left window.
 func _battle_menu_grid(columns: int) -> GridContainer:
-	var panel=DQWindow.box(mode_layer,BATTLE_COMMAND_RECT)
+	if is_instance_valid(battle_log_panel): battle_log_panel.visible=false
+	var panel=DQWindow.box(mode_layer,BATTLE_COMMAND_RECT,BATTLE_WINDOW_ALPHA)
 	var scroll=ScrollContainer.new(); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED; panel.add_child(scroll)
-	var grid=GridContainer.new(); grid.columns=columns; grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL; grid.add_theme_constant_override("h_separation",4); grid.add_theme_constant_override("v_separation",4); scroll.add_child(grid)
+	var grid=GridContainer.new(); grid.columns=columns; grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL; grid.add_theme_constant_override("h_separation",4); grid.add_theme_constant_override("v_separation",2); scroll.add_child(grid)
 	return grid
 
 func _battle_button(text: String, cb: Callable) -> Button:
@@ -724,7 +770,7 @@ func _show_battle_commands() -> void:
 	_clear_battle_menu()
 	for i in range(battle_markers.size()): battle_markers[i].visible=i==battle_actor_cursor
 	if battle_message_label: battle_message_label.text="%s の ばん" % battle_core.party[battle_actor_cursor].name
-	var grid=_battle_menu_grid(3)
+	var grid=_battle_menu_grid(5)
 	for pair in [["こうげき","attack"],["じゅもん","spell"],["ぼうぎょ","defend"],["どうぐ","item"],["にげる","flee"]]:
 		var b=_battle_button(pair[0],func(): _battle_action(pair[1])); b.disabled=(pair[1]=="flee" and not battle_flee_allowed) or (pair[1]=="defend" and int(_battle_actor(battle_turn_actor).get("mp",0))<2); grid.add_child(b)
 
