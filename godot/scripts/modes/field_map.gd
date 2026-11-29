@@ -16,24 +16,33 @@ const INTERIOR = preload("res://assets/tiles_interior_sfc.png")
 # floor / wall / rug / window / banner: part names. windows and banners: x cells on the north wall.
 # deco: [part, x] wall hangings (not solid). marble: floor2 inlay drawn with the marble part.
 const INTERIORS := {
-	"hall": {"floor":"大判石板 茶", "wall":"壁 大石積み 茶", "rug":"王宮の赤", "window":"窓とカーテン 青", "banner":"旗 赤 星", "windows":[3,7,22,26], "banners":[13,17], "rugs":[Rect2i(12,2,6,4),Rect2i(13,6,4,9)], "deco":[["壁掛け織物 城",10],["壁掛け織物 魔法陣",19]]},
-	"classroom": {"floor":"石畳 灰", "wall":"壁 漆喰＋腰板", "rug":"夜空の青", "window":"窓とカーテン 青", "banner":"旗 青 月", "windows":[2,6,17,21], "rugs":[Rect2i(9,3,6,3)], "deco":[["肖像 帽子の学者",9],["旗 青 月",15]]},
 	"dining": {"floor":"石畳 茶", "wall":"壁 赤レンガ", "rug":"生成り草花", "window":"窓とカーテン 緑", "banner":"旗 緑 大樹", "windows":[4,9,14], "rugs":[Rect2i(7,2,4,5),Rect2i(7,9,4,5)], "deco":[["旗 赤 星",1],["壁掛け織物 牡鹿",19]]},
 	"dorm": {"floor":"木床 明", "wall":"壁 壁紙 緑ダマスク", "rug":"夜空の青", "window":"角窓 昼", "banner":"旗 赤 星", "windows":[2,10,14,22], "rugs":[Rect2i(4,3,4,2),Rect2i(11,3,4,2),Rect2i(9,8,6,4)], "deco":[["肖像 金髪の令嬢",6],["旗 青 月",18]]},
 	"shop": {"floor":"木床 赤褐", "wall":"壁 木骨漆喰", "rug":"", "window":"角窓 昼", "banner":"旗 青 月", "windows":[3,15], "rugs":[], "deco":[]},
-	"floor2": {"floor":"木床 暗", "wall":"壁 羽目板 暗", "rug":"王宮の赤", "window":"窓とカーテン 白", "banner":"旗 黒 梟", "windows":[2,10,18,26], "rugs":[Rect2i(3,3,6,3),Rect2i(19,3,5,5)], "marble":Rect2i(17,1,12,8), "deco":[["肖像 白髭の学長",6],["肖像 赤毛の騎士",14]]},
 	"tower": {"floor":"石畳 灰", "wall":"壁 大石積み 灰", "rug":"", "window":"アーチ窓 昼", "banner":"旗 紫 杖", "windows":[5,10], "rugs":[], "deco":[]},
 	"basement": {"floor":"地下石 苔", "wall":"壁 地下の岩壁", "rug":"", "window":"", "banner":"旗 赤褐 炎", "windows":[], "rugs":[], "deco":[["松明",3],["松明",17]]},
+	# Slice 3.12 main building (本館). Grid maps take their look from honkan.json; "stairs" is the stair part.
+	"lobby": {"floor":"大判石板 茶", "wall":"壁 大石積み 茶", "rug":"王宮の赤", "window":"窓とカーテン 青", "banner":"旗 赤 星", "stairs":"大理石階段", "windows":[3,8,22,27], "banners":[13,17], "deco":[["壁掛け織物 城",11],["肖像 白髭の学長",19]]},
+	"corridor": {"floor":"木床 明", "wall":"壁 漆喰＋腰板", "rug":"", "window":"窓とカーテン 白", "banner":"旗 青 月", "windows":[5,18,31,44,57,70], "banners":[], "deco":[["風景画 山と湖",12],["風景画 麦畑",38],["風景画 森の小道",62]]},
+	"classroom": {"floor":"石畳 灰", "wall":"壁 漆喰＋腰板", "rug":"夜空の青", "window":"窓とカーテン 青", "banner":"旗 青 月", "windows":[3,11], "banners":[7], "deco":[["肖像 帽子の学者",1]]},
+	"hall_main": {"floor":"大判石板 灰", "wall":"壁 大石積み 灰", "rug":"王宮の赤", "window":"窓とカーテン 赤", "banner":"旗 赤 星", "windows":[3,10,20,27], "banners":[13,17], "deco":[["壁掛け織物 城",6],["壁掛け織物 魔法陣",23]]},
+	"library": {"floor":"木床 赤褐", "wall":"壁 羽目板 明", "rug":"生成り草花", "window":"窓とカーテン 緑", "banner":"旗 緑 大樹", "stairs":"大理石階段", "windows":[4,12,20,28,36], "banners":[], "deco":[["肖像 黒髪の魔女",8]]},
+	"lib_upper": {"floor":"木床 暗", "wall":"壁 羽目板 暗", "rug":"生成り草花", "window":"窓とカーテン 緑", "banner":"旗 緑 大樹", "windows":[6,18,30], "banners":[], "deco":[["壁棚 本",12]]},
+	"north": {"floor":"石畳 茶", "wall":"壁 赤レンガ", "rug":"", "window":"角窓 昼", "banner":"旗 緑 大樹", "stairs":"石階段 上り", "windows":[4,26], "banners":[15], "deco":[]},
+	"infirmary": {"floor":"大理石 白", "wall":"壁 漆喰 生成り", "rug":"", "window":"角窓 昼", "banner":"旗 白 本", "windows":[4,11], "banners":[], "deco":[["薔薇",7]]},
+	"council": {"floor":"木床 縦板", "wall":"壁 木骨漆喰", "rug":"", "window":"角窓 昼", "banner":"旗 青緑 雫", "windows":[4,10], "banners":[], "deco":[["風景画 静物",7]]},
+	"meeting": {"floor":"木床 暗", "wall":"壁 鏡板 暗", "rug":"夜空の青", "window":"窓とカーテン 紫 夜", "banner":"旗 黒 梟", "windows":[3,11], "banners":[], "deco":[]},
+	"stair_hall": {"floor":"木床 暗", "wall":"壁 羽目板 暗", "rug":"王宮の赤", "window":"窓とカーテン 白", "banner":"旗 黒 梟", "windows":[2,10,18,26], "banners":[], "deco":[["肖像 白髭の学長",6],["肖像 赤毛の騎士",14],["肖像 黒髪の魔女",22]]},
+	"principal": {"floor":"寄木 暗", "wall":"壁 大理石 白", "rug":"王宮の赤", "window":"ステンドグラス 賢者", "banner":"旗 金 太陽", "windows":[4,16], "banners":[10], "deco":[["肖像 白髭の学長",10]]},
+	"vice": {"floor":"木床 暗", "wall":"壁 鏡板 暗", "rug":"夜空の青", "window":"窓とカーテン 紫 夜", "banner":"旗 黒 梟", "windows":[3,11], "banners":[], "deco":[["肖像 小 老婦人",7]]},
+	"lab": {"floor":"木床 明", "wall":"壁 漆喰 生成り", "rug":"", "window":"角窓 昼", "banner":"旗 白 本", "windows":[4], "banners":[], "deco":[]},
 }
 # Interior furniture art, one part name per entry of MAPS[area].objects (same order). A leading "*"
 # crops a wider part to the footprint width (used for bookshelf rows so they read as one wall).
 const INTERIOR_FURN := {
-	"hall": ["柱 石","柱 石","柱 灰石","柱 灰石","柱 大理石","柱 大理石","燭台 三灯","燭台 三灯","燭台 鉄","燭台 鉄","旗 赤 星","教卓 書見台","観葉 広葉","観葉 円錐樹","掲示板 大"],
-	"classroom": ["黒板 大 星陣","生徒机","生徒机 開いた本","生徒机 赤褐 筆記","生徒机 教科書","生徒机 実験","生徒机","高本棚 樫","高本棚 色揃え","教卓 書見台","観葉 椰子","観葉 丸刈り"],
 	"dining": ["調理かまど","流し台","樽","長食卓 樫","椅子 右向き","椅子 左向き","長食卓 赤褐","椅子 右向き","椅子 左向き","配膳カウンター","樽 葡萄酒","木箱 芋"],
 	"dorm": ["寝台 赤","寝台 青","寝台 緑","寝台 紫","箪笥 樫","姿見","寮の小本棚","寮机 樫","椅子 右向き","椅子 左向き","観葉 花木","観葉 細葉"],
 	"shop": ["角カウンター","旗 青 月","旗 紫 杖","木箱 林檎","木箱 芋","樽 水","樽 葡萄酒","木箱 空","観葉 丸刈り","観葉 細葉"],
-	"floor2": ["*高本棚 樫","*高本棚 赤褐","*高本棚 暗","*高本棚 色揃え","*高本棚 混在","*高本棚 空きあり","校長の重厚机","椅子 奥向き","椅子 奥向き","教卓 書見台","旗 黒 梟","柱 大理石","惑星運行儀"],
 	"tower": ["宝箱","*高本棚 混在"],
 	"basement": ["柱 暗木","柱 石","旗 赤褐 炎","木箱 林檎","木箱 芋","樽","大桶","横倒し酒樽","木箱 空","大桶","銭函"],
 }
@@ -50,6 +59,11 @@ const CAVE_FLOOR: Array[Rect2i] = [
 	Rect2i(15,7,2,7), Rect2i(17,13,2,1), Rect2i(18,11,4,5), Rect2i(20,8,2,3), Rect2i(22,8,2,1), Rect2i(21,2,6,6)]
 const CAVE_WATER: Array[Rect2i] = [Rect2i(12,2,2,2), Rect2i(5,15,3,1), Rect2i(25,5,2,3), Rect2i(21,2,1,2)]
 const TILE := 16
+# Honkan doors that lead to legacy areas (the outdoor courtyard and the old basement).
+const LEGACY_LINKS := {
+	"m1_lobby": {Vector2i(14,24): ["courtyard", Vector2i(18,1)], Vector2i(15,24): ["courtyard", Vector2i(18,1)], Vector2i(16,24): ["courtyard", Vector2i(18,1)]},
+	"m1_north": {Vector2i(15,10): ["basement", Vector2i(1,2)]},
+}
 # Mock-battle arena: round stone floor, a wall, then rings of spectator seats on open ground.
 const ARENA_CENTER := Vector2(14.5,8.0)
 const ARENA_FLOOR_RADIUS := 5.6
@@ -57,20 +71,19 @@ const ARENA_WALL_RADIUS := 6.6
 const ARENA_STANDS_RADIUS := 8.7
 const VIEW_TILES := Vector2i(30, 16)
 const MAPS := {
-	"courtyard": {"size": Vector2i(36,20), "floor":0, "spawn":Vector2i(18,17), "transitions": {Vector2i(18,0):["hall",Vector2i(15,15)], Vector2i(0,9):["dorm",Vector2i(21,7)], Vector2i(35,9):["shop",Vector2i(2,7)], Vector2i(23,0):["forest",Vector2i(24,34)], Vector2i(35,5):["cave",Vector2i(1,14)]}, "objects":[["rock",Vector2i(35,4)],["rock",Vector2i(35,6)]], "npcs":[]},
-	"hall": {"size":Vector2i(30,17), "floor":0, "spawn":Vector2i(15,14), "transitions": {Vector2i(15,16):["courtyard",Vector2i(18,2)], Vector2i(0,8):["classroom",Vector2i(21,7)], Vector2i(29,8):["dining",Vector2i(2,8)], Vector2i(15,1):["floor2",Vector2i(15,15)], Vector2i(27,14):["basement",Vector2i(2,2)]}, "objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(24,4)],["pillar",Vector2i(5,9)],["pillar",Vector2i(24,9)],["pillar",Vector2i(8,4)],["pillar",Vector2i(21,4)],["candelabra",Vector2i(8,8)],["candelabra",Vector2i(21,8)],["candelabra",Vector2i(8,12)],["candelabra",Vector2i(21,12)],["banner",Vector2i(13,2)],["lectern",Vector2i(14,3)],["plant_pot",Vector2i(1,1)],["plant_pot",Vector2i(28,1)],["quest_board",Vector2i(19,0),"board","quest_board"]], "npcs":[["headmaster",Vector2i(15,4)],["elena",Vector2i(17,4)]]},
-	"classroom": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["hall",Vector2i(2,8)]},"objects":[["blackboard",Vector2i(10,2)],["desk",Vector2i(5,6)],["desk",Vector2i(11,6)],["desk",Vector2i(17,6)],["desk",Vector2i(5,9)],["desk",Vector2i(11,9)],["desk",Vector2i(17,9)],["bookshelf_tall",Vector2i(8,0)],["bookshelf_tall",Vector2i(15,0)],["lectern",Vector2i(9,3)],["plant_pot",Vector2i(4,1)],["plant_pot",Vector2i(19,1)]],"npcs":[]},
-	"dining": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(2,8),"transitions":{Vector2i(0,8):["hall",Vector2i(27,8)]},"objects":[["stove",Vector2i(17,1)],["sink",Vector2i(18,1)],["jar",Vector2i(19,1)],["table_set",Vector2i(8,4)],["chair",Vector2i(7,4)],["chair",Vector2i(10,4)],["table_set",Vector2i(8,11)],["chair",Vector2i(7,11)],["chair",Vector2i(10,11)],["counter",Vector2i(18,9)],["barrel",Vector2i(22,1)],["crate",Vector2i(22,13)]],"npcs":[]},
+	"courtyard": {"size": Vector2i(36,20), "floor":0, "spawn":Vector2i(18,17), "transitions": {Vector2i(18,0):["m1_lobby",Vector2i(15,23)],Vector2i(0,14):["dining",Vector2i(1,8)],Vector2i(31,0):["tower",Vector2i(1,10)], Vector2i(0,9):["dorm",Vector2i(21,7)], Vector2i(35,9):["shop",Vector2i(2,7)], Vector2i(23,0):["forest",Vector2i(24,34)], Vector2i(35,5):["cave",Vector2i(1,14)]}, "objects":[["rock",Vector2i(35,4)],["rock",Vector2i(35,6)]], "npcs":[]},
+	"dining": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(2,8),"transitions":{Vector2i(0,8):["courtyard",Vector2i(1,14)]},"objects":[["stove",Vector2i(17,1)],["sink",Vector2i(18,1)],["jar",Vector2i(19,1)],["table_set",Vector2i(8,4)],["chair",Vector2i(7,4)],["chair",Vector2i(10,4)],["table_set",Vector2i(8,11)],["chair",Vector2i(7,11)],["chair",Vector2i(10,11)],["counter",Vector2i(18,9)],["barrel",Vector2i(22,1)],["crate",Vector2i(22,13)]],"npcs":[]},
 	"dorm": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["courtyard",Vector2i(2,9)]},"objects":[["bed_dq",Vector2i(4,1),"dorm","dorm"],["bed_dq",Vector2i(6,1),"dorm","dorm"],["bed_dq",Vector2i(11,1),"dorm","dorm"],["bed_dq",Vector2i(13,1),"dorm","dorm"],["dresser",Vector2i(8,1)],["mirror_stand",Vector2i(9,1)],["bookshelf_tall",Vector2i(16,1)],["table_set",Vector2i(11,9)],["chair",Vector2i(10,9)],["chair",Vector2i(13,9)],["plant_pot",Vector2i(1,13)],["plant_pot",Vector2i(22,13)]]},
 	"shop": {"size":Vector2i(20,13),"floor":12,"spawn":Vector2i(2,7),"transitions":{Vector2i(0,7):["courtyard",Vector2i(33,9)]},"objects":[["counter",Vector2i(8,2),"shop","shop"],["banner",Vector2i(5,-1)],["banner",Vector2i(12,-1)],["crate",Vector2i(1,1)],["crate",Vector2i(2,1)],["barrel",Vector2i(17,1)],["barrel",Vector2i(18,1)],["crate",Vector2i(18,11)],["plant_pot",Vector2i(1,11)],["plant_pot",Vector2i(17,11)]],"npcs":[["shopkeeper",Vector2i(9,1)]]},
-	"floor2": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(15,15),"transitions":{Vector2i(15,16):["hall",Vector2i(15,2)],Vector2i(29,8):["tower",Vector2i(1,10)]},"objects":[["bookshelf_tall",Vector2i(3,1)],["bookshelf_tall",Vector2i(4,1)],["bookshelf_tall",Vector2i(5,1)],["bookshelf_tall",Vector2i(6,1)],["bookshelf_tall",Vector2i(7,1)],["bookshelf_tall",Vector2i(8,1)],["desk",Vector2i(20,4)],["chair",Vector2i(20,6)],["chair",Vector2i(21,6)],["lectern",Vector2i(22,4)],["banner",Vector2i(21,10)],["pillar",Vector2i(15,5)],["mock_device",Vector2i(25,2),"lab","mock_device"]],"npcs":[["headmaster",Vector2i(23,7)]]},
-	"tower": {"size":Vector2i(16,13),"floor":19,"spawn":Vector2i(2,10),"transitions":{Vector2i(0,10):["floor2",Vector2i(27,8)]},"objects":[["chest",Vector2i(12,8),"chest","tower_chest"],["bookshelf_tall",Vector2i(3,1)]]},
-	"basement": {"size":Vector2i(20,13),"floor":11,"spawn":Vector2i(2,2),"transitions":{Vector2i(0,2):["hall",Vector2i(26,13)]},"objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(14,4)],["banner",Vector2i(9,3)],["crate",Vector2i(4,1)],["crate",Vector2i(5,1)],["barrel",Vector2i(7,1)],["jar",Vector2i(12,1)],["barrel",Vector2i(1,11)],["crate",Vector2i(2,11)],["jar",Vector2i(17,11)],["crate",Vector2i(18,11)]]},
+	"tower": {"size":Vector2i(16,13),"floor":19,"spawn":Vector2i(2,10),"transitions":{Vector2i(0,10):["courtyard",Vector2i(31,1)]},"objects":[["chest",Vector2i(12,8),"chest","tower_chest"],["bookshelf_tall",Vector2i(3,1)]]},
+	"basement": {"size":Vector2i(20,13),"floor":11,"spawn":Vector2i(2,2),"transitions":{Vector2i(0,2):["m1_north",Vector2i(15,9)]},"objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(14,4)],["banner",Vector2i(9,3)],["crate",Vector2i(4,1)],["crate",Vector2i(5,1)],["barrel",Vector2i(7,1)],["jar",Vector2i(12,1)],["barrel",Vector2i(1,11)],["crate",Vector2i(2,11)],["jar",Vector2i(17,11)],["crate",Vector2i(18,11)]]},
 	"arena": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(14,11),"transitions":{},"objects":[]},
 	"forest": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,34),"transitions":{Vector2i(24,35):["courtyard",Vector2i(23,1)]},"objects":[]},
 	"cave": {"size":Vector2i(28,18),"floor":1,"spawn":Vector2i(1,14),"transitions":{Vector2i(0,14):["courtyard",Vector2i(34,5)]},"objects":[["rock",Vector2i(8,12)],["rock",Vector2i(5,11)],["rock",Vector2i(16,5)],["rock",Vector2i(12,6)],["rock",Vector2i(20,14)],["rock",Vector2i(18,11)],["rock",Vector2i(26,2)],["rock",Vector2i(22,6)]]}
 }
 var area_id := "courtyard"
+var look_id := "courtyard" # INTERIORS key for the current area (honkan areas name their look in the data)
+var _table: Dictionary = {}
 var _gs: Node
 var party_sprites: Array = []
 func _game_state() -> Node:
@@ -102,13 +115,34 @@ var idle_clock := 0.0
 var idle_step := -1
 
 
+# Legacy MAPS plus every area in data/maps/honkan.json (grid maps, slice 3.12).
+func _ensure_table() -> void:
+	if not _table.is_empty(): return
+	_table = MAPS.duplicate(true)
+	# Read directly: the DataDB autoload is not reachable from a map that is set up before the tree is ready.
+	var records = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/honkan.json"))
+	for rec in records:
+		_table[str(rec.id)] = _grid_spec(rec)
+
+func _grid_spec(rec: Dictionary) -> Dictionary:
+	var transitions := {}
+	for link in rec.links:
+		for cell in link.cells: transitions[Vector2i(int(cell[0]), int(cell[1]))] = [str(link.to), Vector2i(int(link.arrive[0]), int(link.arrive[1]))]
+	for key in LEGACY_LINKS.get(str(rec.id), {}): transitions[key] = LEGACY_LINKS[str(rec.id)][key]
+	var npcs: Array = []
+	for n in rec.npcs: npcs.append([str(n[0]), Vector2i(int(n[1][0]), int(n[1][1]))])
+	return {"size": Vector2i(int(rec.size[0]), int(rec.size[1])), "spawn": Vector2i(int(rec.spawn[0]), int(rec.spawn[1])), "transitions": transitions,
+		"grid": rec.grid, "objects": rec.objects, "places": rec.places, "npcs": npcs, "look": str(rec.look), "name": str(rec.name)}
+
 func setup(area: Variant = "courtyard", spawn: Vector2i = Vector2i(-1,-1)) -> void:
 	y_sort_enabled = true
+	_ensure_table()
 	if area is bool: area_id = "forest" if area else "courtyard"
 	else: area_id = str(area)
-	if not MAPS.has(area_id): area_id = "courtyard"
+	if not _table.has(area_id): area_id = "courtyard"
 	forest = area_id == "forest"
-	var spec: Dictionary = MAPS[area_id]
+	var spec: Dictionary = _table[area_id]
+	look_id = str(spec.get("look", area_id))
 	map_size = spec.size
 	cell = spec.spawn if spawn.x < 0 else spawn
 	position = Vector2.ZERO
@@ -140,10 +174,13 @@ func _build_party_sprites() -> void:
 	if leader: move_child(leader,-1) # drawn on top when someone shares the cell
 
 func _is_open(c: Vector2i) -> bool:
-	return c.x>=0 and c.y>=0 and c.x<map_size.x and c.y<map_size.y and not solids.has(c) and not (MAPS[area_id].transitions as Dictionary).has(c)
+	return c.x>=0 and c.y>=0 and c.x<map_size.x and c.y<map_size.y and not solids.has(c) and not (_table[area_id].transitions as Dictionary).has(c)
 
 func _build_map() -> void:
-	var spec: Dictionary=MAPS[area_id]
+	var spec: Dictionary=_table[area_id]
+	if spec.has("grid"):
+		_build_grid_map(spec)
+		return
 	for y in range(map_size.y):
 		for x in range(map_size.x):
 			var c:=Vector2i(x,y); var tile_index=int(spec.floor)
@@ -166,11 +203,6 @@ func _build_map() -> void:
 				if x in range(7,11) and y in range(5,9): tile_index=13
 				if x in range(11,15) and y in range(8,10): tile_index=14
 				if Vector2i(x,y) in [Vector2i(18,0),Vector2i(0,9),Vector2i(35,9),Vector2i(23,0)]: tile_index=5
-			if area_id=="hall" and x in range(13,17) and y in range(2,15): tile_index=8 if x==13 else 7 if x in [14,15] else 9
-			if area_id=="classroom" and y==1 and x in [4,8,15,19]: tile_index=3
-			if area_id=="floor2" and x==15 and y>2 and y<15 and y!=8: tile_index=2
-			if area_id=="floor2" and Vector2i(x,y)==Vector2i(29,8): tile_index=23
-			if area_id=="hall" and Vector2i(x,y)==Vector2i(15,1): tile_index=6
 			if area_id=="basement" and Vector2i(x,y)==Vector2i(0,2): tile_index=6
 			if area_id=="basement" and Vector2i(x,y)==Vector2i(17,2): tile_index=21
 			if area_id=="cave":
@@ -181,8 +213,8 @@ func _build_map() -> void:
 					if rect.has_point(c): tile_index=13
 			if (spec.transitions as Dictionary).has(c):
 				var destination:=str(spec.transitions[c][0])
-				if (area_id=="hall" and destination=="floor2") or (area_id=="floor2" and destination=="tower") or (area_id=="basement" and destination=="hall"): tile_index=6
-				elif (area_id=="hall" and destination=="basement") or (destination in ["floor2","hall"] and area_id in ["tower","basement","floor2"]): tile_index=23
+				if area_id=="basement" and destination=="m1_north": tile_index=6
+				elif area_id=="tower" and destination=="courtyard": tile_index=23
 				else: tile_index=5
 				if destination=="cave" or area_id=="cave": tile_index=23
 			if area_id=="arena": tile_index=0 if Vector2(c).distance_to(ARENA_CENTER)<ARENA_FLOOR_RADIUS else 2
@@ -197,7 +229,7 @@ func _build_map() -> void:
 			if area_id=="cave" and tile_index!=23: tile.modulate=Color(0.72,0.62,0.52) if tile_index==1 else Color(0.6,0.7,0.85) if tile_index==13 else Color(0.5,0.44,0.4)
 			var blocked=tile_index in [6,7,8,10,12,22] if forest else tile_index in [2,3,4,13,15,16,20,21]
 			if blocked and not (spec.transitions as Dictionary).has(c): solids[c]=true
-	if INTERIORS.has(area_id): _build_north_wall()
+	if INTERIORS.has(look_id): _build_north_wall()
 	for key in spec.transitions: transitions[key]=spec.transitions[key]
 	for i in range(spec.objects.size()):
 		var entry: Array = spec.objects[i]
@@ -231,6 +263,76 @@ func _build_map() -> void:
 		if not _flag("ch01.exam.passed"): _add_golem()
 		for rock in [Vector2i(21,17),Vector2i(27,19),Vector2i(22,21),Vector2i(26,16)]: solids[rock]=true
 	if area_id=="basement": places[Vector2i(17,2)]=["npc","sealed_door"]
+
+# Grid maps (slice 3.12). Glyphs: # wall, D link (door or stairs), = stairs, : rug, @ arrival, . floor,
+# T B S P W M solid furniture (art comes from the object list), C walkable decor. See tools/gen_honkan.py.
+const SOLID_GLYPHS := "TBSPWM"
+func _build_grid_map(spec: Dictionary) -> void:
+	var look: Dictionary = INTERIORS[look_id]
+	var rugs := {}
+	for y in range(map_size.y):
+		var row: String = spec.grid[y]
+		for x in range(map_size.x):
+			var c := Vector2i(x,y)
+			var g := row[x]
+			if g == "D":
+				_add_tile(CASTLE, 5, c)
+			elif g == "#":
+				_part_tile(look.wall, Vector2i(posmod(x,3), 2 if y == 0 else 1), c)
+				solids[c] = true
+			elif g == "=":
+				_part_tile(str(look.get("stairs", "木階段")), Vector2i(posmod(x,3), posmod(y,3)), c)
+			else:
+				if g == ":": rugs[c] = true
+				else: _part_tile(look.floor, Vector2i(posmod(x,4), posmod(y,4)), c)
+				if SOLID_GLYPHS.contains(g): solids[c] = true
+	for c in rugs: _rug_cell(c, rugs, look.rug)
+	_build_north_wall()
+	for key in spec.transitions: transitions[key] = spec.transitions[key]
+	for obj in spec.objects: _draw_art(str(obj.art), Vector2i(int(obj.at[0]), int(obj.at[1])), int(obj.w), int(obj.h))
+	for p in spec.places: places[Vector2i(int(p[0]), int(p[1]))] = [str(p[2]), str(p[3])]
+	for entry in _npcs_for(spec): _add_npc(str(entry[0]), entry[1], str(entry[2]) if entry.size() > 2 else "", entry[3] if entry.size() > 3 else Color.WHITE)
+
+# A run of furniture art: tiled along the longer side at natural size, the last tile cut short.
+# A single tile narrower than the art is cut from its middle. The bottom edge sits on the run's bottom row.
+func _draw_art(art_name: String, at: Vector2i, w: int, h: int) -> void:
+	var part := InteriorArt.part(art_name)
+	if part.is_empty():
+		push_error("field_map: unknown art '%s'" % art_name)
+		return
+	var rect: Rect2 = part.rect
+	var run_w := float(w * TILE)
+	var run_h := float(h * TILE)
+	var left := float(at.x * TILE)
+	var top := float(at.y * TILE)
+	if w >= h:
+		var tiles := ceili(run_w / rect.size.x)
+		for i in range(tiles):
+			var width := minf(rect.size.x, run_w - float(i) * rect.size.x)
+			var crop := (rect.size.x - width) / 2.0 if tiles == 1 else 0.0
+			_art_sprite(part.tex, Rect2(rect.position + Vector2(crop, 0), Vector2(width, rect.size.y)), Vector2(left + float(i) * rect.size.x, top + run_h), Vector2(0, -rect.size.y))
+	else:
+		var stacks := ceili(run_h / rect.size.y)
+		var crop_x := (rect.size.x - run_w) / 2.0 if rect.size.x > run_w else 0.0
+		for j in range(stacks):
+			var height := minf(rect.size.y, run_h - float(j) * rect.size.y)
+			_art_sprite(part.tex, Rect2(rect.position + Vector2(crop_x, 0), Vector2(minf(run_w, rect.size.x), height)), Vector2(left, top + run_h - float(j) * rect.size.y), Vector2(0, -height))
+
+func _art_sprite(tex: Texture2D, region: Rect2, pos: Vector2, offset: Vector2) -> void:
+	var sprite := Sprite2D.new()
+	sprite.texture = tex; sprite.region_enabled = true; sprite.region_rect = region; sprite.centered = false
+	sprite.position = pos; sprite.offset = offset
+	add_child(sprite)
+
+# Rug edges: the same 9-slice rule as _rug_tile, over a set of rug cells.
+func _rug_cell(c: Vector2i, rugs: Dictionary, part_name: String) -> void:
+	var open := func(d: Vector2i) -> bool: return not rugs.has(c+d)
+	var col := 1; var row := 1
+	if open.call(Vector2i.LEFT) and not open.call(Vector2i.RIGHT): col = 0
+	elif open.call(Vector2i.RIGHT) and not open.call(Vector2i.LEFT): col = 2
+	if open.call(Vector2i.UP) and not open.call(Vector2i.DOWN): row = 0
+	elif open.call(Vector2i.DOWN) and not open.call(Vector2i.UP): row = 2
+	_part_tile(part_name, Vector2i(col,row), c)
 
 func _add_tile(atlas: Texture2D, index: int, c: Vector2i) -> Sprite2D:
 	var tile:=Sprite2D.new(); tile.texture=atlas; tile.region_enabled=true; tile.region_rect=Rect2((index%6)*16,floori(float(index)/6.0)*16,16,16); tile.position=_pos(c)+Vector2(0,-8); add_child(tile)
@@ -280,7 +382,7 @@ func _rug_tile(c: Vector2i, rects: Array, part_name: String) -> Sprite2D:
 # North wall: three rows (y -3..-1) of the wall part above the map, plus the windows, banners and
 # hangings. Everything here is above row 0, so no walkable cell is covered.
 func _build_north_wall() -> void:
-	var look: Dictionary=INTERIORS[area_id]
+	var look: Dictionary=INTERIORS[look_id]
 	for x in range(map_size.x):
 		for row in range(3):
 			_part_tile(look.wall, Vector2i(posmod(x,3),row), Vector2i(x,row-3))
@@ -315,13 +417,13 @@ func _npcs_for(spec: Dictionary) -> Array:
 	var day: int = 1 if gs==null else int(gs.data.day)
 	if day==1 and area_id=="courtyard":
 		for entry in [["freshman_m",Vector2i(13,13)],["freshman_f",Vector2i(14,15)],["freshman_m",Vector2i(26,15),"student_m2"],["freshman_f",Vector2i(30,12),"student_f2"],["freshman_f",Vector2i(13,4)]]: list.append(entry)
-	if day==1 and area_id=="hall":
+	if day==1 and area_id=="hall_main":
 		for entry in [["freshman_m",Vector2i(11,11)],["freshman_f",Vector2i(19,11)],["freshman_f",Vector2i(11,6),"student_f2"],["freshman_m",Vector2i(19,7),"student_m2"]]: list.append(entry)
 	# Mira leaves the classroom to wait at the bottom of the cave until the practical is done.
 	var in_cave_practical := _flag("ch01.practical_briefed") and not _flag("ch01.cave_done")
-	if area_id=="classroom":
-		if not in_cave_practical: list.append(["teacher_mira",Vector2i(12,4)])
-		if day>=2 and not _flag("ch01.lesson_done"): list.append(["companion_m",Vector2i(10,6)])
+	if area_id=="cls_01":
+		if not in_cave_practical: list.append(["teacher_mira",Vector2i(7,3)])
+		if day>=2 and not _flag("ch01.lesson_done"): list.append(["companion_m",Vector2i(13,6)])
 	if area_id=="cave" and _flag("ch01.practical_briefed") and not _flag("ch01.exam_announced"):
 		list.append(["teacher_mira",Vector2i(24,3)])
 	return list
@@ -343,7 +445,7 @@ func _add_npc(kind: String, at: Vector2i, art: String = "", tint: Color = Color.
 	var npc:=_actor_sprite(kind, art); npc.position=_pos(at); npc.modulate=tint; add_child(npc)
 	var key:=art if art!="" else kind.replace("freshman","student")
 	npc_sprites.append({"sprite":npc,"cell":NPC_CELL.get(key,Vector2i(16,24))})
-	if area_id=="classroom" and kind=="teacher_mira": places[at]=["classroom","lesson"]
+	if area_id=="cls_01" and kind=="teacher_mira": places[at]=["classroom","lesson"]
 	elif area_id=="cave" and kind=="teacher_mira": places[at]=["cave_teacher","mira"]
 	elif area_id=="shop" and kind=="shopkeeper": places[at]=["shop","shop"]
 	else: places[at]=["npc",kind]
@@ -369,7 +471,7 @@ func is_blocked() -> bool:
 	return blocker.is_valid() and bool(blocker.call())
 
 func _pos(c: Vector2i) -> Vector2: return Vector2(c.x*TILE+8,c.y*TILE+16)
-func _view_top() -> int: return -3*TILE if INTERIORS.has(area_id) else 0 # interiors show the 3-row north wall
+func _view_top() -> int: return -3*TILE if INTERIORS.has(look_id) else 0 # interiors show the 3-row north wall
 func _camera_target(world_pos: Vector2) -> Vector2:
 	var viewport_size:=Vector2(480,270) if not is_inside_tree() else get_viewport_rect().size
 	var half:=viewport_size/2.0

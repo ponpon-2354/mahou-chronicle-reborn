@@ -35,7 +35,7 @@ func _run() -> void:
 		member.joined = true
 	GameState.data.location = "school"
 	main._clear()
-	main._setup_field_map("hall", Vector2i(15, 14))
+	main._setup_field_map("m1_lobby", Vector2i(15, 14))
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var fm = main.field_map

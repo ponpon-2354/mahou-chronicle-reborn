@@ -39,7 +39,7 @@ static func plan(area: String, flags: Dictionary, day: int, heard: Dictionary, p
 	var result := {"entries": [], "scene": {}, "visitors": []}
 	var students: Array = DataDB.files.get("npc/students.json", [])
 	if not flags.get("ch01.tour_done", false):
-		if area == "hall":
+		if area == "hall_main":
 			for s in students:
 				if str(s.id) == "npc.rikka": result.entries.append(_student_entry(s, [12, 9]))
 		return result

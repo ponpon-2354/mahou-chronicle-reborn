@@ -111,7 +111,7 @@
     "id": "amb.mira_roy.s1",
     "kind": "scene",
     "stage": "s1",
-    "area": "classroom",
+    "area": "cls_01",
     "members": [
       {
         "who": "roy",
@@ -312,7 +312,7 @@
     "id": "amb.mira_neri.s2",
     "kind": "scene",
     "stage": "s2",
-    "area": "classroom",
+    "area": "cls_01",
     "members": [
       {
         "who": "neri",
@@ -369,7 +369,7 @@
     "id": "amb.mobb_sera.s2",
     "kind": "scene",
     "stage": "s2",
-    "area": "floor2",
+    "area": "m2_hall",
     "members": [
       {
         "who": "sera",
@@ -382,7 +382,7 @@
       {
         "who": "mob_b",
         "cell": [
-          10,
+          11,
           4
         ],
         "role": "visitor"
@@ -480,7 +480,7 @@
     "id": "amb.neri_sera.s3",
     "kind": "scene",
     "stage": "s3",
-    "area": "floor2",
+    "area": "m2_hall",
     "members": [
       {
         "who": "neri",
@@ -493,7 +493,7 @@
       {
         "who": "sera",
         "cell": [
-          10,
+          11,
           4
         ],
         "role": "visitor"
@@ -534,12 +534,12 @@
     "id": "amb.elena_gareth.s3",
     "kind": "scene",
     "stage": "s3",
-    "area": "hall",
+    "area": "m1_lobby",
     "members": [
       {
         "who": "gareth",
         "cell": [
-          18,
+          19,
           4
         ],
         "role": "host"
@@ -548,7 +548,7 @@
         "who": "elena",
         "cell": [
           17,
-          4
+          5
         ],
         "role": "fixed"
       }
@@ -746,7 +746,7 @@
     "id": "amb.headmaster_sera.s4",
     "kind": "scene",
     "stage": "s4",
-    "area": "floor2",
+    "area": "m2_hall",
     "members": [
       {
         "who": "sera",
@@ -846,7 +846,7 @@
     "id": "amb.mira_moba.s4",
     "kind": "scene",
     "stage": "s4",
-    "area": "classroom",
+    "area": "cls_01",
     "members": [
       {
         "who": "mob_a",
@@ -962,12 +962,12 @@
     "id": "amb.elena_rikka.s5",
     "kind": "scene",
     "stage": "s5",
-    "area": "hall",
+    "area": "m1_lobby",
     "members": [
       {
         "who": "rikka",
         "cell": [
-          18,
+          19,
           4
         ],
         "role": "host"
@@ -976,7 +976,7 @@
         "who": "elena",
         "cell": [
           17,
-          4
+          5
         ],
         "role": "fixed"
       }
@@ -1016,7 +1016,7 @@
     "id": "amb.gareth_sera.s5",
     "kind": "scene",
     "stage": "s5",
-    "area": "floor2",
+    "area": "m2_hall",
     "members": [
       {
         "who": "sera",
@@ -1029,7 +1029,7 @@
       {
         "who": "gareth",
         "cell": [
-          10,
+          11,
           4
         ],
         "role": "visitor"
@@ -1070,12 +1070,12 @@
     "id": "amb.moba_mobb.s5",
     "kind": "scene",
     "stage": "s5",
-    "area": "classroom",
+    "area": "cls_01",
     "members": [
       {
         "who": "mob_a",
         "cell": [
-          19,
+          13,
           7
         ],
         "role": "host"
@@ -1083,7 +1083,7 @@
       {
         "who": "mob_b",
         "cell": [
-          19,
+          13,
           8
         ],
         "role": "visitor"
@@ -1212,7 +1212,7 @@
     "id": "amb.pass_floor2.s1",
     "kind": "voice",
     "stage": "s1",
-    "area": "floor2",
+    "area": "m2_hall",
     "lines": [
       {
         "speaker": "上級生の声",
@@ -1248,7 +1248,7 @@
     "id": "amb.pass_hall.s2",
     "kind": "voice",
     "stage": "s2",
-    "area": "hall",
+    "area": "m1_lobby",
     "lines": [
       {
         "speaker": "生徒の声",
@@ -1264,7 +1264,7 @@
     "id": "amb.pass_hall.s3",
     "kind": "voice",
     "stage": "s3",
-    "area": "hall",
+    "area": "m1_lobby",
     "lines": [
       {
         "speaker": "生徒の声",
@@ -1276,7 +1276,7 @@
     "id": "amb.pass_hall.s4",
     "kind": "voice",
     "stage": "s4",
-    "area": "hall",
+    "area": "m1_lobby",
     "lines": [
       {
         "speaker": "上級生の声",

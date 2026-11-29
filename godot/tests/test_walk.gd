@@ -38,11 +38,13 @@ func _run() -> void:
 	for member in GS.data.party: member.joined=true
 	map.setup("courtyard"); await process_frame
 	_check("joined companions are drawn",map.followers.size()==2)
-	var ok_hall=await _enter_transition(Vector2i(18,0),"hall")
-	_check("courtyard -> hall transition by walking onto door",ok_hall)
-	var ok_class=await _enter_transition(Vector2i(0,8),"classroom")
-	_check("hall -> classroom transition by walking onto door",ok_class)
-	var classroom_reached=await _walk_to(map.cell,Vector2i(12,5))
+	var ok_hall=await _enter_transition(Vector2i(18,0),"m1_lobby")
+	_check("courtyard -> lobby transition by walking onto door",ok_hall)
+	var ok_west=await _enter_transition(Vector2i(0,15),"m1_west")
+	_check("lobby -> west corridor by walking onto the passage",ok_west)
+	var ok_class=await _enter_transition(Vector2i(7,1),"cls_01")
+	_check("west corridor -> classroom cls_01 by walking onto the door",ok_class)
+	var classroom_reached=await _walk_to(map.cell,Vector2i(7,5))
 	var lesson_cb=func(kind:String,id:String):
 		if kind=="classroom" and id=="lesson": lesson_fired=true
 	map.interacted.connect(lesson_cb)
@@ -50,8 +52,8 @@ func _run() -> void:
 		map.facing=Vector2i.UP; map.interact()
 	_check("Mira can be reached and emits the lesson trigger",classroom_reached and lesson_fired)
 
-	map.setup("hall",Vector2i(15,14)); await process_frame
-	_check("hall -> floor2 transition by walking onto stairs",await _enter_transition(Vector2i(15,1),"floor2"))
+	map.setup("m1_lobby",Vector2i(15,14)); await process_frame
+	_check("lobby -> 2F stair hall by walking onto stairs",await _enter_transition(Vector2i(15,4),"m2_hall"))
 	map.setup("courtyard"); await process_frame
 	map.cell=Vector2i(25,4); map.leader.position=map._pos(map.cell)
 	_check("courtyard -> forest transition by walking onto gate",await _enter_transition(Vector2i(23,0),"forest"))
@@ -78,15 +80,15 @@ func _run() -> void:
 		["dorm",Vector2i(21,7),Vector2i(23,7),"courtyard"],
 		["courtyard",Vector2i(33,9),Vector2i(35,9),"shop"],
 		["shop",Vector2i(1,7),Vector2i(0,7),"courtyard"],
-		["hall",Vector2i(28,8),Vector2i(29,8),"dining"],
-		["dining",Vector2i(1,8),Vector2i(0,8),"hall"],
-		["hall",Vector2i(15,14),Vector2i(15,16),"courtyard"],
-		["hall",Vector2i(26,14),Vector2i(27,14),"basement"],
-		["basement",Vector2i(1,2),Vector2i(0,2),"hall"],
-		["floor2",Vector2i(28,8),Vector2i(29,8),"tower"],
-		["tower",Vector2i(1,10),Vector2i(0,10),"floor2"],
-		["classroom",Vector2i(22,7),Vector2i(23,7),"hall"],
-		["floor2",Vector2i(15,14),Vector2i(15,16),"hall"]
+		["courtyard",Vector2i(1,14),Vector2i(0,14),"dining"],
+		["dining",Vector2i(1,8),Vector2i(0,8),"courtyard"],
+		["m1_lobby",Vector2i(15,23),Vector2i(15,24),"courtyard"],
+		["m1_north",Vector2i(15,9),Vector2i(15,10),"basement"],
+		["basement",Vector2i(1,2),Vector2i(0,2),"m1_north"],
+		["courtyard",Vector2i(31,1),Vector2i(31,0),"tower"],
+		["tower",Vector2i(1,10),Vector2i(0,10),"courtyard"],
+		["cls_01",Vector2i(7,11),Vector2i(7,12),"m1_west"],
+		["m2_hall",Vector2i(15,15),Vector2i(15,16),"m1_lobby"]
 	]:
 		map.setup(route[0],route[1]); await process_frame
 		var passed=await _enter_transition(route[2],route[3])

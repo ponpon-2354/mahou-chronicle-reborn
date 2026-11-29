@@ -47,9 +47,9 @@
     "art": "student_f",
     "places": {
       "s1": {
-        "area": "hall",
+        "area": "m1_lobby",
         "cell": [
-          12,
+          13,
           9
         ]
       },
@@ -75,9 +75,9 @@
         ]
       },
       "s5": {
-        "area": "hall",
+        "area": "m1_lobby",
         "cell": [
-          12,
+          13,
           9
         ]
       }
@@ -103,9 +103,9 @@
         ]
       },
       "s3": {
-        "area": "hall",
+        "area": "m1_lobby",
         "cell": [
-          12,
+          13,
           9
         ]
       },
@@ -138,23 +138,23 @@
         ]
       },
       "s2": {
-        "area": "classroom",
+        "area": "cls_01",
         "cell": [
-          19,
+          13,
           7
         ]
       },
       "s3": {
-        "area": "floor2",
+        "area": "m2_hall",
         "cell": [
           9,
           4
         ]
       },
       "s4": {
-        "area": "hall",
+        "area": "m1_lobby",
         "cell": [
-          12,
+          13,
           9
         ]
       },
@@ -173,16 +173,16 @@
     "art": "student_m",
     "places": {
       "s1": {
-        "area": "classroom",
+        "area": "cls_01",
         "cell": [
-          19,
+          13,
           7
         ]
       },
       "s2": {
-        "area": "hall",
+        "area": "m1_lobby",
         "cell": [
-          12,
+          13,
           9
         ]
       },
@@ -220,35 +220,35 @@
     "art": "student_f2",
     "places": {
       "s1": {
-        "area": "floor2",
+        "area": "m2_hall",
         "cell": [
           9,
           4
         ]
       },
       "s2": {
-        "area": "floor2",
+        "area": "m2_hall",
         "cell": [
           9,
           4
         ]
       },
       "s3": {
-        "area": "classroom",
+        "area": "cls_01",
         "cell": [
-          19,
+          13,
           7
         ]
       },
       "s4": {
-        "area": "floor2",
+        "area": "m2_hall",
         "cell": [
           9,
           4
         ]
       },
       "s5": {
-        "area": "floor2",
+        "area": "m2_hall",
         "cell": [
           9,
           4
@@ -288,16 +288,16 @@
         ]
       },
       "s4": {
-        "area": "classroom",
+        "area": "cls_01",
         "cell": [
-          19,
+          13,
           7
         ]
       },
       "s5": {
-        "area": "classroom",
+        "area": "cls_01",
         "cell": [
-          19,
+          13,
           7
         ]
       }

@@ -170,7 +170,7 @@ func _win_against(enemy_id: String) -> void:
 func _test_quests() -> void:
 	var quests: Array = main.FacilityMenu.all_quests()
 	_check("quests: chapter 1 has 5 bounty quests", quests.size() == 5 and quests.all(func(q): return q.type == "bounty"))
-	await _open_map("hall", Vector2i(19, 2))
+	await _open_map("m1_lobby", Vector2i(4, 22))
 	await _talk("up")
 	_check("board: nothing is offered before the cave and forest open", _window().contains("いま受けられる依頼はない"))
 	_press("やめる")
@@ -190,7 +190,7 @@ func _test_quests() -> void:
 	_press("続ける", main)
 	await _wait(0.4)
 	_check("quest: kills before accepting do not count", QuestLog.state_of(GameState.data, wolf.id) == "" and QuestLog.count_of(GameState.data, wolf.id) == 0)
-	await _open_map("hall", Vector2i(19, 2))
+	await _open_map("m1_lobby", Vector2i(4, 22))
 	await _talk("up")
 	_press("森狼の討伐")
 	_check("board: detail shows target, count, place and reward", _window().contains("討伐：森狼 3体") and _window().contains("場所：学院の森") and _window().contains("報酬：20G"))
@@ -218,7 +218,7 @@ func _test_quests() -> void:
 		_press("続ける", main)
 		await _wait(0.4)
 	_check("quest: completes at 3 kills and the count does not overflow", QuestLog.state_of(GameState.data, wolf.id) == "complete" and QuestLog.count_of(GameState.data, wolf.id) == 3)
-	await _open_map("hall", Vector2i(19, 2))
+	await _open_map("m1_lobby", Vector2i(4, 22))
 	var gold: int = GameState.data.gold
 	var herbs := int(GameState.data.inventory.get("item.herb", 0))
 	var exp_before := _total_exp(GameState.data.party[0])
@@ -244,8 +244,8 @@ func _test_quests() -> void:
 
 # Opens the device on floor 2 and picks a teacher; returns once the battle screen is up.
 func _enter_mock(teacher: String) -> void:
-	await _open_map("floor2", Vector2i(25, 4))
-	await _talk("up")
+	await _open_map("m2_hall", Vector2i(27, 13))
+	await _talk("down")
 	_press(teacher)
 	for i in range(40):
 		await _wait(0.1)
@@ -255,7 +255,7 @@ func _full_and_clean() -> bool:
 	return GameState.data.party.all(func(p): return p.hp == p.max_hp and p.mp == p.max_mp and not bool(p.get("poisoned", false)))
 
 func _back_on_floor2() -> bool:
-	return is_instance_valid(main.field_map) and main.field_map.area_id == "floor2" and main.field_map.cell == Vector2i(25, 4) and GameState.data.location == "school" and not main._field_blocked() and main.mock_return.is_empty()
+	return is_instance_valid(main.field_map) and main.field_map.area_id == "m2_hall" and main.field_map.cell == Vector2i(27, 13) and GameState.data.location == "school" and not main._field_blocked() and main.mock_return.is_empty()
 
 func _test_mock_battle() -> void:
 	var core = Battle.new()
@@ -267,16 +267,16 @@ func _test_mock_battle() -> void:
 	if shot_dir != "":
 		await _open_map("arena", Vector2i(14, 11))
 		await _shot("arena")
-	await _open_map("floor2", Vector2i(25, 4))
+	await _open_map("m2_hall", Vector2i(27, 13))
 	await _shot("floor2_device")
-	await _talk("up")
+	await _talk("down")
 	_check("mock: the device offers Mira and Elena only", _find_button(main.dialogue_box, "ミラ先生") != null and _find_button(main.dialogue_box, "教師エレナ") != null and not _window().contains("アルベルト"))
 	await _shot("mock_menu")
 	_press("やめる")
 	await _wait(0.2)
-	_check("mock: leaving the menu starts nothing", main.field_map.area_id == "floor2" and not main._field_blocked())
+	_check("mock: leaving the menu starts nothing", main.field_map.area_id == "m2_hall" and not main._field_blocked())
 
-	await _talk("up")
+	await _talk("down")
 	_press("ミラ先生")
 	await _wait(0.1)
 	var cell_before: Vector2i = main.field_map.cell

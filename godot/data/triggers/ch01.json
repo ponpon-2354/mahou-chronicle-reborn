@@ -1,7 +1,7 @@
 [
   {"id": "trigger.m1_meet_yard", "event": "m1_meet_yard", "area": "courtyard", "min_day": 2, "forbid_flags": ["ch01.lesson_done", "ch01.m1_met_yard"]},
   {"id": "trigger.m1_meet_dining", "event": "m1_meet_dining", "area": "dining", "require_flags": ["ch01.tour_done"], "forbid_flags": ["ch01.m1_met_dining"]},
-  {"id": "trigger.m2_library", "event": "m2_library", "area": "floor2", "rect": [3, 3, 6, 3], "require_flags": ["ch01.tour_done"], "forbid_flags": ["ch01.practical_briefed", "ch01.m2_seen_library"]},
+  {"id": "trigger.m2_library", "event": "m2_library", "area": "lib_main", "rect": [4, 2, 6, 3], "require_flags": ["ch01.tour_done"], "forbid_flags": ["ch01.practical_briefed", "ch01.m2_seen_library"]},
   {"id": "trigger.cave_enter", "event": "cave_enter", "area": "cave", "rect": [2, 14, 1, 1], "require_flags": ["ch01.practical_briefed"], "forbid_flags": ["ch01.cave_done", "ch01.cave_entered"]},
   {"id": "trigger.cave_calm", "event": "cave_calm", "area": "cave", "rect": [12, 4, 1, 1], "require_flags": ["ch01.practical_briefed"], "forbid_flags": ["ch01.cave_done", "ch01.m2_cave_calm"]},
   {"id": "trigger.cave_panic", "event": "cave_panic", "area": "cave", "rect": [19, 11, 1, 5], "require_flags": ["ch01.practical_briefed"], "forbid_flags": ["ch01.cave_done", "ch01.m2_cave_panic"]}

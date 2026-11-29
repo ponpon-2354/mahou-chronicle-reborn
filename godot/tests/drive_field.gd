@@ -27,11 +27,11 @@ func _run() -> void:
 	for member in GameState.data.party:
 		member.joined = true
 	GameState.data.location = "school"
-	main._setup_field_map("hall", Vector2i(15, 14))
+	main._setup_field_map("m1_lobby", Vector2i(15, 14))
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var fm = main.field_map
-	_check("field map created in hall", fm != null and fm.area_id == "hall")
+	_check("field map created in the lobby", fm != null and fm.area_id == "m1_lobby")
 	_check("leader sprite exists after setup", is_instance_valid(fm.leader))
 	var start_cell: Vector2i = fm.cell
 	for i in range(3):
@@ -52,7 +52,7 @@ func _run() -> void:
 	print("STATE after menu close: map=", fm2, " area=", fm2.area_id if fm2 else "?", " cell=", fm2.cell if fm2 else "?", " walking=", fm2.walking if fm2 else "?", " pending=", fm2.pending_transition if fm2 else "?", " leader=", fm2.leader if fm2 else "?")
 	_check("field map exists after menu close", fm2 != null)
 	if fm2 != null:
-		_check("menu close returns to the same area", fm2.area_id == "hall")
+		_check("menu close returns to the same area", fm2.area_id == "m1_lobby")
 		_check("menu close returns to the same cell", fm2.cell == Vector2i(12, 14))
 	if fm2 != null:
 		_check("leader exists after menu close", is_instance_valid(fm2.leader))

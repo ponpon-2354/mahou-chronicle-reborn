@@ -25,7 +25,12 @@ func _run() -> void:
 	var MapScript = load("res://scripts/modes/field_map.gd")
 	var fm = MapScript.new()
 	add_child(fm)
-	for area in ["courtyard", "hall", "classroom", "dining", "dorm", "shop", "floor2", "tower", "basement", "forest", "cave"]:
+	# Every legacy area plus every area of the main building (data/maps/honkan.json, slice 3.12).
+	var honkan_ids: Array = []
+	for rec in JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/honkan.json")):
+		honkan_ids.append(str(rec.id))
+	var all_areas: Array = ["courtyard", "dining", "dorm", "shop", "tower", "basement", "forest", "cave"] + honkan_ids
+	for area in all_areas:
 		fm.setup(area)
 		await get_tree().process_frame
 		var reached := {}
@@ -44,43 +49,63 @@ func _run() -> void:
 			for x in range(fm.map_size.x):
 				var c = Vector2i(x, y)
 				if not fm.solids.has(c) and not reached.has(c): unreached.append(c)
-		print("AUDIT ", area, " unreached_walkable=", unreached.size(), " ", unreached)
+		if not unreached.is_empty(): print("AUDIT ", area, " unreached_walkable=", unreached.size(), " ", unreached)
 		var transitions_ok := true
 		for t in fm.transitions:
 			if not reached.has(t): transitions_ok = false
-		_check("audit %s: all transition cells reachable" % area, transitions_ok)
+		# Main-building areas must have every walkable cell connected; the legacy outdoor maps keep the
+		# original rule (their decorative flower-bed pockets were never walkable-connected).
+		var connected: bool = unreached.is_empty() or not honkan_ids.has(area)
+		_check("audit %s: all transition cells reachable and walkable cells connected" % area, transitions_ok and connected)
+	# Area graph: starting from the lobby, every main-building area and the courtyard must be reachable through the doors.
+	var graph_seen := {"m1_lobby": true}
+	var todo: Array = ["m1_lobby"]
+	while not todo.is_empty():
+		var here: String = todo.pop_back()
+		fm.setup(here)
+		for t in fm.transitions:
+			var dest: String = str(fm.transitions[t][0])
+			if not graph_seen.has(dest) and (dest in honkan_ids or dest == "courtyard"):
+				graph_seen[dest] = true
+				todo.append(dest)
+	var missing: Array = []
+	for area in honkan_ids:
+		if not graph_seen.has(area): missing.append(area)
+	_check("audit main building: every area is reachable from the lobby (missing: %s)" % str(missing), missing.is_empty() and graph_seen.has("courtyard"))
 	fm.queue_free()
 	await get_tree().process_frame
-	# Part 2: party drive through the previously failing routes via Main.
+	# Part 2: party drive through the main building and the outdoor routes via Main.
 	main._setup_field_map("courtyard", Vector2i(18, 17))
 	await _settle(main)
 	for i in range(17): await _step(main, "up")
-	_check("party: courtyard north door (18,0) reaches hall", main.field_map.area_id == "hall")
+	_check("party: courtyard north door (18,0) reaches the lobby", main.field_map.area_id == "m1_lobby" and main.field_map.cell == Vector2i(15, 23))
 	await _step(main, "down")
-	_check("party: hall south exit returns to courtyard", main.field_map.area_id == "courtyard")
+	_check("party: lobby south door returns to courtyard", main.field_map.area_id == "courtyard")
 	for i in range(5): await _step(main, "right")
-	for i in range(2): await _step(main, "up")
+	await _step(main, "up")
 	_check("party: courtyard north gate (23,0) reaches forest", main.field_map.area_id == "forest")
 	_check("party: forest spawn cell is (24,34)", main.field_map.cell == Vector2i(24, 34))
 	await _step(main, "down")
 	_check("party: forest south exit returns to courtyard", main.field_map.area_id == "courtyard")
 	for i in range(5): await _step(main, "left")
 	await _step(main, "up")
-	_check("party: back in hall for tower route", main.field_map.area_id == "hall")
-	for i in range(10): await _step(main, "up")
+	_check("party: back in the lobby for the stairs", main.field_map.area_id == "m1_lobby")
+	for i in range(19): await _step(main, "up")
+	_check("party: lobby stairs reach the 2F stair hall", main.field_map.area_id == "m2_hall" and main.field_map.cell == Vector2i(15, 15))
+	for i in range(6): await _step(main, "up")
+	for i in range(14): await _step(main, "right")
+	await _step(main, "up")
 	await _step(main, "right")
-	for i in range(4): await _step(main, "up")
-	await _step(main, "left")
-	_check("party: hall north stairs reach floor2", main.field_map.area_id == "floor2")
-	for i in range(13): await _step(main, "right")
-	for i in range(7): await _step(main, "up")
-	await _step(main, "right")
-	_check("party: floor2 east door reaches tower", main.field_map.area_id == "tower")
-	_check("tower: leader cell inside map", main.field_map.cell == Vector2i(1, 10))
+	_check("party: 2F stair hall east passage reaches the east research corridor", main.field_map.area_id == "m2_east")
+	main._clear()
+	main._setup_field_map("courtyard", Vector2i(31, 1))
+	await _settle(main)
+	await _step(main, "up")
+	_check("party: courtyard north-east door (31,0) reaches the tower", main.field_map.area_id == "tower" and main.field_map.cell == Vector2i(1, 10))
 	var lp: Vector2 = main.field_map.leader.position
 	_check("tower: leader sprite inside map bounds", lp.x >= 0 and lp.y >= 0 and lp.x <= 16 * 16 and lp.y <= 13 * 16 + 16)
 	await _step(main, "left")
-	_check("tower: west door exits back to floor2", main.field_map.area_id == "floor2")
+	_check("tower: west door exits back to the courtyard", main.field_map.area_id == "courtyard")
 	main._clear()
 	main._setup_field_map("courtyard", Vector2i(33, 5))
 	await _settle(main)

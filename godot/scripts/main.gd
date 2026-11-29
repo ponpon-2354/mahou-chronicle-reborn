@@ -7,7 +7,7 @@ const FieldCommand = preload("res://scripts/ui/field_command.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
 const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
-const BUILD_ID = "slice311-story-20261129"
+const BUILD_ID = "slice312-academy1-20261129"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -234,6 +234,7 @@ func _on_field_interaction(kind: String, id: String) -> void:
 		"dorm":
 			if flags.get("ch01.tour_done",false) and GameState.data.day==1: runner.run("sleep")
 			else: _show_dorm_choice()
+		"infirmary": GameState.heal_party(); _say_once("","ベッドで休んだ。全員の体力と魔力が回復した。")
 		"exit": _on_field_transition(id,Vector2i(24,34) if id=="forest" else Vector2i(18,17))
 		"chest": _say_once("","（からっぽ）")
 		"npc" when id=="sealed_door": _say_once("","扉は封印されている。")
@@ -355,7 +356,7 @@ func show_create() -> void:
 	_button("入学式へ",func():
 		var names=[]; for e in edits: names.append(e.text.strip_edges() if not e.text.strip_edges().is_empty() else "生徒")
 		GameState.new_game(names,[color_pick,(color_pick+1)%3,(color_pick+2)%3],["easy","normal","hard"][difficulty.selected])
-		_clear(); ambient.reset(); _setup_field_map("hall",Vector2i(15,9)); runner.run("opening"))
+		_clear(); ambient.reset(); _setup_field_map("hall_main",Vector2i(15,9)); runner.run("opening"))
 	_button("戻る",show_title)
 func show_school() -> void:
 	_clear(); _setup_field_map("courtyard"); GameState.data.location="school"
@@ -940,14 +941,14 @@ func _run_route_test() -> void:
 	var flag:=func(id: String) -> bool: return bool(GameState.data.flags.get(id,false))
 	var joined:=func() -> int: return GameState.data.party.filter(func(p): return p.joined).size()
 	GameState.new_game(["アリス","ベン","クロエ"],[0,1,2],"normal")
-	_clear(); ambient.reset(); _setup_field_map("hall",Vector2i(15,9))
+	_clear(); ambient.reset(); _setup_field_map("hall_main",Vector2i(15,9))
 	runner.run("opening")
 	checks.append(["character creation -> opening: hero alone on day 1",joined.call()==1 and GameState.data.day==1])
-	checks.append(["tour visits every spot in order and ends at the dorm (the dorm talk ends there too)",route_visited==["courtyard","classroom","dining","shop","floor2","dorm","dorm"] and flag.call("ch01.tour_done") and field_map.area_id=="dorm" and not runner.active])
+	checks.append(["tour visits every spot in order and ends at the dorm (the dorm talk ends there too)",route_visited==["courtyard","cls_01","dining","shop","m2_hall","dorm","dorm"] and flag.call("ch01.tour_done") and field_map.area_id=="dorm" and not runner.active])
 	_on_field_interaction("dorm","dorm")
 	var auto=SaveManager.core.load_game("save_auto")
 	checks.append(["sleeping advances to day 2, heals and autosaves",GameState.data.day==2 and auto!=null and auto.day==2])
-	_fade_free_move("classroom",Vector2i(21,7))
+	_fade_free_move("cls_01",Vector2i(7,11))
 	_on_field_interaction("classroom","lesson")
 	checks.append(["lesson: male companion joins (party of 2), both learn Fire",flag.call("ch01.lesson_done") and joined.call()==2 and GameState.data.party[0].spells.has("spell.fire_1") and GameState.data.party[1].spells.has("spell.fire_1")])
 	_on_field_interaction("classroom","lesson")
@@ -958,13 +959,13 @@ func _run_route_test() -> void:
 	auto=SaveManager.core.load_game("save_auto")
 	checks.append(["cave goal: 2 herbs, cave_done, autosave",flag.call("ch01.cave_done") and int(GameState.data.inventory["item.herb"])==herbs+2 and auto!=null and bool(auto.flags.get("ch01.cave_done",false))])
 	runner.run("cave_return")
-	_fade_free_move("classroom",Vector2i(21,7))
+	_fade_free_move("cls_01",Vector2i(7,11))
 	_on_field_interaction("classroom","lesson")
 	checks.append(["exam is announced",flag.call("ch01.exam_announced")])
 	_fade_free_move("forest",Vector2i(24,19))
 	_on_field_interaction("boss","exam_construct")
 	checks.append(["exam battle won against the construct and autosaved",flag.call("ch01.exam.passed") and FileAccess.file_exists("user://save_auto.json")])
-	_fade_free_move("classroom",Vector2i(21,7))
+	_fade_free_move("cls_01",Vector2i(7,11))
 	_on_field_interaction("classroom","lesson")
 	checks.append(["report -> chapter 1 clear card",flag.call("ch01.report_done") and SceneRouter.current_mode=="chapter1_end" and _has_label(root_box,DataDB.text("chapter1.title"))])
 	checks.append(["all route battles won",route_failures==0])

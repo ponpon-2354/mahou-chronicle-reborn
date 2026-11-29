@@ -193,16 +193,16 @@ func _run() -> void:
 
 	# --- day 1 free time: the scripted talks, the ambient scenes, then bed
 	_check("dorm talk after the tour (ch01.m1_met_dorm)", _flag("ch01.m1_met_dorm") and _all_lines_seen("m1_meet_dorm"))
-	await _go([[Vector2i(23, 7), "courtyard"], [Vector2i(18, 0), "hall"], [Vector2i(29, 8), "dining"]])
+	await _go([[Vector2i(23, 7), "courtyard"], [Vector2i(0, 14), "dining"]])
 	await _settle()
 	_check("dining trigger: Ben's bread talk starts on entering (R1)", _flag("ch01.m1_met_dining") and _all_lines_seen("m1_meet_dining"))
 	await _talk(Vector2i(13, 9), Vector2i(13, 10))
 	_check("student NPC: Toma's first personal line for day 1 (npc.toma.s1.1)", _saw("npc.toma.s1.1"))
-	await _go([[Vector2i(0, 8), "hall"], [Vector2i(15, 1), "floor2"]])
-	await _walk(Vector2i(5, 4))
+	await _go([[Vector2i(0, 8), "courtyard"], [Vector2i(18, 0), "m1_lobby"], [Vector2i(30, 15), "m1_east"], [Vector2i(74, 6), "lib_main"]])
+	await _walk(Vector2i(5, 3))
 	await _settle()
 	_check("library trigger: the rug walk-in plays once (ch01.m2_seen_library)", _flag("ch01.m2_seen_library") and _all_lines_seen("m2_library"))
-	await _go([[Vector2i(15, 16), "hall"], [Vector2i(15, 16), "courtyard"]])
+	await _go([[Vector2i(0, 24), "m1_east"], [Vector2i(0, 6), "m1_lobby"], [Vector2i(15, 24), "courtyard"]])
 	await _walk(Vector2i(15, 10))
 	var overheard := 0.0
 	while not main.ambient.heard.has("amb.gareth_rikka.s1") and overheard < 60.0:
@@ -226,21 +226,21 @@ func _run() -> void:
 	# --- common lesson
 	await _go([[Vector2i(23, 7), "courtyard"]])
 	_check("morning yard trigger: Ben's first sight on day 2 (ch01.m1_met_yard)", _flag("ch01.m1_met_yard") and _all_lines_seen("m1_meet_yard"))
-	await _go([[Vector2i(18, 0), "hall"], [Vector2i(0, 8), "classroom"]])
+	await _go([[Vector2i(18, 0), "m1_lobby"], [Vector2i(0, 15), "m1_west"], [Vector2i(7, 1), "cls_01"]])
 	await _shot("classroom_day2")
-	await _talk(Vector2i(13, 4), Vector2i(12, 4))
+	await _talk(Vector2i(7, 5), Vector2i(7, 4))
 	_check("lesson: party of 2, hero and companion know Fire", _flag("ch01.lesson_done") and _joined() == 2 and GameState.data.party[1].spells.has("spell.fire_1"))
 	_check("every lesson line is shown", _all_lines_seen("lesson"))
 	await _settle()
 	_check("lesson: companion follows as a party sprite", main.field_map.followers.size() == 1)
 
 	# --- practical briefing (Neri stands on (13,4) during the scene, so Mira is talked to from (12,5))
-	await _talk(Vector2i(12, 5), Vector2i(12, 4))
+	await _talk(Vector2i(7, 5), Vector2i(7, 4))
 	_check("briefing: party of 3", _flag("ch01.practical_briefed") and _joined() == 3 and main.field_map.followers.size() == 2)
 	_check("every briefing line is shown", _all_lines_seen("practical_brief"))
 
 	# --- training cave
-	await _go([[Vector2i(23, 7), "hall"], [Vector2i(15, 16), "courtyard"]])
+	await _go([[Vector2i(7, 12), "m1_west"], [Vector2i(74, 6), "m1_lobby"], [Vector2i(15, 24), "courtyard"]])
 	await _walk(Vector2i(33, 5))
 	await _settle()
 	await _shot("cave_gate")
@@ -274,10 +274,10 @@ func _run() -> void:
 	_check("cave exit plays the three impressions and Chloe's bond once", _flag("ch01.cave_return_talked") and _flag("ch01.m2_bonded") and _all_lines_seen("cave_return"))
 
 	# --- exam announcement and exam
-	await _go([[Vector2i(18, 0), "hall"], [Vector2i(0, 8), "classroom"]])
-	await _talk(Vector2i(12, 5), Vector2i(12, 4))
+	await _go([[Vector2i(18, 0), "m1_lobby"], [Vector2i(0, 15), "m1_west"], [Vector2i(7, 1), "cls_01"]])
+	await _talk(Vector2i(7, 5), Vector2i(7, 4))
 	_check("exam announced", _flag("ch01.exam_announced") and _all_lines_seen("exam_brief"))
-	await _go([[Vector2i(23, 7), "hall"], [Vector2i(15, 16), "courtyard"], [Vector2i(23, 0), "forest"]])
+	await _go([[Vector2i(7, 12), "m1_west"], [Vector2i(74, 6), "m1_lobby"], [Vector2i(15, 24), "courtyard"], [Vector2i(23, 0), "forest"]])
 	await _walk(Vector2i(24, 20))
 	await _settle()
 	await _shot("forest_golem")
@@ -295,10 +295,10 @@ func _run() -> void:
 	_check("exam: golem is gone afterwards", not main.field_map.places.has(Vector2i(24, 18)))
 
 	# --- report -> chapter clear -> free roam
-	await _go([[Vector2i(24, 35), "courtyard"], [Vector2i(18, 0), "hall"], [Vector2i(0, 8), "classroom"]])
-	await _walk(Vector2i(13, 4))
+	await _go([[Vector2i(24, 35), "courtyard"], [Vector2i(18, 0), "m1_lobby"], [Vector2i(0, 15), "m1_west"], [Vector2i(7, 1), "cls_01"]])
+	await _walk(Vector2i(7, 5))
 	await _settle()
-	main.field_map.move_dir("left")
+	main.field_map.move_dir("up")
 	await _wait(0.2)
 	main.field_map.interact()
 	for i in range(100):
@@ -317,8 +317,8 @@ func _run() -> void:
 	if roam != null:
 		roam.pressed.emit()
 		await _settle()
-		_check("free roam resumes in the classroom", main.field_map.area_id == "classroom")
-		await _go([[Vector2i(23, 7), "hall"], [Vector2i(15, 16), "courtyard"], [Vector2i(23, 0), "forest"], [Vector2i(24, 35), "courtyard"], [Vector2i(35, 5), "cave"], [Vector2i(0, 14), "courtyard"], [Vector2i(0, 9), "dorm"]])
+		_check("free roam resumes in the classroom", main.field_map.area_id == "cls_01")
+		await _go([[Vector2i(7, 12), "m1_west"], [Vector2i(74, 6), "m1_lobby"], [Vector2i(15, 24), "courtyard"], [Vector2i(23, 0), "forest"], [Vector2i(24, 35), "courtyard"], [Vector2i(35, 5), "cave"], [Vector2i(0, 14), "courtyard"], [Vector2i(0, 9), "dorm"]])
 		GameState.data.party[0].hp = 1
 		await _talk(Vector2i(3, 2), Vector2i(4, 2), "はい")
 		_check("after clear: forest and cave stay open, bed heals without changing the day", GameState.data.party[0].hp == GameState.data.party[0].max_hp and GameState.data.day == 2)

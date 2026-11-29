@@ -30,10 +30,10 @@ func _run() -> void:
 	GameState.data.flags["ch01.m1_met_yard"] = true
 	GameState.data.day = 2
 	main._clear()
-	main._setup_field_map("hall", Vector2i(15, 14))
+	main._setup_field_map("m1_lobby", Vector2i(15, 14))
 	await get_tree().create_timer(1.0).timeout
 	# --- Test A: hold UP through the whole transition into the courtyard.
-	# Arrival spawn (18,2) is two cells below the hall door (18,0). With the
+	# Arrival spawn (18,2) is two cells below the courtyard door (18,0). With the
 	# fade-in movement lock, the held key must only start moving after the
 	# transition completes, then step onto the door and transition properly.
 	main._on_field_transition("courtyard", Vector2i(18, 2))
@@ -42,7 +42,7 @@ func _run() -> void:
 	_key(KEY_UP, false)
 	await get_tree().create_timer(1.6).timeout
 	print("A: area=", main.field_map.area_id, " cell=", main.field_map.cell)
-	_check("A: door stepped on after fade-in transitions back to hall", main.field_map.area_id == "hall")
+	_check("A: door stepped on after fade-in transitions back to the lobby", main.field_map.area_id == "m1_lobby")
 	# --- Setup for B/C: courtyard just south of the forest gate, exam not announced.
 	GameState.data.flags["ch01.exam_announced"] = false
 	main._clear()

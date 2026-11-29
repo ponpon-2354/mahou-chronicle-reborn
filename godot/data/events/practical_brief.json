@@ -11,7 +11,7 @@
   {"op": "say", "speaker": "{m1}", "text_key": "practical.m1_yes"},
   {"op": "wait", "seconds": 0.8},
   {"op": "say", "speaker": "{m2}", "text_key": "practical.m2_yes"},
-  {"op": "actor_enter", "actor": "companion_f", "from": [22, 5], "to": [14, 5]},
+  {"op": "actor_enter", "actor": "companion_f", "from": [13, 5], "to": [11, 5]},
   {"op": "say", "speaker": "", "text_key": "practical.m2_walk"},
   {"op": "say", "speaker": "{m2}", "text_key": "practical.m2_greet"},
   {"op": "say", "speaker": "{m1}", "text_key": "practical.m1_greet"},

@@ -32,7 +32,7 @@ func _run() -> void:
 	GameState.data.flags["ch01.tour_done"] = true
 	GameState.data.day = 2
 	main._clear()
-	main._setup_field_map("classroom", Vector2i(21, 7))
+	main._setup_field_map("cls_01", Vector2i(7, 11))
 	await get_tree().create_timer(1.0).timeout
 	var fm = main.field_map
 	_check("classroom: leader valid after setup", is_instance_valid(fm.leader))
@@ -40,7 +40,7 @@ func _run() -> void:
 	for i in range(6):
 		await _hold(KEY_LEFT, 0.3)
 	print("after west walk cell=", fm.cell, " walking=", fm.walking, " pending=", fm.pending_transition)
-	_check("classroom: key-hold walk west moved leader", fm.cell.x < 21)
+	_check("classroom: key-hold walk west moved leader", fm.cell.x < 7)
 	# Go north then west toward Mira's south cell (12,5).
 	for i in range(2):
 		await _hold(KEY_UP, 0.3)
@@ -56,11 +56,13 @@ func _run() -> void:
 			moved_any = true
 			break
 	_check("classroom: not trapped near Mira (some direction moves)", moved_any)
-	# Drive to (13,4): east of Mira. Use move_dir stepping for precision.
-	await _goto(main, Vector2i(13, 4))
-	_check("classroom: reached (13,4) east of Mira", fm.cell == Vector2i(13, 4))
-	# Face west and press Enter to start the lesson.
-	fm.move_dir("left")
+	# Drive to (7,5): south of Mira's desk (7,4). Back to the open row 11 first, then straight up the aisle.
+	await _goto(main, Vector2i(1, 11))
+	await _goto(main, Vector2i(7, 11))
+	await _goto(main, Vector2i(7, 5))
+	_check("classroom: reached (7,5) in front of Mira's desk", fm.cell == Vector2i(7, 5))
+	# Face north and press Enter to start the lesson.
+	fm.move_dir("up")
 	await get_tree().create_timer(0.3).timeout
 	_key(KEY_ENTER, true)
 	await get_tree().create_timer(0.1).timeout
@@ -80,28 +82,24 @@ func _run() -> void:
 	await get_tree().create_timer(1.0).timeout
 	fm = main.field_map
 	print("after lesson cell=", fm.cell, " area=", fm.area_id, " leader_valid=", is_instance_valid(fm.leader))
-	# Exit east to the hall with the full party: east along row 4 to the wall,
-	# south to the door row (7), then east through the door — using key holds.
-	await _goto(main, Vector2i(22, 4))
-	for i in range(12):
-		if fm.cell.y >= 7:
-			break
-		await _hold(KEY_DOWN, 0.18)
-	print("on door row cell=", fm.cell)
-	_check("classroom: reached door row (22,7)", fm.cell == Vector2i(22, 7))
-	for i in range(6):
-		await _hold(KEY_RIGHT, 0.18)
-		if main.field_map.area_id == "hall":
-			break
-	_check("classroom: east door exits to hall with party", main.field_map.area_id == "hall")
+	# Leave by the south door (7,12) to the west corridor, with the full party.
+	await _goto(main, Vector2i(7, 11))
+	_check("classroom: back at the door cell (7,11)", fm.cell == Vector2i(7, 11))
+	fm.move_dir("down")
+	await get_tree().create_timer(1.0).timeout
+	_check("classroom: south door exits to the west corridor with party", main.field_map.area_id == "m1_west")
 	# The rest of the route needs the full party and an announced exam.
 	GameState.data.party[2].joined = true
 	GameState.data.flags["ch01.exam_announced"] = true
-	# Continue: hall south door -> courtyard -> north-east gate -> forest.
-	await _goto(main, Vector2i(2, 14))
-	await _goto(main, Vector2i(15, 14))
-	await _goto(main, Vector2i(15, 16))
-	_check("hall: south door reaches courtyard", main.field_map.area_id == "courtyard")
+	# Continue: lobby south door -> courtyard -> north gate -> forest.
+	await _goto(main, Vector2i(73, 2))
+	await _goto(main, Vector2i(73, 6))
+	await _goto(main, Vector2i(74, 6))
+	await get_tree().create_timer(1.2).timeout
+	_check("corridor: east end reaches the lobby", main.field_map.area_id == "m1_lobby")
+	await _goto(main, Vector2i(15, 24))
+	await get_tree().create_timer(1.2).timeout
+	_check("lobby: south door reaches courtyard", main.field_map.area_id == "courtyard")
 	await _goto(main, Vector2i(23, 2))
 	print("at gate approach cell=", main.field_map.cell, " exam_announced=", GameState.data.flags.get("ch01.exam_announced", false))
 	for i in range(4):
@@ -114,8 +112,9 @@ func _run() -> void:
 
 func _goto(main, target: Vector2i) -> void:
 	var fm = main.field_map
-	for i in range(40):
-		if fm.cell == target:
+	var area0: String = fm.area_id
+	for i in range(200):
+		if fm.cell == target or fm.area_id != area0:
 			return
 		var d := ""
 		if fm.cell.x < target.x: d = "right"
@@ -127,6 +126,12 @@ func _goto(main, target: Vector2i) -> void:
 			await get_tree().create_timer(0.1).timeout
 			if not fm.walking and not fm.pending_transition:
 				break
+		if fm.pending_transition or fm.area_id != area0:
+			# A door was taken: let the fade finish, then stop walking toward the old target.
+			for k in range(60):
+				await get_tree().create_timer(0.1).timeout
+				if not fm.pending_transition and fm.area_id != area0: break
+			return
 
 func _find_button(node: Node, text: String) -> Button:
 	if node is Button and node.text == text:

@@ -20,7 +20,7 @@ func _run() -> void:
 	for member in GameState.data.party:
 		member.joined = true
 	GameState.data.location = "school"
-	main._setup_field_map("hall", Vector2i(15, 14))
+	main._setup_field_map("m1_lobby", Vector2i(15, 14))
 	await get_tree().process_frame
 	_check("school grounds play the academy track", AudioManager.current_track == "academy")
 	main._setup_field_map("forest", Vector2i(24, 34))

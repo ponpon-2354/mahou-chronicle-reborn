@@ -71,7 +71,7 @@ func _run() -> void:
 	main.ambient.reset()
 
 	# 1. ceremony: the line-up (opening.n02) and the headmaster's first lines
-	main._clear(); main._setup_field_map("hall", Vector2i(15, 9))
+	main._clear(); main._setup_field_map("hall_main", Vector2i(15, 9))
 	main.runner.run("opening")
 	await _shot_when(main, DataDB.text("opening.n02"), "opening_lineup")
 	await _shot_when(main, DataDB.text("opening.al02"), "opening_speech")
@@ -86,7 +86,7 @@ func _run() -> void:
 	# 2. common lesson: the other students' performances, Chloe's steady flame
 	GameState.data.flags["ch01.tour_done"] = true
 	GameState.data.day = 2
-	main._clear(); main._setup_field_map("classroom", Vector2i(21, 7))
+	main._clear(); main._setup_field_map("cls_01", Vector2i(7, 11))
 	main.runner.run("lesson")
 	await _shot_when(main, DataDB.text("lesson.m2_n"), "lesson")
 	await _settle_box(main)
