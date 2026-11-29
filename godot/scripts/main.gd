@@ -5,7 +5,7 @@ const DQWindow = preload("res://scripts/ui/dq_window.gd")
 const FacilityMenu = preload("res://scripts/ui/facility_menu.gd")
 const FieldCommand = preload("res://scripts/ui/field_command.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
-const BUILD_ID = "slice38-charart-20261129"
+const BUILD_ID = "slice-bgm-20261129"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -80,7 +80,7 @@ func _ready() -> void:
 	runner.goto_requested.connect(_on_goto_requested); runner.sleep_requested.connect(_on_sleep_requested); runner.actor_enter_requested.connect(_on_actor_enter_requested)
 	facility=FacilityMenu.new(); facility.main=self; add_child(facility)
 	field_command=FieldCommand.new(); field_command.main=self; add_child(field_command)
-	AudioManager.play_bgm(); show_title()
+	show_title()
 	route_test=OS.get_cmdline_user_args().has("--route-test")
 	if route_test: call_deferred("_run_route_test")
 func _clear() -> void:
@@ -95,7 +95,7 @@ func _clear() -> void:
 	root_box=VBoxContainer.new(); root_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; root_box.size_flags_vertical=Control.SIZE_EXPAND_FILL; root_box.add_theme_constant_override("separation",5); root_box.alignment=BoxContainer.ALIGNMENT_CENTER; scroll.add_child(root_box)
 func _setup_field_map(area: Variant, spawn: Vector2i = Vector2i(-1,-1)) -> void:
 	field_controls.clear()
-	var MapScript=load("res://scripts/modes/field_map.gd"); field_map=MapScript.new(); field_map.z_index=-1; field_map.blocker=_field_blocked; field_map.interacted.connect(_on_field_interaction); field_map.encounter.connect(_on_field_encounter); field_map.transition_requested.connect(_on_field_transition); mode_layer.add_child(field_map); field_map.setup(area,spawn) # in the tree first: setup reads GameState
+	var MapScript=load("res://scripts/modes/field_map.gd"); field_map=MapScript.new(); field_map.z_index=-1; field_map.blocker=_field_blocked; field_map.interacted.connect(_on_field_interaction); field_map.encounter.connect(_on_field_encounter); field_map.transition_requested.connect(_on_field_transition); mode_layer.add_child(field_map); field_map.setup(area,spawn); AudioManager.play_track(AudioManager.area_track(str(area))) # in the tree first: setup reads GameState
 	for spec in [["上","up",Vector2(42,168)],["左","left",Vector2(8,202)],["右","right",Vector2(76,202)],["下","down",Vector2(42,236)]]:
 		var b=Button.new(); b.text=spec[0]; b.position=spec[2]; b.size=Vector2(40,30); b.focus_mode=Control.FOCUS_NONE; DQWindow.apply(b); b.button_down.connect(func(): if is_instance_valid(field_map): field_map.press_direction(spec[1])); b.button_up.connect(func(): if is_instance_valid(field_map) and field_map.held_direction==spec[1]: field_map.held_direction=""); system_layer.add_child(b); field_controls.append(b)
 	var a=Button.new(); a.text="話す"; a.position=Vector2(414,218); a.size=Vector2(54,42); a.focus_mode=Control.FOCUS_NONE; DQWindow.apply(a); a.pressed.connect(func(): if is_instance_valid(field_map): field_map.interact()); system_layer.add_child(a); field_controls.append(a)
@@ -136,6 +136,7 @@ func _fade_to(area: String, spawn: Vector2i) -> void:
 	var curtain=_make_curtain()
 	var fade=create_tween(); fade.tween_property(curtain,"modulate:a",1.0,0.25); await get_tree().create_timer(0.3).timeout
 	field_map.setup(area,spawn)
+	AudioManager.play_track(AudioManager.area_track(area))
 	field_map.pending_transition=true
 	GameState.data.location=_location_for(area)
 	var in_tween=create_tween(); in_tween.tween_property(curtain,"modulate:a",0.0,0.25); await get_tree().create_timer(0.3).timeout
@@ -240,6 +241,7 @@ func _on_mode(mode: String, _payload: Dictionary) -> void:
 func show_title() -> void:
 	runner.cancel(); sleeping=false; mock_return={}
 	if dialogue_box: dialogue_box.queue_free(); dialogue_box=null
+	AudioManager.play_track("title")
 	_clear(); _label("魔法学校クロニクル",28); _label("ビルド %s" % BUILD_ID,10); _button("はじめから",show_create); _button("つづきから",show_load); _button("セーブ書き出し / 読み込み",show_transfer)
 func show_create() -> void:
 	_clear(); _label("仲間を作成",24)
@@ -402,6 +404,9 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 			mock_return={}; _restore_battle_field()
 		runner.battle_done()
 		return
+	var enemy_traits:Array=[]
+	for enemy in enemies: enemy_traits.append(enemy.get("traits",[]))
+	AudioManager.play_track(AudioManager.battle_track(enemy_traits))
 	battle_core=Battle.new()
 	battle_core.setup(party,enemies,Time.get_ticks_msec(),condition)
 	if route_test:
@@ -775,7 +780,7 @@ func _party_wiped() -> void:
 
 func _restore_battle_field() -> void:
 	_clear()
-	_setup_field_map(battle_return_area,battle_return_cell)
+	_setup_field_map(battle_return_area,battle_return_cell) # also switches the BGM back to the area's track
 func _game_over() -> void:
 	_clear(); _label("ゲームオーバー",26); _label("オートセーブがあればタイトルから再開できます"); _button("タイトルへ",show_title)
 func show_chapter_end() -> void:

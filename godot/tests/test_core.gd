@@ -3,6 +3,7 @@ extends SceneTree
 const BattleCoreScript = preload("res://scripts/core/battle_core.gd")
 const GameStateScript = preload("res://scripts/core/game_state.gd")
 const SaveManagerScript = preload("res://scripts/core/save_manager.gd")
+const AudioManagerScript = preload("res://scripts/autoload/audio_manager.gd")
 var failures := 0
 
 func _initialize() -> void:
@@ -38,7 +39,46 @@ func _run() -> void:
 	var corrupt_ok = manager.import_string("save_manual_1", "not valid base64 or compressed json")
 	var after = manager.load_game("save_manual_1")
 	_check("SaveManager corrupt import rejected without changing existing save", not corrupt_ok and before != null and after != null and before.to_dict() == after.to_dict())
+	_check("BGM: forest and cave are dungeon, school grounds are academy", AudioManagerScript.area_track("forest") == "dungeon" and AudioManagerScript.area_track("cave") == "dungeon" and AudioManagerScript.area_track("hall") == "academy" and AudioManagerScript.area_track("arena") == "academy")
+	_check("BGM: boss, teacher and trial enemies use the boss track", AudioManagerScript.battle_track([["boss","guardian"]]) == "boss" and AudioManagerScript.battle_track([["teacher","trial"]]) == "boss" and AudioManagerScript.battle_track([["beast"],["construct","boss"]]) == "boss")
+	_check("BGM: ordinary enemies use the battle track", AudioManagerScript.battle_track([["beast","pack"],["slime","slow"]]) == "battle" and AudioManagerScript.battle_track([]) == "battle")
+	_check("BGM: traits of real ch01 enemies pick the right track", _real_enemy_tracks_are_right())
+	_check("BGM: same track is not restarted, a new track switches", _same_track_is_not_restarted())
+	_check("BGM: all five tracks import as looping OGG streams", _bgm_tracks_load_looping())
 	quit(1 if failures > 0 else 0)
+
+func _real_enemy_tracks_are_right() -> bool:
+	var file = FileAccess.open("res://data/enemies/ch01.json", FileAccess.READ)
+	if file == null: return false
+	var enemies: Array = JSON.parse_string(file.get_as_text())
+	var traits_by_id := {}
+	for enemy in enemies: traits_by_id[enemy.id] = enemy.get("traits", [])
+	var forest_lord = AudioManagerScript.battle_track([traits_by_id.get("enemy.forest_lord", [])])
+	var golem = AudioManagerScript.battle_track([traits_by_id.get("enemy.exam_construct", [])])
+	var elena = AudioManagerScript.battle_track([traits_by_id.get("enemy.teacher_elena", [])])
+	var mira = AudioManagerScript.battle_track([traits_by_id.get("enemy.teacher_mira", [])])
+	var wolf = AudioManagerScript.battle_track([traits_by_id.get("enemy.forest_wolf", [])])
+	return forest_lord == "boss" and golem == "boss" and elena == "boss" and mira == "boss" and wolf == "battle"
+
+func _same_track_is_not_restarted() -> bool:
+	var manager = AudioManagerScript.new()
+	manager.play_track("academy")
+	var first = manager.current_track
+	manager.play_track("academy")
+	var same = first == "academy" and manager.current_track == "academy"
+	manager.play_track("dungeon")
+	var switched = manager.current_track == "dungeon"
+	manager.stop_bgm()
+	var stopped = manager.current_track == ""
+	manager.free()
+	return same and switched and stopped
+
+func _bgm_tracks_load_looping() -> bool:
+	for track_name in ["title", "academy", "dungeon", "battle", "boss"]:
+		var stream = load("res://assets/bgm/bgm_%s.ogg" % track_name)
+		if not (stream is AudioStreamOggVorbis) or not stream.loop:
+			return false
+	return true
 
 func _turn_order_is_speed_ordered() -> bool:
 	var party = [
