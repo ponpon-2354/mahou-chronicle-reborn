@@ -1,0 +1,101 @@
+extends RefCounted
+# Chapter 1 story helpers (design.md 4-2, 4-3, 4-5; ambient.md 2-1). Pure functions over flags and the
+# data files: nothing here is saved. What has been heard lives in the ambient node (memory only).
+
+const FIXED := ["teacher_mira", "elena", "headmaster"]
+
+# Story stage for the student NPCs (design 4-2): the first matching rule wins.
+static func stage(flags: Dictionary) -> String:
+	if flags.get("ch01.exam.passed", false): return "s5"
+	if flags.get("ch01.exam_announced", false): return "s4"
+	if flags.get("ch01.cave_done", false): return "s3"
+	if flags.get("ch01.lesson_done", false): return "s2"
+	return "s1"
+
+static func student_name(short_id: String) -> String:
+	for s in DataDB.files.get("npc/students.json", []):
+		if str(s.id) == "npc." + short_id: return str(s.name)
+	return "生徒"
+
+static func _tint(value: Variant) -> Color:
+	if value is Array and value.size() == 3: return Color(float(value[0]), float(value[1]), float(value[2]))
+	return Color.WHITE
+
+# One placement entry for the map: [kind, cell, art, tint]. The kind "npc.<id>" is also the interaction id.
+static func _student_entry(student: Dictionary, cell: Array) -> Array:
+	return ["%s" % student.id, Vector2i(int(cell[0]), int(cell[1])), str(student.art), _tint(student.get("tint", null))]
+
+static func _conditions_met(rec: Dictionary, flags: Dictionary, day: int) -> bool:
+	if int(rec.get("max_day", 999)) < day: return false
+	for f in rec.get("require_flags", []):
+		if not flags.get(str(f), false): return false
+	for f in rec.get("forbid_flags", []):
+		if flags.get(str(f), false): return false
+	return true
+
+# Placements for one map. Returns {"entries": [...], "scene": {...} or {}, "visitors": ["npc.x", ...]}.
+# Before the tour is over only Rikka stands in the hall (design 4-5); no scenes are shown before it.
+static func plan(area: String, flags: Dictionary, day: int, heard: Dictionary, prev_area: String, prev_visitors: Array) -> Dictionary:
+	var result := {"entries": [], "scene": {}, "visitors": []}
+	var students: Array = DataDB.files.get("npc/students.json", [])
+	if not flags.get("ch01.tour_done", false):
+		if area == "hall":
+			for s in students:
+				if str(s.id) == "npc.rikka": result.entries.append(_student_entry(s, [12, 9]))
+		return result
+	var st := stage(flags)
+	for s in students:
+		var p: Dictionary = s.places.get(st, {})
+		if str(p.get("area", "")) == area: result.entries.append(_student_entry(s, p.cell))
+	var scene := {}
+	for rec in DataDB.files.get("ambient/ch01.json", []):
+		if str(rec.get("kind", "")) != "scene" or str(rec.area) != area or str(rec.stage) != st: continue
+		if heard.has(str(rec.id)) or not _conditions_met(rec, flags, day): continue
+		var visitor_ids := _visitor_ids(rec)
+		# Rule 4 (ambient.md 2-1): a visitor from the previous map does not appear on a different area.
+		if prev_area != "" and prev_area != area and _overlaps(visitor_ids, prev_visitors): continue
+		scene = rec
+		break
+	if not scene.is_empty():
+		for m in scene.members:
+			var who := str(m.who)
+			if who in FIXED: continue
+			var id := "npc." + who
+			_remove_entry(result.entries, id)
+			for s in students:
+				if str(s.id) == id: result.entries.append(_student_entry(s, m.cell))
+			if str(m.role) == "visitor": result.visitors.append(id)
+	result.scene = scene
+	return result
+
+# Overhear voice for an area and stage (one per area visit; the caller tracks that).
+static func voice_for(area: String, flags: Dictionary, heard: Dictionary) -> Dictionary:
+	if not flags.get("ch01.tour_done", false): return {}
+	var st := stage(flags)
+	for rec in DataDB.files.get("ambient/ch01.json", []):
+		if str(rec.get("kind", "")) == "voice" and str(rec.area) == area and str(rec.stage) == st and not heard.has(str(rec.id)):
+			return rec
+	return {}
+
+# Ids that a scene's participants answer to: "npc.<id>" for students, the plain id for fixed NPCs.
+static func member_ids(scene: Dictionary) -> Array:
+	var out: Array = []
+	for m in scene.get("members", []):
+		var who := str(m.who)
+		out.append(who if who in FIXED else "npc." + who)
+	return out
+
+static func _visitor_ids(rec: Dictionary) -> Array:
+	var out: Array = []
+	for m in rec.get("members", []):
+		if str(m.role) == "visitor": out.append("npc." + str(m.who))
+	return out
+
+static func _overlaps(a: Array, b: Array) -> bool:
+	for x in a:
+		if b.has(x): return true
+	return false
+
+static func _remove_entry(entries: Array, id: String) -> void:
+	for i in range(entries.size() - 1, -1, -1):
+		if str(entries[i][0]) == id: entries.remove_at(i)

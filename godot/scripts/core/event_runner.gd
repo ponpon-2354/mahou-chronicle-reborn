@@ -5,12 +5,16 @@ signal battle_requested(enemies: Array, win_condition: Dictionary)
 signal finished(event_id: String)
 signal goto_requested(area: String, spawn: Vector2i)
 signal sleep_requested
+signal fade_requested(to: String, seconds: float)
+signal bgm_requested(track: String)
 signal actor_enter_requested(actor: String, from: Vector2i, to: Vector2i)
 var active := false
 var commands: Array = []
 var cursor := 0
 var waiting := false
 var current_event := ""
+# Route test: waits and fades finish at once (R2).
+var instant := false
 func run(event_id: String) -> void:
 	var raw = DataDB.files.get("events/%s.json" % event_id, [])
 	commands = raw.duplicate(true) if raw is Array else []; cursor=0; current_event=event_id; waiting=false; active=true; EventBus.event_started.emit(event_id); _next()
@@ -62,7 +66,12 @@ func _next() -> void:
 				waiting=true; actor_enter_requested.emit(str(cmd.get("actor","")),Vector2i(int(from[0]),int(from[1])),Vector2i(int(to[0]),int(to[1]))); return
 			"battle": waiting=true; battle_requested.emit(cmd.get("enemies",[]),cmd.get("win_condition",{})); return
 			"move": SceneRouter.go(str(cmd.get("target","school")))
-			"wait": waiting=true; get_tree().create_timer(float(cmd.get("seconds",0.2))).timeout.connect(advance); return
+			"wait":
+				if not instant:
+					waiting=true; get_tree().create_timer(float(cmd.get("seconds",0.2))).timeout.connect(advance); return
+			"fade":
+				waiting=true; fade_requested.emit(str(cmd.get("to","clear")),float(cmd.get("seconds",0.5))); return
+			"bgm": bgm_requested.emit(str(cmd.get("track","")))
 			"choice":
 				var options: Array = cmd.get("options", [])
 				waiting=true; choice_requested.emit(str(cmd.get("prompt", "どうしますか？")),options); return

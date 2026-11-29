@@ -1,0 +1,15 @@
+[
+  {"op": "say", "speaker": "{m2}", "text_key": "cave.panic.m2a"},
+  {"op": "say", "speaker": "", "text_key": "cave.panic.n01"},
+  {"op": "say", "speaker": "{m2}", "text_key": "cave.panic.m2b"},
+  {"op": "say", "speaker": "", "text_key": "cave.panic.n02"},
+  {"op": "say", "speaker": "{m2}", "text_key": "cave.panic.m2c"},
+  {"op": "say", "speaker": "{m1}", "text_key": "cave.panic.m1a"},
+  {"op": "say", "speaker": "{m0}", "text_key": "cave.panic.hero"},
+  {"op": "say", "speaker": "{m2}", "text_key": "cave.panic.m2d"},
+  {"op": "battle", "enemies": ["enemy.mushroomling"], "win_condition": {"type": "all_enemies_defeated"}},
+  {"op": "say", "speaker": "{m2}", "text_key": "cave.panic.after1"},
+  {"op": "say", "speaker": "{m1}", "text_key": "cave.panic.after2"},
+  {"op": "say", "speaker": "", "text_key": "cave.panic.after3"},
+  {"op": "flag", "id": "ch01.m2_cave_panic", "value": true}
+]

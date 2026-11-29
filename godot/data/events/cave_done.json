@@ -1,5 +1,9 @@
 [
+  {"op": "say", "speaker": "", "text_key": "cave.light"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "cave.arrive"},
+  {"op": "say", "speaker": "{m1}", "text_key": "cave.m1_report"},
+  {"op": "say", "speaker": "{m2}", "text_key": "cave.m2_report"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "cave.mira_good"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "cave.reward"},
   {"op": "give", "item": "item.herb", "count": 2},
   {"op": "say", "speaker": "", "text_key": "cave.got_herbs"},

@@ -8,6 +8,14 @@
     "ch01.cave_return_talked",
     "ch01.exam_announced",
     "ch01.exam.passed",
-    "ch01.report_done"
+    "ch01.report_done",
+    "ch01.m1_met_dorm",
+    "ch01.m1_met_dining",
+    "ch01.m1_met_yard",
+    "ch01.m2_seen_library",
+    "ch01.cave_entered",
+    "ch01.m2_cave_calm",
+    "ch01.m2_cave_panic",
+    "ch01.m2_bonded"
   ]
 }

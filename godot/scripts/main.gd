@@ -5,7 +5,9 @@ const DQWindow = preload("res://scripts/ui/dq_window.gd")
 const FacilityMenu = preload("res://scripts/ui/facility_menu.gd")
 const FieldCommand = preload("res://scripts/ui/field_command.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
-const BUILD_ID = "idle-motion-20261129"
+const Story = preload("res://scripts/core/story.gd")
+const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
+const BUILD_ID = "slice311-story-20261129"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -62,6 +64,12 @@ var battle_return_area := "courtyard"
 var battle_return_cell := Vector2i(18,17)
 var facility: Node
 var field_command: Node
+# NPC-to-NPC talk (ambient_talk.gd), the conversation-window queue for it, and chapter 1 triggers.
+var ambient: Node
+var talk_queue: Array = []
+var talk_done: Callable
+var fade_curtain: ColorRect
+var trigger_list: Array = []
 # Non-empty from choosing a mock-battle teacher until that battle ends: {"area", "cell"} to go back to.
 var mock_return: Dictionary = {}
 # Battle layout (480x270, slice 3.10): status windows in a row across the top, enemies centred
@@ -96,10 +104,13 @@ func _ready() -> void:
 	mode_layer=$ModeLayer; ui_layer=$UILayer; system_layer=$SystemLayer
 	SceneRouter.mode_requested.connect(_on_mode); runner=Runner.new(); add_child(runner); runner.say.connect(_show_say); runner.choice_requested.connect(_show_choice); runner.battle_requested.connect(_start_battle); runner.finished.connect(_on_event_finished)
 	runner.goto_requested.connect(_on_goto_requested); runner.sleep_requested.connect(_on_sleep_requested); runner.actor_enter_requested.connect(_on_actor_enter_requested)
+	runner.fade_requested.connect(_on_fade_requested); runner.bgm_requested.connect(_on_bgm_requested)
+	ambient=AmbientTalk.new(); ambient.main=self; add_child(ambient)
 	facility=FacilityMenu.new(); facility.main=self; add_child(facility)
 	field_command=FieldCommand.new(); field_command.main=self; add_child(field_command)
 	show_title()
 	route_test=OS.get_cmdline_user_args().has("--route-test")
+	runner.instant=route_test
 	if route_test: call_deferred("_run_route_test")
 func _clear() -> void:
 	field_controls.clear()
@@ -114,21 +125,32 @@ func _clear() -> void:
 	root_box=VBoxContainer.new(); root_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; root_box.size_flags_vertical=Control.SIZE_EXPAND_FILL; root_box.add_theme_constant_override("separation",5); root_box.alignment=BoxContainer.ALIGNMENT_CENTER; scroll.add_child(root_box)
 func _setup_field_map(area: Variant, spawn: Vector2i = Vector2i(-1,-1)) -> void:
 	field_controls.clear()
-	var MapScript=load("res://scripts/modes/field_map.gd"); field_map=MapScript.new(); field_map.z_index=-1; field_map.blocker=_field_blocked; field_map.interacted.connect(_on_field_interaction); field_map.encounter.connect(_on_field_encounter); field_map.transition_requested.connect(_on_field_transition); mode_layer.add_child(field_map); field_map.setup(area,spawn); AudioManager.play_track(AudioManager.area_track(str(area))) # in the tree first: setup reads GameState
+	var MapScript=load("res://scripts/modes/field_map.gd"); field_map=MapScript.new(); field_map.z_index=-1; field_map.blocker=_field_blocked; field_map.interacted.connect(_on_field_interaction); field_map.encounter.connect(_on_field_encounter); field_map.transition_requested.connect(_on_field_transition); field_map.moved.connect(_check_triggers); field_map.npc_provider=Callable(ambient,"plan"); mode_layer.add_child(field_map); field_map.setup(area,spawn); AudioManager.play_track(AudioManager.area_track(str(area))) # in the tree first: setup reads GameState
 	for spec in [["上","up",Vector2(42,168)],["左","left",Vector2(8,202)],["右","right",Vector2(76,202)],["下","down",Vector2(42,236)]]:
 		var b=Button.new(); b.text=spec[0]; b.position=spec[2]; b.size=Vector2(40,30); b.focus_mode=Control.FOCUS_NONE; DQWindow.apply(b); b.button_down.connect(func(): if is_instance_valid(field_map): field_map.press_direction(spec[1])); b.button_up.connect(func(): if is_instance_valid(field_map) and field_map.held_direction==spec[1]: field_map.held_direction=""); system_layer.add_child(b); field_controls.append(b)
 	var a=Button.new(); a.text="話す"; a.position=Vector2(414,218); a.size=Vector2(54,42); a.focus_mode=Control.FOCUS_NONE; DQWindow.apply(a); a.pressed.connect(func(): if is_instance_valid(field_map): field_map.interact()); system_layer.add_child(a); field_controls.append(a)
 	var command=Button.new(); command.text="コマンド"; command.position=Vector2(2,2); command.size=Vector2(64,22); command.focus_mode=Control.FOCUS_NONE; DQWindow.apply(command); command.pressed.connect(func(): if can_open_command(): show_menu()); system_layer.add_child(command); field_controls.append(command)
 
+func _restore_controls() -> void:
+	# Controls come back only when no event, sleep or conversation window is open (R7).
+	if runner.active or sleeping or dialogue_box != null: return
+	for control in field_controls: control.show()
+
 func _field_blocked() -> bool:
 	return runner.active or sleeping or dialogue_box != null or not mock_return.is_empty()
 
 func _on_event_finished(event_id: String) -> void:
+	ambient.cooldown=AmbientTalk.COOLDOWN_SECONDS
 	if event_id=="opening":
 		runner.run("tour")
 		return
+	# Tour ends with the dorm talk (R5): the event that follows is started here, not by a trigger.
+	if event_id=="tour":
+		runner.run("m1_meet_dorm")
+		return
 	# Rebuild the map so NPCs, followers and the golem match the new story state.
 	if is_instance_valid(field_map): field_map.setup(field_map.area_id,field_map.cell)
+	_restore_controls()
 
 func _location_for(area: String) -> String:
 	return area if area in ["forest","cave"] else "school"
@@ -144,6 +166,7 @@ func _on_field_transition(area: String, spawn: Vector2i) -> void:
 	await _fade_to(area,spawn)
 	if from_area=="cave" and area=="courtyard" and GameState.data.flags.get("ch01.cave_done",false) and not GameState.data.flags.get("ch01.cave_return_talked",false):
 		runner.run("cave_return")
+	_check_triggers()
 
 func _make_curtain() -> ColorRect:
 	var curtain=ColorRect.new(); curtain.color=Color.BLACK; curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); curtain.modulate.a=0; ui_layer.add_child(curtain)
@@ -160,7 +183,7 @@ func _fade_to(area: String, spawn: Vector2i) -> void:
 	GameState.data.location=_location_for(area)
 	var in_tween=create_tween(); in_tween.tween_property(curtain,"modulate:a",0.0,0.25); await get_tree().create_timer(0.3).timeout
 	curtain.queue_free(); field_map.complete_transition(); field_transitioning=false
-	for control in field_controls: control.show()
+	_restore_controls()
 
 func _on_goto_requested(area: String, spawn: Vector2i) -> void:
 	if route_test:
@@ -186,7 +209,7 @@ func _on_sleep_requested() -> void:
 		_advance_day()
 		var in_tween=create_tween(); in_tween.tween_property(curtain,"modulate:a",0.0,0.5); await get_tree().create_timer(0.55).timeout
 		curtain.queue_free(); sleeping=false
-		for control in field_controls: control.show()
+		_restore_controls()
 	runner.async_done()
 
 func _on_actor_enter_requested(actor: String, from: Vector2i, to: Vector2i) -> void:
@@ -222,12 +245,72 @@ func _on_field_interaction(kind: String, id: String) -> void:
 		"lab": facility.show_mock_menu()
 		"shop": facility.show_shop()
 		"npc":
-			var names={"headmaster":"アルベルト","elena":"エレナ","student_m":"生徒","student_f":"生徒","freshman_m":"新入生","freshman_f":"新入生"}
-			if id=="companion_m": _say_once("",DataDB.text("companion.m1.before"))
-			elif id=="elena": _say_once("エレナ",DataDB.text("npc.elena"))
-			elif id=="headmaster": _say_once(names[id],DataDB.text("npc.headmaster"))
+			var names={"freshman_m":"新入生","freshman_f":"新入生"}
+			if id.begins_with("npc."): _talk_student(id)
+			elif id=="companion_m": _say_once("",DataDB.text("companion.m1.before"))
+			elif id=="elena" or id=="headmaster": _talk_fixed(id)
 			elif id.begins_with("freshman"): _say_once(names[id],DataDB.text("npc."+id))
-			else: _say_once(names.get(id,"生徒"),DataDB.text("npc.student"))
+
+# Students: a scene they take part in comes first (window), otherwise the next personal line of their stage.
+func _talk_student(id: String) -> void:
+	if ambient.talk_to(id): return
+	var key: String = ambient.personal_key(id, Story.stage(GameState.data.flags))
+	_say_once(Story.student_name(id.trim_prefix("npc.")), DataDB.text(key) if not key.is_empty() else "……")
+
+func _talk_fixed(id: String) -> void:
+	if ambient.talk_to(id): return
+	var speaker := "エレナ" if id=="elena" else "アルベルト"
+	_say_once(speaker, DataDB.text("npc.%s.%s.1" % [id, Story.stage(GameState.data.flags)]))
+
+# A scene in the conversation window: lines go one tap at a time, then on_done runs (ambient.md 3-2).
+func start_talk(lines: Array, on_done: Callable) -> void:
+	talk_queue=lines.duplicate(); talk_done=on_done
+	_next_talk_line()
+
+func _next_talk_line() -> void:
+	if talk_queue.is_empty():
+		var done: Callable=talk_done; talk_done=Callable()
+		if done.is_valid(): done.call()
+		return
+	var line: Dictionary=talk_queue.pop_front()
+	_show_say(str(line.speaker), str(line.text))
+
+# Chapter 1 triggers (R1): checked after a step or an area entry. Not while an event or a window is open.
+func _check_triggers() -> void:
+	if route_test or not is_instance_valid(field_map) or runner.active or dialogue_box != null or sleeping or field_transitioning or not mock_return.is_empty(): return
+	if trigger_list.is_empty(): trigger_list=DataDB.files.get("triggers/ch01.json",[])
+	var flags: Dictionary=GameState.data.flags
+	var day:=int(GameState.data.day)
+	var here: Vector2i=field_map.cell
+	for t in trigger_list:
+		if str(t.area)!=field_map.area_id: continue
+		if t.has("rect"):
+			var r: Array=t.rect
+			if here.x<int(r[0]) or here.x>=int(r[0])+int(r[2]) or here.y<int(r[1]) or here.y>=int(r[1])+int(r[3]): continue
+		if int(t.get("min_day",1))>day or int(t.get("max_day",999))<day: continue
+		var ok:=true
+		for f in t.get("require_flags",[]):
+			if not flags.get(str(f),false): ok=false
+		for f in t.get("forbid_flags",[]):
+			if flags.get(str(f),false): ok=false
+		if ok:
+			runner.run(str(t.event)); return
+
+# Fade op (design O1): a curtain that stays until a fade to clear finishes.
+func _on_fade_requested(to: String, seconds: float) -> void:
+	if route_test:
+		runner.async_done(); return
+	if not is_instance_valid(fade_curtain): fade_curtain=_make_curtain()
+	var curtain: ColorRect=fade_curtain
+	var tween:=create_tween(); tween.tween_property(curtain,"modulate:a",1.0 if to=="black" else 0.0,seconds)
+	tween.finished.connect(func():
+		if to!="black" and is_instance_valid(curtain): curtain.queue_free(); fade_curtain=null
+		runner.async_done())
+
+# BGM op (design O2): an empty track stops the music; the area track comes back on the next map.
+func _on_bgm_requested(track: String) -> void:
+	if track.is_empty(): AudioManager.stop_bgm()
+	else: AudioManager.play_track(track)
 
 func _on_field_encounter() -> void:
 	var list=DataDB.files.get("maps/encounters.json",{}).get(field_map.area_id,[])
@@ -242,7 +325,7 @@ func _show_dorm_choice() -> void:
 		var b=Button.new(); b.text=answer; DQWindow.apply(b); b.pressed.connect(func():
 			var accept=answer=="はい"
 			dialogue_box.queue_free(); dialogue_box=null
-			for control in field_controls: control.show()
+			_restore_controls()
 			if accept: GameState.heal_party(); SaveManager.save_slot("save_manual_1"); _say_once("","全員の体力と魔力が回復した。")
 		)
 		v.add_child(b)
@@ -272,7 +355,7 @@ func show_create() -> void:
 	_button("入学式へ",func():
 		var names=[]; for e in edits: names.append(e.text.strip_edges() if not e.text.strip_edges().is_empty() else "生徒")
 		GameState.new_game(names,[color_pick,(color_pick+1)%3,(color_pick+2)%3],["easy","normal","hard"][difficulty.selected])
-		_clear(); _setup_field_map("hall",Vector2i(15,14)); runner.run("opening"))
+		_clear(); ambient.reset(); _setup_field_map("hall",Vector2i(15,9)); runner.run("opening"))
 	_button("戻る",show_title)
 func show_school() -> void:
 	_clear(); _setup_field_map("courtyard"); GameState.data.location="school"
@@ -283,17 +366,18 @@ func show_cave() -> void:
 func show_load() -> void:
 	_clear(); _label("つづきから",23)
 	for slot in ["save_manual_1","save_manual_2","save_manual_3","save_auto"]:
-		_button(slot,func(): if SaveManager.load_slot(slot): SceneRouter.go(GameState.data.location if GameState.data.location in ["forest","cave","school"] else "school") else: _toast("このスロットにデータがありません"))
+		_button(slot,func(): ambient.reset(); if SaveManager.load_slot(slot): SceneRouter.go(GameState.data.location if GameState.data.location in ["forest","cave","school"] else "school") else: _toast("このスロットにデータがありません"))
 	_button("タイトルへ",show_title)
 func show_transfer() -> void:
 	_clear(); _label("セーブ文字列",22); var edit=TextEdit.new(); edit.custom_minimum_size=Vector2(400,110); edit.text=SaveManager.export_string(); root_box.add_child(edit)
 	_button("書き出し",func(): edit.text=SaveManager.export_string())
-	_button("読み込み",func(): _toast("読み込みました" if SaveManager.import_string("save_manual_1",edit.text) and SaveManager.load_slot("save_manual_1") else "文字列を確認してください"))
+	_button("読み込み",func(): ambient.reset(); _toast("読み込みました" if SaveManager.import_string("save_manual_1",edit.text) and SaveManager.load_slot("save_manual_1") else "文字列を確認してください"))
 	_button("タイトルへ",show_title)
 func show_menu() -> void:
 	field_command.show_root()
 func _show_say(speaker: String, text: String) -> void:
 	if route_test: runner.advance(); return
+	ambient.stop()
 	for control in field_controls: control.hide()
 	if dialogue_box: dialogue_box.queue_free()
 	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.04; dialogue_box.anchor_right=.96; dialogue_box.anchor_top=DIALOGUE_TOP; dialogue_box.anchor_bottom=.98
@@ -319,8 +403,9 @@ func _dialogue_tap() -> void:
 		_set_dialogue_page(dialogue_page+1)
 	else:
 		dialogue_box.queue_free(); dialogue_box=null
-		for control in field_controls: control.show()
-		runner.advance()
+		_restore_controls()
+		if not talk_queue.is_empty() or talk_done.is_valid(): _next_talk_line()
+		else: runner.advance()
 
 func _on_dialogue_gui_input(event: InputEvent) -> void:
 	var pressed: bool = (event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed)
@@ -347,6 +432,7 @@ func _paginate(text: String, font: Font, font_size: int, width: float, max_heigh
 
 func _process(delta: float) -> void:
 	battle_anim_clock += delta
+	if is_instance_valid(ambient): ambient.update(delta)
 	if battle_core != null and is_instance_valid(battle_stage) and is_instance_valid(battle_message_label):
 		for i in range(battle_party_nodes.size()):
 			var actor = battle_core.party[i]
@@ -854,10 +940,10 @@ func _run_route_test() -> void:
 	var flag:=func(id: String) -> bool: return bool(GameState.data.flags.get(id,false))
 	var joined:=func() -> int: return GameState.data.party.filter(func(p): return p.joined).size()
 	GameState.new_game(["アリス","ベン","クロエ"],[0,1,2],"normal")
-	_clear(); _setup_field_map("hall",Vector2i(15,14))
+	_clear(); ambient.reset(); _setup_field_map("hall",Vector2i(15,9))
 	runner.run("opening")
 	checks.append(["character creation -> opening: hero alone on day 1",joined.call()==1 and GameState.data.day==1])
-	checks.append(["tour visits every spot in order and ends at the dorm",route_visited==["courtyard","classroom","dining","shop","floor2","dorm"] and flag.call("ch01.tour_done") and field_map.area_id=="dorm" and not runner.active])
+	checks.append(["tour visits every spot in order and ends at the dorm (the dorm talk ends there too)",route_visited==["courtyard","classroom","dining","shop","floor2","dorm","dorm"] and flag.call("ch01.tour_done") and field_map.area_id=="dorm" and not runner.active])
 	_on_field_interaction("dorm","dorm")
 	var auto=SaveManager.core.load_game("save_auto")
 	checks.append(["sleeping advances to day 2, heals and autosaves",GameState.data.day==2 and auto!=null and auto.day==2])

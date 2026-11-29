@@ -1,0 +1,8 @@
+[
+  {"op": "say", "speaker": "", "text_key": "cave.enter.n"},
+  {"op": "say", "speaker": "{m1}", "text_key": "cave.enter.m1"},
+  {"op": "say", "speaker": "{m2}", "text_key": "cave.enter.m2"},
+  {"op": "say", "speaker": "{m1}", "text_key": "cave.enter.m1b"},
+  {"op": "say", "speaker": "{m2}", "text_key": "cave.enter.m2b"},
+  {"op": "flag", "id": "ch01.cave_entered", "value": true}
+]

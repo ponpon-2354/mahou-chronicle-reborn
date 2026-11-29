@@ -120,6 +120,13 @@ func _walk(goal: Vector2i) -> bool:
 		await _wait(0.2)
 	return false
 
+# Walks to a goal even when a trigger (scripted event) interrupts the walk on the way.
+func _walk_to(goal: Vector2i) -> void:
+	for i in range(6):
+		await _walk(goal)
+		await _settle()
+		if main.field_map.cell == goal: return
+
 func _go(route: Array) -> void:
 	for leg in route:
 		await _walk(leg[0])
@@ -184,7 +191,32 @@ func _run() -> void:
 	_check("opening and tour end in the dorm with only the hero", main.field_map.area_id == "dorm" and _flag("ch01.tour_done") and _joined() == 1)
 	_check("every opening / tour line is shown (no skipped lines)", _all_lines_seen("opening") and _all_lines_seen("tour"))
 
+	# --- day 1 free time: the scripted talks, the ambient scenes, then bed
+	_check("dorm talk after the tour (ch01.m1_met_dorm)", _flag("ch01.m1_met_dorm") and _all_lines_seen("m1_meet_dorm"))
+	await _go([[Vector2i(23, 7), "courtyard"], [Vector2i(18, 0), "hall"], [Vector2i(29, 8), "dining"]])
+	await _settle()
+	_check("dining trigger: Ben's bread talk starts on entering (R1)", _flag("ch01.m1_met_dining") and _all_lines_seen("m1_meet_dining"))
+	await _talk(Vector2i(13, 9), Vector2i(13, 10))
+	_check("student NPC: Toma's first personal line for day 1 (npc.toma.s1.1)", _saw("npc.toma.s1.1"))
+	await _go([[Vector2i(0, 8), "hall"], [Vector2i(15, 1), "floor2"]])
+	await _walk(Vector2i(5, 4))
+	await _settle()
+	_check("library trigger: the rug walk-in plays once (ch01.m2_seen_library)", _flag("ch01.m2_seen_library") and _all_lines_seen("m2_library"))
+	await _go([[Vector2i(15, 16), "hall"], [Vector2i(15, 16), "courtyard"]])
+	await _walk(Vector2i(15, 10))
+	var overheard := 0.0
+	while not main.ambient.heard.has("amb.gareth_rikka.s1") and overheard < 60.0:
+		await _wait(0.2)
+		overheard += 0.2
+		if main.dialogue_box != null or main.runner.active: await _settle()
+	_check("overhear: Gareth and Rikka's talk is heard from 2 cells away (ambient.md 3-1)", main.ambient.heard.has("amb.gareth_rikka.s1"))
+	print("overhear done; player at ", main.field_map.cell)
+	await _talk(Vector2i(13, 9), Vector2i(13, 10))
+	print("after talk player at ", main.field_map.cell, " lines tail: ", lines.slice(maxi(0, lines.size() - 3)))
+	_check("talk to a participant after the overhear: the scene is read in the window", _saw("amb.gareth_rikka.s1.1") and _saw("amb.gareth_rikka.s1.7"))
+
 	# --- day 1 free time, then bed
+	await _go([[Vector2i(0, 9), "dorm"]])
 	await _talk(Vector2i(3, 2), Vector2i(4, 2), "まだ起きている")
 	_check("bed: staying up keeps day 1", GameState.data.day == 1)
 	await _talk(Vector2i(3, 2), Vector2i(4, 2), "寝る")
@@ -192,7 +224,9 @@ func _run() -> void:
 	_check("bed: sleeping gives day 2, morning line and autosave", GameState.data.day == 2 and _saw("sleep.morning") and auto != null and auto.day == 2)
 
 	# --- common lesson
-	await _go([[Vector2i(23, 7), "courtyard"], [Vector2i(18, 0), "hall"], [Vector2i(0, 8), "classroom"]])
+	await _go([[Vector2i(23, 7), "courtyard"]])
+	_check("morning yard trigger: Ben's first sight on day 2 (ch01.m1_met_yard)", _flag("ch01.m1_met_yard") and _all_lines_seen("m1_meet_yard"))
+	await _go([[Vector2i(18, 0), "hall"], [Vector2i(0, 8), "classroom"]])
 	await _shot("classroom_day2")
 	await _talk(Vector2i(13, 4), Vector2i(12, 4))
 	_check("lesson: party of 2, hero and companion know Fire", _flag("ch01.lesson_done") and _joined() == 2 and GameState.data.party[1].spells.has("spell.fire_1"))
@@ -200,8 +234,8 @@ func _run() -> void:
 	await _settle()
 	_check("lesson: companion follows as a party sprite", main.field_map.followers.size() == 1)
 
-	# --- practical briefing
-	await _talk(Vector2i(13, 4), Vector2i(12, 4))
+	# --- practical briefing (Neri stands on (13,4) during the scene, so Mira is talked to from (12,5))
+	await _talk(Vector2i(12, 5), Vector2i(12, 4))
 	_check("briefing: party of 3", _flag("ch01.practical_briefed") and _joined() == 3 and main.field_map.followers.size() == 2)
 	_check("every briefing line is shown", _all_lines_seen("practical_brief"))
 
@@ -213,8 +247,8 @@ func _run() -> void:
 	await _go([[Vector2i(35, 5), "cave"]])
 	await _shot("cave_entrance")
 	# force one cave encounter so the cave table + return-to-cave path is always exercised
-	await _walk(Vector2i(6, 14))
-	await _settle()
+	await _walk_to(Vector2i(6, 14))
+	_check("cave trigger: entrance talk at (2,14) (ch01.cave_entered)", _flag("ch01.cave_entered") and _all_lines_seen("cave_enter"))
 	var encounter_cell: Vector2i = main.field_map.cell
 	var fought := battles.size()
 	main.field_map.encounter.emit()
@@ -224,8 +258,9 @@ func _run() -> void:
 	var cave_table: Array = DataDB.files["maps/encounters.json"]["cave"]
 	_check("cave encounter: enemy from the cave table, returns to the same cave cell", battles.size() == fought + 1 and cave_table.has(battles.back().get_slice("@", 0)) and main.field_map.area_id == "cave" and main.field_map.cell == encounter_cell)
 	var herbs := int(GameState.data.inventory.get("item.herb", 0))
-	await _walk(Vector2i(24, 4))
-	await _settle()
+	await _walk_to(Vector2i(24, 4))
+	_check("cave triggers: spring (12,4) and spore room (19,11..15) fire on the way (R1)", _flag("ch01.m2_cave_calm") and _flag("ch01.m2_cave_panic") and _all_lines_seen("cave_calm") and _all_lines_seen("cave_panic"))
+	_check("spore room: the scripted battle was fought and won", battles.any(func(b): return b.begins_with("enemy.mushroomling")))
 	await _shot("cave_deepest")
 	await _talk(Vector2i(24, 4), Vector2i(24, 3))
 	_check("cave: goal reached on foot, 2 herbs", _flag("ch01.cave_done") and int(GameState.data.inventory.get("item.herb", 0)) == herbs + 2 and _all_lines_seen("cave_done"))
@@ -236,11 +271,11 @@ func _run() -> void:
 	await _settle()
 	_check("loaded game is back at the cave entrance", main.field_map.area_id == "cave")
 	await _go([[Vector2i(0, 14), "courtyard"]])
-	_check("cave exit plays the three impressions once", _flag("ch01.cave_return_talked") and _all_lines_seen("cave_return"))
+	_check("cave exit plays the three impressions and Chloe's bond once", _flag("ch01.cave_return_talked") and _flag("ch01.m2_bonded") and _all_lines_seen("cave_return"))
 
 	# --- exam announcement and exam
 	await _go([[Vector2i(18, 0), "hall"], [Vector2i(0, 8), "classroom"]])
-	await _talk(Vector2i(13, 4), Vector2i(12, 4))
+	await _talk(Vector2i(12, 5), Vector2i(12, 4))
 	_check("exam announced", _flag("ch01.exam_announced") and _all_lines_seen("exam_brief"))
 	await _go([[Vector2i(23, 7), "hall"], [Vector2i(15, 16), "courtyard"], [Vector2i(23, 0), "forest"]])
 	await _walk(Vector2i(24, 20))

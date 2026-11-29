@@ -1,7 +1,21 @@
 [
+  {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief_pre"},
+  {"op": "say", "speaker": "", "text_key": "exam.brief_quiet"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief2"},
+  {"op": "wait", "seconds": 1.5},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief_rule"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief_when"},
+  {"op": "say", "speaker": "小声の生徒", "text_key": "exam.brief_neri"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief_neri_a"},
+  {"op": "say", "speaker": "負けん気の強い生徒", "text_key": "exam.brief_forest"},
+  {"op": "wait", "seconds": 1.0},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief_forest_a"},
   {"op": "say", "speaker": "{m2}", "text_key": "exam.brief.m2"},
   {"op": "say", "speaker": "{m1}", "text_key": "exam.brief.m1"},
+  {"op": "say", "speaker": "", "text_key": "exam.brief_shake"},
+  {"op": "say", "speaker": "{m0}", "text_key": "exam.brief_hero"},
+  {"op": "say", "speaker": "{m2}", "text_key": "exam.brief_m2add"},
+  {"op": "say", "speaker": "{m1}", "text_key": "exam.brief_m1add"},
   {"op": "flag", "id": "ch01.exam_announced", "value": true}
 ]

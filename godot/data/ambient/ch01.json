@@ -1,0 +1,1355 @@
+[
+  {
+    "id": "amb.gareth_rikka.s1",
+    "kind": "scene",
+    "stage": "s1",
+    "area": "courtyard",
+    "members": [
+      {
+        "who": "gareth",
+        "cell": [
+          13,
+          10
+        ],
+        "role": "host"
+      },
+      {
+        "who": "rikka",
+        "cell": [
+          14,
+          10
+        ],
+        "role": "visitor"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.gareth_rikka.s1.1"
+      },
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.gareth_rikka.s1.2"
+      },
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.gareth_rikka.s1.3"
+      },
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.gareth_rikka.s1.4"
+      },
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.gareth_rikka.s1.5"
+      },
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.gareth_rikka.s1.6"
+      },
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.gareth_rikka.s1.7"
+      }
+    ]
+  },
+  {
+    "id": "amb.neri_toma.s1",
+    "kind": "scene",
+    "stage": "s1",
+    "area": "dorm",
+    "members": [
+      {
+        "who": "neri",
+        "cell": [
+          18,
+          10
+        ],
+        "role": "host"
+      },
+      {
+        "who": "toma",
+        "cell": [
+          19,
+          10
+        ],
+        "role": "visitor"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "トマ",
+        "text_key": "amb.neri_toma.s1.1"
+      },
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.neri_toma.s1.2"
+      },
+      {
+        "speaker": "トマ",
+        "text_key": "amb.neri_toma.s1.3"
+      },
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.neri_toma.s1.4"
+      },
+      {
+        "speaker": "トマ",
+        "text_key": "amb.neri_toma.s1.5"
+      },
+      {
+        "speaker": "トマ",
+        "text_key": "amb.neri_toma.s1.6"
+      },
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.neri_toma.s1.7"
+      }
+    ]
+  },
+  {
+    "id": "amb.mira_roy.s1",
+    "kind": "scene",
+    "stage": "s1",
+    "area": "classroom",
+    "members": [
+      {
+        "who": "roy",
+        "cell": [
+          13,
+          4
+        ],
+        "role": "host"
+      },
+      {
+        "who": "teacher_mira",
+        "cell": [
+          12,
+          4
+        ],
+        "role": "fixed"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.mira_roy.s1.1"
+      },
+      {
+        "speaker": "ミラ先生",
+        "text_key": "amb.mira_roy.s1.2"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.mira_roy.s1.3"
+      },
+      {
+        "speaker": "ミラ先生",
+        "text_key": "amb.mira_roy.s1.4"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.mira_roy.s1.5"
+      },
+      {
+        "speaker": "ミラ先生",
+        "text_key": "amb.mira_roy.s1.6"
+      }
+    ],
+    "max_day": 1
+  },
+  {
+    "id": "amb.moba_mobb.s1",
+    "kind": "scene",
+    "stage": "s1",
+    "area": "shop",
+    "members": [
+      {
+        "who": "mob_a",
+        "cell": [
+          13,
+          7
+        ],
+        "role": "host"
+      },
+      {
+        "who": "mob_b",
+        "cell": [
+          14,
+          7
+        ],
+        "role": "visitor"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "生徒A",
+        "text_key": "amb.moba_mobb.s1.1"
+      },
+      {
+        "speaker": "生徒B",
+        "text_key": "amb.moba_mobb.s1.2"
+      },
+      {
+        "speaker": "生徒A",
+        "text_key": "amb.moba_mobb.s1.3"
+      },
+      {
+        "speaker": "生徒B",
+        "text_key": "amb.moba_mobb.s1.4"
+      }
+    ]
+  },
+  {
+    "id": "amb.rikka_toma.s2",
+    "kind": "scene",
+    "stage": "s2",
+    "area": "dining",
+    "members": [
+      {
+        "who": "rikka",
+        "cell": [
+          13,
+          10
+        ],
+        "role": "host"
+      },
+      {
+        "who": "toma",
+        "cell": [
+          14,
+          10
+        ],
+        "role": "visitor"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.rikka_toma.s2.1"
+      },
+      {
+        "speaker": "トマ",
+        "text_key": "amb.rikka_toma.s2.2"
+      },
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.rikka_toma.s2.3"
+      },
+      {
+        "speaker": "トマ",
+        "text_key": "amb.rikka_toma.s2.4"
+      },
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.rikka_toma.s2.5"
+      },
+      {
+        "speaker": "トマ",
+        "text_key": "amb.rikka_toma.s2.6"
+      },
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.rikka_toma.s2.7"
+      }
+    ]
+  },
+  {
+    "id": "amb.gareth_roy.s2",
+    "kind": "scene",
+    "stage": "s2",
+    "area": "courtyard",
+    "members": [
+      {
+        "who": "gareth",
+        "cell": [
+          25,
+          2
+        ],
+        "role": "host"
+      },
+      {
+        "who": "roy",
+        "cell": [
+          26,
+          2
+        ],
+        "role": "visitor"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.gareth_roy.s2.1"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.gareth_roy.s2.2"
+      },
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.gareth_roy.s2.3"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.gareth_roy.s2.4"
+      },
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.gareth_roy.s2.5"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.gareth_roy.s2.6"
+      },
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.gareth_roy.s2.7"
+      }
+    ]
+  },
+  {
+    "id": "amb.mira_neri.s2",
+    "kind": "scene",
+    "stage": "s2",
+    "area": "classroom",
+    "members": [
+      {
+        "who": "neri",
+        "cell": [
+          13,
+          4
+        ],
+        "role": "host"
+      },
+      {
+        "who": "teacher_mira",
+        "cell": [
+          12,
+          4
+        ],
+        "role": "fixed"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.mira_neri.s2.1"
+      },
+      {
+        "speaker": "ミラ先生",
+        "text_key": "amb.mira_neri.s2.2"
+      },
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.mira_neri.s2.3"
+      },
+      {
+        "speaker": "ミラ先生",
+        "text_key": "amb.mira_neri.s2.4"
+      },
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.mira_neri.s2.5"
+      },
+      {
+        "speaker": "ミラ先生",
+        "text_key": "amb.mira_neri.s2.6"
+      },
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.mira_neri.s2.7"
+      }
+    ],
+    "forbid_flags": [
+      "ch01.practical_briefed"
+    ]
+  },
+  {
+    "id": "amb.mobb_sera.s2",
+    "kind": "scene",
+    "stage": "s2",
+    "area": "floor2",
+    "members": [
+      {
+        "who": "sera",
+        "cell": [
+          9,
+          4
+        ],
+        "role": "host"
+      },
+      {
+        "who": "mob_b",
+        "cell": [
+          10,
+          4
+        ],
+        "role": "visitor"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "生徒B",
+        "text_key": "amb.mobb_sera.s2.1"
+      },
+      {
+        "speaker": "セラ",
+        "text_key": "amb.mobb_sera.s2.2"
+      },
+      {
+        "speaker": "生徒B",
+        "text_key": "amb.mobb_sera.s2.3"
+      },
+      {
+        "speaker": "セラ",
+        "text_key": "amb.mobb_sera.s2.4"
+      },
+      {
+        "speaker": "生徒B",
+        "text_key": "amb.mobb_sera.s2.5"
+      },
+      {
+        "speaker": "セラ",
+        "text_key": "amb.mobb_sera.s2.6"
+      }
+    ]
+  },
+  {
+    "id": "amb.roy_toma.s3",
+    "kind": "scene",
+    "stage": "s3",
+    "area": "courtyard",
+    "members": [
+      {
+        "who": "roy",
+        "cell": [
+          13,
+          10
+        ],
+        "role": "host"
+      },
+      {
+        "who": "toma",
+        "cell": [
+          14,
+          10
+        ],
+        "role": "visitor"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "トマ",
+        "text_key": "amb.roy_toma.s3.1"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.roy_toma.s3.2"
+      },
+      {
+        "speaker": "トマ",
+        "text_key": "amb.roy_toma.s3.3"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.roy_toma.s3.4"
+      },
+      {
+        "speaker": "トマ",
+        "text_key": "amb.roy_toma.s3.5"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.roy_toma.s3.6"
+      },
+      {
+        "speaker": "トマ",
+        "text_key": "amb.roy_toma.s3.7"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.roy_toma.s3.8"
+      }
+    ],
+    "require_flags": [
+      "ch01.cave_return_talked"
+    ]
+  },
+  {
+    "id": "amb.neri_sera.s3",
+    "kind": "scene",
+    "stage": "s3",
+    "area": "floor2",
+    "members": [
+      {
+        "who": "neri",
+        "cell": [
+          9,
+          4
+        ],
+        "role": "host"
+      },
+      {
+        "who": "sera",
+        "cell": [
+          10,
+          4
+        ],
+        "role": "visitor"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.neri_sera.s3.1"
+      },
+      {
+        "speaker": "セラ",
+        "text_key": "amb.neri_sera.s3.2"
+      },
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.neri_sera.s3.3"
+      },
+      {
+        "speaker": "セラ",
+        "text_key": "amb.neri_sera.s3.4"
+      },
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.neri_sera.s3.5"
+      },
+      {
+        "speaker": "セラ",
+        "text_key": "amb.neri_sera.s3.6"
+      },
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.neri_sera.s3.7"
+      }
+    ]
+  },
+  {
+    "id": "amb.elena_gareth.s3",
+    "kind": "scene",
+    "stage": "s3",
+    "area": "hall",
+    "members": [
+      {
+        "who": "gareth",
+        "cell": [
+          18,
+          4
+        ],
+        "role": "host"
+      },
+      {
+        "who": "elena",
+        "cell": [
+          17,
+          4
+        ],
+        "role": "fixed"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.elena_gareth.s3.1"
+      },
+      {
+        "speaker": "エレナ",
+        "text_key": "amb.elena_gareth.s3.2"
+      },
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.elena_gareth.s3.3"
+      },
+      {
+        "speaker": "エレナ",
+        "text_key": "amb.elena_gareth.s3.4"
+      },
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.elena_gareth.s3.5"
+      },
+      {
+        "speaker": "エレナ",
+        "text_key": "amb.elena_gareth.s3.6"
+      }
+    ]
+  },
+  {
+    "id": "amb.moba_rikka.s3",
+    "kind": "scene",
+    "stage": "s3",
+    "area": "dorm",
+    "members": [
+      {
+        "who": "rikka",
+        "cell": [
+          18,
+          10
+        ],
+        "role": "host"
+      },
+      {
+        "who": "mob_a",
+        "cell": [
+          19,
+          10
+        ],
+        "role": "visitor"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "生徒A",
+        "text_key": "amb.moba_rikka.s3.1"
+      },
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.moba_rikka.s3.2"
+      },
+      {
+        "speaker": "生徒A",
+        "text_key": "amb.moba_rikka.s3.3"
+      },
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.moba_rikka.s3.4"
+      },
+      {
+        "speaker": "生徒A",
+        "text_key": "amb.moba_rikka.s3.5"
+      },
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.moba_rikka.s3.6"
+      }
+    ]
+  },
+  {
+    "id": "amb.gareth_rikka.s4",
+    "kind": "scene",
+    "stage": "s4",
+    "area": "courtyard",
+    "members": [
+      {
+        "who": "gareth",
+        "cell": [
+          13,
+          10
+        ],
+        "role": "host"
+      },
+      {
+        "who": "rikka",
+        "cell": [
+          14,
+          10
+        ],
+        "role": "visitor"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.gareth_rikka.s4.1"
+      },
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.gareth_rikka.s4.2"
+      },
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.gareth_rikka.s4.3"
+      },
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.gareth_rikka.s4.4"
+      },
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.gareth_rikka.s4.5"
+      },
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.gareth_rikka.s4.6"
+      },
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.gareth_rikka.s4.7"
+      }
+    ]
+  },
+  {
+    "id": "amb.neri_roy.s4",
+    "kind": "scene",
+    "stage": "s4",
+    "area": "shop",
+    "members": [
+      {
+        "who": "roy",
+        "cell": [
+          13,
+          7
+        ],
+        "role": "host"
+      },
+      {
+        "who": "neri",
+        "cell": [
+          14,
+          7
+        ],
+        "role": "visitor"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.neri_roy.s4.1"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.neri_roy.s4.2"
+      },
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.neri_roy.s4.3"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.neri_roy.s4.4"
+      },
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.neri_roy.s4.5"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.neri_roy.s4.6"
+      },
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.neri_roy.s4.7"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.neri_roy.s4.8"
+      }
+    ]
+  },
+  {
+    "id": "amb.headmaster_sera.s4",
+    "kind": "scene",
+    "stage": "s4",
+    "area": "floor2",
+    "members": [
+      {
+        "who": "sera",
+        "cell": [
+          22,
+          7
+        ],
+        "role": "host"
+      },
+      {
+        "who": "headmaster",
+        "cell": [
+          23,
+          7
+        ],
+        "role": "fixed"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "セラ",
+        "text_key": "amb.headmaster_sera.s4.1"
+      },
+      {
+        "speaker": "アルベルト",
+        "text_key": "amb.headmaster_sera.s4.2"
+      },
+      {
+        "speaker": "セラ",
+        "text_key": "amb.headmaster_sera.s4.3"
+      },
+      {
+        "speaker": "アルベルト",
+        "text_key": "amb.headmaster_sera.s4.4"
+      },
+      {
+        "speaker": "セラ",
+        "text_key": "amb.headmaster_sera.s4.5"
+      },
+      {
+        "speaker": "アルベルト",
+        "text_key": "amb.headmaster_sera.s4.6"
+      },
+      {
+        "speaker": "セラ",
+        "text_key": "amb.headmaster_sera.s4.7"
+      }
+    ]
+  },
+  {
+    "id": "amb.mobb_toma.s4",
+    "kind": "scene",
+    "stage": "s4",
+    "area": "forest",
+    "members": [
+      {
+        "who": "toma",
+        "cell": [
+          26,
+          33
+        ],
+        "role": "host"
+      },
+      {
+        "who": "mob_b",
+        "cell": [
+          27,
+          33
+        ],
+        "role": "visitor"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "生徒B",
+        "text_key": "amb.mobb_toma.s4.1"
+      },
+      {
+        "speaker": "トマ",
+        "text_key": "amb.mobb_toma.s4.2"
+      },
+      {
+        "speaker": "生徒B",
+        "text_key": "amb.mobb_toma.s4.3"
+      },
+      {
+        "speaker": "トマ",
+        "text_key": "amb.mobb_toma.s4.4"
+      },
+      {
+        "speaker": "生徒B",
+        "text_key": "amb.mobb_toma.s4.5"
+      }
+    ]
+  },
+  {
+    "id": "amb.mira_moba.s4",
+    "kind": "scene",
+    "stage": "s4",
+    "area": "classroom",
+    "members": [
+      {
+        "who": "mob_a",
+        "cell": [
+          13,
+          4
+        ],
+        "role": "host"
+      },
+      {
+        "who": "teacher_mira",
+        "cell": [
+          12,
+          4
+        ],
+        "role": "fixed"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "生徒A",
+        "text_key": "amb.mira_moba.s4.1"
+      },
+      {
+        "speaker": "ミラ先生",
+        "text_key": "amb.mira_moba.s4.2"
+      },
+      {
+        "speaker": "生徒A",
+        "text_key": "amb.mira_moba.s4.3"
+      },
+      {
+        "speaker": "ミラ先生",
+        "text_key": "amb.mira_moba.s4.4"
+      },
+      {
+        "speaker": "生徒A",
+        "text_key": "amb.mira_moba.s4.5"
+      },
+      {
+        "speaker": "ミラ先生",
+        "text_key": "amb.mira_moba.s4.6"
+      }
+    ]
+  },
+  {
+    "id": "amb.neri_roy_toma.s5",
+    "kind": "scene",
+    "stage": "s5",
+    "area": "dining",
+    "members": [
+      {
+        "who": "toma",
+        "cell": [
+          13,
+          10
+        ],
+        "role": "host"
+      },
+      {
+        "who": "neri",
+        "cell": [
+          14,
+          10
+        ],
+        "role": "visitor"
+      },
+      {
+        "who": "roy",
+        "cell": [
+          13,
+          11
+        ],
+        "role": "visitor"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "トマ",
+        "text_key": "amb.neri_roy_toma.s5.1"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.neri_roy_toma.s5.2"
+      },
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.neri_roy_toma.s5.3"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.neri_roy_toma.s5.4"
+      },
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.neri_roy_toma.s5.5"
+      },
+      {
+        "speaker": "トマ",
+        "text_key": "amb.neri_roy_toma.s5.6"
+      },
+      {
+        "speaker": "ロイ",
+        "text_key": "amb.neri_roy_toma.s5.7"
+      },
+      {
+        "speaker": "ネリ",
+        "text_key": "amb.neri_roy_toma.s5.8"
+      }
+    ]
+  },
+  {
+    "id": "amb.elena_rikka.s5",
+    "kind": "scene",
+    "stage": "s5",
+    "area": "hall",
+    "members": [
+      {
+        "who": "rikka",
+        "cell": [
+          18,
+          4
+        ],
+        "role": "host"
+      },
+      {
+        "who": "elena",
+        "cell": [
+          17,
+          4
+        ],
+        "role": "fixed"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.elena_rikka.s5.1"
+      },
+      {
+        "speaker": "エレナ",
+        "text_key": "amb.elena_rikka.s5.2"
+      },
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.elena_rikka.s5.3"
+      },
+      {
+        "speaker": "エレナ",
+        "text_key": "amb.elena_rikka.s5.4"
+      },
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.elena_rikka.s5.5"
+      },
+      {
+        "speaker": "エレナ",
+        "text_key": "amb.elena_rikka.s5.6"
+      },
+      {
+        "speaker": "リッカ",
+        "text_key": "amb.elena_rikka.s5.7"
+      }
+    ]
+  },
+  {
+    "id": "amb.gareth_sera.s5",
+    "kind": "scene",
+    "stage": "s5",
+    "area": "floor2",
+    "members": [
+      {
+        "who": "sera",
+        "cell": [
+          9,
+          4
+        ],
+        "role": "host"
+      },
+      {
+        "who": "gareth",
+        "cell": [
+          10,
+          4
+        ],
+        "role": "visitor"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.gareth_sera.s5.1"
+      },
+      {
+        "speaker": "セラ",
+        "text_key": "amb.gareth_sera.s5.2"
+      },
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.gareth_sera.s5.3"
+      },
+      {
+        "speaker": "セラ",
+        "text_key": "amb.gareth_sera.s5.4"
+      },
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.gareth_sera.s5.5"
+      },
+      {
+        "speaker": "セラ",
+        "text_key": "amb.gareth_sera.s5.6"
+      },
+      {
+        "speaker": "ガレス",
+        "text_key": "amb.gareth_sera.s5.7"
+      }
+    ]
+  },
+  {
+    "id": "amb.moba_mobb.s5",
+    "kind": "scene",
+    "stage": "s5",
+    "area": "classroom",
+    "members": [
+      {
+        "who": "mob_a",
+        "cell": [
+          19,
+          7
+        ],
+        "role": "host"
+      },
+      {
+        "who": "mob_b",
+        "cell": [
+          19,
+          8
+        ],
+        "role": "visitor"
+      }
+    ],
+    "lines": [
+      {
+        "speaker": "生徒B",
+        "text_key": "amb.moba_mobb.s5.1"
+      },
+      {
+        "speaker": "生徒A",
+        "text_key": "amb.moba_mobb.s5.2"
+      },
+      {
+        "speaker": "生徒B",
+        "text_key": "amb.moba_mobb.s5.3"
+      },
+      {
+        "speaker": "生徒A",
+        "text_key": "amb.moba_mobb.s5.4"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_dining.s1",
+    "kind": "voice",
+    "stage": "s1",
+    "area": "dining",
+    "lines": [
+      {
+        "speaker": "生徒の声",
+        "text_key": "amb.pass_dining.s1.1"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_dining.s3",
+    "kind": "voice",
+    "stage": "s3",
+    "area": "dining",
+    "lines": [
+      {
+        "speaker": "生徒の声",
+        "text_key": "amb.pass_dining.s3.1"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_dining.s4",
+    "kind": "voice",
+    "stage": "s4",
+    "area": "dining",
+    "lines": [
+      {
+        "speaker": "生徒の声",
+        "text_key": "amb.pass_dining.s4.1"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_dining.s5",
+    "kind": "voice",
+    "stage": "s5",
+    "area": "dining",
+    "lines": [
+      {
+        "speaker": "生徒の声",
+        "text_key": "amb.pass_dining.s5.1"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_dorm.s1",
+    "kind": "voice",
+    "stage": "s1",
+    "area": "dorm",
+    "lines": [
+      {
+        "speaker": "扉の向こうの声",
+        "text_key": "amb.pass_dorm.s1.1"
+      },
+      {
+        "speaker": "別の声",
+        "text_key": "amb.pass_dorm.s1.2"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_dorm.s2",
+    "kind": "voice",
+    "stage": "s2",
+    "area": "dorm",
+    "lines": [
+      {
+        "speaker": "扉の向こうの声",
+        "text_key": "amb.pass_dorm.s2.1"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_dorm.s4",
+    "kind": "voice",
+    "stage": "s4",
+    "area": "dorm",
+    "lines": [
+      {
+        "speaker": "扉の向こうの声",
+        "text_key": "amb.pass_dorm.s4.1"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_dorm.s5",
+    "kind": "voice",
+    "stage": "s5",
+    "area": "dorm",
+    "lines": [
+      {
+        "speaker": "扉の向こうの声",
+        "text_key": "amb.pass_dorm.s5.1"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_floor2.s1",
+    "kind": "voice",
+    "stage": "s1",
+    "area": "floor2",
+    "lines": [
+      {
+        "speaker": "上級生の声",
+        "text_key": "amb.pass_floor2.s1.1"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_forest.s4",
+    "kind": "voice",
+    "stage": "s4",
+    "area": "forest",
+    "lines": [
+      {
+        "speaker": "見回りの声",
+        "text_key": "amb.pass_forest.s4.1"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_forest.s5",
+    "kind": "voice",
+    "stage": "s5",
+    "area": "forest",
+    "lines": [
+      {
+        "speaker": "見回りの声",
+        "text_key": "amb.pass_forest.s5.1"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_hall.s2",
+    "kind": "voice",
+    "stage": "s2",
+    "area": "hall",
+    "lines": [
+      {
+        "speaker": "生徒の声",
+        "text_key": "amb.pass_hall.s2.1"
+      },
+      {
+        "speaker": "別の声",
+        "text_key": "amb.pass_hall.s2.2"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_hall.s3",
+    "kind": "voice",
+    "stage": "s3",
+    "area": "hall",
+    "lines": [
+      {
+        "speaker": "生徒の声",
+        "text_key": "amb.pass_hall.s3.1"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_hall.s4",
+    "kind": "voice",
+    "stage": "s4",
+    "area": "hall",
+    "lines": [
+      {
+        "speaker": "上級生の声",
+        "text_key": "amb.pass_hall.s4.1"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_shop.s2",
+    "kind": "voice",
+    "stage": "s2",
+    "area": "shop",
+    "lines": [
+      {
+        "speaker": "生徒の声",
+        "text_key": "amb.pass_shop.s2.1"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_shop.s3",
+    "kind": "voice",
+    "stage": "s3",
+    "area": "shop",
+    "lines": [
+      {
+        "speaker": "生徒の声",
+        "text_key": "amb.pass_shop.s3.1"
+      },
+      {
+        "speaker": "別の声",
+        "text_key": "amb.pass_shop.s3.2"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_yard.s1",
+    "kind": "voice",
+    "stage": "s1",
+    "area": "courtyard",
+    "lines": [
+      {
+        "speaker": "生徒の声",
+        "text_key": "amb.pass_yard.s1.1"
+      },
+      {
+        "speaker": "別の声",
+        "text_key": "amb.pass_yard.s1.2"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_yard.s2",
+    "kind": "voice",
+    "stage": "s2",
+    "area": "courtyard",
+    "lines": [
+      {
+        "speaker": "生徒の声",
+        "text_key": "amb.pass_yard.s2.1"
+      }
+    ]
+  },
+  {
+    "id": "amb.pass_yard.s5",
+    "kind": "voice",
+    "stage": "s5",
+    "area": "courtyard",
+    "lines": [
+      {
+        "speaker": "生徒の声",
+        "text_key": "amb.pass_yard.s5.1"
+      }
+    ]
+  }
+]

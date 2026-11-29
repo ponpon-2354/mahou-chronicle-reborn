@@ -2,6 +2,8 @@ extends Node2D
 signal interacted(kind: String, id: String)
 signal encounter
 signal transition_requested(area: String, spawn: Vector2i)
+# Emitted when a step (not a transition) has finished; main checks the story triggers here.
+signal moved
 
 const CASTLE = preload("res://assets/tiles_castle_sfc.png")
 const ACADEMY = preload("res://assets/tiles_academy_sfc.png")
@@ -55,10 +57,10 @@ const ARENA_WALL_RADIUS := 6.6
 const ARENA_STANDS_RADIUS := 8.7
 const VIEW_TILES := Vector2i(30, 16)
 const MAPS := {
-	"courtyard": {"size": Vector2i(36,20), "floor":0, "spawn":Vector2i(18,17), "transitions": {Vector2i(18,0):["hall",Vector2i(15,15)], Vector2i(0,9):["dorm",Vector2i(21,7)], Vector2i(35,9):["shop",Vector2i(2,7)], Vector2i(23,0):["forest",Vector2i(24,34)], Vector2i(35,5):["cave",Vector2i(1,14)]}, "objects":[["rock",Vector2i(35,4)],["rock",Vector2i(35,6)]], "npcs":[["student_m",Vector2i(12,11)],["student_f",Vector2i(25,12)]]},
+	"courtyard": {"size": Vector2i(36,20), "floor":0, "spawn":Vector2i(18,17), "transitions": {Vector2i(18,0):["hall",Vector2i(15,15)], Vector2i(0,9):["dorm",Vector2i(21,7)], Vector2i(35,9):["shop",Vector2i(2,7)], Vector2i(23,0):["forest",Vector2i(24,34)], Vector2i(35,5):["cave",Vector2i(1,14)]}, "objects":[["rock",Vector2i(35,4)],["rock",Vector2i(35,6)]], "npcs":[]},
 	"hall": {"size":Vector2i(30,17), "floor":0, "spawn":Vector2i(15,14), "transitions": {Vector2i(15,16):["courtyard",Vector2i(18,2)], Vector2i(0,8):["classroom",Vector2i(21,7)], Vector2i(29,8):["dining",Vector2i(2,8)], Vector2i(15,1):["floor2",Vector2i(15,15)], Vector2i(27,14):["basement",Vector2i(2,2)]}, "objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(24,4)],["pillar",Vector2i(5,9)],["pillar",Vector2i(24,9)],["pillar",Vector2i(8,4)],["pillar",Vector2i(21,4)],["candelabra",Vector2i(8,8)],["candelabra",Vector2i(21,8)],["candelabra",Vector2i(8,12)],["candelabra",Vector2i(21,12)],["banner",Vector2i(13,2)],["lectern",Vector2i(14,3)],["plant_pot",Vector2i(1,1)],["plant_pot",Vector2i(28,1)],["quest_board",Vector2i(19,0),"board","quest_board"]], "npcs":[["headmaster",Vector2i(15,4)],["elena",Vector2i(17,4)]]},
-	"classroom": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["hall",Vector2i(2,8)]},"objects":[["blackboard",Vector2i(10,2)],["desk",Vector2i(5,6)],["desk",Vector2i(11,6)],["desk",Vector2i(17,6)],["desk",Vector2i(5,9)],["desk",Vector2i(11,9)],["desk",Vector2i(17,9)],["bookshelf_tall",Vector2i(8,0)],["bookshelf_tall",Vector2i(15,0)],["lectern",Vector2i(9,3)],["plant_pot",Vector2i(4,1)],["plant_pot",Vector2i(19,1)]],"npcs":[["student_f",Vector2i(19,7)]]},
-	"dining": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(2,8),"transitions":{Vector2i(0,8):["hall",Vector2i(27,8)]},"objects":[["stove",Vector2i(17,1)],["sink",Vector2i(18,1)],["jar",Vector2i(19,1)],["table_set",Vector2i(8,4)],["chair",Vector2i(7,4)],["chair",Vector2i(10,4)],["table_set",Vector2i(8,11)],["chair",Vector2i(7,11)],["chair",Vector2i(10,11)],["counter",Vector2i(18,9)],["barrel",Vector2i(22,1)],["crate",Vector2i(22,13)]],"npcs":[["student_f",Vector2i(18,10)]]},
+	"classroom": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["hall",Vector2i(2,8)]},"objects":[["blackboard",Vector2i(10,2)],["desk",Vector2i(5,6)],["desk",Vector2i(11,6)],["desk",Vector2i(17,6)],["desk",Vector2i(5,9)],["desk",Vector2i(11,9)],["desk",Vector2i(17,9)],["bookshelf_tall",Vector2i(8,0)],["bookshelf_tall",Vector2i(15,0)],["lectern",Vector2i(9,3)],["plant_pot",Vector2i(4,1)],["plant_pot",Vector2i(19,1)]],"npcs":[]},
+	"dining": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(2,8),"transitions":{Vector2i(0,8):["hall",Vector2i(27,8)]},"objects":[["stove",Vector2i(17,1)],["sink",Vector2i(18,1)],["jar",Vector2i(19,1)],["table_set",Vector2i(8,4)],["chair",Vector2i(7,4)],["chair",Vector2i(10,4)],["table_set",Vector2i(8,11)],["chair",Vector2i(7,11)],["chair",Vector2i(10,11)],["counter",Vector2i(18,9)],["barrel",Vector2i(22,1)],["crate",Vector2i(22,13)]],"npcs":[]},
 	"dorm": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["courtyard",Vector2i(2,9)]},"objects":[["bed_dq",Vector2i(4,1),"dorm","dorm"],["bed_dq",Vector2i(6,1),"dorm","dorm"],["bed_dq",Vector2i(11,1),"dorm","dorm"],["bed_dq",Vector2i(13,1),"dorm","dorm"],["dresser",Vector2i(8,1)],["mirror_stand",Vector2i(9,1)],["bookshelf_tall",Vector2i(16,1)],["table_set",Vector2i(11,9)],["chair",Vector2i(10,9)],["chair",Vector2i(13,9)],["plant_pot",Vector2i(1,13)],["plant_pot",Vector2i(22,13)]]},
 	"shop": {"size":Vector2i(20,13),"floor":12,"spawn":Vector2i(2,7),"transitions":{Vector2i(0,7):["courtyard",Vector2i(33,9)]},"objects":[["counter",Vector2i(8,2),"shop","shop"],["banner",Vector2i(5,-1)],["banner",Vector2i(12,-1)],["crate",Vector2i(1,1)],["crate",Vector2i(2,1)],["barrel",Vector2i(17,1)],["barrel",Vector2i(18,1)],["crate",Vector2i(18,11)],["plant_pot",Vector2i(1,11)],["plant_pot",Vector2i(17,11)]],"npcs":[["shopkeeper",Vector2i(9,1)]]},
 	"floor2": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(15,15),"transitions":{Vector2i(15,16):["hall",Vector2i(15,2)],Vector2i(29,8):["tower",Vector2i(1,10)]},"objects":[["bookshelf_tall",Vector2i(3,1)],["bookshelf_tall",Vector2i(4,1)],["bookshelf_tall",Vector2i(5,1)],["bookshelf_tall",Vector2i(6,1)],["bookshelf_tall",Vector2i(7,1)],["bookshelf_tall",Vector2i(8,1)],["desk",Vector2i(20,4)],["chair",Vector2i(20,6)],["chair",Vector2i(21,6)],["lectern",Vector2i(22,4)],["banner",Vector2i(21,10)],["pillar",Vector2i(15,5)],["mock_device",Vector2i(25,2),"lab","mock_device"]],"npcs":[["headmaster",Vector2i(23,7)]]},
@@ -94,6 +96,8 @@ var held_direction := ""
 var queued_direction := ""
 var blocker: Callable # main returns true while an event/dialogue owns the player
 var npc_sprites: Array = [] # {sprite, cell} for idle stepping
+# main sets this: area id -> placements for the students and ambient talk [kind, cell, art, tint] (ambient_talk.gd).
+var npc_provider: Callable
 var idle_clock := 0.0
 var idle_step := -1
 
@@ -222,7 +226,7 @@ func _build_map() -> void:
 		if entry.size()>2:
 			for oy in range(footprint.y):
 				for ox in range(footprint.x): places[at+Vector2i(ox,oy)]=[str(entry[2]),str(entry[3])]
-	for entry in _npcs_for(spec): _add_npc(str(entry[0]),entry[1],str(entry[2]) if entry.size()>2 else "")
+	for entry in _npcs_for(spec): _add_npc(str(entry[0]),entry[1],str(entry[2]) if entry.size()>2 else "",entry[3] if entry.size()>3 else Color.WHITE)
 	if forest:
 		if not _flag("ch01.exam.passed"): _add_golem()
 		for rock in [Vector2i(21,17),Vector2i(27,19),Vector2i(22,21),Vector2i(26,16)]: solids[rock]=true
@@ -306,6 +310,7 @@ func _flag(id: String) -> bool:
 # Static NPCs plus the ones that depend on story progress.
 func _npcs_for(spec: Dictionary) -> Array:
 	var list: Array = spec.get("npcs",[]).duplicate()
+	if npc_provider.is_valid(): list.append_array(npc_provider.call(area_id))
 	var gs=_game_state()
 	var day: int = 1 if gs==null else int(gs.data.day)
 	if day==1 and area_id=="courtyard":
@@ -334,13 +339,13 @@ func _actor_sprite(kind: String, art: String = "") -> Sprite2D:
 		sprite.offset=Vector2(0,12.0-float(cell.y))
 	return sprite
 
-func _add_npc(kind: String, at: Vector2i, art: String = "") -> void:
-	var npc:=_actor_sprite(kind, art); npc.position=_pos(at); add_child(npc)
+func _add_npc(kind: String, at: Vector2i, art: String = "", tint: Color = Color.WHITE) -> void:
+	var npc:=_actor_sprite(kind, art); npc.position=_pos(at); npc.modulate=tint; add_child(npc)
 	var key:=art if art!="" else kind.replace("freshman","student")
 	npc_sprites.append({"sprite":npc,"cell":NPC_CELL.get(key,Vector2i(16,24))})
 	if area_id=="classroom" and kind=="teacher_mira": places[at]=["classroom","lesson"]
 	elif area_id=="cave" and kind=="teacher_mira": places[at]=["cave_teacher","mira"]
-	elif area_id=="shop": places[at]=["shop","shop"]
+	elif area_id=="shop" and kind=="shopkeeper": places[at]=["shop","shop"]
 	else: places[at]=["npc",kind]
 	solids[at]=true
 
@@ -393,7 +398,8 @@ func move_dir(direction: String) -> void:
 	for i in range(followers.size()): tween.parallel().tween_property(followers[i],"position",_pos(history[min(i+1,history.size()-1)]),0.15)
 	tween.finished.connect(func():
 		walking=false
-		if entered_boss_zone: interacted.emit("boss","exam_construct"))
+		if entered_boss_zone: interacted.emit("boss","exam_construct")
+		moved.emit())
 
 func complete_transition() -> void:
 	walking=false; pending_transition=false; pending_elapsed=0.0; held_direction=""; queued_direction=""

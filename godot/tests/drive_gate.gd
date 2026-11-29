@@ -26,6 +26,8 @@ func _run() -> void:
 	GameState.data.flags["ch01.fire_learned"] = true
 	GameState.data.flags["ch01.tour_done"] = true
 	GameState.data.flags["ch01.exam_announced"] = true
+	# the courtyard morning talk (day 2) is a trigger; this test is about the gates, so it is already seen
+	GameState.data.flags["ch01.m1_met_yard"] = true
 	GameState.data.day = 2
 	main._clear()
 	main._setup_field_map("hall", Vector2i(15, 14))

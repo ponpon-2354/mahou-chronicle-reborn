@@ -60,6 +60,22 @@ def scan_event(v,where):
     elif isinstance(v,list):
         for x in v: scan_event(x,where)
 for path in sorted((DATA/'events').glob('*.json')): scan_event(load(path),path.relative_to(ROOT))
+# Slice 3.11: triggers, ambient scenes and student NPC lines (design R1, R3, R4; ambient.md 4-1).
+for path in sorted((DATA/'ambient').glob('*.json')):
+    for rec in load(path) or []:
+        for line in rec.get('lines', []):
+            if line.get('text_key') not in text: err(path.relative_to(ROOT), f"unknown text_key {line.get('text_key')}")
+        for m in rec.get('members', []):
+            if m.get('role') not in ('host', 'visitor', 'fixed'): err(path.relative_to(ROOT), f"bad role in {rec.get('id')}")
+for path in sorted((DATA/'triggers').glob('*.json')):
+    for t in load(path) or []:
+        if not (DATA/'events'/f"{t.get('event')}.json").exists(): err(path.relative_to(ROOT), f"trigger {t.get('id')} names a missing event {t.get('event')}")
+        for f in t.get('require_flags', []) + t.get('forbid_flags', []): used_flags.add(f)
+        if 'rect' in t and not (isinstance(t['rect'], list) and len(t['rect']) == 4): err(path.relative_to(ROOT), f"trigger {t.get('id')} rect must be [x, y, w, h]")
+for s_row in load(DATA/'npc'/'students.json') or []:
+    base = s_row.get('id', '')
+    for st in ('s1', 's2', 's3', 's4', 's5'):
+        if f'{base}.{st}.1' not in text: err('data/npc/students.json', f'{base} has no line for stage {st}')
 for f in sorted(used_flags-registered): err('data/flags.json',f'used flag is not registered: {f}')
 for f in sorted(registered-used_flags): warn('data/flags.json',f'registered flag is unused: {f}')
 encounters=load(DATA/'maps/encounters.json') or {}
