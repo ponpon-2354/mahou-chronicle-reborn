@@ -5,7 +5,7 @@ const DQWindow = preload("res://scripts/ui/dq_window.gd")
 const FacilityMenu = preload("res://scripts/ui/facility_menu.gd")
 const FieldCommand = preload("res://scripts/ui/field_command.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
-const BUILD_ID = "slice39-interior-20261129"
+const BUILD_ID = "idle-motion-20261129"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer

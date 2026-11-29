@@ -1,50 +1,48 @@
 ; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
 config_version=5
 
 [application]
+
 config/name="魔法学校クロニクル"
-config/icon="res://assets/pwa-icon.png"
 run/main_scene="res://scenes/Main.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
-
-[display]
-window/size/viewport_width=480
-window/size/viewport_height=270
-window/stretch/mode="canvas_items"
-window/stretch/aspect="expand"
-window/handheld/orientation=1
-
-[rendering]
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
-textures/default_filters/use_nearest_mipmap_filter=false
-textures/canvas_textures/default_texture_filter=0
-textures/default_filters/texture_filter=0
-
-[gui]
-theme/custom="res://fonts/theme.tres"
-theme/default_font="res://fonts/DotGothic16-Regular.ttf"
-theme/default_font_size=12
-
-[gui/theme]
-default_font_multichannel_signed_distance_field=false
-
-[application/run]
-max_fps=60
-
-[debug]
-settings/stdout/print_fps=false
-
-[display/window]
-handheld/orientation=1
-
-[rendering/environment]
-defaults/default_clear_color=Color(0.055, 0.075, 0.11, 1)
+run/max_fps=60
+config/icon="res://assets/pwa-icon.png"
 
 [autoload]
+
 DataDB="*res://scripts/autoload/data_db.gd"
 GameState="*res://scripts/autoload/game_state.gd"
 SaveManager="*res://scripts/autoload/save_manager.gd"
 SceneRouter="*res://scripts/autoload/scene_router.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
 EventBus="*res://scripts/autoload/event_bus.gd"
+
+[display]
+
+window/size/viewport_width=480
+window/size/viewport_height=270
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=1
+
+[gui]
+
+theme/custom="res://fonts/theme.tres"
+theme/default_font="res://fonts/DotGothic16-Regular.ttf"
+theme/default_font_size=12
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+environment/defaults/default_clear_color=Color(0.055, 0.075, 0.11, 1)
+textures/default_filters/texture_filter=0

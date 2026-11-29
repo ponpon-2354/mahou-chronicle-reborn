@@ -37,6 +37,8 @@ const INTERIOR_FURN := {
 }
 const WALKS = [preload("res://assets/sprites/sfc/hero_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_m_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_f_walk_sfc.png")]
 const NPCS = {"headmaster": preload("res://assets/sprites/sfc/npc_headmaster_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_sfc.png"), "teacher_mira": preload("res://assets/sprites/sfc/npc_teacher_mira_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_sfc.png"), "student_m2": preload("res://assets/sprites/sfc/npc_student_m2_sfc.png"), "student_f2": preload("res://assets/sprites/sfc/npc_student_f2_sfc.png"), "shopkeeper": preload("res://assets/sprites/sfc/npc_shopkeeper_sfc.png")}
+const NPC_WALKS = {"headmaster": preload("res://assets/sprites/sfc/npc_headmaster_walk_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_walk_sfc.png"), "teacher_mira": preload("res://assets/sprites/sfc/npc_teacher_mira_walk_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_walk_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_walk_sfc.png"), "student_m2": preload("res://assets/sprites/sfc/npc_student_m2_walk_sfc.png"), "student_f2": preload("res://assets/sprites/sfc/npc_student_f2_walk_sfc.png"), "shopkeeper": preload("res://assets/sprites/sfc/npc_shopkeeper_walk_sfc.png")}
+const NPC_CELL := {"headmaster": Vector2i(20,28)} # all other NPCs are 16x24
 const OBJECTS = {"desk": preload("res://assets/objects/desk.png"), "counter": preload("res://assets/objects/counter.png"), "pillar": preload("res://assets/objects/pillar.png"), "candelabra": preload("res://assets/objects/candelabra.png"), "banner": preload("res://assets/objects/banner.png"), "blackboard": preload("res://assets/objects/blackboard.png"), "bed_dq": preload("res://assets/objects/bed_dq.png"), "dresser": preload("res://assets/objects/dresser.png"), "mirror_stand": preload("res://assets/objects/mirror_stand.png"), "bookshelf_tall": preload("res://assets/objects/bookshelf_tall.png"), "chair": preload("res://assets/objects/chair.png"), "sink": preload("res://assets/objects/sink.png"), "jar": preload("res://assets/objects/jar.png"), "barrel": preload("res://assets/objects/barrel.png"), "crate": preload("res://assets/objects/crate.png"), "plant_pot": preload("res://assets/objects/plant_pot.png"), "table_set": preload("res://assets/objects/table_set.png"), "stove": preload("res://assets/objects/stove.png"), "lectern": preload("res://assets/objects/lectern.png"), "chest": preload("res://assets/objects/chest.png"), "rock": preload("res://assets/objects/rock.png"), "quest_board": preload("res://assets/objects/quest_board.png"), "mock_device": preload("res://assets/objects/mock_device.png")}
 const GOLEM = preload("res://assets/sprites/ai/enemy_forest_lord.png") # placeholder art for enemy.exam_construct
 const GOLEM_CELL := Vector2i(24,18)
@@ -91,6 +93,9 @@ var camera: Camera2D
 var held_direction := ""
 var queued_direction := ""
 var blocker: Callable # main returns true while an event/dialogue owns the player
+var npc_sprites: Array = [] # {sprite, cell} for idle stepping
+var idle_clock := 0.0
+var idle_step := -1
 
 
 func setup(area: Variant = "courtyard", spawn: Vector2i = Vector2i(-1,-1)) -> void:
@@ -104,7 +109,7 @@ func setup(area: Variant = "courtyard", spawn: Vector2i = Vector2i(-1,-1)) -> vo
 	cell = spec.spawn if spawn.x < 0 else spawn
 	position = Vector2.ZERO
 	for child in get_children(): remove_child(child); child.free()
-	leader=null; camera=null; followers.clear(); history.clear(); party_sprites.clear(); solids.clear(); places.clear(); transitions.clear(); pending_transition=false; walking=false; held_direction=""; queued_direction=""
+	leader=null; camera=null; followers.clear(); history.clear(); party_sprites.clear(); npc_sprites.clear(); solids.clear(); places.clear(); transitions.clear(); pending_transition=false; walking=false; held_direction=""; queued_direction=""
 	_build_map()
 	if cell.x<0 or cell.y<0 or cell.x>=map_size.x or cell.y>=map_size.y or solids.has(cell): cell=spec.spawn
 	call_deferred("_build_party_sprites")
@@ -322,13 +327,17 @@ func _actor_sprite(kind: String, art: String = "") -> Sprite2D:
 	if kind in ["companion_m","companion_f"]:
 		sprite.texture=WALKS[1 if kind=="companion_m" else 2]; sprite.region_enabled=true; sprite.region_rect=Rect2(16,0,16,24); sprite.offset=Vector2(0,-12)
 	else:
-		sprite.texture=NPCS[art if art!="" else kind.replace("freshman","student")]
+		var key:=art if art!="" else kind.replace("freshman","student")
+		var cell: Vector2i=NPC_CELL.get(key,Vector2i(16,24))
+		sprite.texture=NPC_WALKS[key]; sprite.region_enabled=true; sprite.region_rect=Rect2(cell.x,0,cell.x,cell.y)
 		# Feet stay on the same line for every NPC height (standard 16x24 NPCs: feet at +12).
-		sprite.offset=Vector2(0,12.0-float(sprite.texture.get_height()))
+		sprite.offset=Vector2(0,12.0-float(cell.y))
 	return sprite
 
 func _add_npc(kind: String, at: Vector2i, art: String = "") -> void:
 	var npc:=_actor_sprite(kind, art); npc.position=_pos(at); add_child(npc)
+	var key:=art if art!="" else kind.replace("freshman","student")
+	npc_sprites.append({"sprite":npc,"cell":NPC_CELL.get(key,Vector2i(16,24))})
 	if area_id=="classroom" and kind=="teacher_mira": places[at]=["classroom","lesson"]
 	elif area_id=="cave" and kind=="teacher_mira": places[at]=["cave_teacher","mira"]
 	elif area_id=="shop": places[at]=["shop","shop"]
@@ -408,6 +417,17 @@ func _input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_"+d): queued_direction=d
 
 func _process(delta: float) -> void:
+	idle_clock+=delta
+	var step_idx:=int(idle_clock/0.16)%4
+	if step_idx!=idle_step:
+		idle_step=step_idx
+		var idle_frame: int=[1,0,1,2][step_idx]
+		if not walking:
+			var prow=0 if facing==Vector2i.DOWN else 1 if facing==Vector2i.LEFT else 2 if facing==Vector2i.RIGHT else 3
+			for sprite in party_sprites: if is_instance_valid(sprite): sprite.region_rect=Rect2(idle_frame*16,prow*24,16,24)
+		for entry in npc_sprites:
+			var ns: Sprite2D=entry.sprite
+			if is_instance_valid(ns): ns.region_rect=Rect2(idle_frame*entry.cell.x,0,entry.cell.x,entry.cell.y)
 	if is_instance_valid(leader):
 		if is_instance_valid(camera): camera.position=_camera_target(leader.position)
 	if walking and not pending_transition:
