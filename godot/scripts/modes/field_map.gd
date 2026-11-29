@@ -7,18 +7,33 @@ const CASTLE = preload("res://assets/tiles_castle_sfc.png")
 const ACADEMY = preload("res://assets/tiles_academy_sfc.png")
 const FOREST = preload("res://assets/tiles_forest_sfc.png")
 const INTERIOR = preload("res://assets/tiles_interior_sfc.png")
-# Interior areas are *drawn* from the interior atlas. Collision still comes from the castle
-# tile index computed in _build_map, so changing the look never changes where you can walk.
-# floor: interior atlas index (-1 keeps the castle floor), windows: x positions on the north wall.
+# Interior areas are *drawn* from the slice 3.9 atlases (res://assets/interior39, parts looked up by
+# name through InteriorArt). Collision still comes from the castle tile index computed in _build_map,
+# and furniture solids keep the footprint of the old object PNGs, so changing the look never changes
+# where you can walk. Wall zone = 3 rows above the map (y -3..-1) plus the base row y=0.
+# floor / wall / rug / window / banner: part names. windows and banners: x cells on the north wall.
+# deco: [part, x] wall hangings (not solid). marble: floor2 inlay drawn with the marble part.
 const INTERIORS := {
-	"hall": {"floor":0, "windows":[3,7,22,26], "banners":[13,17], "rugs":[Rect2i(12,2,6,4),Rect2i(13,6,4,9)]},
-	"classroom": {"floor":0, "windows":[2,6,17,21], "rugs":[Rect2i(9,3,6,3)]},
-	"dining": {"floor":2, "windows":[4,9,14], "rugs":[Rect2i(7,2,4,5),Rect2i(7,9,4,5)]},
-	"dorm": {"floor":1, "windows":[2,10,14,22], "rugs":[Rect2i(4,3,4,2),Rect2i(11,3,4,2),Rect2i(9,8,6,4)]},
-	"shop": {"floor":3, "windows":[3,15], "rugs":[]},
-	"floor2": {"floor":0, "windows":[2,10,18,26], "rugs":[Rect2i(3,3,6,3),Rect2i(19,3,5,5)], "marble":Rect2i(17,1,12,8)},
-	"tower": {"floor":-1, "windows":[5,10], "rugs":[]},
-	"basement": {"floor":2, "floor_tint":Color(0.52,0.44,0.38), "windows":[], "rugs":[]},
+	"hall": {"floor":"大判石板 茶", "wall":"壁 大石積み 茶", "rug":"王宮の赤", "window":"窓とカーテン 青", "banner":"旗 赤 星", "windows":[3,7,22,26], "banners":[13,17], "rugs":[Rect2i(12,2,6,4),Rect2i(13,6,4,9)], "deco":[["壁掛け織物 城",10],["壁掛け織物 魔法陣",19]]},
+	"classroom": {"floor":"石畳 灰", "wall":"壁 漆喰＋腰板", "rug":"夜空の青", "window":"窓とカーテン 青", "banner":"旗 青 月", "windows":[2,6,17,21], "rugs":[Rect2i(9,3,6,3)], "deco":[["肖像 帽子の学者",9],["旗 青 月",15]]},
+	"dining": {"floor":"石畳 茶", "wall":"壁 赤レンガ", "rug":"生成り草花", "window":"窓とカーテン 緑", "banner":"旗 緑 大樹", "windows":[4,9,14], "rugs":[Rect2i(7,2,4,5),Rect2i(7,9,4,5)], "deco":[["旗 赤 星",1],["壁掛け織物 牡鹿",19]]},
+	"dorm": {"floor":"木床 明", "wall":"壁 壁紙 緑ダマスク", "rug":"夜空の青", "window":"角窓 昼", "banner":"旗 赤 星", "windows":[2,10,14,22], "rugs":[Rect2i(4,3,4,2),Rect2i(11,3,4,2),Rect2i(9,8,6,4)], "deco":[["肖像 金髪の令嬢",6],["旗 青 月",18]]},
+	"shop": {"floor":"木床 赤褐", "wall":"壁 木骨漆喰", "rug":"", "window":"角窓 昼", "banner":"旗 青 月", "windows":[3,15], "rugs":[], "deco":[]},
+	"floor2": {"floor":"木床 暗", "wall":"壁 羽目板 暗", "rug":"王宮の赤", "window":"窓とカーテン 白", "banner":"旗 黒 梟", "windows":[2,10,18,26], "rugs":[Rect2i(3,3,6,3),Rect2i(19,3,5,5)], "marble":Rect2i(17,1,12,8), "deco":[["肖像 白髭の学長",6],["肖像 赤毛の騎士",14]]},
+	"tower": {"floor":"石畳 灰", "wall":"壁 大石積み 灰", "rug":"", "window":"アーチ窓 昼", "banner":"旗 紫 杖", "windows":[5,10], "rugs":[], "deco":[]},
+	"basement": {"floor":"地下石 苔", "wall":"壁 地下の岩壁", "rug":"", "window":"", "banner":"旗 赤褐 炎", "windows":[], "rugs":[], "deco":[["松明",3],["松明",17]]},
+}
+# Interior furniture art, one part name per entry of MAPS[area].objects (same order). A leading "*"
+# crops a wider part to the footprint width (used for bookshelf rows so they read as one wall).
+const INTERIOR_FURN := {
+	"hall": ["柱 石","柱 石","柱 灰石","柱 灰石","柱 大理石","柱 大理石","燭台 三灯","燭台 三灯","燭台 鉄","燭台 鉄","旗 赤 星","教卓 書見台","観葉 広葉","観葉 円錐樹","掲示板 大"],
+	"classroom": ["黒板 大 星陣","生徒机","生徒机 開いた本","生徒机 赤褐 筆記","生徒机 教科書","生徒机 実験","生徒机","高本棚 樫","高本棚 色揃え","教卓 書見台","観葉 椰子","観葉 丸刈り"],
+	"dining": ["調理かまど","流し台","樽","長食卓 樫","椅子 右向き","椅子 左向き","長食卓 赤褐","椅子 右向き","椅子 左向き","配膳カウンター","樽 葡萄酒","木箱 芋"],
+	"dorm": ["寝台 赤","寝台 青","寝台 緑","寝台 紫","箪笥 樫","姿見","寮の小本棚","寮机 樫","椅子 右向き","椅子 左向き","観葉 花木","観葉 細葉"],
+	"shop": ["角カウンター","旗 青 月","旗 紫 杖","木箱 林檎","木箱 芋","樽 水","樽 葡萄酒","木箱 空","観葉 丸刈り","観葉 細葉"],
+	"floor2": ["*高本棚 樫","*高本棚 赤褐","*高本棚 暗","*高本棚 色揃え","*高本棚 混在","*高本棚 空きあり","校長の重厚机","椅子 奥向き","椅子 奥向き","教卓 書見台","旗 黒 梟","柱 大理石","惑星運行儀"],
+	"tower": ["宝箱","*高本棚 混在"],
+	"basement": ["柱 暗木","柱 石","旗 赤褐 炎","木箱 林檎","木箱 芋","樽","大桶","横倒し酒樽","木箱 空","大桶","銭函"],
 }
 const WALKS = [preload("res://assets/sprites/sfc/hero_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_m_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_f_walk_sfc.png")]
 const NPCS = {"headmaster": preload("res://assets/sprites/sfc/npc_headmaster_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_sfc.png"), "teacher_mira": preload("res://assets/sprites/sfc/npc_teacher_mira_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_sfc.png"), "student_m2": preload("res://assets/sprites/sfc/npc_student_m2_sfc.png"), "student_f2": preload("res://assets/sprites/sfc/npc_student_f2_sfc.png"), "shopkeeper": preload("res://assets/sprites/sfc/npc_shopkeeper_sfc.png")}
@@ -175,11 +190,27 @@ func _build_map() -> void:
 			if blocked and not (spec.transitions as Dictionary).has(c): solids[c]=true
 	if INTERIORS.has(area_id): _build_north_wall()
 	for key in spec.transitions: transitions[key]=spec.transitions[key]
-	for entry in spec.objects:
-		var kind:String=entry[0]; var at:Vector2i=entry[1]; var obj:=Sprite2D.new(); obj.texture=OBJECTS[kind]; obj.position=_pos(at); add_child(obj)
-		var footprint:=Vector2i(maxi(1,ceili(float(obj.texture.get_width())/16.0)),maxi(1,ceili(float(obj.texture.get_height())/16.0)))
-		obj.position=Vector2((at.x+float(footprint.x)/2.0)*TILE, (at.y+footprint.y)*TILE)
-		obj.offset=Vector2(0,-float(obj.texture.get_height())/2.0)
+	for i in range(spec.objects.size()):
+		var entry: Array = spec.objects[i]
+		var kind:String=entry[0]; var at:Vector2i=entry[1]; var obj:=Sprite2D.new()
+		# Footprint (solids) always comes from the old object PNG, so interior art can change size freely.
+		var ground_tex: Texture2D=OBJECTS[kind]
+		var footprint:=Vector2i(maxi(1,ceili(float(ground_tex.get_width())/16.0)),maxi(1,ceili(float(ground_tex.get_height())/16.0)))
+		var shown:=Vector2(ground_tex.get_width(), ground_tex.get_height())
+		var art: Dictionary=_furniture_art(i) if INTERIORS.has(area_id) else {}
+		if art.is_empty():
+			obj.texture=ground_tex
+		else:
+			var rect: Rect2=art.rect
+			var crop_width:=footprint.x*TILE
+			if art.crop and rect.size.x>crop_width: rect.position.x+=(rect.size.x-crop_width)/2.0; rect.size.x=crop_width
+			obj.texture=art.tex; obj.region_enabled=true; obj.region_rect=rect; shown=rect.size
+		add_child(obj)
+		# Wall hangings (objects on row -1) hang from the wall base; everything else stands on its footprint.
+		var base_row:=at.y+footprint.y
+		if INTERIORS.has(area_id) and at.y<0: base_row=at.y+1
+		obj.position=Vector2((at.x+float(footprint.x)/2.0)*TILE, base_row*TILE)
+		obj.offset=Vector2(0,-shown.y/2.0)
 		if kind!="banner":
 			for oy in range(footprint.y):
 				for ox in range(footprint.x): solids[at+Vector2i(ox,oy)]=true
@@ -211,40 +242,57 @@ func _arena_tile(c: Vector2i) -> Sprite2D:
 func _interior_tile(c: Vector2i, castle_index: int) -> Sprite2D:
 	var look: Dictionary=INTERIORS[area_id]
 	var right:=map_size.x-1
-	if c.y==0:
-		var corner:=c.x==0 or c.x==right
-		var trim:=_add_tile(INTERIOR,9 if corner else 8,c); trim.flip_h=c.x==right
-		return trim
-	if c.x==0 or c.x==right or c.y==map_size.y-1 or castle_index==2: return _add_tile(INTERIOR,5,c) # side / south / partition walls
+	if c.y==0: return _part_tile(look.wall, Vector2i(posmod(c.x,3),2), c) # base of the wall
+	if c.x==0 or c.x==right or c.y==map_size.y-1 or castle_index==2: return _part_tile(look.wall, Vector2i(posmod(c.x,3),1), c) # side / south / partition walls
 	for rect in look.rugs:
-		if rect.has_point(c): return _rug_tile(c,look.rugs)
-	if look.has("marble") and look.marble.has_point(c):
-		return _add_tile(INTERIOR,19 if c.y==look.marble.end.y-1 else 18,c)
-	if int(look.floor)<0: return _add_tile(CASTLE,int(MAPS[area_id].floor),c)
-	var floor_tile:=_add_tile(INTERIOR,int(look.floor),c)
-	floor_tile.modulate=look.get("floor_tint",Color.WHITE)
-	return floor_tile
+		if rect.has_point(c): return _rug_tile(c,look.rugs,look.rug)
+	if look.has("marble") and look.marble.has_point(c): return _part_tile("大理石 白", Vector2i(posmod(c.x,4),posmod(c.y,4)), c)
+	# Floor parts are 64px repeats of 4x4 cells, so sampling by cell modulo 4 keeps the pattern seamless.
+	return _part_tile(look.floor, Vector2i(posmod(c.x,4),posmod(c.y,4)), c)
 
-# Overlapping rects form one rug: a cell gets a gold edge / corner on the sides with no rug neighbour.
-# Atlas art: 10 has its fringe at the bottom, 11 has its corner at the bottom right.
-func _rug_tile(c: Vector2i, rects: Array) -> Sprite2D:
-	var open := func(d: Vector2i) -> bool: return not rects.any(func(r): return r.has_point(c+d))
-	var up: bool=open.call(Vector2i.UP); var down: bool=open.call(Vector2i.DOWN); var left: bool=open.call(Vector2i.LEFT); var rightward: bool=open.call(Vector2i.RIGHT)
-	var index:=4; var turn:=0.0
-	if (up or down) and (left or rightward):
-		index=11; turn=(PI if left else -PI/2) if up else (PI/2 if left else 0.0)
-	elif up or down or left or rightward:
-		index=10; turn=0.0 if down else PI if up else PI/2 if left else -PI/2
-	var tile:=_add_tile(INTERIOR,index,c); tile.rotation=turn
+# Draws one 16px cell cut from a named part; sub is the cell index inside the part (parts are cut into 16px cells).
+func _part_tile(part_name: String, sub: Vector2i, c: Vector2i) -> Sprite2D:
+	var part:=InteriorArt.part(part_name)
+	var tile:=Sprite2D.new(); tile.texture=part.tex; tile.region_enabled=true
+	tile.region_rect=Rect2(part.rect.position+Vector2(sub.x*TILE,sub.y*TILE),Vector2(TILE,TILE))
+	tile.position=_pos(c)+Vector2(0,-8); add_child(tile)
 	return tile
 
-# Second row of the north wall, drawn above the map (y=-1) so no walkable cell is lost.
+# 9-slice rug from a 48px part: a cell is an edge or corner wherever its neighbour lies outside the rug.
+func _rug_tile(c: Vector2i, rects: Array, part_name: String) -> Sprite2D:
+	var open := func(d: Vector2i) -> bool: return not rects.any(func(r): return r.has_point(c+d))
+	var col:=1; var row:=1
+	if open.call(Vector2i.LEFT) and not open.call(Vector2i.RIGHT): col=0
+	elif open.call(Vector2i.RIGHT) and not open.call(Vector2i.LEFT): col=2
+	if open.call(Vector2i.UP) and not open.call(Vector2i.DOWN): row=0
+	elif open.call(Vector2i.DOWN) and not open.call(Vector2i.UP): row=2
+	return _part_tile(part_name, Vector2i(col,row), c)
+
+# North wall: three rows (y -3..-1) of the wall part above the map, plus the windows, banners and
+# hangings. Everything here is above row 0, so no walkable cell is covered.
 func _build_north_wall() -> void:
 	var look: Dictionary=INTERIORS[area_id]
 	for x in range(map_size.x):
-		var index:=7 if x in look.get("banners",[]) else 6 if x in look.windows else 5
-		var wall:=_add_tile(INTERIOR,index,Vector2i(x,-1))
-		if area_id=="basement": wall.modulate=Color(0.7,0.7,0.75)
+		for row in range(3):
+			_part_tile(look.wall, Vector2i(posmod(x,3),row), Vector2i(x,row-3))
+	for x in look.windows: _wall_hanging(look.window, x)
+	for x in look.get("banners",[]): _wall_hanging(look.banner, x)
+	for entry in look.get("deco",[]): _wall_hanging(entry[0], entry[1])
+
+# A hanging picture or window: its left edge on cell x, its bottom on the wall base (row 0 top).
+func _wall_hanging(part_name: String, x: int) -> void:
+	if part_name=="": return
+	var part:=InteriorArt.part(part_name)
+	var hang:=Sprite2D.new(); hang.texture=part.tex; hang.region_enabled=true; hang.region_rect=part.rect
+	hang.centered=false; hang.position=Vector2(x*TILE, -part.rect.size.y); hang.z_index=1; add_child(hang) # z above the wall tiles (y-sort would hide them)
+
+# Interior furniture art for MAPS[area].objects[index]; empty when the area has no art list.
+func _furniture_art(index: int) -> Dictionary:
+	var names: Array=INTERIOR_FURN.get(area_id,[])
+	if index>=names.size(): return {}
+	var raw:=str(names[index]); var part:=InteriorArt.part(raw.trim_prefix("*"))
+	if part.is_empty(): push_error("field_map: unknown interior part '%s'" % raw); return {}
+	return {"tex": part.tex, "rect": part.rect, "crop": raw.begins_with("*")}
 
 func _flag(id: String) -> bool:
 	var gs=_game_state()
@@ -307,7 +355,7 @@ func is_blocked() -> bool:
 	return blocker.is_valid() and bool(blocker.call())
 
 func _pos(c: Vector2i) -> Vector2: return Vector2(c.x*TILE+8,c.y*TILE+16)
-func _view_top() -> int: return -TILE if INTERIORS.has(area_id) else 0
+func _view_top() -> int: return -3*TILE if INTERIORS.has(area_id) else 0 # interiors show the 3-row north wall
 func _camera_target(world_pos: Vector2) -> Vector2:
 	var viewport_size:=Vector2(480,270) if not is_inside_tree() else get_viewport_rect().size
 	var half:=viewport_size/2.0
