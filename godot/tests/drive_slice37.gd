@@ -58,7 +58,7 @@ func _run() -> void:
 	GameState.data.party[1].hp = 60
 	GameState.data.inventory["item.herb"] = 2
 	main._clear()
-	main._setup_field_map("courtyard", Vector2i(18, 17))
+	main._setup_field_map("out_front", Vector2i(20, 20))
 	await _wait()
 
 	var entry: Button = null

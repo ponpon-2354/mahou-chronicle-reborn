@@ -61,6 +61,7 @@ def north_hall():
     g[6][0] = 'D'; g[6][30] = 'D'          # infirmary (west), council (east)
     g[10][15] = 'D'; g[10][14] = '='; g[10][16] = '='  # basement stairs (legacy basement)
     g[12][5] = 'D'; g[12][25] = 'D'         # to the lobby
+    g[1][14] = g[1][15] = g[1][16] = 'D'    # 裏大扉 to the校庭 (slice 3.13, cross-file: field_map.gd LEGACY_LINKS)
     set_rect(g, 2, 2, 4, 2, 'B'); set_rect(g, 26, 2, 28, 2, 'B')
     set_rect(g, 9, 6, 11, 6, 'S'); set_rect(g, 19, 6, 21, 6, 'S')
     return g

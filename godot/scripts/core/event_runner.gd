@@ -59,7 +59,7 @@ func _next() -> void:
 			"autosave": SaveManager.save_slot("save_auto")
 			"goto_area":
 				var at: Array=cmd.get("spawn",[0,0])
-				waiting=true; goto_requested.emit(str(cmd.get("area","courtyard")),Vector2i(int(at[0]),int(at[1]))); return
+				waiting=true; goto_requested.emit(str(cmd.get("area","out_front")),Vector2i(int(at[0]),int(at[1]))); return
 			"sleep": waiting=true; sleep_requested.emit(); return
 			"actor_enter":
 				var from: Array=cmd.get("from",[0,0]); var to: Array=cmd.get("to",[0,0])

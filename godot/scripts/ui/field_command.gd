@@ -170,7 +170,7 @@ func _use_return_feather() -> void:
 		main._toast("森の中でだけ使えます"); return
 	GameState.data.inventory["item.return_feather"] = int(GameState.data.inventory["item.return_feather"]) - 1
 	close()
-	main._clear(); main._setup_field_map("courtyard", Vector2i(18, 17)); GameState.data.location = "school"
+	main._clear(); main._setup_field_map("out_front", Vector2i(20, 20)); GameState.data.location = "school"
 	main._toast("学院に戻りました")
 
 # ---- つよさ ----

@@ -27,14 +27,14 @@ func _ready() -> void:
 	await get_tree().create_timer(0.08).timeout
 	await _shot("hall-walk")
 	await get_tree().create_timer(1.0).timeout
-	main.field_map.setup("courtyard", Vector2i(18, 17))
+	main.field_map.setup("out_front", Vector2i(20, 20))
 	await get_tree().create_timer(1.0).timeout
-	_report_feet(main.field_map, "courtyard")
-	await _shot("courtyard")
-	main.field_map.setup("shop", Vector2i(2, 7))
+	_report_feet(main.field_map, "out_front")
+	await _shot("out_front")
+	main.field_map.setup("an2_shop", Vector2i(5, 7))
 	await get_tree().create_timer(1.0).timeout
-	_report_feet(main.field_map, "shop")
-	await _shot("shop")
+	_report_feet(main.field_map, "an2_shop")
+	await _shot("an2_shop")
 	main.field_map.setup("floor2", Vector2i(15, 15))
 	await get_tree().create_timer(1.0).timeout
 	_report_feet(main.field_map, "floor2")

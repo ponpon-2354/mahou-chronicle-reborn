@@ -7,7 +7,7 @@ const FieldCommand = preload("res://scripts/ui/field_command.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
 const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
-const BUILD_ID = "slice312-academy1-20261129"
+const BUILD_ID = "slice313-academy2-20261130"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -60,7 +60,7 @@ var battle_turn_actor := ""
 var battle_pending_command: Dictionary = {}
 var battle_round_events: Array = []
 var battle_fled := false
-var battle_return_area := "courtyard"
+var battle_return_area := "out_front"
 var battle_return_cell := Vector2i(18,17)
 var facility: Node
 var field_command: Node
@@ -164,7 +164,7 @@ func _on_field_transition(area: String, spawn: Vector2i) -> void:
 		field_map.cell-=field_map.facing; field_map.history.pop_front(); field_map.complete_transition(); _say_once("",DataDB.text(guard_key)); return
 	var from_area: String = field_map.area_id
 	await _fade_to(area,spawn)
-	if from_area=="cave" and area=="courtyard" and GameState.data.flags.get("ch01.cave_done",false) and not GameState.data.flags.get("ch01.cave_return_talked",false):
+	if from_area=="cave" and area=="out_front" and GameState.data.flags.get("ch01.cave_done",false) and not GameState.data.flags.get("ch01.cave_return_talked",false):
 		runner.run("cave_return")
 	_check_triggers()
 
@@ -235,7 +235,7 @@ func _on_field_interaction(kind: String, id: String) -> void:
 			if flags.get("ch01.tour_done",false) and GameState.data.day==1: runner.run("sleep")
 			else: _show_dorm_choice()
 		"infirmary": GameState.heal_party(); _say_once("","ベッドで休んだ。全員の体力と魔力が回復した。")
-		"exit": _on_field_transition(id,Vector2i(24,34) if id=="forest" else Vector2i(18,17))
+		"exit": _on_field_transition(id,Vector2i(24,34) if id=="forest" else Vector2i(20,20))
 		"chest": _say_once("","（からっぽ）")
 		"npc" when id=="sealed_door": _say_once("","扉は封印されている。")
 		"boss":
@@ -359,7 +359,7 @@ func show_create() -> void:
 		_clear(); ambient.reset(); _setup_field_map("hall_main",Vector2i(15,9)); runner.run("opening"))
 	_button("戻る",show_title)
 func show_school() -> void:
-	_clear(); _setup_field_map("courtyard"); GameState.data.location="school"
+	_clear(); _setup_field_map("out_front"); GameState.data.location="school"
 func show_forest() -> void:
 	_clear(); _setup_field_map("forest"); GameState.data.location="forest"
 func show_cave() -> void:
@@ -472,8 +472,8 @@ func _say_once(speaker: String, text: String) -> void: _show_say(speaker,text)
 func _toast(message: String) -> void:
 	var d=AcceptDialog.new(); d.dialog_text=message; system_layer.add_child(d); d.popup_centered()
 func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
-	battle_return_area=field_map.area_id if is_instance_valid(field_map) else (GameState.data.location if GameState.data.location in ["forest","cave"] else "courtyard")
-	battle_return_cell=field_map.cell if is_instance_valid(field_map) else Vector2i(24,34) if battle_return_area=="forest" else Vector2i(18,17)
+	battle_return_area=field_map.area_id if is_instance_valid(field_map) else (GameState.data.location if GameState.data.location in ["forest","cave"] else "out_front")
+	battle_return_cell=field_map.cell if is_instance_valid(field_map) else Vector2i(24,34) if battle_return_area=="forest" else Vector2i(20,20)
 	if not mock_return.is_empty():
 		battle_return_area=mock_return.area; battle_return_cell=mock_return.cell
 	_clear()
@@ -777,7 +777,7 @@ func _battle_background_path(enemies: Array) -> String:
 	if not mock_return.is_empty(): return BATTLE_ART_DIR+"backgrounds/bg_arena.png"
 	for enemy in enemies:
 		if str(enemy.id)=="enemy.exam_construct": return BATTLE_ART_DIR+"backgrounds/bg_academy.png"
-	var by_area={"forest":"bg_forest","cave":"bg_cave","courtyard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
+	var by_area={"forest":"bg_forest","cave":"bg_cave","out_front":"bg_courtyard","out_yard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
 	return BATTLE_ART_DIR+"backgrounds/%s.png" % by_area.get(battle_return_area,"bg_academy")
 
 # Teacher mock opponents are 16x24 field sprites; they are shown at a whole 3x so the pixels stay crisp.
@@ -917,7 +917,7 @@ func _restore_battle_field() -> void:
 func _game_over() -> void:
 	_clear(); _label("ゲームオーバー",26); _label("オートセーブがあればタイトルから再開できます"); _button("タイトルへ",show_title)
 func show_chapter_end() -> void:
-	var area: String = field_map.area_id if is_instance_valid(field_map) else "courtyard"
+	var area: String = field_map.area_id if is_instance_valid(field_map) else "out_front"
 	var cell: Vector2i = field_map.cell if is_instance_valid(field_map) else Vector2i(-1,-1)
 	_clear(); _label(DataDB.text("chapter1.title"),30); _label(DataDB.text("chapter1.subtitle"),14); _label("プレイ時間 %.1f 分" % (GameState.data.playtime/60.0),12)
 	_button("学院を歩く",func(): _clear(); _setup_field_map(area,cell); GameState.data.location=_location_for(area))
@@ -944,7 +944,7 @@ func _run_route_test() -> void:
 	_clear(); ambient.reset(); _setup_field_map("hall_main",Vector2i(15,9))
 	runner.run("opening")
 	checks.append(["character creation -> opening: hero alone on day 1",joined.call()==1 and GameState.data.day==1])
-	checks.append(["tour visits every spot in order and ends at the dorm (the dorm talk ends there too)",route_visited==["courtyard","cls_01","dining","shop","m2_hall","dorm","dorm"] and flag.call("ch01.tour_done") and field_map.area_id=="dorm" and not runner.active])
+	checks.append(["tour visits every spot in order and ends at the dorm (the dorm talk ends there too)",route_visited==["out_front","cls_01","an1_dining","an2_shop","m2_hall","dorm","dorm"] and flag.call("ch01.tour_done") and field_map.area_id=="dorm" and not runner.active])
 	_on_field_interaction("dorm","dorm")
 	var auto=SaveManager.core.load_game("save_auto")
 	checks.append(["sleeping advances to day 2, heals and autosaves",GameState.data.day==2 and auto!=null and auto.day==2])

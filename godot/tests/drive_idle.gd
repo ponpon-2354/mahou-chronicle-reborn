@@ -18,11 +18,11 @@ func _run() -> void:
 	for member in GameState.data.party:
 		member.joined = true
 	GameState.data.location = "school"
-	main._setup_field_map("courtyard", Vector2i(18, 17))
+	main._setup_field_map("out_front", Vector2i(20, 20))
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var fm = main.field_map
-	_check("field map in courtyard", fm != null and fm.area_id == "courtyard")
+	_check("field map in out_front", fm != null and fm.area_id == "out_front")
 	_check("npc sprites registered for idle", fm.npc_sprites.size() >= 2)
 	var leader_frames := {}
 	var npc_frames := {}

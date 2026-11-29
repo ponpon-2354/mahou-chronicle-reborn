@@ -103,7 +103,7 @@ func _run() -> void:
 	GameState.data.flags = {"ch01.tour_done": true, "ch01.lesson_done": true, "ch01.practical_briefed": true}
 	GameState.data.day = 2
 	main.ambient.reset()
-	main._clear(); main._setup_field_map("dining", Vector2i(13, 8))
+	main._clear(); main._setup_field_map("an1_dining", Vector2i(13, 10))
 	var talk_text := DataDB.text("amb.rikka_toma.s2.1")
 	var waited := 0.0
 	while not _bubble(main).contains(talk_text) and waited < 30.0:

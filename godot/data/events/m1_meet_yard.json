@@ -10,6 +10,6 @@
   {"op": "say", "speaker": "金髪の少年", "text_key": "m1c.06"},
   {"op": "say", "speaker": "", "text_key": "m1c.n03"},
   {"op": "say", "speaker": "金髪の少年", "text_key": "m1c.07"},
-  {"op": "actor_enter", "actor": "companion_m", "from": [5, 9], "to": [0, 9]},
+  {"op": "actor_enter", "actor": "companion_m", "from": [5, 9], "to": [1, 9]},
   {"op": "flag", "id": "ch01.m1_met_yard", "value": true}
 ]

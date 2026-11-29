@@ -107,7 +107,7 @@ func _run() -> void:
 func _test_shop() -> void:
 	var by_id := func(id: String) -> int: return Economy.sell_price(DataDB.get_record(id))
 	_check("sell price is 40% rounded down (5G->2, 8G->3, 4G->1, no price->0)", by_id.call("item.herb") == 2 and by_id.call("item.magic_water") == 3 and by_id.call("item.antidote_herb") == 1 and by_id.call("item.return_feather") == 0)
-	await _open_map("shop", Vector2i(9, 4))
+	await _open_map("an2_shop", Vector2i(14, 3))
 	await _talk("up")
 	_check("shop: talking to the keeper opens buy / sell / leave and locks the field", main.dialogue_box != null and _find_button(main.dialogue_box, "買う") != null and _find_button(main.dialogue_box, "売る") != null and _find_button(main.dialogue_box, "やめる") != null and main._field_blocked())
 	await _shot("shop_menu")

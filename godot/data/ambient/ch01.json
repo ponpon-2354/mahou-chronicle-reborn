@@ -3,7 +3,7 @@
     "id": "amb.gareth_rikka.s1",
     "kind": "scene",
     "stage": "s1",
-    "area": "courtyard",
+    "area": "out_front",
     "members": [
       {
         "who": "gareth",
@@ -162,7 +162,7 @@
     "id": "amb.moba_mobb.s1",
     "kind": "scene",
     "stage": "s1",
-    "area": "shop",
+    "area": "an2_shop",
     "members": [
       {
         "who": "mob_a",
@@ -204,7 +204,7 @@
     "id": "amb.rikka_toma.s2",
     "kind": "scene",
     "stage": "s2",
-    "area": "dining",
+    "area": "an1_dining",
     "members": [
       {
         "who": "rikka",
@@ -258,21 +258,21 @@
     "id": "amb.gareth_roy.s2",
     "kind": "scene",
     "stage": "s2",
-    "area": "courtyard",
+    "area": "out_front",
     "members": [
       {
         "who": "gareth",
         "cell": [
-          25,
-          2
+          24,
+          9
         ],
         "role": "host"
       },
       {
         "who": "roy",
         "cell": [
-          26,
-          2
+          25,
+          9
         ],
         "role": "visitor"
       }
@@ -419,7 +419,7 @@
     "id": "amb.roy_toma.s3",
     "kind": "scene",
     "stage": "s3",
-    "area": "courtyard",
+    "area": "out_front",
     "members": [
       {
         "who": "roy",
@@ -634,7 +634,7 @@
     "id": "amb.gareth_rikka.s4",
     "kind": "scene",
     "stage": "s4",
-    "area": "courtyard",
+    "area": "out_front",
     "members": [
       {
         "who": "gareth",
@@ -688,7 +688,7 @@
     "id": "amb.neri_roy.s4",
     "kind": "scene",
     "stage": "s4",
-    "area": "shop",
+    "area": "an2_shop",
     "members": [
       {
         "who": "roy",
@@ -896,7 +896,7 @@
     "id": "amb.neri_roy_toma.s5",
     "kind": "scene",
     "stage": "s5",
-    "area": "dining",
+    "area": "an1_dining",
     "members": [
       {
         "who": "toma",
@@ -1112,7 +1112,7 @@
     "id": "amb.pass_dining.s1",
     "kind": "voice",
     "stage": "s1",
-    "area": "dining",
+    "area": "an1_dining",
     "lines": [
       {
         "speaker": "生徒の声",
@@ -1124,7 +1124,7 @@
     "id": "amb.pass_dining.s3",
     "kind": "voice",
     "stage": "s3",
-    "area": "dining",
+    "area": "an1_dining",
     "lines": [
       {
         "speaker": "生徒の声",
@@ -1136,7 +1136,7 @@
     "id": "amb.pass_dining.s4",
     "kind": "voice",
     "stage": "s4",
-    "area": "dining",
+    "area": "an1_dining",
     "lines": [
       {
         "speaker": "生徒の声",
@@ -1148,7 +1148,7 @@
     "id": "amb.pass_dining.s5",
     "kind": "voice",
     "stage": "s5",
-    "area": "dining",
+    "area": "an1_dining",
     "lines": [
       {
         "speaker": "生徒の声",
@@ -1288,7 +1288,7 @@
     "id": "amb.pass_shop.s2",
     "kind": "voice",
     "stage": "s2",
-    "area": "shop",
+    "area": "an2_shop",
     "lines": [
       {
         "speaker": "生徒の声",
@@ -1300,7 +1300,7 @@
     "id": "amb.pass_shop.s3",
     "kind": "voice",
     "stage": "s3",
-    "area": "shop",
+    "area": "an2_shop",
     "lines": [
       {
         "speaker": "生徒の声",
@@ -1316,7 +1316,7 @@
     "id": "amb.pass_yard.s1",
     "kind": "voice",
     "stage": "s1",
-    "area": "courtyard",
+    "area": "out_front",
     "lines": [
       {
         "speaker": "生徒の声",
@@ -1332,7 +1332,7 @@
     "id": "amb.pass_yard.s2",
     "kind": "voice",
     "stage": "s2",
-    "area": "courtyard",
+    "area": "out_front",
     "lines": [
       {
         "speaker": "生徒の声",
@@ -1344,7 +1344,7 @@
     "id": "amb.pass_yard.s5",
     "kind": "voice",
     "stage": "s5",
-    "area": "courtyard",
+    "area": "out_front",
     "lines": [
       {
         "speaker": "生徒の声",

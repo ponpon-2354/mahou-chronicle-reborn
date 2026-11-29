@@ -5,21 +5,21 @@
     "art": "student_m",
     "places": {
       "s1": {
-        "area": "dining",
+        "area": "an1_dining",
         "cell": [
           13,
           10
         ]
       },
       "s2": {
-        "area": "shop",
+        "area": "an2_shop",
         "cell": [
           13,
           7
         ]
       },
       "s3": {
-        "area": "dining",
+        "area": "an1_dining",
         "cell": [
           13,
           10
@@ -33,7 +33,7 @@
         ]
       },
       "s5": {
-        "area": "dining",
+        "area": "an1_dining",
         "cell": [
           13,
           10
@@ -54,7 +54,7 @@
         ]
       },
       "s2": {
-        "area": "dining",
+        "area": "an1_dining",
         "cell": [
           13,
           10
@@ -68,7 +68,7 @@
         ]
       },
       "s4": {
-        "area": "dining",
+        "area": "an1_dining",
         "cell": [
           13,
           10
@@ -89,17 +89,17 @@
     "art": "student_m2",
     "places": {
       "s1": {
-        "area": "courtyard",
+        "area": "out_front",
         "cell": [
           13,
           10
         ]
       },
       "s2": {
-        "area": "courtyard",
+        "area": "out_front",
         "cell": [
-          25,
-          2
+          24,
+          9
         ]
       },
       "s3": {
@@ -110,7 +110,7 @@
         ]
       },
       "s4": {
-        "area": "courtyard",
+        "area": "out_front",
         "cell": [
           13,
           10
@@ -159,7 +159,7 @@
         ]
       },
       "s5": {
-        "area": "courtyard",
+        "area": "out_front",
         "cell": [
           13,
           10
@@ -187,14 +187,14 @@
         ]
       },
       "s3": {
-        "area": "courtyard",
+        "area": "out_front",
         "cell": [
           13,
           10
         ]
       },
       "s4": {
-        "area": "shop",
+        "area": "an2_shop",
         "cell": [
           13,
           7
@@ -267,21 +267,21 @@
     "art": "student_m2",
     "places": {
       "s1": {
-        "area": "shop",
+        "area": "an2_shop",
         "cell": [
           13,
           7
         ]
       },
       "s2": {
-        "area": "courtyard",
+        "area": "out_front",
         "cell": [
           13,
           10
         ]
       },
       "s3": {
-        "area": "shop",
+        "area": "an2_shop",
         "cell": [
           13,
           7
@@ -314,10 +314,10 @@
     "art": "student_f",
     "places": {
       "s1": {
-        "area": "courtyard",
+        "area": "out_front",
         "cell": [
-          25,
-          2
+          16,
+          9
         ]
       },
       "s2": {
@@ -328,10 +328,10 @@
         ]
       },
       "s3": {
-        "area": "courtyard",
+        "area": "out_front",
         "cell": [
-          25,
-          2
+          16,
+          9
         ]
       },
       "s4": {
@@ -342,7 +342,7 @@
         ]
       },
       "s5": {
-        "area": "shop",
+        "area": "an2_shop",
         "cell": [
           13,
           7

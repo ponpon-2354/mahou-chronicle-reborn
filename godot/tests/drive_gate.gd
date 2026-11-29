@@ -26,27 +26,27 @@ func _run() -> void:
 	GameState.data.flags["ch01.fire_learned"] = true
 	GameState.data.flags["ch01.tour_done"] = true
 	GameState.data.flags["ch01.exam_announced"] = true
-	# the courtyard morning talk (day 2) is a trigger; this test is about the gates, so it is already seen
+	# the front morning talk (day 2) is a trigger; this test is about the gates, so it is already seen
 	GameState.data.flags["ch01.m1_met_yard"] = true
 	GameState.data.day = 2
 	main._clear()
 	main._setup_field_map("m1_lobby", Vector2i(15, 14))
 	await get_tree().create_timer(1.0).timeout
-	# --- Test A: hold UP through the whole transition into the courtyard.
-	# Arrival spawn (18,2) is two cells below the courtyard door (18,0). With the
+	# --- Test A: hold UP through the whole transition into the front (out_front).
+	# Arrival spawn (20,8) is two cells below the lobby door (20,6). With the
 	# fade-in movement lock, the held key must only start moving after the
 	# transition completes, then step onto the door and transition properly.
-	main._on_field_transition("courtyard", Vector2i(18, 2))
+	main._on_field_transition("out_front", Vector2i(20, 8))
 	_key(KEY_UP, true)
 	await get_tree().create_timer(1.4).timeout
 	_key(KEY_UP, false)
 	await get_tree().create_timer(1.6).timeout
 	print("A: area=", main.field_map.area_id, " cell=", main.field_map.cell)
 	_check("A: door stepped on after fade-in transitions back to the lobby", main.field_map.area_id == "m1_lobby")
-	# --- Setup for B/C: courtyard just south of the forest gate, exam not announced.
+	# --- Setup for B/C: the front just west of the forest gate (40,20), exam not announced.
 	GameState.data.flags["ch01.exam_announced"] = false
 	main._clear()
-	main._setup_field_map("courtyard", Vector2i(23, 1))
+	main._setup_field_map("out_front", Vector2i(39, 20))
 	await get_tree().create_timer(1.0).timeout
 	var fm = main.field_map
 	# --- Test C: a same-frame tap (press+release) still moves one cell.
@@ -54,23 +54,23 @@ func _run() -> void:
 	_key(KEY_LEFT, false)
 	await get_tree().create_timer(0.6).timeout
 	print("C: cell=", fm.cell)
-	_check("C: same-frame tap moves one cell west via queue", fm.cell == Vector2i(22, 1))
+	_check("C: same-frame tap moves one cell west via queue", fm.cell == Vector2i(38, 20))
 	fm.move_dir("right")
 	await get_tree().create_timer(0.4).timeout
-	_check("C: returned to gate approach (23,1)", fm.cell == Vector2i(23, 1))
+	_check("C: returned to gate approach (39,20)", fm.cell == Vector2i(39, 20))
 	# --- Test B: forest guard rolls the leader back off the gate cell.
-	fm.move_dir("up")
+	fm.move_dir("right")
 	await get_tree().create_timer(0.3).timeout
 	print("B: after guard cell=", fm.cell, " area=", fm.area_id)
-	_check("B: guard rejection rolls back to (23,1)", fm.cell == Vector2i(23, 1) and fm.area_id == "courtyard")
+	_check("B: guard rejection rolls back to (39,20)", fm.cell == Vector2i(39, 20) and fm.area_id == "out_front")
 	# The guard message locks movement until it is closed.
 	fm.move_dir("down")
 	await get_tree().create_timer(0.3).timeout
-	_check("B: movement is locked while the guard message is open", fm.cell == Vector2i(23, 1))
+	_check("B: movement is locked while the guard message is open", fm.cell == Vector2i(39, 20))
 	main.dialogue_box.free()
 	main.dialogue_box = null
 	GameState.data.flags["ch01.exam_announced"] = true
-	fm.move_dir("up")
+	fm.move_dir("right")
 	await get_tree().create_timer(1.6).timeout
 	print("B: after allowed cell=", main.field_map.cell, " area=", main.field_map.area_id)
 	_check("B: gate works once the exam is announced", main.field_map.area_id == "forest")

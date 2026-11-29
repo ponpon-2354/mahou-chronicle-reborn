@@ -91,7 +91,7 @@ func _run() -> void:
 	# The rest of the route needs the full party and an announced exam.
 	GameState.data.party[2].joined = true
 	GameState.data.flags["ch01.exam_announced"] = true
-	# Continue: lobby south door -> courtyard -> north gate -> forest.
+	# Continue: lobby south door -> the front -> east gate -> forest.
 	await _goto(main, Vector2i(73, 2))
 	await _goto(main, Vector2i(73, 6))
 	await _goto(main, Vector2i(74, 6))
@@ -99,14 +99,16 @@ func _run() -> void:
 	_check("corridor: east end reaches the lobby", main.field_map.area_id == "m1_lobby")
 	await _goto(main, Vector2i(15, 24))
 	await get_tree().create_timer(1.2).timeout
-	_check("lobby: south door reaches courtyard", main.field_map.area_id == "courtyard")
-	await _goto(main, Vector2i(23, 2))
+	_check("lobby: south door reaches the front (out_front)", main.field_map.area_id == "out_front")
+	# the tower block (27-39, 12-18) blocks the straight line, so go round it along row 20
+	await _goto(main, Vector2i(25, 20))
+	await _goto(main, Vector2i(39, 20))
 	print("at gate approach cell=", main.field_map.cell, " exam_announced=", GameState.data.flags.get("ch01.exam_announced", false))
 	for i in range(4):
-		await _hold(KEY_UP, 0.25)
+		await _hold(KEY_RIGHT, 0.25)
 		if main.field_map.area_id == "forest":
 			break
-	_check("courtyard: north gate reaches forest with party (key holds)", main.field_map.area_id == "forest")
+	_check("front: east gate reaches forest with party (key holds)", main.field_map.area_id == "forest")
 	print("Classroom drive done: ", failures, " failure(s)")
 	get_tree().quit(failures)
 

@@ -19,27 +19,27 @@ func _run() -> void:
 	GS = root.get_node("GameState")
 	GS.new_game(["アリス","ベン","クロエ"],[0,1,2],"normal")
 	map=MapScript.new(); root.add_child(map); map.transition_requested.connect(_capture_transition)
-	map.setup("courtyard")
+	map.setup("out_front")
 	await process_frame
 	var camera=map.camera
 	_check("unjoined companions are not drawn at start",map.followers.is_empty())
 	var before=camera.position
-	await _walk_to(Vector2i(18,17),Vector2i(19,17))
+	await _walk_to(Vector2i(20,20),Vector2i(21,20))
 	_check("camera follows the leader while walking", camera.position.distance_to(before)>1.0)
 	_check("camera clamps to map edges", camera.position.y <= map.map_size.y*16-135 and camera.position.x >= 240)
 
 	var old_camera=camera
-	map.setup("courtyard"); await process_frame
+	map.setup("out_front"); await process_frame
 	_check("map setup replaces camera reference immediately",not is_instance_valid(old_camera) and is_instance_valid(map.camera))
 	camera=map.camera
 	var camera_before=camera.position
-	await _walk_to(Vector2i(18,17),Vector2i(19,17))
+	await _walk_to(Vector2i(20,20),Vector2i(21,20))
 	_check("camera follows after repeated map setup",camera.position.distance_to(camera_before)>1.0)
 	for member in GS.data.party: member.joined=true
-	map.setup("courtyard"); await process_frame
+	map.setup("out_front"); await process_frame
 	_check("joined companions are drawn",map.followers.size()==2)
-	var ok_hall=await _enter_transition(Vector2i(18,0),"m1_lobby")
-	_check("courtyard -> lobby transition by walking onto door",ok_hall)
+	var ok_hall=await _enter_transition(Vector2i(20,6),"m1_lobby")
+	_check("front -> lobby transition by walking onto door",ok_hall)
 	var ok_west=await _enter_transition(Vector2i(0,15),"m1_west")
 	_check("lobby -> west corridor by walking onto the passage",ok_west)
 	var ok_class=await _enter_transition(Vector2i(7,1),"cls_01")
@@ -54,13 +54,12 @@ func _run() -> void:
 
 	map.setup("m1_lobby",Vector2i(15,14)); await process_frame
 	_check("lobby -> 2F stair hall by walking onto stairs",await _enter_transition(Vector2i(15,4),"m2_hall"))
-	map.setup("courtyard"); await process_frame
-	map.cell=Vector2i(25,4); map.leader.position=map._pos(map.cell)
-	_check("courtyard -> forest transition by walking onto gate",await _enter_transition(Vector2i(23,0),"forest"))
-	_check("forest -> courtyard return by walking onto exit",await _enter_transition(Vector2i(24,35),"courtyard"))
+	map.setup("out_front"); await process_frame
+	_check("front -> forest transition by walking onto the east gate",await _enter_transition(Vector2i(40,20),"forest"))
+	_check("forest -> front return by walking onto exit",await _enter_transition(Vector2i(24,35),"out_front") and map.cell==Vector2i(39,20))
 	# --- training cave: connection, BFS reachability and a real walk to the deepest hall and back
-	map.setup("courtyard",Vector2i(33,5)); await process_frame
-	_check("courtyard -> cave transition by walking onto the east gate",await _enter_transition(Vector2i(35,5),"cave"))
+	map.setup("out_front",Vector2i(39,10)); await process_frame
+	_check("front -> cave transition by walking onto the east gate",await _enter_transition(Vector2i(40,10),"cave"))
 	_check("cave arrival is the entrance (1,14)",map.cell==Vector2i(1,14))
 	GS.data.flags["ch01.practical_briefed"]=true
 	map.setup("cave",Vector2i(1,14)); await process_frame
@@ -73,20 +72,35 @@ func _run() -> void:
 	_check("cave BFS: every walkable cell is reachable from the entrance",unreached==0)
 	_check("cave BFS: the cell in front of Mira (24,4) is reachable",reached.has(Vector2i(24,4)) and map.places.get(Vector2i(24,3),[])==["cave_teacher","mira"])
 	_check("cave: walk from the entrance to Mira",await _walk_to(map.cell,Vector2i(24,4)))
-	_check("cave: walk back and exit to the courtyard",await _enter_transition(Vector2i(0,14),"courtyard") and map.cell==Vector2i(34,5))
+	_check("cave: walk back and exit to the front",await _enter_transition(Vector2i(0,14),"out_front") and map.cell==Vector2i(39,10))
 	GS.data.flags.erase("ch01.practical_briefed")
 	for route in [
-		["courtyard",Vector2i(2,9),Vector2i(0,9),"dorm"],
-		["dorm",Vector2i(21,7),Vector2i(23,7),"courtyard"],
-		["courtyard",Vector2i(33,9),Vector2i(35,9),"shop"],
-		["shop",Vector2i(1,7),Vector2i(0,7),"courtyard"],
-		["courtyard",Vector2i(1,14),Vector2i(0,14),"dining"],
-		["dining",Vector2i(1,8),Vector2i(0,8),"courtyard"],
-		["m1_lobby",Vector2i(15,23),Vector2i(15,24),"courtyard"],
+		["out_front",Vector2i(1,9),Vector2i(0,9),"dorm"],
+		["dorm",Vector2i(21,7),Vector2i(23,7),"out_front"],
+		["an1_dining",Vector2i(37,5),Vector2i(37,4),"an2_shop"],
+		["an2_shop",Vector2i(31,17),Vector2i(31,18),"an1_dining"],
+		["out_west",Vector2i(14,15),Vector2i(14,14),"an1_dining"],
+		["an1_dining",Vector2i(20,23),Vector2i(20,24),"out_west"],
+		["an1_dining",Vector2i(8,2),Vector2i(8,1),"an_kitchen"],
+		["an_kitchen",Vector2i(8,9),Vector2i(8,10),"an1_dining"],
+		["out_west",Vector2i(31,29),Vector2i(31,28),"workshop"],
+		["workshop",Vector2i(8,11),Vector2i(8,12),"out_west"],
+		["out_front",Vector2i(20,9),Vector2i(20,6),"m1_lobby"],
+		["m1_lobby",Vector2i(15,23),Vector2i(15,24),"out_front"],
+		["m1_north",Vector2i(15,3),Vector2i(15,1),"out_yard"],
+		["out_yard",Vector2i(30,43),Vector2i(30,44),"m1_north"],
 		["m1_north",Vector2i(15,9),Vector2i(15,10),"basement"],
 		["basement",Vector2i(1,2),Vector2i(0,2),"m1_north"],
-		["courtyard",Vector2i(31,1),Vector2i(31,0),"tower"],
-		["tower",Vector2i(1,10),Vector2i(0,10),"courtyard"],
+		["out_front",Vector2i(33,19),Vector2i(33,18),"tower"],
+		["tower",Vector2i(6,11),Vector2i(6,12),"out_front"],
+		["out_yard",Vector2i(1,22),Vector2i(0,22),"out_west"],
+		["out_west",Vector2i(39,16),Vector2i(40,16),"out_yard"],
+		["out_west",Vector2i(20,39),Vector2i(20,40),"out_front"],
+		["out_front",Vector2i(1,30),Vector2i(0,30),"out_west"],
+		["out_front",Vector2i(20,38),Vector2i(20,40),"out_gate"],
+		["out_gate",Vector2i(15,1),Vector2i(15,0),"out_front"],
+		["out_gate",Vector2i(24,9),Vector2i(24,8),"guard"],
+		["guard",Vector2i(5,7),Vector2i(5,8),"out_gate"],
 		["cls_01",Vector2i(7,11),Vector2i(7,12),"m1_west"],
 		["m2_hall",Vector2i(15,15),Vector2i(15,16),"m1_lobby"]
 	]:
@@ -97,12 +111,12 @@ func _run() -> void:
 	root.add_child(main)
 	await process_frame
 	GS.new_game(["アリス","ベン","クロエ"],[0,1,2],"normal")
-	for guard in [["cave","ch01.practical_briefed",Vector2i(34,5),"right",Vector2i(35,5)],["forest","ch01.exam_announced",Vector2i(23,1),"up",Vector2i(23,0)]]:
+	for guard in [["cave","ch01.practical_briefed",Vector2i(39,10),"right",Vector2i(40,10)],["forest","ch01.exam_announced",Vector2i(39,20),"right",Vector2i(40,20)]]:
 		# the other story flags must not open this gate
 		GS.data.flags={"ch01.tour_done":true,"ch01.cave_done":true} if guard[0]=="forest" else {"ch01.tour_done":true,"ch01.lesson_done":true}
-		main._clear(); main._setup_field_map("courtyard",guard[2]); await process_frame; await process_frame
+		main._clear(); main._setup_field_map("out_front",guard[2]); await process_frame; await process_frame
 		main.field_map.move_dir(guard[3]); await create_timer(0.3).timeout
-		_check("%s entry is blocked before %s" % [guard[0],guard[1]],main.field_map.area_id=="courtyard" and main.field_map.cell==guard[2] and not main.field_map.pending_transition and main.dialogue_box!=null)
+		_check("%s entry is blocked before %s" % [guard[0],guard[1]],main.field_map.area_id=="out_front" and main.field_map.cell==guard[2] and not main.field_map.pending_transition and main.dialogue_box!=null)
 		if main.dialogue_box: main.dialogue_box.free(); main.dialogue_box=null
 		GS.data.flags[guard[1]]=true
 		main.field_map.move_dir(guard[3]); await create_timer(1.2).timeout

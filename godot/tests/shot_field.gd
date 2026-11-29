@@ -14,9 +14,9 @@ func _ready() -> void:
 	main.field_map.setup("classroom", Vector2i(12, 8))
 	await get_tree().create_timer(1.0).timeout
 	await _shot("classroom")
-	main.field_map.setup("courtyard", Vector2i(18, 17))
+	main.field_map.setup("out_front", Vector2i(20, 20))
 	await get_tree().create_timer(1.0).timeout
-	await _shot("courtyard")
+	await _shot("out_front")
 	get_tree().quit()
 
 func _shot(name: String) -> void:

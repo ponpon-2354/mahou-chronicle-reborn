@@ -21,6 +21,11 @@ const INTERIORS := {
 	"shop": {"floor":"木床 赤褐", "wall":"壁 木骨漆喰", "rug":"", "window":"角窓 昼", "banner":"旗 青 月", "windows":[3,15], "rugs":[], "deco":[]},
 	"tower": {"floor":"石畳 灰", "wall":"壁 大石積み 灰", "rug":"", "window":"アーチ窓 昼", "banner":"旗 紫 杖", "windows":[5,10], "rugs":[], "deco":[]},
 	"basement": {"floor":"地下石 苔", "wall":"壁 地下の岩壁", "rug":"", "window":"", "banner":"旗 赤褐 炎", "windows":[], "rugs":[], "deco":[["松明",3],["松明",17]]},
+	# Slice 3.13 outdoor areas (placeholder art until the exterior tiles of slice 3.15). Grid maps take their look from the data.
+	"front": {"floor":"石畳 灰", "wall":"壁 大石積み 灰", "rug":"", "window":"", "banner":"", "windows":[], "banners":[], "rugs":[], "deco":[]},
+	"gate": {"floor":"大判石板 灰", "wall":"壁 大石積み 灰", "rug":"", "window":"", "banner":"", "windows":[], "banners":[], "rugs":[], "deco":[]},
+	"yard": {"floor":"土間", "wall":"壁 乱石積み", "rug":"", "window":"", "banner":"", "windows":[], "banners":[], "rugs":[], "deco":[]},
+	"west": {"floor":"石畳 茶", "wall":"壁 石レンガ 茶", "rug":"", "window":"", "banner":"", "windows":[], "banners":[], "rugs":[], "deco":[]},
 	# Slice 3.12 main building (本館). Grid maps take their look from honkan.json; "stairs" is the stair part.
 	"lobby": {"floor":"大判石板 茶", "wall":"壁 大石積み 茶", "rug":"王宮の赤", "window":"窓とカーテン 青", "banner":"旗 赤 星", "stairs":"大理石階段", "windows":[3,8,22,27], "banners":[13,17], "deco":[["壁掛け織物 城",11],["肖像 白髭の学長",19]]},
 	"corridor": {"floor":"木床 明", "wall":"壁 漆喰＋腰板", "rug":"", "window":"窓とカーテン 白", "banner":"旗 青 月", "windows":[5,18,31,44,57,70], "banners":[], "deco":[["風景画 山と湖",12],["風景画 麦畑",38],["風景画 森の小道",62]]},
@@ -40,9 +45,7 @@ const INTERIORS := {
 # Interior furniture art, one part name per entry of MAPS[area].objects (same order). A leading "*"
 # crops a wider part to the footprint width (used for bookshelf rows so they read as one wall).
 const INTERIOR_FURN := {
-	"dining": ["調理かまど","流し台","樽","長食卓 樫","椅子 右向き","椅子 左向き","長食卓 赤褐","椅子 右向き","椅子 左向き","配膳カウンター","樽 葡萄酒","木箱 芋"],
 	"dorm": ["寝台 赤","寝台 青","寝台 緑","寝台 紫","箪笥 樫","姿見","寮の小本棚","寮机 樫","椅子 右向き","椅子 左向き","観葉 花木","観葉 細葉"],
-	"shop": ["角カウンター","旗 青 月","旗 紫 杖","木箱 林檎","木箱 芋","樽 水","樽 葡萄酒","木箱 空","観葉 丸刈り","観葉 細葉"],
 	"tower": ["宝箱","*高本棚 混在"],
 	"basement": ["柱 暗木","柱 石","旗 赤褐 炎","木箱 林檎","木箱 芋","樽","大桶","横倒し酒樽","木箱 空","大桶","銭函"],
 }
@@ -59,10 +62,17 @@ const CAVE_FLOOR: Array[Rect2i] = [
 	Rect2i(15,7,2,7), Rect2i(17,13,2,1), Rect2i(18,11,4,5), Rect2i(20,8,2,3), Rect2i(22,8,2,1), Rect2i(21,2,6,6)]
 const CAVE_WATER: Array[Rect2i] = [Rect2i(12,2,2,2), Rect2i(5,15,3,1), Rect2i(25,5,2,3), Rect2i(21,2,1,2)]
 const TILE := 16
-# Honkan doors that lead to legacy areas (the outdoor courtyard and the old basement).
+# Doors between the grid maps (honkan.json, annex.json) and the legacy areas, written in both directions.
 const LEGACY_LINKS := {
-	"m1_lobby": {Vector2i(14,24): ["courtyard", Vector2i(18,1)], Vector2i(15,24): ["courtyard", Vector2i(18,1)], Vector2i(16,24): ["courtyard", Vector2i(18,1)]},
-	"m1_north": {Vector2i(15,10): ["basement", Vector2i(1,2)]},
+	"m1_lobby": {Vector2i(14,24): ["out_front", Vector2i(20,7)], Vector2i(15,24): ["out_front", Vector2i(20,7)], Vector2i(16,24): ["out_front", Vector2i(20,7)]},
+	"m1_north": {Vector2i(15,10): ["basement", Vector2i(1,2)], Vector2i(14,1): ["out_yard", Vector2i(30,43)], Vector2i(15,1): ["out_yard", Vector2i(30,43)], Vector2i(16,1): ["out_yard", Vector2i(30,43)]},
+	# 前庭: the lobby door, the tower (design No.5), and the temporary cave and forest doors on the east edge
+	# until 東庭 (design No.7, the 裏門 to the forest) exists.
+	"out_front": {Vector2i(19,6): ["m1_lobby", Vector2i(15,23)], Vector2i(20,6): ["m1_lobby", Vector2i(15,23)], Vector2i(21,6): ["m1_lobby", Vector2i(15,23)],
+		Vector2i(33,18): ["tower", Vector2i(6,11)], Vector2i(40,10): ["cave", Vector2i(1,14)], Vector2i(40,20): ["forest", Vector2i(24,34)],
+		Vector2i(0,9): ["dorm", Vector2i(21,7)]},
+	# 校庭: the 裏大扉 to the north hall (the dorm is reached from the 前庭 west edge, as in the story text).
+	"out_yard": {Vector2i(29,44): ["m1_north", Vector2i(15,2)], Vector2i(30,44): ["m1_north", Vector2i(15,2)], Vector2i(31,44): ["m1_north", Vector2i(15,2)]},
 }
 # Mock-battle arena: round stone floor, a wall, then rings of spectator seats on open ground.
 const ARENA_CENTER := Vector2(14.5,8.0)
@@ -71,18 +81,15 @@ const ARENA_WALL_RADIUS := 6.6
 const ARENA_STANDS_RADIUS := 8.7
 const VIEW_TILES := Vector2i(30, 16)
 const MAPS := {
-	"courtyard": {"size": Vector2i(36,20), "floor":0, "spawn":Vector2i(18,17), "transitions": {Vector2i(18,0):["m1_lobby",Vector2i(15,23)],Vector2i(0,14):["dining",Vector2i(1,8)],Vector2i(31,0):["tower",Vector2i(1,10)], Vector2i(0,9):["dorm",Vector2i(21,7)], Vector2i(35,9):["shop",Vector2i(2,7)], Vector2i(23,0):["forest",Vector2i(24,34)], Vector2i(35,5):["cave",Vector2i(1,14)]}, "objects":[["rock",Vector2i(35,4)],["rock",Vector2i(35,6)]], "npcs":[]},
-	"dining": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(2,8),"transitions":{Vector2i(0,8):["courtyard",Vector2i(1,14)]},"objects":[["stove",Vector2i(17,1)],["sink",Vector2i(18,1)],["jar",Vector2i(19,1)],["table_set",Vector2i(8,4)],["chair",Vector2i(7,4)],["chair",Vector2i(10,4)],["table_set",Vector2i(8,11)],["chair",Vector2i(7,11)],["chair",Vector2i(10,11)],["counter",Vector2i(18,9)],["barrel",Vector2i(22,1)],["crate",Vector2i(22,13)]],"npcs":[]},
-	"dorm": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["courtyard",Vector2i(2,9)]},"objects":[["bed_dq",Vector2i(4,1),"dorm","dorm"],["bed_dq",Vector2i(6,1),"dorm","dorm"],["bed_dq",Vector2i(11,1),"dorm","dorm"],["bed_dq",Vector2i(13,1),"dorm","dorm"],["dresser",Vector2i(8,1)],["mirror_stand",Vector2i(9,1)],["bookshelf_tall",Vector2i(16,1)],["table_set",Vector2i(11,9)],["chair",Vector2i(10,9)],["chair",Vector2i(13,9)],["plant_pot",Vector2i(1,13)],["plant_pot",Vector2i(22,13)]]},
-	"shop": {"size":Vector2i(20,13),"floor":12,"spawn":Vector2i(2,7),"transitions":{Vector2i(0,7):["courtyard",Vector2i(33,9)]},"objects":[["counter",Vector2i(8,2),"shop","shop"],["banner",Vector2i(5,-1)],["banner",Vector2i(12,-1)],["crate",Vector2i(1,1)],["crate",Vector2i(2,1)],["barrel",Vector2i(17,1)],["barrel",Vector2i(18,1)],["crate",Vector2i(18,11)],["plant_pot",Vector2i(1,11)],["plant_pot",Vector2i(17,11)]],"npcs":[["shopkeeper",Vector2i(9,1)]]},
-	"tower": {"size":Vector2i(16,13),"floor":19,"spawn":Vector2i(2,10),"transitions":{Vector2i(0,10):["courtyard",Vector2i(31,1)]},"objects":[["chest",Vector2i(12,8),"chest","tower_chest"],["bookshelf_tall",Vector2i(3,1)]]},
+	"dorm": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["out_front",Vector2i(1,9)]},"objects":[["bed_dq",Vector2i(4,1),"dorm","dorm"],["bed_dq",Vector2i(6,1),"dorm","dorm"],["bed_dq",Vector2i(11,1),"dorm","dorm"],["bed_dq",Vector2i(13,1),"dorm","dorm"],["dresser",Vector2i(8,1)],["mirror_stand",Vector2i(9,1)],["bookshelf_tall",Vector2i(16,1)],["table_set",Vector2i(11,9)],["chair",Vector2i(10,9)],["chair",Vector2i(13,9)],["plant_pot",Vector2i(1,13)],["plant_pot",Vector2i(22,13)]]},
+	"tower": {"size":Vector2i(16,13),"floor":19,"spawn":Vector2i(2,10),"transitions":{Vector2i(6,12):["out_front",Vector2i(33,19)]},"objects":[["chest",Vector2i(12,8),"chest","tower_chest"],["bookshelf_tall",Vector2i(3,1)]]},
 	"basement": {"size":Vector2i(20,13),"floor":11,"spawn":Vector2i(2,2),"transitions":{Vector2i(0,2):["m1_north",Vector2i(15,9)]},"objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(14,4)],["banner",Vector2i(9,3)],["crate",Vector2i(4,1)],["crate",Vector2i(5,1)],["barrel",Vector2i(7,1)],["jar",Vector2i(12,1)],["barrel",Vector2i(1,11)],["crate",Vector2i(2,11)],["jar",Vector2i(17,11)],["crate",Vector2i(18,11)]]},
 	"arena": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(14,11),"transitions":{},"objects":[]},
-	"forest": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,34),"transitions":{Vector2i(24,35):["courtyard",Vector2i(23,1)]},"objects":[]},
-	"cave": {"size":Vector2i(28,18),"floor":1,"spawn":Vector2i(1,14),"transitions":{Vector2i(0,14):["courtyard",Vector2i(34,5)]},"objects":[["rock",Vector2i(8,12)],["rock",Vector2i(5,11)],["rock",Vector2i(16,5)],["rock",Vector2i(12,6)],["rock",Vector2i(20,14)],["rock",Vector2i(18,11)],["rock",Vector2i(26,2)],["rock",Vector2i(22,6)]]}
+	"forest": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,34),"transitions":{Vector2i(24,35):["out_front",Vector2i(39,20)]},"objects":[]},
+	"cave": {"size":Vector2i(28,18),"floor":1,"spawn":Vector2i(1,14),"transitions":{Vector2i(0,14):["out_front",Vector2i(39,10)]},"objects":[["rock",Vector2i(8,12)],["rock",Vector2i(5,11)],["rock",Vector2i(16,5)],["rock",Vector2i(12,6)],["rock",Vector2i(20,14)],["rock",Vector2i(18,11)],["rock",Vector2i(26,2)],["rock",Vector2i(22,6)]]}
 }
-var area_id := "courtyard"
-var look_id := "courtyard" # INTERIORS key for the current area (honkan areas name their look in the data)
+var area_id := "out_front"
+var look_id := "out_front" # INTERIORS key for the current area (honkan areas name their look in the data)
 var _table: Dictionary = {}
 var _gs: Node
 var party_sprites: Array = []
@@ -115,14 +122,15 @@ var idle_clock := 0.0
 var idle_step := -1
 
 
-# Legacy MAPS plus every area in data/maps/honkan.json (grid maps, slice 3.12).
+# Legacy MAPS plus every grid area in data/maps/honkan.json (slice 3.12) and annex.json (slice 3.13).
 func _ensure_table() -> void:
 	if not _table.is_empty(): return
 	_table = MAPS.duplicate(true)
 	# Read directly: the DataDB autoload is not reachable from a map that is set up before the tree is ready.
-	var records = JSON.parse_string(FileAccess.get_file_as_string("res://data/maps/honkan.json"))
-	for rec in records:
-		_table[str(rec.id)] = _grid_spec(rec)
+	for path in ["res://data/maps/honkan.json", "res://data/maps/annex.json"]:
+		var records = JSON.parse_string(FileAccess.get_file_as_string(path))
+		for rec in records:
+			_table[str(rec.id)] = _grid_spec(rec)
 
 func _grid_spec(rec: Dictionary) -> Dictionary:
 	var transitions := {}
@@ -134,12 +142,12 @@ func _grid_spec(rec: Dictionary) -> Dictionary:
 	return {"size": Vector2i(int(rec.size[0]), int(rec.size[1])), "spawn": Vector2i(int(rec.spawn[0]), int(rec.spawn[1])), "transitions": transitions,
 		"grid": rec.grid, "objects": rec.objects, "places": rec.places, "npcs": npcs, "look": str(rec.look), "name": str(rec.name)}
 
-func setup(area: Variant = "courtyard", spawn: Vector2i = Vector2i(-1,-1)) -> void:
+func setup(area: Variant = "out_front", spawn: Vector2i = Vector2i(-1,-1)) -> void:
 	y_sort_enabled = true
 	_ensure_table()
-	if area is bool: area_id = "forest" if area else "courtyard"
+	if area is bool: area_id = "forest" if area else "out_front"
 	else: area_id = str(area)
-	if not _table.has(area_id): area_id = "courtyard"
+	if not _table.has(area_id): area_id = "out_front"
 	forest = area_id == "forest"
 	var spec: Dictionary = _table[area_id]
 	look_id = str(spec.get("look", area_id))
@@ -196,13 +204,6 @@ func _build_map() -> void:
 				if x in range(8,11) and y in range(24,26): tile_index=12
 				if Vector2i(x,y) in [Vector2i(21,17),Vector2i(27,19),Vector2i(22,21),Vector2i(26,16)]: tile_index=10 if (x+y)%2==0 else 22
 			elif x==0 or y==0 or x==map_size.x-1 or y==map_size.y-1: tile_index=2
-			if area_id=="courtyard":
-				if x in range(16,20) and y in range(2,18): tile_index=22
-				if (x in range(3,8) or x in range(27,33)) and y in range(3,8): tile_index=17 if (x+y)%3==0 else 15
-				if x in range(6,9) and y in range(12,15): tile_index=17 if (x+y)%2==0 else 15
-				if x in range(7,11) and y in range(5,9): tile_index=13
-				if x in range(11,15) and y in range(8,10): tile_index=14
-				if Vector2i(x,y) in [Vector2i(18,0),Vector2i(0,9),Vector2i(35,9),Vector2i(23,0)]: tile_index=5
 			if area_id=="basement" and Vector2i(x,y)==Vector2i(0,2): tile_index=6
 			if area_id=="basement" and Vector2i(x,y)==Vector2i(17,2): tile_index=21
 			if area_id=="cave":
@@ -214,7 +215,7 @@ func _build_map() -> void:
 			if (spec.transitions as Dictionary).has(c):
 				var destination:=str(spec.transitions[c][0])
 				if area_id=="basement" and destination=="m1_north": tile_index=6
-				elif area_id=="tower" and destination=="courtyard": tile_index=23
+				elif area_id=="tower" and destination=="out_front": tile_index=23
 				else: tile_index=5
 				if destination=="cave" or area_id=="cave": tile_index=23
 			if area_id=="arena": tile_index=0 if Vector2(c).distance_to(ARENA_CENTER)<ARENA_FLOOR_RADIUS else 2
@@ -415,8 +416,8 @@ func _npcs_for(spec: Dictionary) -> Array:
 	if npc_provider.is_valid(): list.append_array(npc_provider.call(area_id))
 	var gs=_game_state()
 	var day: int = 1 if gs==null else int(gs.data.day)
-	if day==1 and area_id=="courtyard":
-		for entry in [["freshman_m",Vector2i(13,13)],["freshman_f",Vector2i(14,15)],["freshman_m",Vector2i(26,15),"student_m2"],["freshman_f",Vector2i(30,12),"student_f2"],["freshman_f",Vector2i(13,4)]]: list.append(entry)
+	if day==1 and area_id=="out_front":
+		for entry in [["freshman_m",Vector2i(13,13)],["freshman_f",Vector2i(14,15)],["freshman_m",Vector2i(26,15),"student_m2"],["freshman_f",Vector2i(25,10),"student_f2"],["freshman_f",Vector2i(13,8)]]: list.append(entry)
 	if day==1 and area_id=="hall_main":
 		for entry in [["freshman_m",Vector2i(11,11)],["freshman_f",Vector2i(19,11)],["freshman_f",Vector2i(11,6),"student_f2"],["freshman_m",Vector2i(19,7),"student_m2"]]: list.append(entry)
 	# Mira leaves the classroom to wait at the bottom of the cave until the practical is done.
@@ -447,7 +448,7 @@ func _add_npc(kind: String, at: Vector2i, art: String = "", tint: Color = Color.
 	npc_sprites.append({"sprite":npc,"cell":NPC_CELL.get(key,Vector2i(16,24))})
 	if area_id=="cls_01" and kind=="teacher_mira": places[at]=["classroom","lesson"]
 	elif area_id=="cave" and kind=="teacher_mira": places[at]=["cave_teacher","mira"]
-	elif area_id=="shop" and kind=="shopkeeper": places[at]=["shop","shop"]
+	elif area_id=="an2_shop" and kind=="shopkeeper": places[at]=["shop","shop"]
 	else: places[at]=["npc",kind]
 	solids[at]=true
 
