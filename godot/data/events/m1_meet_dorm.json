@@ -1,7 +1,7 @@
 [
   {"op": "wait", "seconds": 1.0},
   {"op": "say", "speaker": "", "text_key": "m1a.n01"},
-  {"op": "actor_enter", "actor": "companion_m", "from": [15, 6], "to": [6, 6]},
+  {"op": "actor_enter", "actor": "companion_m", "from": [40, 3], "to": [30, 2]},
   {"op": "say", "speaker": "金髪の少年", "text_key": "m1a.01"},
   {"op": "wait", "seconds": 0.6},
   {"op": "say", "speaker": "", "text_key": "m1a.n02"},
@@ -11,7 +11,7 @@
   {"op": "say", "speaker": "{m0}", "text_key": "m1a.04"},
   {"op": "say", "speaker": "金髪の少年", "text_key": "m1a.05"},
   {"op": "say", "speaker": "金髪の少年", "text_key": "m1a.06"},
-  {"op": "goto_area", "area": "dorm", "spawn": [5, 6]},
+  {"op": "goto_area", "area": "d1_2m", "spawn": [29, 2]},
   {"op": "say", "speaker": "", "text_key": "m1a.n04"},
   {"op": "flag", "id": "ch01.m1_met_dorm", "value": true}
 ]

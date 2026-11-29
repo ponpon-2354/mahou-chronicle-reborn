@@ -102,8 +102,12 @@ func _run() -> void:
 	_check("lobby: south door reaches the front (out_front)", main.field_map.area_id == "out_front")
 	# the tower block (27-39, 12-18) blocks the straight line, so go round it along row 20
 	await _goto(main, Vector2i(25, 20))
-	await _goto(main, Vector2i(39, 20))
+	await _goto(main, Vector2i(39, 30))
 	print("at gate approach cell=", main.field_map.cell, " exam_announced=", GameState.data.flags.get("ch01.exam_announced", false))
+	for i in range(4):
+		await _hold(KEY_RIGHT, 0.25)
+		if main.field_map.area_id == "out_east": break
+	await _goto(main, Vector2i(39, 28))
 	for i in range(4):
 		await _hold(KEY_RIGHT, 0.25)
 		if main.field_map.area_id == "forest":

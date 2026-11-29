@@ -188,12 +188,14 @@ func _run() -> void:
 	main.field_map.interact()
 	_check("tour: talk is locked during the opening", main.dialogue_full_text == line_before)
 	await _settle()
-	_check("opening and tour end in the dorm with only the hero", main.field_map.area_id == "dorm" and _flag("ch01.tour_done") and _joined() == 1)
+	_check("opening and tour end in the dorm with only the hero", main.field_map.area_id == "d1_2m" and main.field_map.cell == Vector2i(29, 2) and _flag("ch01.tour_done") and _joined() == 1)
 	_check("every opening / tour line is shown (no skipped lines)", _all_lines_seen("opening") and _all_lines_seen("tour"))
 
 	# --- day 1 free time: the scripted talks, the ambient scenes, then bed
 	_check("dorm talk after the tour (ch01.m1_met_dorm)", _flag("ch01.m1_met_dorm") and _all_lines_seen("m1_meet_dorm"))
-	await _go([[Vector2i(23, 7), "out_front"], [Vector2i(0, 30), "out_west"], [Vector2i(14, 14), "an1_dining"]])
+	await main._on_field_transition("out_front", Vector2i(20, 10)) # the 寮エリア walk is covered by drive_audit
+	await _settle()
+	await _go([[Vector2i(0, 30), "out_west"], [Vector2i(14, 14), "an1_dining"]])
 	await _settle()
 	_check("dining trigger: Ben's bread talk starts on entering (R1)", _flag("ch01.m1_met_dining") and _all_lines_seen("m1_meet_dining"))
 	await _talk(Vector2i(13, 9), Vector2i(13, 10))
@@ -216,15 +218,18 @@ func _run() -> void:
 	_check("talk to a participant after the overhear: the scene is read in the window", _saw("amb.gareth_rikka.s1.1") and _saw("amb.gareth_rikka.s1.7"))
 
 	# --- day 1 free time, then bed
-	await _go([[Vector2i(0, 9), "dorm"]])
-	await _talk(Vector2i(3, 2), Vector2i(4, 2), "まだ起きている")
+	await main._on_field_transition("d1_2m", Vector2i(29, 2)) # the 寮エリア walk is covered by drive_audit
+	await _settle()
+	await _go([[Vector2i(29, 1), "d1_203"]])
+	await _talk(Vector2i(2, 3), Vector2i(1, 3), "まだ起きている")
 	_check("bed: staying up keeps day 1", GameState.data.day == 1)
-	await _talk(Vector2i(3, 2), Vector2i(4, 2), "寝る")
+	await _talk(Vector2i(2, 3), Vector2i(1, 3), "寝る")
 	var auto = SaveManager.core.load_game("save_auto")
 	_check("bed: sleeping gives day 2, morning line and autosave", GameState.data.day == 2 and _saw("sleep.morning") and auto != null and auto.day == 2)
 
 	# --- common lesson
-	await _go([[Vector2i(23, 7), "out_front"]])
+	await main._on_field_transition("out_front", Vector2i(20, 10))
+	await _settle()
 	_check("morning yard trigger: Ben's first sight on day 2 (ch01.m1_met_yard)", _flag("ch01.m1_met_yard") and _all_lines_seen("m1_meet_yard"))
 	await _go([[Vector2i(20, 6), "m1_lobby"], [Vector2i(0, 15), "m1_west"], [Vector2i(7, 1), "cls_01"]])
 	await _shot("classroom_day2")
@@ -277,7 +282,7 @@ func _run() -> void:
 	await _go([[Vector2i(20, 6), "m1_lobby"], [Vector2i(0, 15), "m1_west"], [Vector2i(7, 1), "cls_01"]])
 	await _talk(Vector2i(7, 5), Vector2i(7, 4))
 	_check("exam announced", _flag("ch01.exam_announced") and _all_lines_seen("exam_brief"))
-	await _go([[Vector2i(7, 12), "m1_west"], [Vector2i(74, 6), "m1_lobby"], [Vector2i(15, 24), "out_front"], [Vector2i(40, 20), "forest"]])
+	await _go([[Vector2i(7, 12), "m1_west"], [Vector2i(74, 6), "m1_lobby"], [Vector2i(15, 24), "out_front"], [Vector2i(40, 30), "out_east"], [Vector2i(40, 28), "forest"]])
 	await _walk(Vector2i(24, 20))
 	await _settle()
 	await _shot("forest_golem")
@@ -295,7 +300,7 @@ func _run() -> void:
 	_check("exam: golem is gone afterwards", not main.field_map.places.has(Vector2i(24, 18)))
 
 	# --- report -> chapter clear -> free roam
-	await _go([[Vector2i(24, 35), "out_front"], [Vector2i(20, 6), "m1_lobby"], [Vector2i(0, 15), "m1_west"], [Vector2i(7, 1), "cls_01"]])
+	await _go([[Vector2i(24, 35), "out_east"], [Vector2i(20, 40), "out_front"], [Vector2i(20, 6), "m1_lobby"], [Vector2i(0, 15), "m1_west"], [Vector2i(7, 1), "cls_01"]])
 	await _walk(Vector2i(7, 5))
 	await _settle()
 	main.field_map.move_dir("up")
@@ -318,9 +323,12 @@ func _run() -> void:
 		roam.pressed.emit()
 		await _settle()
 		_check("free roam resumes in the classroom", main.field_map.area_id == "cls_01")
-		await _go([[Vector2i(7, 12), "m1_west"], [Vector2i(74, 6), "m1_lobby"], [Vector2i(15, 24), "out_front"], [Vector2i(40, 20), "forest"], [Vector2i(24, 35), "out_front"], [Vector2i(40, 10), "cave"], [Vector2i(0, 14), "out_front"], [Vector2i(0, 9), "dorm"]])
+		await _go([[Vector2i(7, 12), "m1_west"], [Vector2i(74, 6), "m1_lobby"], [Vector2i(15, 24), "out_front"], [Vector2i(40, 30), "out_east"], [Vector2i(40, 28), "forest"], [Vector2i(24, 35), "out_east"], [Vector2i(20, 40), "out_front"], [Vector2i(40, 10), "cave"], [Vector2i(0, 14), "out_front"]])
+		await main._on_field_transition("d1_2m", Vector2i(29, 2))
+		await _settle()
+		await _go([[Vector2i(29, 1), "d1_203"]])
 		GameState.data.party[0].hp = 1
-		await _talk(Vector2i(3, 2), Vector2i(4, 2), "はい")
+		await _talk(Vector2i(2, 3), Vector2i(1, 3), "はい")
 		_check("after clear: forest and cave stay open, bed heals without changing the day", GameState.data.party[0].hp == GameState.data.party[0].max_hp and GameState.data.day == 2)
 	print("battles fought: ", battles.map(func(b): return b.get_slice("@", 0)))
 	print("Chapter 1 drive done: ", failures, " failure(s)")

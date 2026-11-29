@@ -28,10 +28,10 @@ func _run() -> void:
 	# Every legacy area plus every grid area: the main building (honkan.json, slice 3.12) and the
 	# outdoor areas and the annex (annex.json, slice 3.13). honkan_ids holds both kinds of grid area.
 	var honkan_ids: Array = []
-	for path in ["res://data/maps/honkan.json", "res://data/maps/annex.json"]:
+	for path in ["res://data/maps/honkan.json", "res://data/maps/annex.json", "res://data/maps/dorm.json"]:
 		for rec in JSON.parse_string(FileAccess.get_file_as_string(path)):
 			honkan_ids.append(str(rec.id))
-	var all_areas: Array = ["out_front", "dorm", "tower", "basement", "forest", "cave"] + honkan_ids
+	var all_areas: Array = ["out_front", "tower", "basement", "forest", "cave"] + honkan_ids
 	for area in all_areas:
 		fm.setup(area)
 		await get_tree().process_frame
@@ -84,13 +84,17 @@ func _run() -> void:
 	await _step(main, "down")
 	_check("party: lobby south door returns to the front", main.field_map.area_id == "out_front")
 	main._clear()
-	main._setup_field_map("out_front", Vector2i(39, 20))
+	main._setup_field_map("out_front", Vector2i(39, 30))
 	await _settle(main)
 	await _step(main, "right")
-	_check("party: front east gate (40,20) reaches forest", main.field_map.area_id == "forest")
+	_check("party: front east path (40,30) reaches 東庭", main.field_map.area_id == "out_east")
+	main._setup_field_map("out_east", Vector2i(39, 28))
+	await _settle(main)
+	await _step(main, "right")
+	_check("party: 東庭 裏門 (40,28) reaches forest", main.field_map.area_id == "forest")
 	_check("party: forest spawn cell is (24,34)", main.field_map.cell == Vector2i(24, 34))
 	await _step(main, "down")
-	_check("party: forest south exit returns to the front (39,20)", main.field_map.area_id == "out_front" and main.field_map.cell == Vector2i(39, 20))
+	_check("party: forest south exit returns to 東庭 (39,28)", main.field_map.area_id == "out_east" and main.field_map.cell == Vector2i(39, 28))
 	main._clear()
 	main._setup_field_map("m1_lobby", Vector2i(15, 23))
 	await _settle(main)

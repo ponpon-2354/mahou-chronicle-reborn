@@ -38,7 +38,7 @@
   {"op": "say", "speaker": "{m0}", "text_key": "tour.floor2_q"},
   {"op": "say", "speaker": "エレナ", "text_key": "tour.floor2_a"},
   {"op": "say", "speaker": "エレナ", "text_key": "tour.floor2b"},
-  {"op": "goto_area", "area": "dorm", "spawn": [5, 6]},
+  {"op": "goto_area", "area": "d1_2m", "spawn": [29, 2]},
   {"op": "say", "speaker": "エレナ", "text_key": "tour.dorm"},
   {"op": "say", "speaker": "エレナ", "text_key": "tour.free"},
   {"op": "flag", "id": "ch01.tour_done", "value": true}

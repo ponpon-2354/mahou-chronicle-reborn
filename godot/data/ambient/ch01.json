@@ -57,7 +57,7 @@
     "id": "amb.neri_toma.s1",
     "kind": "scene",
     "stage": "s1",
-    "area": "dorm",
+    "area": "d1_f2",
     "members": [
       {
         "who": "neri",
@@ -584,7 +584,7 @@
     "id": "amb.moba_rikka.s3",
     "kind": "scene",
     "stage": "s3",
-    "area": "dorm",
+    "area": "d1_f2",
     "members": [
       {
         "who": "rikka",
@@ -1160,7 +1160,7 @@
     "id": "amb.pass_dorm.s1",
     "kind": "voice",
     "stage": "s1",
-    "area": "dorm",
+    "area": "d1_2m",
     "lines": [
       {
         "speaker": "扉の向こうの声",
@@ -1176,7 +1176,7 @@
     "id": "amb.pass_dorm.s2",
     "kind": "voice",
     "stage": "s2",
-    "area": "dorm",
+    "area": "d1_2m",
     "lines": [
       {
         "speaker": "扉の向こうの声",
@@ -1188,7 +1188,7 @@
     "id": "amb.pass_dorm.s4",
     "kind": "voice",
     "stage": "s4",
-    "area": "dorm",
+    "area": "d1_2m",
     "lines": [
       {
         "speaker": "扉の向こうの声",
@@ -1200,7 +1200,7 @@
     "id": "amb.pass_dorm.s5",
     "kind": "voice",
     "stage": "s5",
-    "area": "dorm",
+    "area": "d1_2m",
     "lines": [
       {
         "speaker": "扉の向こうの声",

@@ -61,7 +61,7 @@
         ]
       },
       "s3": {
-        "area": "dorm",
+        "area": "d1_f2",
         "cell": [
           18,
           10
@@ -131,7 +131,7 @@
     "art": "student_f2",
     "places": {
       "s1": {
-        "area": "dorm",
+        "area": "d1_f2",
         "cell": [
           18,
           10
@@ -201,7 +201,7 @@
         ]
       },
       "s5": {
-        "area": "dorm",
+        "area": "d1_f2",
         "cell": [
           18,
           10
@@ -321,7 +321,7 @@
         ]
       },
       "s2": {
-        "area": "dorm",
+        "area": "d1_f2",
         "cell": [
           18,
           10
@@ -335,7 +335,7 @@
         ]
       },
       "s4": {
-        "area": "dorm",
+        "area": "d1_f2",
         "cell": [
           18,
           10

@@ -26,7 +26,7 @@ func _run() -> void:
 	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
 	GameState.data.flags["ch01.tour_done"] = true
 	GameState.data.day = 1
-	main._setup_field_map("dorm", Vector2i(5, 8))
+	main._setup_field_map("d1_203", Vector2i(2, 3))
 	await get_tree().process_frame
 	await get_tree().process_frame
 	main.runner.run("sleep")
@@ -47,7 +47,7 @@ func _run() -> void:
 	_check("operation buttons visible after stay-awake (%d hidden)" % hidden, not main.field_controls.is_empty() and hidden == 0)
 	var fm = main.field_map
 	var start_cell: Vector2i = fm.cell
-	fm.move_dir("left")
+	fm.move_dir("right") # the bed (1,3) is west of the spawn (2,3)
 	await get_tree().create_timer(0.3).timeout
 	_check("player can move after stay-awake", fm.cell != start_cell or fm.walking)
 	print("FAILURES: ", failures)

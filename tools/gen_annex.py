@@ -7,7 +7,9 @@ Grid glyphs (same as honkan): # wall, . floor, : rug, = stairs, D link cell (doo
 Visual-only art on walkable floor (the magic circles, the duel circle) goes in `decor`.
 Links to the main building and to the legacy areas (dorm, tower, cave, forest) are written in
 godot/scripts/modes/field_map.gd LEGACY_LINKS and MAPS, not here.
-Run from the repo root: python3 tools/gen_annex.py
+Slice 3.14: also the 礼拝堂 (chapel), the 東庭 (east garden) and its three buildings.
+This module is a library: importing it only fills AREAS. Run tools/gen_dorm.py to write
+annex.json and dorm.json (it adds the links that cross into the dorm area).
 """
 import json
 from pathlib import Path
@@ -62,8 +64,10 @@ def front():
     cells(g, [(19, 40), (20, 40), (21, 40)])  # 正門 to the gate (No.1)
     cells(g, [(0, 30)])                       # 小道 to the west garden (No.6)
     cells(g, [(33, 18)])                      # 星見の塔 (No.5), linked from field_map.gd
-    cells(g, [(40, 10), (40, 20)])            # temporary: cave and forest until 東庭 exists (see report)
-    cells(g, [(0, 9)])                        # the dorm (legacy, 「前庭の西」 in the story text), cross-file
+    cells(g, [(40, 10)])                      # temporary: the cave (no place in the design yet, see report 4)
+    cells(g, [(40, 30)])                      # 小道 to 東庭 (No.7)
+    rect(g, 0, 11, 16, 18, '#')               # 礼拝堂 building (y 11-18: keeps the 前庭 scene cells free), door faces south
+    cells(g, [(7, 18)])                       # 礼拝堂 door (No.4)
     rect(g, 7, 21, 10, 23, 'B')               # 泉 (left)
     rect(g, 30, 21, 33, 23, 'B')              # 泉 (right, mirrored)
     area('out_front', '前庭', 'front', g, {'B': '石の浴槽'}, spawn=(20, 20))
@@ -102,6 +106,8 @@ def yard():
     rect(g, 60, 1, 60, 43, '#')
     cells(g, [(29, 44), (30, 44), (31, 44)])  # 裏大扉 to the north hall (cross-file, field_map.gd)
     cells(g, [(0, 22)])                       # 小道 to the west garden (No.57)
+    cells(g, [(60, 22)])                      # 小道 to 東庭 (No.58)
+    cells(g, [(29, 0), (30, 0), (31, 0)])     # 並木道 to 寮エリア (No.59), linked in gen_dorm.py
     # 火・風の射場 (4-22, 4-17): barrier stone behind the targets, six targets
     rect(g, 5, 4, 19, 4, 'W')
     for x in (7, 12, 17):
@@ -233,6 +239,93 @@ def workshop():
     area('workshop', '魔導工房', 'lab', g, {'B': '薬品棚', 'T': '作業台 調合', 'M': '大釜 紫', 'S': '丸椅子'}, spawn=(8, 10))
 
 
+# ---- 礼拝堂 chapel (17x21, design 2-1) ------------------------------------------------------
+def chapel():
+    g = grid(17, 21)
+    rect(g, 0, 0, 16, 0, '#')
+    rect(g, 0, 20, 16, 20, '#')
+    rect(g, 0, 1, 0, 19, '#')
+    rect(g, 16, 1, 16, 19, '#')
+    cells(g, [(8, 20)])                       # to the front (No.4)
+    rect(g, 7, 15, 9, 19, ':')                # the aisle rug (the aisle stays open)
+    rect(g, 6, 1, 10, 2, 'M')                 # 祭壇
+    for y in (5, 8, 11):
+        rect(g, 2, y, 5, y, 'S')              # 長椅子, two rows on each side of the aisle
+        rect(g, 11, y, 14, y, 'S')
+    rect(g, 2, 17, 3, 18, 'B')                # 殉職者の碑
+    rect(g, 13, 17, 14, 18, 'B')
+    area('chapel', '礼拝堂', 'hall_main', g,
+         {'M': '祭壇 水晶', 'S': '長椅子 木', 'B': '像 賢者'},
+         decor=[('ステンドグラス 賢者', 5, 0, 7, 1)], spawn=(8, 17))
+
+
+# ---- 東庭 out_east (41x41, design 2-7 and 3-2 No.7, 58, 64-66) ------------------------------
+def east():
+    g = grid(41, 41)
+    rect(g, 0, 0, 40, 0, '#')                 # north wall (the buildings line it)
+    rect(g, 0, 40, 40, 40, '#')               # south wall, 前庭 door below
+    rect(g, 0, 1, 0, 39, '#')                 # west wall, 寮 and yard doors
+    rect(g, 40, 1, 40, 39, '#')               # east wall, 裏門 below
+    rect(g, 0, 0, 20, 14, '#')                # 温室 (greenhouse) building
+    rect(g, 22, 0, 40, 14, '#')               # 屋内訓練場 (train) building
+    rect(g, 0, 17, 20, 30, '#')               # 召喚獣舎 (beast) building
+    cells(g, [(9, 14)])                       # 温室 door (No.64)
+    cells(g, [(28, 14)])                      # 訓練場 door (No.65)
+    cells(g, [(9, 30)])                       # 獣舎 door (No.66)
+    cells(g, [(20, 40)])                      # to the front (No.7)
+    cells(g, [(0, 16)])                       # to the yard (No.58)
+    cells(g, [(40, 28)])                      # 裏門 to the forest (cross-file, linked in gen_dorm.py)
+    rect(g, 22, 26, 38, 26, 'S')              # 訓練場の前の待合の長椅子
+    area('out_east', '東庭', 'yard', g,
+         {'S': '長椅子 木', 'B': '観葉 円錐樹'}, spawn=(20, 37))
+
+
+# ---- 東庭の建物 (design 2-7): greenhouse 21x17, train 31x25, beast 21x13 ---------------------
+def greenhouse():
+    g = grid(21, 17)
+    rect(g, 0, 0, 20, 0, '#')
+    rect(g, 0, 16, 20, 16, '#')
+    rect(g, 0, 1, 0, 15, '#')
+    rect(g, 20, 1, 20, 15, '#')
+    cells(g, [(10, 16)])                      # to the 東庭 (No.64)
+    rect(g, 2, 1, 18, 1, 'B')                 # 温室の棚（寒帯・熱帯・薬草）
+    rect(g, 2, 5, 6, 5, 'T')                  # 寒帯区画
+    rect(g, 8, 5, 12, 5, 'T')                 # 熱帯区画
+    rect(g, 14, 5, 18, 5, 'T')                # 薬草区画
+    area('greenhouse', '温室', 'lab', g,
+         {'B': '薬草棚', 'T': '鉢植え 小 葉'}, spawn=(10, 14))
+
+
+def train():
+    g = grid(31, 25)
+    rect(g, 0, 0, 30, 0, '#')
+    rect(g, 0, 24, 30, 24, '#')
+    rect(g, 0, 1, 0, 23, '#')
+    rect(g, 30, 1, 30, 23, '#')
+    cells(g, [(15, 24)])                      # to the 東庭 (No.65)
+    for x in (6, 15, 24):
+        g[7][x] = 'M'                         # 訓練人形
+    rect(g, 3, 16, 4, 16, 'T')                # 模擬戦の面（3面）
+    rect(g, 13, 16, 17, 16, 'T')
+    rect(g, 26, 14, 28, 14, 'B')
+    area('train', '屋内訓練場', 'yard', g,
+         {'M': '実技の的 人形', 'T': '実技の的 円', 'B': '杖立て'}, spawn=(15, 21))
+
+
+def beast():
+    g = grid(21, 13)
+    rect(g, 0, 0, 20, 0, '#')
+    rect(g, 0, 12, 20, 12, '#')
+    rect(g, 0, 1, 0, 11, '#')
+    rect(g, 20, 1, 20, 11, '#')
+    cells(g, [(10, 12)])                      # to the 東庭 (No.66)
+    rect(g, 2, 2, 8, 2, 'T')                  # 獣房 (8)
+    rect(g, 12, 2, 18, 2, 'T')
+    rect(g, 2, 5, 18, 5, 'B')                 # 餌場
+    area('beast', '召喚獣舎', 'lab', g,
+         {'T': '鳥籠', 'B': '木箱 林檎'}, spawn=(10, 9))
+
+
 front()
 gate()
 guard()
@@ -242,9 +335,21 @@ dining()
 kitchen()
 shop()
 workshop()
+chapel()
+east()
+greenhouse()
+train()
+beast()
+find('out_east')['links'].append({'cells': [[40, 28]], 'to': 'forest', 'arrive': [24, 34]})  # legacy forest
 
 # ---- links inside this file (design 3-2). Cross-file links are in field_map.gd LEGACY_LINKS ----
 link('out_front', [(0, 30)], 'out_west', [(20, 40)], (1, 30), (20, 39))                      # No.6
+link('out_front', [(7, 18)], 'chapel', [(8, 20)], (7, 19), (8, 19))                           # No.4
+link('out_front', [(40, 30)], 'out_east', [(20, 40)], (39, 30), (20, 39))                     # No.7
+link('out_yard', [(60, 22)], 'out_east', [(0, 16)], (59, 22), (1, 16))                        # No.58
+link('out_east', [(9, 14)], 'greenhouse', [(10, 16)], (9, 15), (10, 15))                      # No.64
+link('out_east', [(28, 14)], 'train', [(15, 24)], (28, 15), (15, 23))                         # No.65
+link('out_east', [(9, 30)], 'beast', [(10, 12)], (9, 31), (10, 11))                           # No.66
 link('out_gate', [(14, 0), (15, 0), (16, 0)], 'out_front', [(19, 40), (20, 40), (21, 40)],
      (15, 1), (20, 39))                                                                       # No.1
 link('out_gate', [(24, 8)], 'guard', [(5, 8)], (24, 9), (5, 7))                               # No.2
@@ -291,5 +396,5 @@ def export(a):
             'objects': objects, 'places': a['places'], 'npcs': a['npcs']}
 
 
-OUT.write_text(json.dumps([export(a) for a in AREAS], ensure_ascii=False, indent=1) + '\n', encoding='utf-8')
-print(f'wrote {len(AREAS)} areas to {OUT}')
+def write(path, areas):
+    path.write_text(json.dumps([export(a) for a in areas], ensure_ascii=False, indent=1) + '\n', encoding='utf-8')

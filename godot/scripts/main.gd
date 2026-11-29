@@ -7,7 +7,7 @@ const FieldCommand = preload("res://scripts/ui/field_command.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
 const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
-const BUILD_ID = "slice313-academy2-20261130"
+const BUILD_ID = "slice314-academy3-20261130"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -160,6 +160,10 @@ func _on_field_transition(area: String, spawn: Vector2i) -> void:
 	var guard_key:=""
 	if area=="forest" and not GameState.data.flags.get("ch01.exam_announced",false): guard_key="guard.forest"
 	if area=="cave" and not GameState.data.flags.get("ch01.practical_briefed",false): guard_key="guard.cave"
+	# 第1寮2F: the girls' wing opens after the practical briefing (design 2-8-5, No.71); room 210 after the lesson (No.107).
+	if area=="d1_2w" and field_map.area_id=="d1_f2" and not GameState.data.flags.get("ch01.practical_briefed",false): guard_key="guard.girls"
+	if area=="d1_210" and not GameState.data.flags.get("ch01.lesson_done",false): guard_key="guard.room210"
+	if area=="d1_228": guard_key="guard.room228" # the room opens with a later chapter's quest (design 3-2 No.125)
 	if guard_key!="":
 		field_map.cell-=field_map.facing; field_map.history.pop_front(); field_map.complete_transition(); _say_once("",DataDB.text(guard_key)); return
 	var from_area: String = field_map.area_id
@@ -944,7 +948,7 @@ func _run_route_test() -> void:
 	_clear(); ambient.reset(); _setup_field_map("hall_main",Vector2i(15,9))
 	runner.run("opening")
 	checks.append(["character creation -> opening: hero alone on day 1",joined.call()==1 and GameState.data.day==1])
-	checks.append(["tour visits every spot in order and ends at the dorm (the dorm talk ends there too)",route_visited==["out_front","cls_01","an1_dining","an2_shop","m2_hall","dorm","dorm"] and flag.call("ch01.tour_done") and field_map.area_id=="dorm" and not runner.active])
+	checks.append(["tour visits every spot in order and ends at the dorm (the dorm talk ends there too)",route_visited==["out_front","cls_01","an1_dining","an2_shop","m2_hall","d1_2m","d1_2m"] and flag.call("ch01.tour_done") and field_map.area_id=="d1_2m" and not runner.active])
 	_on_field_interaction("dorm","dorm")
 	var auto=SaveManager.core.load_game("save_auto")
 	checks.append(["sleeping advances to day 2, heals and autosaves",GameState.data.day==2 and auto!=null and auto.day==2])

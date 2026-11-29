@@ -45,7 +45,6 @@ const INTERIORS := {
 # Interior furniture art, one part name per entry of MAPS[area].objects (same order). A leading "*"
 # crops a wider part to the footprint width (used for bookshelf rows so they read as one wall).
 const INTERIOR_FURN := {
-	"dorm": ["寝台 赤","寝台 青","寝台 緑","寝台 紫","箪笥 樫","姿見","寮の小本棚","寮机 樫","椅子 右向き","椅子 左向き","観葉 花木","観葉 細葉"],
 	"tower": ["宝箱","*高本棚 混在"],
 	"basement": ["柱 暗木","柱 石","旗 赤褐 炎","木箱 林檎","木箱 芋","樽","大桶","横倒し酒樽","木箱 空","大桶","銭函"],
 }
@@ -66,12 +65,10 @@ const TILE := 16
 const LEGACY_LINKS := {
 	"m1_lobby": {Vector2i(14,24): ["out_front", Vector2i(20,7)], Vector2i(15,24): ["out_front", Vector2i(20,7)], Vector2i(16,24): ["out_front", Vector2i(20,7)]},
 	"m1_north": {Vector2i(15,10): ["basement", Vector2i(1,2)], Vector2i(14,1): ["out_yard", Vector2i(30,43)], Vector2i(15,1): ["out_yard", Vector2i(30,43)], Vector2i(16,1): ["out_yard", Vector2i(30,43)]},
-	# 前庭: the lobby door, the tower (design No.5), and the temporary cave and forest doors on the east edge
-	# until 東庭 (design No.7, the 裏門 to the forest) exists.
+	# 前庭: the lobby door, the tower (design No.5), and the cave door on the east edge (no place in the design yet).
 	"out_front": {Vector2i(19,6): ["m1_lobby", Vector2i(15,23)], Vector2i(20,6): ["m1_lobby", Vector2i(15,23)], Vector2i(21,6): ["m1_lobby", Vector2i(15,23)],
-		Vector2i(33,18): ["tower", Vector2i(6,11)], Vector2i(40,10): ["cave", Vector2i(1,14)], Vector2i(40,20): ["forest", Vector2i(24,34)],
-		Vector2i(0,9): ["dorm", Vector2i(21,7)]},
-	# 校庭: the 裏大扉 to the north hall (the dorm is reached from the 前庭 west edge, as in the story text).
+		Vector2i(33,18): ["tower", Vector2i(6,11)], Vector2i(40,10): ["cave", Vector2i(1,14)]},
+	# 校庭: the 裏大扉 to the north hall.
 	"out_yard": {Vector2i(29,44): ["m1_north", Vector2i(15,2)], Vector2i(30,44): ["m1_north", Vector2i(15,2)], Vector2i(31,44): ["m1_north", Vector2i(15,2)]},
 }
 # Mock-battle arena: round stone floor, a wall, then rings of spectator seats on open ground.
@@ -81,11 +78,10 @@ const ARENA_WALL_RADIUS := 6.6
 const ARENA_STANDS_RADIUS := 8.7
 const VIEW_TILES := Vector2i(30, 16)
 const MAPS := {
-	"dorm": {"size":Vector2i(24,15),"floor":12,"spawn":Vector2i(21,7),"transitions":{Vector2i(23,7):["out_front",Vector2i(1,9)]},"objects":[["bed_dq",Vector2i(4,1),"dorm","dorm"],["bed_dq",Vector2i(6,1),"dorm","dorm"],["bed_dq",Vector2i(11,1),"dorm","dorm"],["bed_dq",Vector2i(13,1),"dorm","dorm"],["dresser",Vector2i(8,1)],["mirror_stand",Vector2i(9,1)],["bookshelf_tall",Vector2i(16,1)],["table_set",Vector2i(11,9)],["chair",Vector2i(10,9)],["chair",Vector2i(13,9)],["plant_pot",Vector2i(1,13)],["plant_pot",Vector2i(22,13)]]},
 	"tower": {"size":Vector2i(16,13),"floor":19,"spawn":Vector2i(2,10),"transitions":{Vector2i(6,12):["out_front",Vector2i(33,19)]},"objects":[["chest",Vector2i(12,8),"chest","tower_chest"],["bookshelf_tall",Vector2i(3,1)]]},
 	"basement": {"size":Vector2i(20,13),"floor":11,"spawn":Vector2i(2,2),"transitions":{Vector2i(0,2):["m1_north",Vector2i(15,9)]},"objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(14,4)],["banner",Vector2i(9,3)],["crate",Vector2i(4,1)],["crate",Vector2i(5,1)],["barrel",Vector2i(7,1)],["jar",Vector2i(12,1)],["barrel",Vector2i(1,11)],["crate",Vector2i(2,11)],["jar",Vector2i(17,11)],["crate",Vector2i(18,11)]]},
 	"arena": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(14,11),"transitions":{},"objects":[]},
-	"forest": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,34),"transitions":{Vector2i(24,35):["out_front",Vector2i(39,20)]},"objects":[]},
+	"forest": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,34),"transitions":{Vector2i(24,35):["out_east",Vector2i(39,28)]},"objects":[]},
 	"cave": {"size":Vector2i(28,18),"floor":1,"spawn":Vector2i(1,14),"transitions":{Vector2i(0,14):["out_front",Vector2i(39,10)]},"objects":[["rock",Vector2i(8,12)],["rock",Vector2i(5,11)],["rock",Vector2i(16,5)],["rock",Vector2i(12,6)],["rock",Vector2i(20,14)],["rock",Vector2i(18,11)],["rock",Vector2i(26,2)],["rock",Vector2i(22,6)]]}
 }
 var area_id := "out_front"
@@ -122,12 +118,12 @@ var idle_clock := 0.0
 var idle_step := -1
 
 
-# Legacy MAPS plus every grid area in data/maps/honkan.json (slice 3.12) and annex.json (slice 3.13).
+# Legacy MAPS plus every grid area in data/maps/honkan.json (slice 3.12), annex.json (3.13) and dorm.json (3.14).
 func _ensure_table() -> void:
 	if not _table.is_empty(): return
 	_table = MAPS.duplicate(true)
 	# Read directly: the DataDB autoload is not reachable from a map that is set up before the tree is ready.
-	for path in ["res://data/maps/honkan.json", "res://data/maps/annex.json"]:
+	for path in ["res://data/maps/honkan.json", "res://data/maps/annex.json", "res://data/maps/dorm.json"]:
 		var records = JSON.parse_string(FileAccess.get_file_as_string(path))
 		for rec in records:
 			_table[str(rec.id)] = _grid_spec(rec)
@@ -267,7 +263,7 @@ func _build_map() -> void:
 
 # Grid maps (slice 3.12). Glyphs: # wall, D link (door or stairs), = stairs, : rug, @ arrival, . floor,
 # T B S P W M solid furniture (art comes from the object list), C walkable decor. See tools/gen_honkan.py.
-const SOLID_GLYPHS := "TBSPWM"
+const SOLID_GLYPHS := "TBSPWMHabc"
 func _build_grid_map(spec: Dictionary) -> void:
 	var look: Dictionary = INTERIORS[look_id]
 	var rugs := {}

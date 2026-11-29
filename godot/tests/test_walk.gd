@@ -55,8 +55,10 @@ func _run() -> void:
 	map.setup("m1_lobby",Vector2i(15,14)); await process_frame
 	_check("lobby -> 2F stair hall by walking onto stairs",await _enter_transition(Vector2i(15,4),"m2_hall"))
 	map.setup("out_front"); await process_frame
-	_check("front -> forest transition by walking onto the east gate",await _enter_transition(Vector2i(40,20),"forest"))
-	_check("forest -> front return by walking onto exit",await _enter_transition(Vector2i(24,35),"out_front") and map.cell==Vector2i(39,20))
+	_check("front -> 東庭 transition by walking onto the east path",await _enter_transition(Vector2i(40,30),"out_east"))
+	_check("東庭 arrival is (20,39)",map.cell==Vector2i(20,39))
+	_check("東庭 -> forest transition by walking onto the 裏門",await _enter_transition(Vector2i(40,28),"forest"))
+	_check("forest -> 東庭 return by walking onto exit",await _enter_transition(Vector2i(24,35),"out_east") and map.cell==Vector2i(39,28))
 	# --- training cave: connection, BFS reachability and a real walk to the deepest hall and back
 	map.setup("out_front",Vector2i(39,10)); await process_frame
 	_check("front -> cave transition by walking onto the east gate",await _enter_transition(Vector2i(40,10),"cave"))
@@ -75,8 +77,25 @@ func _run() -> void:
 	_check("cave: walk back and exit to the front",await _enter_transition(Vector2i(0,14),"out_front") and map.cell==Vector2i(39,10))
 	GS.data.flags.erase("ch01.practical_briefed")
 	for route in [
-		["out_front",Vector2i(1,9),Vector2i(0,9),"dorm"],
-		["dorm",Vector2i(21,7),Vector2i(23,7),"out_front"],
+		["out_front",Vector2i(8,19),Vector2i(7,18),"chapel"],
+		["chapel",Vector2i(8,19),Vector2i(8,20),"out_front"],
+		["out_yard",Vector2i(30,1),Vector2i(30,0),"out_dorm"],
+		["out_dorm",Vector2i(12,41),Vector2i(12,40),"d1_f1"],
+		["d1_f1",Vector2i(15,3),Vector2i(15,2),"d1_f2"],
+		["d1_f2",Vector2i(15,14),Vector2i(15,15),"d1_f1"],
+		["d1_f1",Vector2i(15,16),Vector2i(15,18),"out_dorm"],
+		["d1_f2",Vector2i(1,8),Vector2i(0,8),"d1_2m"],
+		["d1_2m",Vector2i(45,4),Vector2i(46,4),"d1_f2"],
+		["d1_2m",Vector2i(29,2),Vector2i(29,1),"d1_203"],
+		["out_east",Vector2i(9,15),Vector2i(9,14),"greenhouse"],
+		["greenhouse",Vector2i(10,15),Vector2i(10,16),"out_east"],
+		["out_east",Vector2i(28,15),Vector2i(28,14),"train"],
+		["train",Vector2i(15,23),Vector2i(15,24),"out_east"],
+		["out_east",Vector2i(9,29),Vector2i(9,30),"beast"],
+		["beast",Vector2i(10,11),Vector2i(10,12),"out_east"],
+		["out_east",Vector2i(1,16),Vector2i(0,16),"out_yard"],
+		["out_yard",Vector2i(59,22),Vector2i(60,22),"out_east"],
+		["out_east",Vector2i(20,39),Vector2i(20,40),"out_front"],
 		["an1_dining",Vector2i(37,5),Vector2i(37,4),"an2_shop"],
 		["an2_shop",Vector2i(31,17),Vector2i(31,18),"an1_dining"],
 		["out_west",Vector2i(14,15),Vector2i(14,14),"an1_dining"],
@@ -111,12 +130,12 @@ func _run() -> void:
 	root.add_child(main)
 	await process_frame
 	GS.new_game(["アリス","ベン","クロエ"],[0,1,2],"normal")
-	for guard in [["cave","ch01.practical_briefed",Vector2i(39,10),"right",Vector2i(40,10)],["forest","ch01.exam_announced",Vector2i(39,20),"right",Vector2i(40,20)]]:
+	for guard in [["cave","ch01.practical_briefed",Vector2i(39,10),"right",Vector2i(40,10),"out_front"],["forest","ch01.exam_announced",Vector2i(39,28),"right",Vector2i(40,28),"out_east"]]:
 		# the other story flags must not open this gate
 		GS.data.flags={"ch01.tour_done":true,"ch01.cave_done":true} if guard[0]=="forest" else {"ch01.tour_done":true,"ch01.lesson_done":true}
-		main._clear(); main._setup_field_map("out_front",guard[2]); await process_frame; await process_frame
+		main._clear(); main._setup_field_map(guard[5],guard[2]); await process_frame; await process_frame
 		main.field_map.move_dir(guard[3]); await create_timer(0.3).timeout
-		_check("%s entry is blocked before %s" % [guard[0],guard[1]],main.field_map.area_id=="out_front" and main.field_map.cell==guard[2] and not main.field_map.pending_transition and main.dialogue_box!=null)
+		_check("%s entry is blocked before %s" % [guard[0],guard[1]],main.field_map.area_id==guard[5] and main.field_map.cell==guard[2] and not main.field_map.pending_transition and main.dialogue_box!=null)
 		if main.dialogue_box: main.dialogue_box.free(); main.dialogue_box=null
 		GS.data.flags[guard[1]]=true
 		main.field_map.move_dir(guard[3]); await create_timer(1.2).timeout
