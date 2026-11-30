@@ -9,7 +9,7 @@ const Campus = preload("res://scripts/core/campus.gd")
 const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
-const BUILD_ID = "slice322-lesson2-20261130"
+const BUILD_ID = "slice323a-spells-20261201"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -107,6 +107,13 @@ const BATTLE_WINDOW_ALPHA := 0.72
 const BATTLE_BOTTOM_Y := 220
 const BATTLE_COMMAND_RECT := Rect2(8,BATTLE_BOTTOM_Y,464,46)
 const BATTLE_LOG_RECT := Rect2(8,BATTLE_BOTTOM_Y,464,46)
+# The spell list alone grows upward from the command window: three columns, up to this many rows in sight.
+const BATTLE_SPELL_COLUMNS := 3
+const BATTLE_SPELL_ROWS := 3
+# Spells that fly to their target, and the screen tint of a blow by element (others: the water blue).
+const BATTLE_PROJECTILES := {"fire":"fireball","ice":"iceball","wind":"windball"}
+const BATTLE_TINTS := {"fire":Color(1.0,0.25,0.12,0.22),"ice":Color(0.65,0.92,1.0,0.26),"wind":Color(0.45,1.0,0.55,0.2)}
+const BATTLE_STAT_NAMES := {"attack":"こうげきりょく","defense":"しゅびりょく","mdef":"まほうぼうぎょ","speed":"すばやさ"}
 const BATTLE_FLYING_ENEMIES := ["enemy.thorn_bird"]
 const BATTLE_ART_DIR := "res://assets/battle_sfc/"
 func _ready() -> void:
@@ -727,13 +734,13 @@ func _battle_action(kind: String) -> void:
 func _submit_battle_command(cmd: Dictionary) -> void:
 	if battle_core==null or battle_turn_actor.is_empty():
 		return
-	var typ=str(cmd.get("type",""))
-	var healing=typ in ["heal","item"] or (typ=="spell" and str(cmd.get("element",""))=="heal")
-	var requires_target=typ in ["attack","heal","item"] or (typ=="spell" and str(cmd.get("element",""))!="buff_attack")
-	var candidates:Array=battle_core.party if healing else battle_core.enemies
+	# Who can be picked follows the command's target (a spell's `target`), not its element.
+	var aim:=Battle.aim_of(cmd)
+	var requires_target:=not str(cmd.get("type","")) in ["defend","flee"] and aim in ["single","ally"]
+	var candidates:Array=battle_core.party if aim=="ally" else battle_core.enemies
 	var living:Array=[]
 	for target in candidates:
-		if int(target.hp)>0:
+		if int(target.hp)>0 and not (_shares_mp(cmd) and str(target.id)==battle_turn_actor):
 			living.append(target)
 	if requires_target and living.is_empty():
 		return
@@ -790,27 +797,31 @@ func candidates_same_name(targets: Array) -> bool:
 
 func _show_spell_menu() -> void:
 	_clear_battle_menu()
-	var list=_battle_menu_grid(2)
 	var member=_battle_actor(battle_turn_actor)
+	var known:Array=member.get("spells",[]).filter(func(id): return not DataDB.get_record(str(id)).is_empty())
+	# the spells and "もどる", rows of 28 in a window with 12 of margins; the bottom edge stays where it is
+	var rows:=clampi(ceili((known.size()+1)/float(BATTLE_SPELL_COLUMNS)),1,BATTLE_SPELL_ROWS)
+	var height:=maxf(BATTLE_COMMAND_RECT.size.y,rows*28.0+10.0)
+	var rect:=Rect2(BATTLE_COMMAND_RECT.position.x,BATTLE_COMMAND_RECT.end.y-height,BATTLE_COMMAND_RECT.size.x,height)
+	var list=_battle_menu_grid(BATTLE_SPELL_COLUMNS,rect,0.94 if rows>1 else BATTLE_WINDOW_ALPHA)
 	for spell_id in member.get("spells",[]):
 		var spell=DataDB.get_record(str(spell_id))
 		if spell.is_empty():
 			continue
 		var cost=int(spell.get("mp_cost",0))
-		var element=str(spell.get("element","fire"))
-		var button=_battle_button("%s MP%d" % [spell.name,cost],func():
-			var command:={"type":"spell","target_id":"","power":spell.get("power",12),"element":element,"mp_cost":cost}
-			for key in ["power_max","magic_base","magic_coef"]:
-				if spell.has(key): command[key]=spell[key]
-			_submit_battle_command(command)
-		)
-		button.disabled=int(member.mp)<cost
+		var command:=Battle.spell_command(spell)
+		var button=_battle_button("%s MP%d" % [spell.name,cost],func(): _submit_battle_command(command.duplicate(true)))
+		# Mana share needs a companion to give to.
+		button.disabled=int(member.mp)<cost or (_shares_mp(command) and not battle_core.party.any(func(p): return int(p.hp)>0 and str(p.id)!=battle_turn_actor))
 		list.add_child(button)
 	if list.get_child_count()==0:
 		var label=Label.new()
 		label.text="つかえる じゅもんがない"
 		list.add_child(label)
 	list.add_child(_battle_button("もどる",_show_battle_commands))
+
+func _shares_mp(cmd: Dictionary) -> bool:
+	return str(cmd.get("type",""))=="spell" and str(cmd.get("element",""))=="restore_mp"
 
 func _show_item_menu() -> void:
 	_clear_battle_menu()
@@ -870,7 +881,10 @@ func _play_next_battle_event() -> void:
 		"heal": line="%sは %sを かいふくした！" % [actor.get("name",""),target.get("name","")]
 		"restore_mp": line="%sは %sの MPを かいふくした！" % [actor.get("name",""),target.get("name","")]
 		"defend": line="%sは みを まもっている。" % actor.get("name","")
-		"buff": line="%sの こうげきりょくが あがった！" % actor.get("name","")
+		"buff", "debuff":
+			line=_mod_line(event)
+			_show_mod(event)
+		"no_target": line="しかし だれにも つかえない！"
 		"flee": battle_fled=true; line="%sは にげだした！" % actor.get("name","")
 		"flee_failed": line="%sは にげられなかった！" % actor.get("name","")
 		"unavailable": line="MPが たりない！"
@@ -881,8 +895,9 @@ func _play_next_battle_event() -> void:
 		var blow:=_show_blow.bind(event,line)
 		var from_node=_battle_actor_node(str(event.get("actor_id","")))
 		var to_node=_battle_actor_node(str(event.get("target_id","")))
-		if event.type=="damage" and event.get("action","")=="spell" and event.get("element","")=="fire" and is_instance_valid(from_node) and is_instance_valid(to_node) and is_instance_valid(battle_stage):
-			SpellFx.play(battle_stage,"fireball",from_node.position+from_node.size/2.0,to_node.position+to_node.size/2.0,1.6,BATTLE_FIREBALL_SECONDS)
+		var projectile:=str(BATTLE_PROJECTILES.get(str(event.get("element","")),""))
+		if event.type=="damage" and event.get("action","")=="spell" and projectile!="" and is_instance_valid(from_node) and is_instance_valid(to_node) and is_instance_valid(battle_stage):
+			SpellFx.play(battle_stage,projectile,from_node.position+from_node.size/2.0,to_node.position+to_node.size/2.0,1.6,BATTLE_FIREBALL_SECONDS)
 			battle_impact=blow
 			battle_impact_left=BATTLE_FIREBALL_SECONDS*SpellFx.IMPACT
 			_battle_message("%sの じゅもん！" % actor.get("name",""))
@@ -891,6 +906,41 @@ func _play_next_battle_event() -> void:
 	elif not line.is_empty():
 		_battle_message(line)
 	battle_event_timer=0
+
+# "who's what went up / down". A spell on the whole party says "みんな".
+func _mod_line(event: Dictionary) -> String:
+	var actor=_battle_actor(str(event.actor_id))
+	var whose:="みんな" if str(event.aim)=="all_allies" else str(_battle_actor(str(event.target_id)).get("name",""))
+	if not bool(event.changed): return "%sの じゅもん！ しかし これいじょうは かわらない！" % actor.get("name","")
+	var stats:="と ".join(event.stats.map(func(stat): return str(BATTLE_STAT_NAMES.get(str(stat),stat))))
+	var verb:="さがった" if event.type=="debuff" else "あがった"
+	# The log shows one line: no "who cast it" here, or two stats on a long name would be cut off.
+	return "%sの %sが %s！" % [whose,stats,verb]
+
+# Raised: a warm flash and a rising ▲ on each target. Lowered: a cool flash and a falling ▼.
+func _show_mod(event: Dictionary) -> void:
+	if not bool(event.changed) or not is_instance_valid(battle_stage): return
+	var raised: bool = event.type=="buff"
+	var color:=Color(1.0,0.74,0.25) if raised else Color(0.5,0.72,1.0)
+	for id in event.target_ids:
+		var node=_battle_actor_node(str(id))
+		if not is_instance_valid(node): continue
+		var flash=create_tween()
+		flash.tween_property(node,"self_modulate",color,0.12)
+		flash.tween_property(node,"self_modulate",Color.WHITE,0.4)
+		var pop=Label.new()
+		pop.name="ModPop"
+		pop.text="▲" if raised else "▼"
+		pop.position=node.position+Vector2(node.size.x/2.0-8.0,node.size.y*0.35+(6.0 if raised else -10.0)) # on the figure, clear of the status windows
+		pop.add_theme_font_size_override("font_size",20)
+		pop.add_theme_color_override("font_color",color)
+		pop.add_theme_color_override("font_outline_color",Color.BLACK)
+		pop.add_theme_constant_override("outline_size",3)
+		battle_stage.add_child(pop)
+		var pop_tween=create_tween()
+		pop_tween.tween_property(pop,"position:y",pop.position.y+(-16.0 if raised else 16.0),0.8)
+		pop_tween.parallel().tween_property(pop,"modulate:a",0.0,0.8).set_ease(Tween.EASE_IN)
+		pop_tween.tween_callback(pop.queue_free)
 
 # What the player sees of a blow: the number, the flash, the HP and the line, all at the same moment.
 func _show_blow(event: Dictionary, line: String) -> void:
@@ -916,7 +966,7 @@ func _show_blow(event: Dictionary, line: String) -> void:
 	if event.type=="damage" and str(event.get("element","physical"))!="physical":
 		var overlay=ColorRect.new()
 		overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		overlay.color=Color(1.0,0.25,0.12,0.22) if event.element=="fire" else Color(0.2,0.5,1.0,0.22)
+		overlay.color=BATTLE_TINTS.get(str(event.element),Color(0.2,0.5,1.0,0.22))
 		overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		battle_stage.add_child(overlay)
 		var flash_tween=create_tween()
@@ -1037,9 +1087,9 @@ func _battle_status_text(p: Dictionary) -> String:
 	return "%s Lv%d\nHP%d/%d MP%d/%d" % [p.name,p.level,_shown_hp(p),p.max_hp,p.mp,p.max_mp]
 
 # Command buttons and the spell / item / target lists all live in the same lower-left window.
-func _battle_menu_grid(columns: int) -> GridContainer:
+func _battle_menu_grid(columns: int, rect := BATTLE_COMMAND_RECT, alpha := BATTLE_WINDOW_ALPHA) -> GridContainer:
 	if is_instance_valid(battle_log_panel): battle_log_panel.visible=false
-	var panel=DQWindow.box(mode_layer,BATTLE_COMMAND_RECT,BATTLE_WINDOW_ALPHA)
+	var panel=DQWindow.box(mode_layer,rect,alpha)
 	var scroll=ScrollContainer.new(); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED; panel.add_child(scroll)
 	var grid=GridContainer.new(); grid.columns=columns; grid.size_flags_horizontal=Control.SIZE_EXPAND_FILL; grid.add_theme_constant_override("h_separation",4); grid.add_theme_constant_override("v_separation",2); scroll.add_child(grid)
 	return grid

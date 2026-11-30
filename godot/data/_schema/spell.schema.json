@@ -32,6 +32,25 @@
       "type": "number",
       "minimum": 0
     },
+    "mods": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "attack": {
+          "type": "number",
+          "minimum": 0
+        },
+        "defense": {
+          "type": "number"
+        },
+        "mdef": {
+          "type": "number"
+        },
+        "speed": {
+          "type": "number"
+        }
+      }
+    },
     "element": {
       "type": "string",
       "minLength": 1

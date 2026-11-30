@@ -21,6 +21,34 @@ static func heal_roll(record: Dictionary, magic: int, roller: RandomNumberGenera
 	var base := roller.randi_range(low, high) if high > low else low
 	return base + floori(maxf(0.0, float(magic) - float(record.get("magic_base", 0))) * float(record.get("magic_coef", 0.0)))
 
+# The battle command of a spell record: everything the rules need travels with the command.
+static func spell_command(record: Dictionary) -> Dictionary:
+	var command := {"type": "spell", "target_id": "", "power": record.get("power", 12), "element": str(record.get("element", "fire")), "mp_cost": int(record.get("mp_cost", 0))}
+	for key in ["target", "mods", "power_max", "magic_base", "magic_coef"]:
+		if record.has(key): command[key] = record[key]
+	return command
+
+# Who a command is aimed at: "single" (one foe), "ally", "all_allies" or "self". A spell says so itself
+# (`target`); attacks, items and bare commands follow from their type and element.
+static func aim_of(command: Dictionary) -> String:
+	var typ := str(command.get("type", "attack"))
+	var element := str(command.get("element", ""))
+	if typ == "spell" and command.has("target"): return str(command.target)
+	if typ == "heal" or (typ in ["spell", "item"] and element in ["heal", "restore_mp"]): return "ally"
+	if element == "buff_attack": return "self"
+	return "single"
+
+# A stat as it counts right now. Raising and lowering are kept apart (see _apply_mods) and both apply.
+# "attack" is the multiplier on attack and spell damage; the others are the base value plus the changes.
+static func stat_of(actor: Dictionary, stat: String) -> float:
+	var up: Dictionary = actor.get("mod_up", {})
+	var down: Dictionary = actor.get("mod_down", {})
+	if stat == "attack":
+		return float(up.get(stat, 1.0)) * float(down.get(stat, 1.0))
+	var base := float(actor.get("mdef", actor.get("defense", 0)) if stat == "mdef" else actor.get(stat, 0))
+	var value := base + float(up.get(stat, 0.0)) + float(down.get(stat, 0.0))
+	return value if stat == "speed" else maxf(0.0, value)
+
 func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: Dictionary = {}) -> void:
 	party = p_party.duplicate(true)
 	enemies = p_enemies.duplicate(true)
@@ -35,6 +63,8 @@ func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: D
 		if not actor.has("mdef"):
 			actor["mdef"] = actor.get("defense", 0)
 		actor["guard_rate"] = 0.0
+		actor["mod_up"] = {}
+		actor["mod_down"] = {}
 	start_round()
 
 func start_round() -> void:
@@ -93,7 +123,7 @@ func _resolve_action(actor: Dictionary, command: Dictionary, events: Array) -> v
 			events.append({"type": "unavailable", "actor_id": actor.id})
 			return
 		actor.mp -= 2
-		actor["guard_rate"] = minf(0.75, 0.30 + float(actor.get("mdef", 0)) * 0.02)
+		actor["guard_rate"] = minf(0.75, 0.30 + stat_of(actor, "mdef") * 0.02)
 		events.append({"type": "defend", "actor_id": actor.id})
 		return
 	actor["guard_rate"] = 0.0
@@ -102,25 +132,39 @@ func _resolve_action(actor: Dictionary, command: Dictionary, events: Array) -> v
 		var foes = _living(true)
 		var average_speed := 0.0
 		for ally in allies:
-			average_speed += float(ally.get("speed", 0))
+			average_speed += stat_of(ally, "speed")
 		average_speed /= maxf(1.0, float(allies.size()))
 		var enemy_speed := 0.0
 		for foe in foes:
-			enemy_speed = maxf(enemy_speed, float(foe.get("speed", 0)))
+			enemy_speed = maxf(enemy_speed, stat_of(foe, "speed"))
 		var chance = clampf(0.5 + (average_speed - enemy_speed) * 0.04, 0.1, 0.9)
 		events.append({"type": "flee" if rng.randf() < chance else "flee_failed", "actor_id": actor.id})
 		return
 
 	var element = str(command.get("element", ""))
-	var is_healing = typ == "heal" or (typ in ["spell", "item"] and element in ["heal", "restore_mp"])
-	var candidates = _living(false) if is_healing else _living(not actor.get("is_enemy", false))
-	var target = _find(str(command.get("target_id", "")))
-	if target.is_empty() or int(target.get("hp", 0)) <= 0:
-		if candidates.is_empty():
-			candidates = _living(actor.get("is_enemy", false))
-		if candidates.is_empty():
-			return
-		target = candidates[0]
+	var aim := aim_of(command)
+	var is_friendly := aim in ["ally", "all_allies", "self"]
+	var shares_mp: bool = typ == "spell" and element == "restore_mp" # mana share: never on the caster
+	var targets: Array = []
+	if aim == "self":
+		targets = [actor]
+	elif aim == "all_allies":
+		targets = _living(actor.get("is_enemy", false))
+	else:
+		var candidates = _living(actor.get("is_enemy", false) == is_friendly)
+		if shares_mp:
+			candidates = candidates.filter(func(other): return str(other.id) != str(actor.id))
+		var target = _find(str(command.get("target_id", "")))
+		if target.is_empty() or int(target.get("hp", 0)) <= 0 or (shares_mp and str(target.id) == str(actor.id)):
+			if candidates.is_empty():
+				if shares_mp:
+					events.append({"type": "no_target", "actor_id": actor.id})
+					return
+				candidates = _living(actor.get("is_enemy", false))
+			if candidates.is_empty():
+				return
+			target = candidates[0]
+		targets = [target]
 
 	if typ == "spell":
 		var cost = int(command.get("mp_cost", 0))
@@ -128,31 +172,59 @@ func _resolve_action(actor: Dictionary, command: Dictionary, events: Array) -> v
 			events.append({"type": "unavailable", "actor_id": actor.id})
 			return
 		actor.mp -= cost
-	if str(command.get("element", "")) == "buff_attack":
-		actor["attack_multiplier"] = maxf(float(actor.get("attack_multiplier", 1.0)), float(command.get("power", 1.5)))
-		events.append({"type": "buff", "actor_id": actor.id})
+	if element in ["buff", "debuff", "buff_attack"]:
+		_apply_mods(actor, targets, command, aim, events)
 		return
-	if element == "restore_mp":
-		var mp_amount = maxi(0, mini(int(command.get("power", 10)), int(target.get("max_mp", target.get("mp", 0))) - int(target.get("mp", 0))))
-		target.mp += mp_amount
-		events.append({"type": "restore_mp", "actor_id": actor.id, "target_id": target.id, "amount": mp_amount})
-		return
-	if is_healing:
-		var rolled := heal_roll(command, State.magic_of(actor), rng)
-		var amount = maxi(0, mini(rolled, int(target.max_hp) - int(target.hp)))
-		target.hp += amount
-		events.append({"type": "heal", "actor_id": actor.id, "target_id": target.id, "amount": amount})
-		return
+	for target in targets:
+		if element == "restore_mp":
+			var mp_amount = maxi(0, mini(int(command.get("power", 10)), int(target.get("max_mp", target.get("mp", 0))) - int(target.get("mp", 0))))
+			target.mp += mp_amount
+			events.append({"type": "restore_mp", "actor_id": actor.id, "target_id": target.id, "amount": mp_amount})
+		elif is_friendly:
+			# every target gets its own roll
+			var rolled := heal_roll(command, State.magic_of(actor), rng)
+			var amount = maxi(0, mini(rolled, int(target.max_hp) - int(target.hp)))
+			target.hp += amount
+			events.append({"type": "heal", "actor_id": actor.id, "target_id": target.id, "amount": amount})
+		else:
+			_deal_damage(actor, target, command, events)
 
-	element = str(command.get("element", "physical"))
-	var defense = int(target.get("mdef", target.get("defense", 0))) if element != "physical" else int(target.get("defense", 0))
-	var raw = roundi(float(command.get("power", actor.get("attack", 1))) * float(actor.get("attack_multiplier", 1.0))) - defense
+func _deal_damage(actor: Dictionary, target: Dictionary, command: Dictionary, events: Array) -> void:
+	var typ = str(command.get("type", "attack"))
+	var element = str(command.get("element", "physical"))
+	var power := float(command.get("power", actor.get("attack", 1)))
+	# A spell with a magic coefficient grows with the caster's magic, by the same rule as healing.
+	if typ == "spell" and command.has("magic_coef"):
+		power = float(heal_roll(command, State.magic_of(actor), rng))
+	var defense = int(stat_of(target, "mdef" if element != "physical" else "defense"))
+	var raw = roundi(power * stat_of(actor, "attack")) - defense
 	var resistance = float(target.get("resistances", {}).get(element, 1.0))
 	var amount = max(1, roundi(max(0, raw) * resistance * (1.0 - float(target.get("guard_rate", 0.0)))))
 	target.hp = max(0, int(target.hp) - amount)
 	events.append({"type": "damage", "actor_id": actor.id, "target_id": target.id, "amount": amount, "element": element, "action": typ})
 	if target.hp == 0:
 		events.append({"type": "defeat", "actor_id": actor.id, "target_id": target.id})
+
+# Stat changes last until the battle ends. The same stat in the same direction does not add up: only the
+# stronger one stays. One event for the whole cast; `changed` is false when nothing got stronger.
+func _apply_mods(actor: Dictionary, targets: Array, command: Dictionary, aim: String, events: Array) -> void:
+	var element := str(command.get("element", ""))
+	var mods: Dictionary = {"attack": command.get("power", 1.5)} if element == "buff_attack" else command.get("mods", {})
+	var changed := false
+	for target in targets:
+		for stat in mods:
+			var neutral := 1.0 if stat == "attack" else 0.0
+			var value := float(mods[stat])
+			var raises := value > neutral
+			var side := "mod_up" if raises else "mod_down"
+			var table: Dictionary = target.get(side, {})
+			var current := float(table.get(stat, neutral))
+			var strongest := maxf(current, value) if raises else minf(current, value)
+			if strongest != current: changed = true
+			table[stat] = strongest
+			target[side] = table
+	events.append({"type": "debuff" if element == "debuff" else "buff", "actor_id": actor.id, "target_id": targets[0].id,
+		"target_ids": targets.map(func(t): return str(t.id)), "stats": mods.keys(), "aim": aim, "changed": changed})
 
 func _find(actor_id: String) -> Dictionary:
 	for actor in _combatants:
@@ -161,7 +233,7 @@ func _find(actor_id: String) -> Dictionary:
 	return {}
 
 func _speed(actor_id: String) -> int:
-	return int(_find(actor_id).get("speed", 0))
+	return int(stat_of(_find(actor_id), "speed"))
 
 func _living(enemies_side: bool) -> Array:
 	var result: Array = []

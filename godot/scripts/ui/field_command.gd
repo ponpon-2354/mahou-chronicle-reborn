@@ -14,9 +14,9 @@ const EQUIP_SLOTS := ["武器", "防具"]
 var main
 var _panel: Control
 
-# Spells usable on the field: healing that targets an ally (spell.heal in the current data).
+# Spells usable on the field: healing, for one ally or for the whole party.
 static func field_usable(record: Dictionary) -> bool:
-	return str(record.get("element", "")) == "heal" and str(record.get("target", "")) == "ally"
+	return str(record.get("element", "")) == "heal" and str(record.get("target", "")) in ["ally", "all_allies"]
 
 func is_open() -> bool:
 	return is_instance_valid(_panel) and main.dialogue_box == _panel
@@ -153,29 +153,41 @@ func show_spells(caster: int) -> void:
 
 func show_targets(caster: int, spell_id: String) -> void:
 	var record := DataDB.get_record(spell_id)
-	var list := _open(["だれに使う？", "%s  MP%d" % [str(record.get("name", spell_id)), int(record.get("mp_cost", 0))]])
+	var everyone := str(record.get("target", "")) == "all_allies"
+	var list := _open(["だれに使う？", "%s  MP%d" % [str(record.get("name", spell_id)), int(record.get("mp_cost", 0))]], 1 if everyone else 2)
+	if everyone: _button(list, "味方全員", _cast.bind(caster, spell_id, -1))
 	for index in _joined_indices():
 		var t = GameState.data.party[index]
 		if int(t.hp) <= 0: continue
-		_button(list, "%s  HP %d/%d" % [t.name, t.hp, t.max_hp], _cast.bind(caster, spell_id, index))
+		var text := "%s  HP %d/%d" % [t.name, t.hp, t.max_hp]
+		if everyone: _label(list, text)
+		else: _button(list, text, _cast.bind(caster, spell_id, index))
 	_button(list, "もどる", show_spells.bind(caster))
 	_focus_first(list)
 
+# target -1: the whole party (those still standing).
 func _cast(caster: int, spell_id: String, target: int) -> void:
 	var record := DataDB.get_record(spell_id)
 	var cost := int(record.get("mp_cost", 0))
-	var c = GameState.data.party[caster]; var t = GameState.data.party[target]
+	var c = GameState.data.party[caster]
 	if int(c.mp) < cost:
 		main._toast("MPが足りません"); show_spells(caster); return
-	var missing := int(t.max_hp) - int(t.hp)
-	if missing <= 0:
-		main._toast("%sのHPは満タンです" % t.name); show_targets(caster, spell_id); return
-	# Same rule as battle: the same roll, capped at the missing HP.
+	var targets: Array = []
+	for index in _joined_indices():
+		var t = GameState.data.party[index]
+		if (target < 0 or index == target) and int(t.hp) > 0 and int(t.hp) < int(t.max_hp): targets.append(t)
+	if targets.is_empty():
+		main._toast("全員のHPは満タンです" if target < 0 else "%sのHPは満タンです" % GameState.data.party[target].name)
+		show_targets(caster, spell_id); return
+	# Same rule as battle: the same roll (one for each target), capped at the missing HP.
 	var roller := RandomNumberGenerator.new(); roller.randomize()
-	var amount := mini(Battle.heal_roll(record, State.magic_of(c), roller), missing)
 	c.mp = int(c.mp) - cost
-	t.hp = int(t.hp) + amount
-	main._toast("%sは%sを唱えた！\n%sのHPが%d回復した" % [c.name, str(record.get("name", spell_id)), t.name, amount])
+	var lines: Array[String] = ["%sは%sを唱えた！" % [c.name, str(record.get("name", spell_id))]]
+	for t in targets:
+		var amount := mini(Battle.heal_roll(record, State.magic_of(c), roller), int(t.max_hp) - int(t.hp))
+		t.hp = int(t.hp) + amount
+		lines.append("%sのHPが%d回復した" % [t.name, amount])
+	main._toast("\n".join(lines))
 	show_spells(caster)
 
 # ---- どうぐ ----

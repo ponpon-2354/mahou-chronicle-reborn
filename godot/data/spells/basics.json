@@ -4,6 +4,8 @@
     "name": "ファイア",
     "mp_cost": 3,
     "power": 12,
+    "magic_base": 10,
+    "magic_coef": 1.0,
     "element": "fire",
     "target": "single",
     "description_key": "spell.fire.description",
@@ -15,6 +17,8 @@
     "name": "アクア",
     "mp_cost": 3,
     "power": 13,
+    "magic_base": 10,
+    "magic_coef": 1.0,
     "element": "water",
     "target": "single",
     "description_key": "spell.aqua.description",
@@ -51,10 +55,206 @@
     "name": "ファイラ",
     "mp_cost": 6,
     "power": 20,
+    "magic_base": 10,
+    "magic_coef": 1.0,
     "element": "fire",
     "target": "single",
     "description_key": "spell.fire.description",
     "draft": false,
     "placeholder": false
+  },
+  {
+    "id": "spell.wind_bird",
+    "name": "かぜのことり",
+    "mp_cost": 5,
+    "power": 16,
+    "magic_base": 10,
+    "magic_coef": 1.0,
+    "element": "wind",
+    "target": "single",
+    "description_key": "spell.wind_bird.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.shield",
+    "name": "シールド",
+    "mp_cost": 4,
+    "power": 0,
+    "mods": {
+      "defense": 3,
+      "mdef": 3
+    },
+    "element": "buff",
+    "target": "ally",
+    "description_key": "spell.shield.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.soften",
+    "name": "もろくする",
+    "mp_cost": 4,
+    "power": 0,
+    "mods": {
+      "defense": -3
+    },
+    "element": "debuff",
+    "target": "single",
+    "description_key": "spell.soften.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.mana_share",
+    "name": "マナシェア",
+    "mp_cost": 8,
+    "power": 8,
+    "element": "restore_mp",
+    "target": "ally",
+    "description_key": "spell.mana_share.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.foresight",
+    "name": "さきよみ",
+    "mp_cost": 5,
+    "power": 0,
+    "mods": {
+      "speed": 4,
+      "defense": 1
+    },
+    "element": "buff",
+    "target": "all_allies",
+    "description_key": "spell.foresight.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.mirage",
+    "name": "まぼろし",
+    "mp_cost": 5,
+    "power": 0,
+    "mods": {
+      "attack": 0.75
+    },
+    "element": "debuff",
+    "target": "single",
+    "description_key": "spell.mirage.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.cheer",
+    "name": "エール",
+    "mp_cost": 4,
+    "power": 0,
+    "mods": {
+      "attack": 1.3
+    },
+    "element": "buff",
+    "target": "ally",
+    "description_key": "spell.cheer.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.protect",
+    "name": "プロテクト",
+    "mp_cost": 6,
+    "power": 0,
+    "mods": {
+      "defense": 2
+    },
+    "element": "buff",
+    "target": "all_allies",
+    "description_key": "spell.protect.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.heal_high",
+    "name": "ハイヒール",
+    "mp_cost": 8,
+    "power": 35,
+    "power_max": 45,
+    "magic_base": 10,
+    "magic_coef": 1.5,
+    "element": "heal",
+    "target": "ally",
+    "description_key": "spell.heal_high.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.heal_circle",
+    "name": "ヒールサークル",
+    "mp_cost": 9,
+    "power": 10,
+    "power_max": 16,
+    "magic_base": 10,
+    "magic_coef": 0.5,
+    "element": "heal",
+    "target": "all_allies",
+    "description_key": "spell.heal_circle.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.ice_needle",
+    "name": "アイスニードル",
+    "mp_cost": 5,
+    "power": 18,
+    "magic_base": 10,
+    "magic_coef": 1.0,
+    "element": "ice",
+    "target": "single",
+    "description_key": "spell.ice_needle.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.slow",
+    "name": "スロウ",
+    "mp_cost": 3,
+    "power": 0,
+    "mods": {
+      "speed": -4
+    },
+    "element": "debuff",
+    "target": "single",
+    "description_key": "spell.slow.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.power_down",
+    "name": "パワーダウン",
+    "mp_cost": 5,
+    "power": 0,
+    "mods": {
+      "attack": 0.7
+    },
+    "element": "debuff",
+    "target": "single",
+    "description_key": "spell.power_down.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.armor_break",
+    "name": "アーマーブレイク",
+    "mp_cost": 6,
+    "power": 0,
+    "mods": {
+      "defense": -4,
+      "mdef": -2
+    },
+    "element": "debuff",
+    "target": "single",
+    "description_key": "spell.armor_break.description",
+    "draft": false,
+    "placeholder": true
   }
 ]

@@ -19,6 +19,7 @@ func _run() -> void:
 	_check("BattleCore defense spends MP and uses mdef", _defend_reduces_damage())
 	_check("BattleCore restores MP from an item", _item_restores_mp())
 	_check("BattleCore teacher uses stronger spell below half HP", _teacher_uses_stronger_spell())
+	_spell_checks()
 	var manager = SaveManagerScript.new()
 	var state = GameStateScript.new()
 	state.playtime = 42.5
@@ -132,3 +133,194 @@ func _item_restores_mp() -> bool:
 		[{"id":"e1","hp":30,"max_hp":30,"speed":1,"is_enemy":true}],123)
 	var events=core.act("p1",{"type":"item","target_id":"p1","element":"restore_mp","power":5})
 	return core.party[0].mp==5 and events.size()==1 and events[0].type=="restore_mp"
+
+# ---- slice 3.23a: spells ----
+
+const FieldCommandPath := "res://scripts/ui/field_command.gd"
+var _spells := {}
+
+func _records(path: String) -> Array:
+	return JSON.parse_string(FileAccess.get_file_as_string(path))
+
+# Lv5 party (magic 14) against one enemy.
+func _battle(enemy_extra := {}):
+	var party: Array = []
+	for i in 3:
+		party.append({"id":"p%d" % i, "level":5, "magic":14, "hp":10, "max_hp":100, "mp":52, "max_mp":52, "attack":16, "defense":5, "mdef":6, "speed":10 - i, "is_enemy":false})
+	var enemy := {"id":"e1", "hp":500, "max_hp":500, "mp":30, "attack":20, "defense":5, "mdef":3, "speed":5, "is_enemy":true}
+	enemy.merge(enemy_extra, true)
+	var core = BattleCoreScript.new()
+	core.setup(party, [enemy], 323)
+	return core
+
+func _cast(core, caster: String, spell_id: String, target := "") -> Array:
+	var command: Dictionary = BattleCoreScript.spell_command(_spells[spell_id])
+	command.target_id = target
+	return core.act(caster, command)
+
+# Damage of one hit on the enemy, which is restored afterwards.
+func _hit(core, caster: String, command: Dictionary) -> int:
+	var before: int = core.enemies[0].hp
+	core.act(caster, command)
+	var dealt: int = before - int(core.enemies[0].hp)
+	core.enemies[0].hp = before
+	return dealt
+
+func _spell_hit(core, spell_id: String) -> int:
+	var command: Dictionary = BattleCoreScript.spell_command(_spells[spell_id])
+	command.target_id = "e1"
+	core.party[0].mp = 52
+	return _hit(core, "p0", command)
+
+# Damage the enemy deals to p0 with `command` (the enemy's own choice is bypassed).
+func _enemy_hit(core, command: Dictionary) -> int:
+	var events: Array = []
+	core.party[0].hp = 100
+	var full := command.duplicate()
+	full.target_id = "p0"
+	core._resolve_action(core.enemies[0], full, events)
+	return 100 - int(core.party[0].hp)
+
+func _stat(actor: Dictionary, stat: String) -> float:
+	return BattleCoreScript.stat_of(actor, stat)
+
+func _spell_checks() -> void:
+	for record in _records("res://data/spells/basics.json"): _spells[record.id] = record
+	var texts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text/ja.json"))
+	_check("spells: 19 records, each with a description text", _spells.size() == 19 and _spells.values().all(func(r): return texts.has(r.description_key)))
+	# the table of design section 4: [mp, element, target, mods]
+	var table := {
+		"spell.wind_bird":[5,"wind","single",{}], "spell.shield":[4,"buff","ally",{"defense":3,"mdef":3}], "spell.soften":[4,"debuff","single",{"defense":-3}],
+		"spell.mana_share":[8,"restore_mp","ally",{}], "spell.foresight":[5,"buff","all_allies",{"speed":4,"defense":1}], "spell.mirage":[5,"debuff","single",{"attack":0.75}],
+		"spell.cheer":[4,"buff","ally",{"attack":1.3}], "spell.protect":[6,"buff","all_allies",{"defense":2}], "spell.heal_high":[8,"heal","ally",{}],
+		"spell.heal_circle":[9,"heal","all_allies",{}], "spell.ice_needle":[5,"ice","single",{}], "spell.slow":[3,"debuff","single",{"speed":-4}],
+		"spell.power_down":[5,"debuff","single",{"attack":0.7}], "spell.armor_break":[6,"debuff","single",{"defense":-4,"mdef":-2}]}
+	for id in table:
+		var row: Array = table[id]
+		var r: Dictionary = _spells.get(id, {})
+		var mods: Dictionary = r.get("mods", {})
+		_check("spell data %s: MP, element, target, mods" % id, int(r.get("mp_cost", -1)) == row[0] and r.get("element") == row[1] and r.get("target") == row[2] and mods.size() == row[3].size() and row[3].keys().all(func(k): return is_equal_approx(float(mods.get(k, 999)), float(row[3][k]))))
+
+	# attack spells grow with magic; damage at Lv5 against the current golem
+	var golem := {"defense":5, "mdef":3}
+	var core = _battle(golem)
+	var lv5 := [_hit(core, "p0", {"type":"attack","target_id":"e1","power":16}), _spell_hit(core, "spell.fire_1"), _spell_hit(core, "spell.aqua"), _spell_hit(core, "spell.wind_bird"), _spell_hit(core, "spell.ice_needle")]
+	_check("Lv5 against the golem: attack 11, fire 13, aqua 14, wind 17, ice 19 (got %s)" % str(lv5), lv5 == [11, 13, 14, 17, 19])
+	core.party[0].magic = 10
+	_check("fire at magic 10 is the old 12 power (12 - mdef 3 = 9)", _spell_hit(core, "spell.fire_1") == 9)
+	core.party[0].magic = 5
+	_check("magic below the base does not weaken an attack spell", _spell_hit(core, "spell.fire_1") == 9)
+
+	# enemy spells are written in enemy_command, without magic keys: unchanged by Q4
+	var teacher := {"traits":["teacher"], "spells":["spell.fire_1","spell.fire_2"], "magic":99, "level":50, "defense":0}
+	core = _battle(teacher)
+	var weak: Dictionary = core.enemy_command(core.enemies[0])
+	core.enemies[0].hp = 100
+	var strong: Dictionary = core.enemy_command(core.enemies[0])
+	_check("enemy spells keep their fixed power (12 and 20, no magic keys), whatever the enemy's magic", weak.power == 12 and strong.power == 20 and not weak.has("magic_coef") and not strong.has("magic_coef") and _enemy_hit(core, weak) == 6 and _enemy_hit(core, strong) == 14)
+
+	# healing
+	core = _battle()
+	var ranges := {"spell.heal":[19, 29], "spell.heal_high":[41, 51], "spell.heal_circle":[12, 18]}
+	for id in ranges:
+		var low := 999; var high := 0
+		for i in 1500:
+			var v := BattleCoreScript.heal_roll(_spells[id], 14, core.rng)
+			low = mini(low, v); high = maxi(high, v)
+		_check("Lv5 %s heals %s (got %d..%d)" % [id, str(ranges[id]), low, high], [low, high] == ranges[id])
+	var events := _cast(core, "p1", "spell.heal_high", "p2")
+	_check("heal high: one ally, 8 MP", events.size() == 1 and core.party[2].hp >= 51 and core.party[2].hp <= 61 and core.party[0].hp == 10 and core.party[1].mp == 44)
+	var different := false
+	var all_in_range := true
+	for i in 20:
+		core = _battle(); core.rng.seed = i
+		events = _cast(core, "p1", "spell.heal_circle")
+		var amounts: Array = events.map(func(e): return e.amount)
+		if events.size() != 3 or core.party[1].mp != 43 or not amounts.all(func(a): return a >= 12 and a <= 18): all_in_range = false
+		elif amounts[0] != amounts[1] or amounts[1] != amounts[2]: different = true
+	_check("heal circle: every ally once, 12..18 each, 9 MP once", all_in_range)
+	_check("heal circle rolls for each target", different)
+	core = _battle(); core.party[2].hp = 0; core.party[0].hp = 99
+	events = _cast(core, "p1", "spell.heal_circle")
+	_check("heal circle skips the fallen and stops at max HP", events.size() == 2 and core.party[2].hp == 0 and core.party[0].hp == 100)
+
+	# raising and lowering
+	core = _battle()
+	_cast(core, "p0", "spell.shield", "p1")
+	_check("shield: one ally, defense and magic defense +3", _stat(core.party[1], "defense") == 8 and _stat(core.party[1], "mdef") == 9 and _stat(core.party[0], "defense") == 5 and core.party[0].mp == 48)
+	_cast(core, "p1", "spell.protect")
+	_check("protect (+2) over shield (+3): the stronger stays, no adding up", _stat(core.party[1], "defense") == 8 and _stat(core.party[0], "defense") == 7 and _stat(core.party[2], "defense") == 7 and _stat(core.party[0], "mdef") == 6)
+	events = _cast(core, "p1", "spell.protect")
+	_check("a cast that raises nothing says so (and still costs MP)", events.size() == 1 and events[0].changed == false and core.party[1].mp == 40)
+	_cast(core, "p0", "spell.shield", "p0")
+	_check("shield over protect: the stronger replaces the weaker", _stat(core.party[0], "defense") == 8)
+	core = _battle()
+	_cast(core, "p0", "spell.foresight")
+	_check("foresight: everyone speed +4 and defense +1", core.party.all(func(p): return _stat(p, "defense") == 6 and _stat(p, "speed") == int(p.speed) + 4) and _stat(core.enemies[0], "speed") == 5)
+	core = _battle({"attack":20})
+	var claw := {"type":"attack","power":20,"element":"physical"}
+	var flame := {"type":"spell","power":20,"element":"fire","mp_cost":0}
+	var base := [_enemy_hit(core, claw), _enemy_hit(core, flame)]
+	events = _cast(core, "p0", "spell.mirage")
+	_check("mirage: targets the foe, attack x0.75, weakens its spells too", events[0].type == "debuff" and events[0].target_id == "e1" and base == [15, 14] and _enemy_hit(core, claw) == 10 and _enemy_hit(core, flame) == 9)
+	_cast(core, "p1", "spell.power_down")
+	_check("power down (x0.7) replaces mirage", is_equal_approx(_stat(core.enemies[0], "attack"), 0.7))
+	_cast(core, "p0", "spell.mirage")
+	_check("the weaker mirage after it changes nothing", is_equal_approx(_stat(core.enemies[0], "attack"), 0.7))
+	core = _battle()
+	_cast(core, "p0", "spell.power_up")
+	_check("power up: the caster only, x1.5", is_equal_approx(_stat(core.party[0], "attack"), 1.5) and _stat(core.party[1], "attack") == 1.0 and core.party[0].mp == 48)
+	_cast(core, "p1", "spell.cheer", "p0")
+	_cast(core, "p1", "spell.cheer", "p2")
+	_check("cheer (x1.3) does not add to power up, and raises another ally", is_equal_approx(_stat(core.party[0], "attack"), 1.5) and is_equal_approx(_stat(core.party[2], "attack"), 1.3))
+	_check("attack multiplier works on attack spells too (round(16 x 1.3) - 3 = 18)", _hit(core, "p2", BattleCoreScript.spell_command(_spells["spell.fire_1"])) == 18)
+	core = _battle({"defense":2, "mdef":1})
+	_cast(core, "p0", "spell.soften", "e1")
+	_check("soften: defense never goes below 0", _stat(core.enemies[0], "defense") == 0 and _hit(core, "p0", {"type":"attack","target_id":"e1","power":16}) == 16)
+	_cast(core, "p2", "spell.armor_break", "e1")
+	_check("armor break: magic defense never below 0 either", _stat(core.enemies[0], "mdef") == 0 and _spell_hit(core, "spell.fire_1") == 16)
+	core = _battle(golem)
+	_cast(core, "p2", "spell.armor_break", "e1")
+	_cast(core, "p0", "spell.soften", "e1")
+	var broken := [_hit(core, "p0", {"type":"attack","target_id":"e1","power":16}), _spell_hit(core, "spell.ice_needle")]
+	_check("armor break + soften: only the stronger -4 (attack 15, ice 21; got %s)" % str(broken), broken == [15, 21])
+	core.enemies[0].mod_up = {"defense":3.0}
+	_check("raised and lowered are kept apart and both apply (5 + 3 - 4 = 4)", _stat(core.enemies[0], "defense") == 4)
+	core = _battle({"speed":11})
+	var first: Array = core.turn_order.duplicate()
+	_cast(core, "p0", "spell.slow", "e1")
+	_check("slow: the order of the running round stays", core.turn_order == first and first == ["e1", "p0", "p1", "p2"])
+	core.start_round()
+	_check("slow: from the next round the foe acts last", core.turn_order == ["p0", "p1", "p2", "e1"])
+	var again = BattleCoreScript.new()
+	again.setup(core.party, [core.enemies[0]], 1)
+	_check("a new battle starts without any change", _stat(again.enemies[0], "speed") == 11)
+
+	# mana share: the caster pays 8, a companion gets at most 8
+	core = _battle(); core.party[0].mp = 20; core.party[1].mp = 10; core.party[2].mp = 50
+	events = _cast(core, "p0", "spell.mana_share", "p1")
+	_check("mana share: -8 for the caster, +8 for the ally", core.party[0].mp == 12 and core.party[1].mp == 18 and events[0].type == "restore_mp")
+	_cast(core, "p0", "spell.mana_share", "p0")
+	_check("mana share aimed at the caster goes to a companion instead", core.party[0].mp == 4 and core.party[1].mp == 26)
+	core.party[0].mp = 8
+	_cast(core, "p0", "spell.mana_share", "p2")
+	_check("mana share stops at the ally's max MP", core.party[0].mp == 0 and core.party[2].mp == 52)
+	core = _battle(); core.party[1].hp = 0; core.party[2].hp = 0
+	events = _cast(core, "p0", "spell.mana_share", "p0")
+	_check("mana share alone: nothing happens, no MP is spent", events[0].type == "no_target" and core.party[0].mp == 52)
+	core = _battle()
+	for p in core.party: p.mp = 24
+	var never_up := true
+	for i in 30:
+		var total: int = core.party[0].mp + core.party[1].mp + core.party[2].mp
+		_cast(core, "p%d" % (i % 3), "spell.mana_share", "p%d" % ((i * 2) % 3))
+		if core.party[0].mp + core.party[1].mp + core.party[2].mp > total: never_up = false
+	_check("mana share can never make MP", never_up)
+	var item_core = _battle(); item_core.party[0].mp = 0
+	item_core.act("p0", {"type":"item","target_id":"p0","power":12,"element":"restore_mp"})
+	_check("an MP item still works on its user", item_core.party[0].mp == 12)
+
+	var field = load(FieldCommandPath)
+	var usable: Array = _spells.keys().filter(func(id): return field.field_usable(_spells[id]))
+	usable.sort()
+	_check("field: exactly the three healing spells are usable", usable == ["spell.heal", "spell.heal_circle", "spell.heal_high"])

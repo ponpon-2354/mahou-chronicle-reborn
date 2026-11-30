@@ -2,9 +2,15 @@ extends Node2D
 # Small spell effects drawn in code. They work in any canvas space: the field map (lesson, ceremony) and the
 # battle stage. Each one frees itself; the returned tween finishes with it.
 const SELF := "res://scripts/ui/spell_fx.gd"
-const SECONDS := {"fireball": 0.8, "lights": 2.2, "smoke": 0.8, "heal": 1.2}
+const SECONDS := {"fireball": 0.8, "iceball": 0.8, "windball": 0.8, "lights": 2.2, "smoke": 0.8, "heal": 1.2}
 
 const IMPACT := 0.7 # share of the fireball's time at which the ball reaches its target
+# The flying spells share one shape; only the colours differ: trail, glow, body, core, burst, sparks.
+const BALLS := {
+	"fireball": [Color(1.0, 0.45, 0.1), Color(1.0, 0.35, 0.05), Color(1.0, 0.6, 0.1), Color(1.0, 0.95, 0.6), Color(1.0, 0.55, 0.1), Color(1.0, 0.8, 0.25)],
+	"iceball": [Color(0.45, 0.75, 1.0), Color(0.35, 0.65, 1.0), Color(0.65, 0.9, 1.0), Color(0.95, 1.0, 1.0), Color(0.55, 0.82, 1.0), Color(0.82, 0.96, 1.0)],
+	"windball": [Color(0.35, 0.85, 0.5), Color(0.25, 0.75, 0.4), Color(0.6, 0.95, 0.65), Color(0.95, 1.0, 0.9), Color(0.45, 0.9, 0.55), Color(0.78, 1.0, 0.75)]}
+
 var kind := "fireball"
 var from := Vector2.ZERO
 var to := Vector2.ZERO
@@ -27,30 +33,31 @@ static func play(parent: Node, effect: String, start: Vector2, goal: Vector2, st
 
 func _draw() -> void:
 	match kind:
-		"fireball": _draw_fireball()
+		"fireball", "iceball", "windball": _draw_ball()
 		"lights": _draw_lights()
 		"smoke": _draw_smoke()
 		"heal": _draw_heal()
 
 # The ball gathers at the caster, flies to the target (first 70%) and bursts there.
-func _draw_fireball() -> void:
+func _draw_ball() -> void:
+	var c: Array = BALLS[kind]
 	if progress < IMPACT:
 		var t := clampf((progress - 0.15) / (IMPACT - 0.15), 0.0, 1.0)
 		var grow := clampf(progress / 0.15, 0.2, 1.0) * power
 		for i in range(5, 0, -1):
 			var back := from.lerp(to, maxf(0.0, t - 0.05 * i))
-			draw_circle(back + Vector2(0, sin(progress * 60.0 + i) * 1.5), (4.0 - i * 0.6) * grow, Color(1.0, 0.45, 0.1, 0.6 - i * 0.09))
+			draw_circle(back + Vector2(0, sin(progress * 60.0 + i) * 1.5), (4.0 - i * 0.6) * grow, Color(c[0], 0.6 - i * 0.09))
 		var at := from.lerp(to, t)
-		draw_circle(at, 7.0 * grow, Color(1.0, 0.35, 0.05, 0.45))
-		draw_circle(at, 4.5 * grow, Color(1.0, 0.6, 0.1))
-		draw_circle(at, 2.2 * grow, Color(1.0, 0.95, 0.6))
+		draw_circle(at, 7.0 * grow, Color(c[1], 0.45))
+		draw_circle(at, 4.5 * grow, c[2])
+		draw_circle(at, 2.2 * grow, c[3])
 	else:
 		var t := (progress - IMPACT) / (1.0 - IMPACT)
 		var fade := 1.0 - t
-		draw_circle(to, (5.0 + 8.0 * t) * power, Color(1.0, 0.55, 0.1, 0.5 * fade))
+		draw_circle(to, (5.0 + 8.0 * t) * power, Color(c[4], 0.5 * fade))
 		for i in range(10):
 			var d := Vector2.from_angle(TAU * i / 10.0)
-			draw_circle(to + d * (4.0 + 18.0 * t) * power, 2.5 * fade * power, Color(1.0, 0.8, 0.25, fade))
+			draw_circle(to + d * (4.0 + 18.0 * t) * power, 2.5 * fade * power, Color(c[5], fade))
 
 # A flame at `from` that breaks into lights, which drift up and spread toward `to`.
 func _draw_lights() -> void:
