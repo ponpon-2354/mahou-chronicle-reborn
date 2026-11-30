@@ -1,0 +1,94 @@
+{
+ "camera_y": 150,
+ "hide_people": true,
+ "hero": {
+  "cell": [
+   3,
+   9
+  ],
+  "face": "up",
+  "seat": true
+ },
+ "actors": [
+  {
+   "id": "teacher",
+   "art": "teacher_f",
+   "cell": [
+    9,
+    4
+   ],
+   "face": "down"
+  },
+  {
+   "id": "s1",
+   "art": "student_f2",
+   "cell": [
+    5,
+    7
+   ],
+   "face": "up",
+   "seat": true
+  },
+  {
+   "id": "s2",
+   "art": "student_m",
+   "cell": [
+    10,
+    7
+   ],
+   "face": "up",
+   "seat": true,
+   "tint": [
+    0.9,
+    0.95,
+    1.0
+   ]
+  },
+  {
+   "id": "s3",
+   "art": "student_m2",
+   "cell": [
+    12,
+    7
+   ],
+   "face": "up",
+   "seat": true,
+   "tint": [
+    0.85,
+    0.95,
+    0.85
+   ]
+  },
+  {
+   "id": "s4",
+   "art": "student_f",
+   "cell": [
+    4,
+    9
+   ],
+   "face": "up",
+   "seat": true,
+   "tint": [
+    1.0,
+    0.92,
+    0.85
+   ]
+  },
+  {
+   "id": "s5",
+   "art": "student_f2",
+   "cell": [
+    11,
+    9
+   ],
+   "face": "up",
+   "seat": true,
+   "tint": [
+    1.0,
+    0.9,
+    0.9
+   ]
+  }
+ ],
+ "props": []
+}

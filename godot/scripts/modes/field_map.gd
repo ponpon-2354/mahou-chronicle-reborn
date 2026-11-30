@@ -987,6 +987,20 @@ func _cast_view() -> Vector2:
 	var y := maxf(maxf((low.y-24.0+high.y)/2.0+45.0, high.y-13.0), _view_top()+half.y)
 	return Vector2(x, y)
 
+# A shared stage with the changes one event makes to it: "actors" and "props" of the stage command are merged
+# by id into those of the file (new ids are added). So eight classes need only one stage file.
+static func merged_stage(base: Dictionary, override: Dictionary) -> Dictionary:
+	var spec := base.duplicate(true)
+	for key in ["actors", "props"]:
+		if not override.has(key): continue
+		var list: Array = spec.get(key, [])
+		for change in override[key]:
+			var same: Array = list.filter(func(e): return e.id == change.id)
+			if same.is_empty(): list.append(change.duplicate(true))
+			else: same[0].merge(change, true)
+		spec[key] = list
+	return spec
+
 # Arranges an event scene (data/stages/<id>.json). Collision and the player's cell do not change; the map is
 # rebuilt when the event finishes, which puts everything back.
 func apply_stage(spec: Dictionary) -> void:

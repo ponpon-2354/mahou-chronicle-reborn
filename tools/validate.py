@@ -71,6 +71,10 @@ for path in sorted((DATA/'triggers').glob('*.json')):
     for t in load(path) or []:
         if not (DATA/'events'/f"{t.get('event')}.json").exists(): err(path.relative_to(ROOT), f"trigger {t.get('id')} names a missing event {t.get('event')}")
         for f in t.get('require_flags', []) + t.get('forbid_flags', []): used_flags.add(f)
+        # Slice 3.23b: the number of electives only means something in the free period.
+        bounds = [t[k] for k in ('min_electives', 'max_electives') if k in t]
+        if bounds and (any(not isinstance(n, int) or n < 0 for n in bounds) or 'ch01.free_started' not in t.get('require_flags', [])):
+            err(path.relative_to(ROOT), f"trigger {t.get('id')}: min/max_electives must be whole numbers and need ch01.free_started")
         if 'rect' in t and not (isinstance(t['rect'], list) and len(t['rect']) == 4): err(path.relative_to(ROOT), f"trigger {t.get('id')} rect must be [x, y, w, h]")
 WALKABLE_GLYPHS = set('.:=C@')
 for s_row in load(DATA/'npc'/'students.json') or []:

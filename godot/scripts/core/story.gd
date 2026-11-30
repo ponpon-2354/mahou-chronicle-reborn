@@ -60,9 +60,11 @@ static func plan(area: String, flags: Dictionary, day: int, heard: Dictionary, p
 		if str(p.get("area", "")) == area: result.entries.append(_student_entry(s, p.cell))
 	# Slice 3.22: while the healing lesson is due, its teacher is getting ready in the classroom (staged by the
 	# event), not in her lab.
-	var teaching := "npc.t03" if preload("res://scripts/core/campus.gd").healing_lesson_due(flags) else ""
+	# Slice 3.23b: the same for the teachers of the electives still to be taken in the free period.
+	var teaching: Array = preload("res://scripts/core/electives.gd").away_teachers(flags)
+	if preload("res://scripts/core/campus.gd").healing_lesson_due(flags): teaching.append("npc.t03")
 	for r in residents():
-		if str(r.area) == area and str(r.id) != teaching:
+		if str(r.area) == area and not str(r.id) in teaching:
 			var entry := _student_entry(r, r.cell)
 			if r.has("face"): entry.append(str(r.face))
 			result.entries.append(entry)

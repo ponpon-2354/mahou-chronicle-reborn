@@ -1,0 +1,30 @@
+[
+  {"op": "choice", "prompt": "魔法薬の授業を受けますか？（残り{left}）\n覚える呪文：マナシェア　MP8\n自分のMPを仲間へ分ける", "options": [
+    {"text": "受ける", "commands": [
+      {"op": "stage", "id": "elective", "actors": [{"id": "teacher", "art": "teacher_f"}], "props": [{"id": "flask_a", "art": "丸底フラスコ 緑", "cell": [3, 5]}, {"id": "flask_b", "art": "三角フラスコ 青", "cell": [4, 5]}, {"id": "flask_s1", "art": "三角フラスコ 紫", "cell": [6, 5]}]},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elective.potion.intro"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elective.potion.rule"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elective.potion.theory"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elective.potion.theory2"},
+      {"op": "fx", "kind": "smoke", "from": "s1", "to": "flask_s1", "power": 0.6},
+      {"op": "say", "speaker": "", "text_key": "elective.potion.other_n"},
+      {"op": "say", "speaker": "あわてた生徒", "text_key": "elective.potion.other"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elective.potion.other_t"},
+      {"op": "fx", "kind": "smoke", "from": "flask_a", "to": "flask_b", "power": 0.4},
+      {"op": "say", "speaker": "", "text_key": "elective.potion.fail_n"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elective.potion.advice"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elective.potion.try"},
+      {"op": "fx", "kind": "heal", "from": "flask_a", "to": "flask_b", "power": 0.9},
+      {"op": "say", "speaker": "", "text_key": "elective.potion.success_n"},
+      {"op": "learn", "member": 0, "spells": ["spell.mana_share"]},
+      {"op": "say", "speaker": "", "text_key": "elective.potion.learned"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elective.potion.review"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elective.potion.mono"},
+      {"op": "flag", "id": "ch01.elective_potion", "value": true},
+      {"op": "autosave"},
+      {"op": "say", "speaker": "", "text_key": "elective.count"},
+      {"op": "elective_notice"}
+    ]},
+    {"text": "やめる", "commands": []}
+  ]}
+]

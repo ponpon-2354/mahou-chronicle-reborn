@@ -9,6 +9,14 @@
   {"id": "trigger.practical_brief", "event": "practical_brief", "area": "cls_01", "min_day": 2, "require_flags": ["ch01.lesson_done"], "forbid_flags": ["ch01.practical_briefed"]},
   {"id": "trigger.lesson2", "event": "lesson2", "area": "cls_02", "min_day": 2, "require_flags": ["ch01.practical_briefed"], "forbid_flags": ["ch01.lesson2_done", "ch01.cave_done"]},
   {"id": "trigger.cave_done", "event": "cave_done", "area": "cave_b3", "rect": [19, 7, 11, 1], "require_flags": ["ch01.practical_briefed"], "forbid_flags": ["ch01.cave_done"]},
-  {"id": "trigger.exam_brief", "event": "exam_brief", "area": "cls_01", "require_flags": ["ch01.cave_done"], "forbid_flags": ["ch01.exam_announced"]},
+  {"id": "trigger.exam_brief", "event": "exam_brief", "area": "cls_01", "require_flags": ["ch01.cave_done"], "forbid_flags": ["ch01.exam_announced", "ch01.free_started"]},
+  {"id": "trigger.elective_element", "event": "elective_element", "area": "cls_01", "max_electives": 5, "require_flags": ["ch01.free_started"], "forbid_flags": ["ch01.elective_element", "ch01.exam_announced"]},
+  {"id": "trigger.elective_summon", "event": "elective_summon", "area": "cls_03", "max_electives": 5, "require_flags": ["ch01.free_started"], "forbid_flags": ["ch01.elective_summon", "ch01.exam_announced"]},
+  {"id": "trigger.elective_barrier", "event": "elective_barrier", "area": "cls_04", "max_electives": 5, "require_flags": ["ch01.free_started"], "forbid_flags": ["ch01.elective_barrier", "ch01.exam_announced"]},
+  {"id": "trigger.elective_alchemy", "event": "elective_alchemy", "area": "cls_05", "max_electives": 5, "require_flags": ["ch01.free_started"], "forbid_flags": ["ch01.elective_alchemy", "ch01.exam_announced"]},
+  {"id": "trigger.elective_potion", "event": "elective_potion", "area": "cls_06", "max_electives": 5, "require_flags": ["ch01.free_started"], "forbid_flags": ["ch01.elective_potion", "ch01.exam_announced"]},
+  {"id": "trigger.elective_stars", "event": "elective_stars", "area": "cls_07", "max_electives": 5, "require_flags": ["ch01.free_started"], "forbid_flags": ["ch01.elective_stars", "ch01.exam_announced"]},
+  {"id": "trigger.elective_illusion", "event": "elective_illusion", "area": "cls_08", "max_electives": 5, "require_flags": ["ch01.free_started"], "forbid_flags": ["ch01.elective_illusion", "ch01.exam_announced"]},
+  {"id": "trigger.elective_craft", "event": "elective_craft", "area": "cls_09", "max_electives": 5, "require_flags": ["ch01.free_started"], "forbid_flags": ["ch01.elective_craft", "ch01.exam_announced"]},
   {"id": "trigger.report", "event": "report", "area": "cls_01", "require_flags": ["ch01.exam.passed"], "forbid_flags": ["ch01.report_done"]}
 ]

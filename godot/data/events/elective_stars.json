@@ -1,0 +1,30 @@
+[
+  {"op": "choice", "prompt": "占星予知の授業を受けますか？（残り{left}）\n覚える呪文：さきよみ　MP5\n味方全員の素早さと守りを高める", "options": [
+    {"text": "受ける", "commands": [
+      {"op": "stage", "id": "elective", "actors": [{"id": "teacher", "art": "teacher_f"}], "props": [{"id": "basket", "art": "果物籠", "cell": [3, 5]}, {"id": "globe", "art": "天球儀", "cell": [6, 5]}]},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elective.stars.intro"},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elective.stars.rule"},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elective.stars.theory"},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elective.stars.theory2"},
+      {"op": "fx", "kind": "lights", "from": "teacher", "to": "s1", "power": 0.4},
+      {"op": "say", "speaker": "", "text_key": "elective.stars.other_n"},
+      {"op": "say", "speaker": "自信満々の生徒", "text_key": "elective.stars.other"},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elective.stars.other_t"},
+      {"op": "fx", "kind": "smoke", "from": "teacher", "to": "basket", "power": 0.4},
+      {"op": "say", "speaker": "", "text_key": "elective.stars.fail_n"},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elective.stars.advice"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elective.stars.try"},
+      {"op": "fx", "kind": "lights", "from": "hero", "to": "basket", "power": 0.8},
+      {"op": "say", "speaker": "", "text_key": "elective.stars.success_n"},
+      {"op": "learn", "member": 0, "spells": ["spell.foresight"]},
+      {"op": "say", "speaker": "", "text_key": "elective.stars.learned"},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elective.stars.review"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elective.stars.mono"},
+      {"op": "flag", "id": "ch01.elective_stars", "value": true},
+      {"op": "autosave"},
+      {"op": "say", "speaker": "", "text_key": "elective.count"},
+      {"op": "elective_notice"}
+    ]},
+    {"text": "やめる", "commands": []}
+  ]}
+]

@@ -17,6 +17,15 @@
     "ch01.cave_entered",
     "ch01.m2_cave_calm",
     "ch01.m2_cave_panic",
-    "ch01.m2_bonded"
+    "ch01.m2_bonded",
+    "ch01.free_started",
+    "ch01.elective_element",
+    "ch01.elective_summon",
+    "ch01.elective_barrier",
+    "ch01.elective_alchemy",
+    "ch01.elective_potion",
+    "ch01.elective_stars",
+    "ch01.elective_illusion",
+    "ch01.elective_craft"
   ]
 }

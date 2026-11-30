@@ -1,4 +1,5 @@
 extends Node
+const Electives = preload("res://scripts/core/electives.gd")
 signal say(speaker: String, text: String)
 signal choice_requested(prompt: String, options: Array)
 signal battle_requested(enemies: Array, win_condition: Dictionary)
@@ -9,7 +10,7 @@ signal fade_requested(to: String, seconds: float)
 signal bgm_requested(track: String)
 signal actor_enter_requested(actor: String, from: Vector2i, to: Vector2i, face: String, leaves: bool)
 signal gather_requested(spec: Dictionary)
-signal stage_requested(id: String)
+signal stage_requested(id: String, override: Dictionary)
 signal fx_requested(kind: String, from: String, to: String, power: float)
 var active := false
 var commands: Array = []
@@ -46,6 +47,7 @@ func _next() -> void:
 					var placeholder="{m%d}" % i
 					line=line.replace(placeholder,str(GameState.data.party[i].name))
 					speaker=speaker.replace(placeholder,str(GameState.data.party[i].name))
+				line=line.replace("{electives}",str(Electives.count(GameState.data.flags)))
 				waiting=true; say.emit(speaker,line); return
 			"flag":
 				GameState.data.flags[str(cmd.id)]=cmd.get("value",true); EventBus.flag_changed.emit(str(cmd.id),cmd.get("value",true))
@@ -60,6 +62,9 @@ func _next() -> void:
 					_learn(index,cmd.get("spells",[]))
 			"learn": _learn(int(cmd.get("member",0)),cmd.get("spells",[]))
 			"autosave": SaveManager.save_slot("save_auto")
+			"elective_notice":
+				var keys: Array=Electives.notices(GameState.data.flags)
+				for j in range(keys.size()): commands.insert(cursor+j,{"op":"say","speaker":"","text_key":keys[j]})
 			"goto_area":
 				var at: Array=cmd.get("spawn",[0,0])
 				waiting=true; goto_requested.emit(str(cmd.get("area","out_front")),Vector2i(int(at[0]),int(at[1]))); return
@@ -68,7 +73,7 @@ func _next() -> void:
 				var from: Array=cmd.get("from",[0,0]); var to: Array=cmd.get("to",[0,0])
 				waiting=true; actor_enter_requested.emit(str(cmd.get("actor","")),Vector2i(int(from[0]),int(from[1])),Vector2i(int(to[0]),int(to[1])),str(cmd.get("face","")),bool(cmd.get("exit",false))); return
 			"gather": waiting=true; gather_requested.emit(cmd); return
-			"stage": stage_requested.emit(str(cmd.get("id","")))
+			"stage": stage_requested.emit(str(cmd.get("id","")),cmd)
 			"fx": waiting=true; fx_requested.emit(str(cmd.get("kind","")),str(cmd.get("from","hero")),str(cmd.get("to","")),float(cmd.get("power",1.0))); return
 			"battle": waiting=true; battle_requested.emit(cmd.get("enemies",[]),cmd.get("win_condition",{})); return
 			"move": SceneRouter.go(str(cmd.get("target","school")))
@@ -80,7 +85,7 @@ func _next() -> void:
 			"bgm": bgm_requested.emit(str(cmd.get("track","")))
 			"choice":
 				var options: Array = cmd.get("options", [])
-				waiting=true; choice_requested.emit(str(cmd.get("prompt", "どうしますか？")).replace("{m0}",str(GameState.data.party[0].name)),options); return
+				waiting=true; choice_requested.emit(str(cmd.get("prompt", "どうしますか？")).replace("{m0}",str(GameState.data.party[0].name)).replace("{left}",str(Electives.LIMIT-Electives.count(GameState.data.flags))),options); return
 			"if":
 				var cond: Dictionary = cmd.get("condition", {})
 				var actual = GameState.data.flags.get(str(cond.get("flag", "")), false)

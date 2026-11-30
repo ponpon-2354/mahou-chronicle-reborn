@@ -9,7 +9,8 @@ const Campus = preload("res://scripts/core/campus.gd")
 const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
-const BUILD_ID = "slice323a-spells-20261201"
+const Electives = preload("res://scripts/core/electives.gd")
+const BUILD_ID = "slice323b-electives-20261201"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -84,6 +85,9 @@ var talk_queue: Array = []
 var talk_done: Callable
 var fade_curtain: ColorRect
 var trigger_list: Array = []
+# The classroom whose elective was turned down: it is not offered again until the player leaves the room
+# (not saved). Otherwise the next step would ask again.
+var elective_declined := ""
 # Non-empty from choosing a mock-battle teacher until that battle ends: {"area", "cell"} to go back to.
 var mock_return: Dictionary = {}
 # Battle layout (480x270, slice 3.10): status windows in a row across the top, enemies centred
@@ -148,7 +152,7 @@ func _clear() -> void:
 	var scroll=ScrollContainer.new(); scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED; ui_layer.add_child(scroll)
 	root_box=VBoxContainer.new(); root_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; root_box.size_flags_vertical=Control.SIZE_EXPAND_FILL; root_box.add_theme_constant_override("separation",5); root_box.alignment=BoxContainer.ALIGNMENT_CENTER; scroll.add_child(root_box)
 func _setup_field_map(area: Variant, spawn: Vector2i = Vector2i(-1,-1)) -> void:
-	field_controls.clear()
+	field_controls.clear(); elective_declined=""
 	var MapScript=load("res://scripts/modes/field_map.gd"); field_map=MapScript.new(); field_map.z_index=-1; field_map.blocker=_field_blocked; field_map.interacted.connect(_on_field_interaction); field_map.encounter.connect(_on_field_encounter); field_map.transition_requested.connect(_on_field_transition); field_map.moved.connect(_check_triggers); field_map.npc_provider=Callable(ambient,"plan"); field_map.event_running=_event_running; mode_layer.add_child(field_map); field_map.setup(area,spawn); AudioManager.play_track(AudioManager.area_track(str(area))) # in the tree first: setup reads GameState
 	for spec in [["上","up",Vector2(42,168)],["左","left",Vector2(8,202)],["右","right",Vector2(76,202)],["下","down",Vector2(42,236)]]:
 		var b=Button.new(); b.text=spec[0]; b.position=spec[2]; b.size=Vector2(40,30); b.focus_mode=Control.FOCUS_NONE; DQWindow.apply(b); b.button_down.connect(func(): if is_instance_valid(field_map): field_map.press_direction(spec[1])); b.button_up.connect(func(): if is_instance_valid(field_map) and field_map.held_direction==spec[1]: field_map.held_direction=""); system_layer.add_child(b); field_controls.append(b)
@@ -195,6 +199,10 @@ func _on_event_finished(event_id: String) -> void:
 		if is_instance_valid(field_map): field_map.setup(field_map.area_id,field_map.cell) # the guide has left
 		runner.run("m1_meet_dorm")
 		return
+	# An elective that ended without its flag was turned down. The free-period announcement (in the element
+	# classroom) counts the same way, so the element class is not offered right on top of it.
+	if is_instance_valid(field_map) and (event_id=="free_start" or (event_id.begins_with("elective_") and not GameState.data.flags.get("ch01."+event_id,false))):
+		elective_declined=field_map.area_id
 	# Rebuild the map so NPCs, followers and the golem match the new story state.
 	if is_instance_valid(field_map): field_map.setup(field_map.area_id,field_map.cell)
 	_restore_controls()
@@ -253,6 +261,7 @@ func _fade_to(area: String, spawn: Vector2i) -> void:
 	var curtain=_make_curtain()
 	var fade=create_tween(); fade.tween_property(curtain,"modulate:a",1.0,0.25); await get_tree().create_timer(0.3).timeout
 	field_map.setup(area,spawn)
+	if area!=elective_declined: elective_declined=""
 	AudioManager.play_track(AudioManager.area_track(area))
 	field_map.pending_transition=true
 	_show_place(area)
@@ -304,8 +313,8 @@ func _on_gather_requested(spec: Dictionary) -> void:
 	runner.async_done()
 
 # Deferred: on a new map the party sprites are built deferred too, and they must exist first.
-func _on_stage_requested(id: String) -> void:
-	if is_instance_valid(field_map): field_map.apply_stage.call_deferred(DataDB.files.get("stages/%s.json" % id,{}))
+func _on_stage_requested(id: String, override: Dictionary) -> void:
+	if is_instance_valid(field_map): field_map.apply_stage.call_deferred(field_map.merged_stage(DataDB.files.get("stages/%s.json" % id,{}),override))
 
 func _on_fx_requested(kind: String, from: String, to: String, power: float) -> void:
 	if not route_test and is_instance_valid(field_map): await field_map.play_fx(kind,from,to,power).finished
@@ -350,6 +359,8 @@ func _mira_event() -> String:
 	if int(GameState.data.day)<2: return ""
 	if not flags.get("ch01.lesson_done",false): return "lesson"
 	if not flags.get("ch01.practical_briefed",false): return "practical_brief"
+	# In the free period the element classroom's desk offers its elective (even after it was turned down).
+	if Electives.free_period(flags): return "elective_element" if Electives.offered("element",flags) else ""
 	if flags.get("ch01.cave_done",false) and not flags.get("ch01.exam_announced",false): return "exam_brief"
 	if flags.get("ch01.exam.passed",false) and not flags.get("ch01.report_done",false): return "report"
 	return ""
@@ -403,6 +414,10 @@ func _due_trigger() -> String:
 			var r: Array=t.rect
 			if here.x<int(r[0]) or here.x>=int(r[0])+int(r[2]) or here.y<int(r[1]) or here.y>=int(r[1])+int(r[3]): continue
 		if int(t.get("min_day",1))>day or int(t.get("max_day",999))<day: continue
+		if t.has("min_electives") or t.has("max_electives"):
+			var taken:=Electives.count(flags)
+			if taken<int(t.get("min_electives",0)) or taken>int(t.get("max_electives",99)): continue
+		if str(t.event).begins_with("elective_") and elective_declined==field_map.area_id: continue
 		var ok:=true
 		for f in t.get("require_flags",[]):
 			if not flags.get(str(f),false): ok=false
