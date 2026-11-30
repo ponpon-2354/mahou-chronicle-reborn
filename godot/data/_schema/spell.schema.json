@@ -20,6 +20,18 @@
       "type": "number",
       "minimum": 0
     },
+    "power_max": {
+      "type": "number",
+      "minimum": 0
+    },
+    "magic_base": {
+      "type": "number",
+      "minimum": 0
+    },
+    "magic_coef": {
+      "type": "number",
+      "minimum": 0
+    },
     "element": {
       "type": "string",
       "minLength": 1

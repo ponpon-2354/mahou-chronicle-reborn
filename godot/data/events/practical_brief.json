@@ -35,8 +35,10 @@
   {"op": "say", "speaker": "{m0}", "text_key": "practical.hero_calm"},
   {"op": "say", "speaker": "{m1}", "text_key": "practical.m1_ok"},
   {"op": "say", "speaker": "{m2}", "text_key": "practical.m2_ok"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "practical.healing"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "practical.go"},
   {"op": "join", "member": 2, "spells": ["spell.fire_1"]},
   {"op": "flag", "id": "ch01.practical_briefed", "value": true},
-  {"op": "say", "speaker": "", "text_key": "practical.joined"}
+  {"op": "say", "speaker": "", "text_key": "practical.joined"},
+  {"op": "say", "speaker": "", "text_key": "practical.next"}
 ]

@@ -1,6 +1,8 @@
 extends RefCounted
 class_name BattleCore
 
+const State = preload("res://scripts/core/game_state.gd")
+
 var party: Array = []
 var enemies: Array = []
 var rng := RandomNumberGenerator.new()
@@ -10,6 +12,14 @@ var turn_order: Array[String] = []
 var turn_cursor := 0
 var _victory_emitted := false
 var _defeat_emitted := false
+
+# Healing of a spell or item (slice 3.22): power..power_max rolled, plus magic_coef for every point of the
+# caster's magic above magic_base. A record without those keys (items, older spells) heals exactly `power`.
+static func heal_roll(record: Dictionary, magic: int, roller: RandomNumberGenerator) -> int:
+	var low := int(record.get("power", 10))
+	var high := maxi(low, int(record.get("power_max", low)))
+	var base := roller.randi_range(low, high) if high > low else low
+	return base + floori(maxf(0.0, float(magic) - float(record.get("magic_base", 0))) * float(record.get("magic_coef", 0.0)))
 
 func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: Dictionary = {}) -> void:
 	party = p_party.duplicate(true)
@@ -128,7 +138,8 @@ func _resolve_action(actor: Dictionary, command: Dictionary, events: Array) -> v
 		events.append({"type": "restore_mp", "actor_id": actor.id, "target_id": target.id, "amount": mp_amount})
 		return
 	if is_healing:
-		var amount = maxi(0, mini(int(command.get("power", 10)), int(target.max_hp) - int(target.hp)))
+		var rolled := heal_roll(command, State.magic_of(actor), rng)
+		var amount = maxi(0, mini(rolled, int(target.max_hp) - int(target.hp)))
 		target.hp += amount
 		events.append({"type": "heal", "actor_id": actor.id, "target_id": target.id, "amount": amount})
 		return

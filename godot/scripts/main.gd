@@ -9,7 +9,7 @@ const Campus = preload("res://scripts/core/campus.gd")
 const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
-const BUILD_ID = "slice321-facing-20261130"
+const BUILD_ID = "slice322-lesson2-20261130"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -223,6 +223,7 @@ func _on_field_transition(area: String, spawn: Vector2i) -> void:
 	var guard_key:=""
 	if area=="forest" and not GameState.data.flags.get("ch01.exam_announced",false): guard_key="guard.forest"
 	if area=="cave" and not GameState.data.flags.get("ch01.practical_briefed",false): guard_key="guard.cave"
+	elif area=="cave" and Campus.healing_lesson_due(GameState.data.flags): guard_key="guard.cave_heal"
 	# 第1寮2F: the girls' wing opens after the practical briefing (design 2-8-5, No.71); room 210 after the lesson (No.107).
 	if area=="d1_2w" and field_map.area_id=="d1_f2" and not GameState.data.flags.get("ch01.practical_briefed",false): guard_key="guard.girls"
 	if area=="d1_210" and not GameState.data.flags.get("ch01.lesson_done",false): guard_key="guard.room210"
@@ -798,7 +799,10 @@ func _show_spell_menu() -> void:
 		var cost=int(spell.get("mp_cost",0))
 		var element=str(spell.get("element","fire"))
 		var button=_battle_button("%s MP%d" % [spell.name,cost],func():
-			_submit_battle_command({"type":"spell","target_id":"","power":spell.get("power",12),"element":element,"mp_cost":cost})
+			var command:={"type":"spell","target_id":"","power":spell.get("power",12),"element":element,"mp_cost":cost}
+			for key in ["power_max","magic_base","magic_coef"]:
+				if spell.has(key): command[key]=spell[key]
+			_submit_battle_command(command)
 		)
 		button.disabled=int(member.mp)<cost
 		list.add_child(button)
@@ -1154,6 +1158,10 @@ func _run_route_test() -> void:
 	checks.append(["lesson: male companion joins (party of 2), both learn Fire",flag.call("ch01.lesson_done") and joined.call()==2 and GameState.data.party[0].spells.has("spell.fire_1") and GameState.data.party[1].spells.has("spell.fire_1")])
 	_on_field_interaction("classroom","lesson")
 	checks.append(["practical briefing: female companion joins (party of 3)",flag.call("ch01.practical_briefed") and joined.call()==3 and GameState.data.party[2].spells.has("spell.fire_1")])
+	_fade_free_move("cls_02",Vector2i(7,11))
+	var due:=_due_trigger()
+	if due!="": runner.run(due)
+	checks.append(["healing lesson: the male companion learns Heal, the others do not yet",due=="lesson2" and flag.call("ch01.lesson2_done") and GameState.data.party[1].spells.has("spell.heal") and not GameState.data.party[0].spells.has("spell.heal") and not GameState.data.party[2].spells.has("spell.heal")])
 	_fade_free_move("cave_b3",Vector2i(24,5))
 	var herbs:=int(GameState.data.inventory.get("item.herb",0))
 	_on_field_interaction("cave_teacher","mira")

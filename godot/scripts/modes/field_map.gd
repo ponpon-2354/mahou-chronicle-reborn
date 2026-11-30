@@ -994,6 +994,11 @@ func apply_stage(spec: Dictionary) -> void:
 		for entry in npc_sprites: (entry.sprite as Sprite2D).hide()
 		if not spec.get("keep_party", false):
 			for sprite in followers: sprite.hide()
+	# A fixed stage is applied one frame late: the first line has already spaced the party as if the scene were open
+	# (a party of three standing in a column at the door pushes the hero 8px down). Seats take no spacing.
+	if spec.has("camera_y"):
+		for sprite in party_sprites:
+			if sprite.has_meta("base_offset"): sprite.offset = sprite.get_meta("base_offset")
 	var hero: Dictionary = spec.get("hero", {})
 	if not hero.is_empty() and is_instance_valid(leader):
 		facing = {"down":Vector2i.DOWN,"left":Vector2i.LEFT,"right":Vector2i.RIGHT,"up":Vector2i.UP}[str(hero.get("face","down"))]

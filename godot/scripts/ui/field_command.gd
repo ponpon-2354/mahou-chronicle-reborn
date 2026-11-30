@@ -4,6 +4,8 @@ extends Node
 # where it is underneath, and movement and talking stay locked while it is open.
 
 const Campus = preload("res://scripts/core/campus.gd")
+const Battle = preload("res://scripts/core/battle_core.gd")
+const State = preload("res://scripts/core/game_state.gd")
 const CampusMap = preload("res://scripts/ui/campus_map.gd")
 const DQWindow = preload("res://scripts/ui/dq_window.gd")
 # Equipment data is not in the game yet: these are the slots shown, all empty.
@@ -165,10 +167,12 @@ func _cast(caster: int, spell_id: String, target: int) -> void:
 	var c = GameState.data.party[caster]; var t = GameState.data.party[target]
 	if int(c.mp) < cost:
 		main._toast("MPが足りません"); show_spells(caster); return
-	# Same rule as battle: the heal power, capped at the missing HP.
-	var amount := mini(int(record.get("power", 0)), int(t.max_hp) - int(t.hp))
-	if amount <= 0:
+	var missing := int(t.max_hp) - int(t.hp)
+	if missing <= 0:
 		main._toast("%sのHPは満タンです" % t.name); show_targets(caster, spell_id); return
+	# Same rule as battle: the same roll, capped at the missing HP.
+	var roller := RandomNumberGenerator.new(); roller.randomize()
+	var amount := mini(Battle.heal_roll(record, State.magic_of(c), roller), missing)
 	c.mp = int(c.mp) - cost
 	t.hp = int(t.hp) + amount
 	main._toast("%sは%sを唱えた！\n%sのHPが%d回復した" % [c.name, str(record.get("name", spell_id)), t.name, amount])
@@ -203,9 +207,10 @@ func _use_item(id: String) -> void:
 		inventory[id] = int(inventory[id]) - 1
 		main._toast("毒を消しました"); show_items(); return
 	inventory[id] = int(inventory[id]) - 1
+	var effect: Dictionary = DataDB.get_record(id).get("effect", {})
 	for p in GameState.data.party:
-		if id == "item.herb": p.hp = mini(int(p.max_hp), int(p.hp) + 20)
-		else: p.mp = mini(int(p.max_mp), int(p.mp) + 12)
+		if id == "item.herb": p.hp = mini(int(p.max_hp), int(p.hp) + int(effect.get("heal_hp", 0)))
+		else: p.mp = mini(int(p.max_mp), int(p.mp) + int(effect.get("heal_mp", 0)))
 	main._toast("使用しました"); show_items()
 
 func _use_return_feather() -> void:
@@ -226,6 +231,7 @@ func show_status() -> void:
 		_label(list, "%s  Lv%d  EXP %d" % [p.name, p.level, p.exp])
 		_label(list, "HP %d/%d  MP %d/%d" % [p.hp, p.max_hp, p.mp, p.max_mp])
 		_label(list, "攻撃 %d  防御 %d  魔法防御 %d  素早さ %d" % [int(p.get("attack", 0)), int(p.get("defense", 0)), int(p.get("mdef", 0)), int(p.get("speed", 0))])
+		_label(list, "魔力 %d" % State.magic_of(p))
 		var names: Array[String] = []
 		for sid in p.spells: names.append(str(DataDB.get_record(str(sid)).get("name", sid)))
 		_label(list, "魔法: %s" % ("・".join(names) if not names.is_empty() else "なし"))

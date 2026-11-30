@@ -9,7 +9,7 @@ func _process(delta: float) -> void: data.playtime += delta
 func new_game(names: Array, colors: Array, difficulty: String) -> void:
 	data = State.new(); data.difficulty = difficulty; data.location = "school"; started_at = Time.get_ticks_msec() / 1000.0
 	data.gold = 10
-	for i in range(3): data.party.append({"id":"student.%d" % i,"name":names[i],"color":colors[i],"level":1,"exp":0,"hp":START_HP[i],"max_hp":START_HP[i],"mp":40,"max_mp":40,"attack":12,"defense":4,"speed":10-i,"mdef":4,"joined":i==0,"spells":[]})
+	for i in range(3): data.party.append({"id":"student.%d" % i,"name":names[i],"color":colors[i],"level":1,"exp":0,"hp":START_HP[i],"max_hp":START_HP[i],"mp":40,"max_mp":40,"attack":12,"defense":4,"speed":10-i,"mdef":4,"magic":State.START_MAGIC,"joined":i==0,"spells":[]})
 	data.inventory = {"item.herb":3,"item.magic_water":2,"item.antidote_herb":1,"item.return_feather":1}
 func heal_party() -> void:
 	for p in data.party: p.hp=p.max_hp; p.mp=p.max_mp
@@ -20,6 +20,7 @@ func grant_exp(amount: int) -> void:
 	for p in data.party:
 		p.exp += amount
 		while p.exp >= int(p.level)*20:
+			p["magic"] = State.magic_of(p) + 1 # before the level changes: old saves derive it from the level
 			p.exp -= int(p.level)*20
 			p.level += 1
 			p.max_hp += 4

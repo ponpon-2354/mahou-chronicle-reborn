@@ -1,0 +1,131 @@
+{
+ "camera_y": 150,
+ "hide_people": true,
+ "hero": {
+  "cell": [
+   3,
+   9
+  ],
+  "face": "up",
+  "seat": true
+ },
+ "actors": [
+  {
+   "id": "marta",
+   "art": "teacher_f",
+   "cell": [
+    9,
+    4
+   ],
+   "face": "down"
+  },
+  {
+   "id": "m1",
+   "art": "companion_m",
+   "cell": [
+    4,
+    9
+   ],
+   "face": "up",
+   "seat": true
+  },
+  {
+   "id": "m2",
+   "art": "companion_f",
+   "cell": [
+    5,
+    9
+   ],
+   "face": "up",
+   "seat": true
+  },
+  {
+   "id": "lena",
+   "art": "student_f",
+   "cell": [
+    3,
+    7
+   ],
+   "face": "up",
+   "seat": true,
+   "tint": [
+    0.9,
+    1.0,
+    0.95
+   ]
+  },
+  {
+   "id": "student_a",
+   "art": "student_f2",
+   "cell": [
+    5,
+    7
+   ],
+   "face": "up",
+   "seat": true
+  },
+  {
+   "id": "student_b",
+   "art": "student_m",
+   "cell": [
+    10,
+    7
+   ],
+   "face": "up",
+   "seat": true,
+   "tint": [
+    0.9,
+    0.95,
+    1.0
+   ]
+  },
+  {
+   "id": "student_c",
+   "art": "student_m2",
+   "cell": [
+    12,
+    7
+   ],
+   "face": "up",
+   "seat": true,
+   "tint": [
+    0.85,
+    0.95,
+    0.85
+   ]
+  },
+  {
+   "id": "student_d",
+   "art": "student_f2",
+   "cell": [
+    11,
+    9
+   ],
+   "face": "up",
+   "seat": true,
+   "tint": [
+    1.0,
+    0.9,
+    0.9
+   ]
+  }
+ ],
+ "props": [
+  {
+   "id": "seedling_l",
+   "art": "鉢植え 小 茂み",
+   "cell": [
+    5,
+    5
+   ]
+  },
+  {
+   "id": "seedling",
+   "art": "鉢植え 小 葉",
+   "cell": [
+    3,
+    5
+   ]
+  }
+ ]
+}

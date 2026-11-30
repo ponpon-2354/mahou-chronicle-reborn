@@ -31,12 +31,19 @@ static func sign_text(id: String, party: Array) -> String:
 	return "名札に「%s」と書いてある。" % area_name(id)
 
 # ---- what to do next (chapter 1) ----
+# The healing lesson (slice 3.22) comes between the briefing and the cave. A save from before it whose party has
+# already been in the cave is not held back: for them the lesson stays open (its trigger) but is not required.
+static func healing_lesson_due(flags: Dictionary) -> bool:
+	if not flags.get("ch01.practical_briefed", false): return false
+	return not (flags.get("ch01.lesson2_done", false) or flags.get("ch01.cave_entered", false) or flags.get("ch01.cave_done", false))
+
 # First matching row wins: [done when this flag is set, text, area the marker points at].
 static func objective(flags: Dictionary, day: int) -> Dictionary:
 	if not flags.get("ch01.tour_done", false): return {"text": "入学式に出て、校内見学についていく。", "area": "hall_main"}
 	if not flags.get("ch01.lesson_done", false):
 		if day < 2: return {"text": "第1寮2Fの自分の部屋（203号室）で、黄色いベッドを調べて休む。", "area": OWN_ROOM}
 		return {"text": "本館1Fの教室（元素魔法）へ行き、ミラ先生の授業を受ける。", "area": "cls_01"}
+	if healing_lesson_due(flags): return {"text": "本館1Fの教室（治癒術）へ行き、マルタ先生の授業を受ける。", "area": "cls_02"}
 	for row in [
 		["ch01.practical_briefed", "教室（元素魔法）で、ミラ先生から実習の説明を聞く。", "cls_01"],
 		["ch01.cave_done", "前庭の東にある訓練洞窟に入り、最奥で待つミラ先生のところへ行く。", "cave_b3"],

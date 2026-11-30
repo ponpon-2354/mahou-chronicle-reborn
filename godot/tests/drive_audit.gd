@@ -19,7 +19,7 @@ func _run() -> void:
 	for member in GameState.data.party:
 		member.joined = true
 	GameState.data.day = 2
-	for flag in ["ch01.tour_done", "ch01.fire_learned", "ch01.lesson_done", "ch01.practical_briefed", "ch01.exam_announced"]:
+	for flag in ["ch01.tour_done", "ch01.fire_learned", "ch01.lesson_done", "ch01.practical_briefed", "ch01.lesson2_done", "ch01.exam_announced"]:
 		GameState.data.flags[flag] = true
 	GameState.data.location = "school"
 	# Part 1: BFS audit of every area on a bare field map.
@@ -236,7 +236,7 @@ func _old_cave_saves(main) -> void:
 		["ch01.cave_entered", "ch01.m2_cave_calm", "ch01.m2_cave_panic", "ch01.cave_done"]]
 	var bad: Array = []
 	for state in states:
-		GameState.data.flags = {"ch01.tour_done": true, "ch01.lesson_done": true, "ch01.practical_briefed": true}
+		GameState.data.flags = {"ch01.tour_done": true, "ch01.lesson_done": true, "ch01.practical_briefed": true, "ch01.lesson2_done": true}
 		for f in state: GameState.data.flags[f] = true
 		GameState.data.location = "cave"
 		if not SaveManager.save_slot("save_manual_3") or not SaveManager.load_slot("save_manual_3"): bad.append([state, "save/load"])

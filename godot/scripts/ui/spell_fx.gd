@@ -2,7 +2,7 @@ extends Node2D
 # Small spell effects drawn in code. They work in any canvas space: the field map (lesson, ceremony) and the
 # battle stage. Each one frees itself; the returned tween finishes with it.
 const SELF := "res://scripts/ui/spell_fx.gd"
-const SECONDS := {"fireball": 0.8, "lights": 2.2, "smoke": 0.8}
+const SECONDS := {"fireball": 0.8, "lights": 2.2, "smoke": 0.8, "heal": 1.2}
 
 const IMPACT := 0.7 # share of the fireball's time at which the ball reaches its target
 var kind := "fireball"
@@ -30,6 +30,7 @@ func _draw() -> void:
 		"fireball": _draw_fireball()
 		"lights": _draw_lights()
 		"smoke": _draw_smoke()
+		"heal": _draw_heal()
 
 # The ball gathers at the caster, flies to the target (first 70%) and bursts there.
 func _draw_fireball() -> void:
@@ -75,3 +76,14 @@ func _draw_smoke() -> void:
 		var t := clampf(progress * 1.5 - i * 0.15, 0.0, 1.0)
 		if t <= 0.0 or t >= 1.0: continue
 		draw_circle(from + Vector2(sin(i * 2.4) * 5.0 * t, -18.0 * t), 2.0 + 4.0 * t, Color(0.75, 0.75, 0.78, 0.8 * (1.0 - t)))
+
+# Healing: a soft green glow on the target with small lights rising from it.
+func _draw_heal() -> void:
+	var fade := clampf(minf(progress / 0.2, (1.0 - progress) / 0.3), 0.0, 1.0)
+	draw_circle(to, 11.0 * power, Color(0.35, 1.0, 0.5, 0.3 * fade))
+	for i in range(12):
+		var t := fposmod(progress * 1.6 + i * 0.618, 1.0)
+		var at := to + Vector2((fposmod(i * 0.37, 1.0) - 0.5) * 20.0, 8.0 - 24.0 * t) * power
+		var a := fade * (1.0 - t)
+		draw_circle(at, 2.6 * power, Color(0.4, 1.0, 0.55, 0.35 * a))
+		draw_circle(at, 1.2 * power, Color(0.9, 1.0, 0.85, a))

@@ -5,7 +5,7 @@
     "kind": "consumable",
     "price": 5,
     "effect": {
-      "heal_hp": 20
+      "heal_hp": 12
     },
     "draft": false,
     "placeholder": true

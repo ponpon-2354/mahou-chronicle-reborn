@@ -7,6 +7,7 @@
   {"id": "trigger.cave_calm", "event": "cave_calm", "area": "cave_b2", "rect": [15, 10, 1, 2], "require_flags": ["ch01.practical_briefed"], "forbid_flags": ["ch01.cave_done", "ch01.m2_cave_calm"]},
   {"id": "trigger.cave_panic", "event": "cave_panic", "area": "cave_b3", "rect": [19, 14, 1, 7], "require_flags": ["ch01.practical_briefed"], "forbid_flags": ["ch01.cave_done", "ch01.m2_cave_panic"]},
   {"id": "trigger.practical_brief", "event": "practical_brief", "area": "cls_01", "min_day": 2, "require_flags": ["ch01.lesson_done"], "forbid_flags": ["ch01.practical_briefed"]},
+  {"id": "trigger.lesson2", "event": "lesson2", "area": "cls_02", "min_day": 2, "require_flags": ["ch01.practical_briefed"], "forbid_flags": ["ch01.lesson2_done", "ch01.cave_done"]},
   {"id": "trigger.cave_done", "event": "cave_done", "area": "cave_b3", "rect": [19, 7, 11, 1], "require_flags": ["ch01.practical_briefed"], "forbid_flags": ["ch01.cave_done"]},
   {"id": "trigger.exam_brief", "event": "exam_brief", "area": "cls_01", "require_flags": ["ch01.cave_done"], "forbid_flags": ["ch01.exam_announced"]},
   {"id": "trigger.report", "event": "report", "area": "cls_01", "require_flags": ["ch01.exam.passed"], "forbid_flags": ["ch01.report_done"]}

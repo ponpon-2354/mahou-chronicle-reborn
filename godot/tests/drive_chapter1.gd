@@ -1,4 +1,5 @@
 extends Node
+const Campus = preload("res://scripts/core/campus.gd")
 # Plays chapter 1 through the real UI: walks the maps, presses the dialogue / choice /
 # battle buttons, and goes through the real fades. Random encounters are fought too.
 # Optional screenshots: pass `-- --shots=/some/dir`.
@@ -184,6 +185,45 @@ func _shot(label: String) -> void:
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [shot_dir, label])
 
+# Waits for Ben's turn (the others attack), then casts Heal on the hero. Returns the HP restored (0: never cast).
+func _heal_in_battle() -> int:
+	for i in range(600):
+		await _wait(0.1)
+		if not _in_battle() or main.battle_changing or not main.battle_round_events.is_empty(): continue
+		if main.battle_turn_actor != str(GameState.data.party[1].id):
+			var attack := _button(main.mode_layer, "こうげき")
+			if attack != null: attack.pressed.emit()
+			continue
+		var spell := _button(main.mode_layer, "じゅもん")
+		if spell == null: continue
+		spell.pressed.emit()
+		await _wait(0.3)
+		var heal := _button(main.mode_layer, "ヒール MP4")
+		if heal == null: return 0
+		heal.pressed.emit()
+		await _wait(0.3)
+		var target := _button(main.mode_layer, str(GameState.data.party[0].name))
+		if target == null: return 0
+		var before := int(main.battle_core.party[0].hp)
+		target.pressed.emit()
+		return int(main.battle_core.party[0].hp) - before
+	return 0
+
+func _heal_on_field() -> int:
+	var before := int(GameState.data.party[0].hp)
+	main.show_menu()
+	for label in ["じゅもん", str(GameState.data.party[1].name), "ヒール MP4", str(GameState.data.party[0].name)]:
+		await _wait(0.3)
+		var button := _button(main.dialogue_box, label)
+		if button == null: return 0
+		button.pressed.emit()
+	await _wait(0.3)
+	main.field_command.close()
+	for child in main.system_layer.get_children():
+		if child is AcceptDialog: child.hide(); child.queue_free()
+	await _wait(0.3)
+	return int(GameState.data.party[0].hp) - before
+
 func _run() -> void:
 	seed(34)
 	Engine.time_scale = 4.0
@@ -262,6 +302,25 @@ func _run() -> void:
 	_check("briefing: party of 3", _flag("ch01.practical_briefed") and _joined() == 3 and main.field_map.followers.size() == 2)
 	_check("every briefing line is shown", _all_lines_seen("practical_brief"))
 
+	# --- the cave stays closed until the healing lesson (slice 3.22)
+	await _go([[Vector2i(7, 12), "m1_west"], [Vector2i(74, 6), "m1_lobby"], [Vector2i(15, 24), "out_front"]])
+	await _walk(Vector2i(39, 10))
+	await _settle()
+	main.field_map.move_dir("right")
+	await _wait(1.0)
+	_check("cave gate: closed before the healing lesson, with the reason", main.field_map.area_id == "out_front" and main.dialogue_box != null and main.dialogue_full_text.contains(DataDB.text("guard.cave_heal")))
+	await _settle()
+	_check("cave gate: the party is put back in front of it", main.field_map.cell == Vector2i(39, 10))
+	_check("objective: the healing classroom", Campus.objective(GameState.data.flags, 2).area == "cls_02")
+
+	# --- healing lesson: starts by itself on entering the healing classroom
+	await _go([[Vector2i(20, 6), "m1_lobby"], [Vector2i(0, 15), "m1_west"], [Vector2i(22, 1), "cls_02"]])
+	await _settle()
+	var party: Array = GameState.data.party
+	_check("healing lesson: Ben alone learns Heal", _flag("ch01.lesson2_done") and party[1].spells.has("spell.heal") and not party[0].spells.has("spell.heal") and not party[2].spells.has("spell.heal"))
+	_check("every healing lesson line is shown", _all_lines_seen("lesson2"))
+	_check("objective: now the cave", Campus.objective(GameState.data.flags, 2).area == "cave_b3")
+
 	# --- training cave
 	await _go([[Vector2i(7, 12), "m1_west"], [Vector2i(74, 6), "m1_lobby"], [Vector2i(15, 24), "out_front"]])
 	await _walk(Vector2i(39, 10))
@@ -274,10 +333,21 @@ func _run() -> void:
 	_check("cave trigger: entrance talk at (2,26) (ch01.cave_entered)", _flag("ch01.cave_entered") and _all_lines_seen("cave_enter"))
 	var encounter_cell: Vector2i = main.field_map.cell
 	var fought := battles.size()
+	GameState.data.party[0].hp = 3 # someone for Ben to heal
+	var ben_mp := int(GameState.data.party[1].mp)
 	main.field_map.encounter.emit()
 	await _wait(0.5)
 	await _shot("cave_battle")
+	var healed := await _heal_in_battle()
+	_check("battle: Ben casts Heal from the command window on the hurt hero (+%d)" % healed, healed > 0)
 	await _settle()
+	_check("battle: the cast cost 4 MP (and the level-up added its own)", int(GameState.data.party[1].mp) <= ben_mp - 4 + 3 * 3)
+	# and the same spell from the field command window
+	GameState.data.party[0].hp = 1
+	ben_mp = int(GameState.data.party[1].mp)
+	var field_gain := await _heal_on_field()
+	_check("field: じゅもん heals the hero with Ben's Heal (+%d), 4 MP" % field_gain, field_gain >= mini(15, int(GameState.data.party[0].max_hp) - 1) and int(GameState.data.party[1].mp) == ben_mp - 4)
+	GameState.data.party[0].hp = GameState.data.party[0].max_hp
 	var cave_table: Array = DataDB.files["maps/encounters.json"]["cave"]
 	_check("cave encounter: enemy from the cave table, returns to the same cave cell", battles.size() == fought + 1 and cave_table.has(battles.back().get_slice("@", 0)) and main.field_map.area_id == "cave" and main.field_map.cell == encounter_cell)
 	var herbs := int(GameState.data.inventory.get("item.herb", 0))

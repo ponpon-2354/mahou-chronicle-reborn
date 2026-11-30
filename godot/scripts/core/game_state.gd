@@ -1,6 +1,12 @@
 extends RefCounted
 class_name CoreGameState
 
+# Magic power (slice 3.22): starts at START_MAGIC and gains 1 a level. Saves made before it have no "magic";
+# for them it follows from the level.
+const START_MAGIC := 10
+static func magic_of(member: Dictionary) -> int:
+	return int(member.get("magic", START_MAGIC + int(member.get("level", 1)) - 1))
+
 var save_version: int = 1
 var playtime: float = 0.0
 var flags: Dictionary = {}

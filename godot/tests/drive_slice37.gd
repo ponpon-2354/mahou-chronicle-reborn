@@ -87,7 +87,7 @@ func _run() -> void:
 	var target := _find_button(main.dialogue_box, "ベン")
 	if target != null: target.pressed.emit()
 	await _wait()
-	_check("field heal targets an ally, restores HP, and spends MP", GameState.data.party[1].hp == 19 and GameState.data.party[0].mp == 8)
+	_check("field heal targets an ally, restores HP, and spends MP", GameState.data.party[1].hp >= 16 and GameState.data.party[1].hp <= 22 and GameState.data.party[0].mp == 8)
 	_dismiss_toasts()
 	await _wait()
 

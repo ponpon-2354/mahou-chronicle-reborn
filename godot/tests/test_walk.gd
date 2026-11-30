@@ -144,6 +144,7 @@ func _run() -> void:
 		_check("%s entry is blocked before %s" % [guard[0],guard[1]],main.field_map.area_id==guard[5] and main.field_map.cell==guard[2] and not main.field_map.pending_transition and main.dialogue_box!=null)
 		if main.dialogue_box: main.dialogue_box.free(); main.dialogue_box=null
 		GS.data.flags[guard[1]]=true
+		if guard[0]=="cave": GS.data.flags["ch01.lesson2_done"]=true # slice 3.22: the healing lesson comes first
 		main.field_map.move_dir(guard[3]); await create_timer(1.2).timeout
 		_check("%s entry opens with %s" % [guard[0],guard[1]],main.field_map.area_id==guard[0])
 	main.free()
