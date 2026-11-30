@@ -35,7 +35,7 @@ static func objective(flags: Dictionary, day: int) -> Dictionary:
 	if not flags.get("ch01.tour_done", false): return {"text": "入学式に出て、校内見学についていく。", "area": "hall_main"}
 	if not flags.get("ch01.lesson_done", false):
 		if day < 2: return {"text": "第1寮2Fの自分の部屋（203号室）で、黄色いベッドを調べて休む。", "area": OWN_ROOM}
-		return {"text": "本館1Fの教室（元素魔法）へ行き、ミラ先生に話しかけて授業を受ける。", "area": "cls_01"}
+		return {"text": "本館1Fの教室（元素魔法）へ行き、ミラ先生の授業を受ける。", "area": "cls_01"}
 	for row in [
 		["ch01.practical_briefed", "教室（元素魔法）のミラ先生に話しかけ、実習の説明を聞く。", "cls_01"],
 		["ch01.cave_done", "前庭の東にある訓練洞窟に入り、最奥で待つミラ先生に話しかける。", "cave"],

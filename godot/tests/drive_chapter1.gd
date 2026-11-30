@@ -233,7 +233,7 @@ func _run() -> void:
 	_check("morning yard trigger: Ben's first sight on day 2 (ch01.m1_met_yard)", _flag("ch01.m1_met_yard") and _all_lines_seen("m1_meet_yard"))
 	await _go([[Vector2i(20, 6), "m1_lobby"], [Vector2i(0, 15), "m1_west"], [Vector2i(7, 1), "cls_01"]])
 	await _shot("classroom_day2")
-	await _talk(Vector2i(7, 5), Vector2i(7, 4))
+	# the lesson starts by itself on entering the classroom (slice 3.16); _go has read it through
 	_check("lesson: party of 2, hero and companion know Fire", _flag("ch01.lesson_done") and _joined() == 2 and GameState.data.party[1].spells.has("spell.fire_1"))
 	_check("every lesson line is shown", _all_lines_seen("lesson"))
 	await _settle()

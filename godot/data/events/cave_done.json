@@ -8,6 +8,7 @@
   {"op": "give", "item": "item.herb", "count": 2},
   {"op": "say", "speaker": "", "text_key": "cave.got_herbs"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "cave.return"},
+  {"op": "say", "speaker": "", "text_key": "cave.next"},
   {"op": "flag", "id": "ch01.cave_done", "value": true},
   {"op": "autosave"}
 ]

@@ -7,7 +7,9 @@ signal goto_requested(area: String, spawn: Vector2i)
 signal sleep_requested
 signal fade_requested(to: String, seconds: float)
 signal bgm_requested(track: String)
-signal actor_enter_requested(actor: String, from: Vector2i, to: Vector2i)
+signal actor_enter_requested(actor: String, from: Vector2i, to: Vector2i, face: String)
+signal stage_requested(id: String)
+signal fx_requested(kind: String, from: String, to: String, power: float)
 var active := false
 var commands: Array = []
 var cursor := 0
@@ -63,7 +65,9 @@ func _next() -> void:
 			"sleep": waiting=true; sleep_requested.emit(); return
 			"actor_enter":
 				var from: Array=cmd.get("from",[0,0]); var to: Array=cmd.get("to",[0,0])
-				waiting=true; actor_enter_requested.emit(str(cmd.get("actor","")),Vector2i(int(from[0]),int(from[1])),Vector2i(int(to[0]),int(to[1]))); return
+				waiting=true; actor_enter_requested.emit(str(cmd.get("actor","")),Vector2i(int(from[0]),int(from[1])),Vector2i(int(to[0]),int(to[1])),str(cmd.get("face",""))); return
+			"stage": stage_requested.emit(str(cmd.get("id","")))
+			"fx": waiting=true; fx_requested.emit(str(cmd.get("kind","")),str(cmd.get("from","hero")),str(cmd.get("to","")),float(cmd.get("power",1.0))); return
 			"battle": waiting=true; battle_requested.emit(cmd.get("enemies",[]),cmd.get("win_condition",{})); return
 			"move": SceneRouter.go(str(cmd.get("target","school")))
 			"wait":

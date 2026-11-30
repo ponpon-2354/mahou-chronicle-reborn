@@ -106,7 +106,7 @@ func _run() -> void:
 		for f in t.get("require_flags", []) + t.get("forbid_flags", []):
 			if not flag_list.has(f): trigger_ok = false
 		if t.has("rect") and t.rect.size() != 4: trigger_ok = false
-	_check("triggers: each names an existing event and registered flags; rects are [x, y, w, h]", trigger_ok and triggers.size() == 6)
+	_check("triggers: each names an existing event and registered flags; rects are [x, y, w, h]", trigger_ok and triggers.size() == 7)
 
 	print("Story data checks: ", failures, " failure(s)")
 	quit(1 if failures > 0 else 0)

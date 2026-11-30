@@ -1,4 +1,5 @@
 [
+  {"id": "trigger.lesson", "event": "lesson", "area": "cls_01", "min_day": 2, "require_flags": ["ch01.tour_done"], "forbid_flags": ["ch01.lesson_done"]},
   {"id": "trigger.m1_meet_yard", "event": "m1_meet_yard", "area": "out_front", "min_day": 2, "forbid_flags": ["ch01.lesson_done", "ch01.m1_met_yard"]},
   {"id": "trigger.m1_meet_dining", "event": "m1_meet_dining", "area": "an1_dining", "require_flags": ["ch01.tour_done"], "forbid_flags": ["ch01.m1_met_dining"]},
   {"id": "trigger.m2_library", "event": "m2_library", "area": "lib_main", "rect": [4, 2, 6, 3], "require_flags": ["ch01.tour_done"], "forbid_flags": ["ch01.practical_briefed", "ch01.m2_seen_library"]},

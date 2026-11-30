@@ -32,7 +32,7 @@ func _open(lines: Array, columns := 2) -> GridContainer:
 	for control in main.field_controls: control.hide()
 	if main.dialogue_box: main.dialogue_box.queue_free()
 	main.dialogue_body = null
-	if is_instance_valid(main.place_banner): main.place_banner.hide()
+	main.hide_banners()
 	var panel := DQWindow.box(main.ui_layer)
 	panel.anchor_left = .06; panel.anchor_right = .94; panel.anchor_top = .04; panel.anchor_bottom = .96
 	main.dialogue_box = panel; _panel = panel
@@ -102,7 +102,7 @@ func show_map(page := -1) -> void:
 	for control in main.field_controls: control.hide()
 	if main.dialogue_box: main.dialogue_box.queue_free()
 	main.dialogue_body = null
-	if is_instance_valid(main.place_banner): main.place_banner.hide()
+	main.hide_banners()
 	var panel := DQWindow.box(main.ui_layer)
 	panel.anchor_left = .04; panel.anchor_right = .96; panel.anchor_top = .01; panel.anchor_bottom = .99
 	main.dialogue_box = panel; _panel = panel

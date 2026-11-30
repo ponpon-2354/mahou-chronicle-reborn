@@ -61,6 +61,8 @@ const CAVE_FLOOR: Array[Rect2i] = [
 	Rect2i(15,7,2,7), Rect2i(17,13,2,1), Rect2i(18,11,4,5), Rect2i(20,8,2,3), Rect2i(22,8,2,1), Rect2i(21,2,6,6)]
 const CAVE_WATER: Array[Rect2i] = [Rect2i(12,2,2,2), Rect2i(5,15,3,1), Rect2i(25,5,2,3), Rect2i(21,2,1,2)]
 const TILE := 16
+const FACE_ROWS := {"down":0, "left":1, "right":2, "up":3}
+const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 # Doors between the grid maps (honkan.json, annex.json) and the legacy areas, written in both directions.
 const LEGACY_LINKS := {
 	"m1_lobby": {Vector2i(14,24): ["out_front", Vector2i(20,7)], Vector2i(15,24): ["out_front", Vector2i(20,7)], Vector2i(16,24): ["out_front", Vector2i(20,7)]},
@@ -117,6 +119,9 @@ var npc_sprites: Array = [] # {sprite, cell} for idle stepping
 var npc_provider: Callable
 var idle_clock := 0.0
 var idle_step := -1
+# Event staging (data/stages/*.json): named points for effects, and a camera held still above the talk window.
+var stage_points: Dictionary = {}
+var stage_camera_y := -1.0
 
 
 # Legacy MAPS plus every grid area in data/maps/honkan.json (slice 3.12), annex.json (3.13) and dorm.json (3.14).
@@ -153,6 +158,7 @@ func setup(area: Variant = "out_front", spawn: Vector2i = Vector2i(-1,-1)) -> vo
 	position = Vector2.ZERO
 	for child in get_children(): remove_child(child); child.free()
 	leader=null; camera=null; followers.clear(); history.clear(); party_sprites.clear(); npc_sprites.clear(); solids.clear(); places.clear(); transitions.clear(); pending_transition=false; walking=false; held_direction=""; queued_direction=""
+	stage_points.clear(); stage_camera_y=-1.0
 	# Nothing may show outside the map: trees and hedges of the outdoor edges lean over it, and a view that is
 	# wider or taller than the map would show them in the black border (slice 3.18).
 	RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, Rect2(0, _view_top(), map_size.x*TILE, map_size.y*TILE-_view_top()))
@@ -221,9 +227,12 @@ func _build_map() -> void:
 				else: tile_index=5
 				if destination=="cave" or area_id=="cave": tile_index=23
 			if area_id=="arena": tile_index=0 if Vector2(c).distance_to(ARENA_CENTER)<ARENA_FLOOR_RADIUS else 2
-			# Doorways and the sealed door (castle 21) keep their castle artwork.
+			# Doors and stairs of the tower and the basement use the interior atlas too (slice 3.16);
+			# only the sealed door (castle 21) keeps its castle artwork.
 			if not exterior:
-				if INTERIORS.has(area_id) and not (spec.transitions as Dictionary).has(c) and tile_index!=21:
+				if INTERIORS.has(area_id) and (spec.transitions as Dictionary).has(c):
+					_legacy_link(c, str(spec.transitions[c][0]))
+				elif INTERIORS.has(area_id) and tile_index!=21:
 					_interior_tile(c,tile_index)
 				elif area_id=="arena":
 					_arena_tile(c)
@@ -267,12 +276,18 @@ func _build_map() -> void:
 	if forest:
 		for rock in forest_rocks: solids[rock]=true
 	if exterior: ExteriorAreas.paint(self, area_id, spec, map_size, solids)
-	for entry in _npcs_for(spec): _add_npc(str(entry[0]),entry[1],str(entry[2]) if entry.size()>2 else "",entry[3] if entry.size()>3 else Color.WHITE)
+	for entry in _npcs_for(spec): _add_npc(str(entry[0]),entry[1],str(entry[2]) if entry.size()>2 else "",entry[3] if entry.size()>3 else Color.WHITE,str(entry[4]) if entry.size()>4 else "")
 	if forest:
 		if not _flag("ch01.exam.passed"): _add_golem()
 	if area_id=="basement":
 		places[Vector2i(17,0)]=["npc","sealed_door"]
 		_wall_art("鉄扉", 17*TILE+8, TILE, 36.0)
+
+# Tower: a door in the south wall. Basement: the stone stairs up to the north hall.
+func _legacy_link(c: Vector2i, destination: String) -> void:
+	_part_tile(INTERIORS[area_id].floor, Vector2i(posmod(c.x,4), posmod(c.y,4)), c)
+	if destination == "m1_north": _part_tile("石階段 上り", Vector2i(0,1), c)
+	else: _edge_door(c)
 
 # Grid maps (slice 3.12). Glyphs: # wall, D link (door or stairs), = stairs, : rug, @ arrival, . floor,
 # T B S P W M solid furniture (art comes from the object list), C walkable decor. See tools/gen_honkan.py.
@@ -306,7 +321,7 @@ func _build_grid_map(spec: Dictionary) -> void:
 	for obj in spec.objects: _draw_art(str(obj.art), Vector2i(int(obj.at[0]), int(obj.at[1])), int(obj.w), int(obj.h))
 	_build_north_wall()
 	if area_id == "d1_203": _add_bed_marker(Vector2i(1,2))
-	for entry in _npcs_for(spec): _add_npc(str(entry[0]), entry[1], str(entry[2]) if entry.size() > 2 else "", entry[3] if entry.size() > 3 else Color.WHITE)
+	for entry in _npcs_for(spec): _add_npc(str(entry[0]), entry[1], str(entry[2]) if entry.size() > 2 else "", entry[3] if entry.size() > 3 else Color.WHITE, str(entry[4]) if entry.size() > 4 else "")
 
 func _glyph(grid: Array, c: Vector2i) -> String:
 	return str(grid[c.y])[c.x] if c.y >= 0 and c.y < grid.size() and c.x >= 0 and c.x < str(grid[c.y]).length() else "#"
@@ -382,8 +397,17 @@ func _build_doors(spec: Dictionary, look: Dictionary) -> void:
 		elif run >= 3:
 			var big := InteriorArt.part("両開き扉")
 			_art_sprite(big.tex, Rect2(big.rect.position+Vector2(0,20), Vector2(48,16)), Vector2(c.x*TILE, (c.y+1)*TILE), Vector2(0,-16))
-		else: _add_tile(CASTLE, 5, c)
+		else:
+			for i in range(run): _edge_door(c+Vector2i(i,0))
 		_add_plate(spec, c, run, middle, north)
+
+# A one-cell door in a side or south wall (slice 3.16): the wooden door of the atlas seen from inside the room, so
+# only the lintel and the foot of the frame show. Both jambs are kept and the middle is cut out; nothing is scaled.
+func _edge_door(c: Vector2i) -> void:
+	var part := InteriorArt.trimmed("木の扉")
+	var height := 24.0 if c.x == 0 or c.x == map_size.x-1 else 16.0
+	var foot := height - 8.0
+	_sliced(part, Rect2(c.x*TILE, (c.y+1)*TILE-height, TILE, height), (c.y+1)*TILE, [[0.0, 8.0], [part.rect.size.y-foot, foot]])
 
 # Where you stand after coming back through the link at c (c itself when the far side has no way back).
 func _arrival(c: Vector2i) -> Vector2i:
@@ -454,7 +478,7 @@ func _build_exterior_grid_map(spec: Dictionary) -> void:
 	for key in spec.transitions: transitions[key] = spec.transitions[key]
 	for p in spec.places: places[Vector2i(int(p[0]), int(p[1]))] = [str(p[2]), str(p[3])]
 	ExteriorAreas.paint(self, area_id, spec, map_size, solids)
-	for entry in _npcs_for(spec): _add_npc(str(entry[0]), entry[1], str(entry[2]) if entry.size() > 2 else "", entry[3] if entry.size() > 3 else Color.WHITE)
+	for entry in _npcs_for(spec): _add_npc(str(entry[0]), entry[1], str(entry[2]) if entry.size() > 2 else "", entry[3] if entry.size() > 3 else Color.WHITE, str(entry[4]) if entry.size() > 4 else "")
 
 # Furniture that can be drawn at any width: both ends are kept and the middle is cut out or repeated.
 const STRETCH := ["長食卓", "配膳カウンター", "角カウンター", "調理台", "長椅子", "長机", "高本棚", "本棚", "薬品棚", "薬草棚", "薬棚", "陳列棚", "食料棚", "石の浴槽", "脱衣棚", "寮机", "教師机", "生徒机", "箪笥", "閲覧机", "作業台", "巻物の大棚", "校長の重厚机", "副校長の机"]
@@ -664,10 +688,13 @@ func _npcs_for(spec: Dictionary) -> Array:
 	var day: int = 1 if gs==null else int(gs.data.day)
 	# Mira leaves the classroom to wait at the bottom of the cave until the practical is done.
 	var in_practical := _flag("ch01.practical_briefed") and not _flag("ch01.cave_done")
-	var now := {"day1": day==1, "mira_class": not in_practical, "before_lesson": day>=2 and not _flag("ch01.lesson_done"),
+	var toured := _flag("ch01.tour_done")
+	var now := {"day1": day==1, "ceremony": not toured, "after_ceremony": toured, "mira_class": not in_practical, "before_lesson": day>=2 and not _flag("ch01.lesson_done"),
 		"mira_cave": _flag("ch01.practical_briefed") and not _flag("ch01.exam_announced")}
 	for p in scripted_people():
-		if str(p.area)==area_id and bool(now.get(str(p.when),false)): list.append([str(p.kind), Vector2i(int(p.cell[0]),int(p.cell[1])), str(p.get("art",""))])
+		if str(p.area)!=area_id or not bool(now.get(str(p.when),false)): continue
+		# "face" is the ceremony line-up (toward the platform); afterwards the same people face front again.
+		list.append([str(p.kind), Vector2i(int(p.cell[0]),int(p.cell[1])), str(p.get("art","")), Color.WHITE, "" if toured else str(p.get("face",""))])
 	return list
 
 # art: optional NPCS key that overrides the art for this placement (same kind, different look).
@@ -683,21 +710,108 @@ func _actor_sprite(kind: String, art: String = "") -> Sprite2D:
 		sprite.offset=Vector2(0,12.0-float(cell.y))
 	return sprite
 
-func _add_npc(kind: String, at: Vector2i, art: String = "", tint: Color = Color.WHITE) -> void:
+func _add_npc(kind: String, at: Vector2i, art: String = "", tint: Color = Color.WHITE, face: String = "") -> void:
 	var npc:=_actor_sprite(kind, art); npc.position=_pos(at); npc.modulate=tint; add_child(npc)
 	var key:=art if art!="" else kind.replace("freshman","student")
-	npc_sprites.append({"sprite":npc,"cell":NPC_CELL.get(key,Vector2i(16,24))})
+	var entry := {"sprite":npc,"cell":NPC_CELL.get(key,Vector2i(16,24)),"kind":kind,"at":at,"row":0}
+	npc_sprites.append(entry)
+	_turn(entry, face if not face.is_empty() else "down")
 	if area_id=="cls_01" and kind=="teacher_mira": places[at]=["classroom","lesson"]
 	elif area_id=="cave" and kind=="teacher_mira": places[at]=["cave_teacher","mira"]
 	elif area_id=="an2_shop" and kind=="shopkeeper": places[at]=["shop","shop"]
 	else: places[at]=["npc",kind]
 	solids[at]=true
 
+func _turn(entry: Dictionary, face: String) -> void:
+	entry.row = int(FACE_ROWS.get(face, 0))
+	var sprite: Sprite2D = entry.sprite
+	sprite.region_rect = Rect2(sprite.region_rect.position.x, entry.row*entry.cell.y, entry.cell.x, entry.cell.y)
+
+static func face_toward(delta: Vector2i) -> String:
+	if absi(delta.x) >= absi(delta.y) and delta.x != 0: return "right" if delta.x > 0 else "left"
+	return "up" if delta.y < 0 else "down"
+
+# Someone who is talked to turns to the player. Places in front of a desk answer for the person behind it.
+func _face_player(target: Vector2i, kind: String, id: String) -> void:
+	var who: String = id if kind=="npc" else str({"classroom":"teacher_mira","cave_teacher":"teacher_mira","shop":"shopkeeper"}.get(kind,""))
+	var found: Dictionary = {}
+	for entry in npc_sprites:
+		if entry.at==target: found=entry
+	if found.is_empty():
+		for entry in npc_sprites:
+			if str(entry.kind)==who: found=entry
+	if not found.is_empty(): _turn(found, face_toward(cell-(found.at as Vector2i)))
+
 # Event-only walk-in; the map is rebuilt when the event finishes, which removes the actor.
-func spawn_actor(kind: String, from: Vector2i, to: Vector2i) -> Tween:
+# face: walk facing the way they go and end up facing this way ("" = front all along).
+func spawn_actor(kind: String, from: Vector2i, to: Vector2i, face: String = "") -> Tween:
 	var actor:=_actor_sprite(kind); actor.position=_pos(from); add_child(actor)
+	var size := actor.region_rect.size
+	var column := actor.region_rect.position.x
+	if not face.is_empty(): actor.region_rect = Rect2(column, int(FACE_ROWS[face_toward(to-from)])*size.y, size.x, size.y)
 	var tween:=create_tween(); tween.tween_property(actor,"position",_pos(to),0.15*from.distance_to(to))
+	if not face.is_empty(): tween.tween_callback(func(): actor.region_rect = Rect2(column, int(FACE_ROWS[face])*size.y, size.x, size.y))
 	return tween
+
+# Arranges an event scene (data/stages/<id>.json). Collision and the player's cell do not change; the map is
+# rebuilt when the event finishes, which puts everything back.
+func apply_stage(spec: Dictionary) -> void:
+	if spec.get("hide_people", false):
+		for entry in npc_sprites: (entry.sprite as Sprite2D).hide()
+		for sprite in followers: sprite.hide()
+	var hero: Dictionary = spec.get("hero", {})
+	if not hero.is_empty() and is_instance_valid(leader):
+		facing = {"down":Vector2i.DOWN,"left":Vector2i.LEFT,"right":Vector2i.RIGHT,"up":Vector2i.UP}[str(hero.get("face","down"))]
+		_face_sprites()
+		if hero.has("cell"):
+			var at := Vector2i(int(hero.cell[0]), int(hero.cell[1]))
+			leader.position = _pos(at)
+			if hero.get("seat", false): _seat(leader, at)
+		stage_points["hero"] = leader
+	for a in spec.get("actors", []):
+		var at := Vector2i(int(a.cell[0]), int(a.cell[1]))
+		var art := str(a.art)
+		var actor := _actor_sprite(art, "" if art.begins_with("companion") else art)
+		actor.name = "Stage_%s" % a.id
+		actor.position = _pos(at)
+		var tint: Array = a.get("tint", [1, 1, 1])
+		actor.modulate = Color(float(tint[0]), float(tint[1]), float(tint[2]))
+		add_child(actor)
+		var size := actor.region_rect.size
+		actor.region_rect = Rect2(size.x, int(FACE_ROWS[str(a.get("face","down"))])*size.y, size.x, size.y)
+		if a.get("seat", false): _seat(actor, at)
+		stage_points[str(a.id)] = actor
+	for p in spec.get("props", []):
+		var at := Vector2i(int(p.cell[0]), int(p.cell[1]))
+		var part := InteriorArt.trimmed(str(p.art))
+		var prop := Sprite2D.new(); prop.name = "Stage_%s" % p.id
+		prop.texture = part.tex; prop.region_enabled = true; prop.region_rect = part.rect
+		prop.position = _pos(at); prop.offset = Vector2(0, -part.rect.size.y/2.0); add_child(prop)
+		stage_points[str(p.id)] = prop
+	if spec.has("camera_y") and is_instance_valid(camera):
+		stage_camera_y = float(spec.camera_y)
+		camera.limit_top = -100000; camera.limit_bottom = 100000
+
+# Sitting at the desk to the north: the figure moves up against the desk and a chair back covers the legs.
+func _seat(sprite: Sprite2D, at: Vector2i) -> void:
+	sprite.position = _pos(at) + Vector2(0, -5)
+	var part := InteriorArt.trimmed("椅子 奥向き")
+	var shown := minf(14.0, part.rect.size.y)
+	var chair := Sprite2D.new(); chair.name = "Chair"; chair.texture = part.tex; chair.region_enabled = true
+	chair.region_rect = Rect2(part.rect.position + Vector2(0, part.rect.size.y - shown), Vector2(part.rect.size.x, shown))
+	chair.position = _pos(at) + Vector2(0, -3); chair.offset = Vector2(0, -shown/2.0 + 3.0); add_child(chair)
+
+# Chest height of a staged actor, or of the person of that kind on the map; effects start and end there.
+func point_of(id: String) -> Vector2:
+	if stage_points.has(id): return (stage_points[id] as Node2D).position + Vector2(0, -10)
+	for entry in npc_sprites:
+		if str(entry.kind)==id: return (entry.sprite as Sprite2D).position + Vector2(0, -10)
+	return (leader.position if is_instance_valid(leader) else _pos(cell)) + Vector2(0, -10)
+
+func play_fx(effect: String, from_id: String, to_id: String, strength: float) -> Tween:
+	var start := point_of(from_id)
+	var goal := point_of(to_id) if not to_id.is_empty() else start + Vector2(0, -50)
+	return SpellFx.play(self, effect, start, goal, strength)
 
 func _add_golem() -> void:
 	var golem:=Sprite2D.new(); golem.name="ExamGolem"; golem.texture=GOLEM
@@ -755,7 +869,7 @@ func interact() -> void:
 	if is_blocked(): return
 	var target:=cell+facing
 	if places.has(target):
-		var place:Array=places[target]; interacted.emit(str(place[0]),str(place[1]))
+		var place:Array=places[target]; _face_player(target,str(place[0]),str(place[1])); interacted.emit(str(place[0]),str(place[1]))
 	elif forest and places.has(GOLEM_CELL) and _in_boss_zone(target): interacted.emit("boss","exam_construct")
 
 func press_direction(d: String) -> void:
@@ -777,9 +891,12 @@ func _process(delta: float) -> void:
 			for sprite in party_sprites: if is_instance_valid(sprite): sprite.region_rect=Rect2(idle_frame*16,prow*24,16,24)
 		for entry in npc_sprites:
 			var ns: Sprite2D=entry.sprite
-			if is_instance_valid(ns): ns.region_rect=Rect2(idle_frame*entry.cell.x,0,entry.cell.x,entry.cell.y)
+			if is_instance_valid(ns): ns.region_rect=Rect2(idle_frame*entry.cell.x,int(entry.row)*entry.cell.y,entry.cell.x,entry.cell.y)
 	if is_instance_valid(leader):
-		if is_instance_valid(camera): camera.position=_camera_target(leader.position)
+		if is_instance_valid(camera):
+			var view:=_camera_target(leader.position)
+			if stage_camera_y>=0.0: view.y=stage_camera_y
+			camera.position=view
 	if walking and not pending_transition:
 		elapsed+=delta
 		if elapsed>0.6: walking=false

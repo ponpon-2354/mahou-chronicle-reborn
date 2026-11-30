@@ -29,6 +29,7 @@ func close() -> void:
 
 # Returns [header box, scrolling list]. The header stays put while the list scrolls.
 func _open(lines: Array, columns := 1) -> Array:
+	main.hide_banners()
 	for control in main.field_controls: control.hide()
 	if main.dialogue_box: main.dialogue_box.queue_free()
 	main.dialogue_body = null

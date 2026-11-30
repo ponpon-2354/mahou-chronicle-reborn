@@ -17,5 +17,6 @@
   {"op": "say", "speaker": "{m0}", "text_key": "exam.brief_hero"},
   {"op": "say", "speaker": "{m2}", "text_key": "exam.brief_m2add"},
   {"op": "say", "speaker": "{m1}", "text_key": "exam.brief_m1add"},
+  {"op": "say", "speaker": "", "text_key": "exam.next"},
   {"op": "flag", "id": "ch01.exam_announced", "value": true}
 ]

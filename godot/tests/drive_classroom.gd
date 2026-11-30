@@ -36,8 +36,24 @@ func _run() -> void:
 	await get_tree().create_timer(1.0).timeout
 	var fm = main.field_map
 	_check("classroom: leader valid after setup", is_instance_valid(fm.leader))
-	# Walk west along row 7 to (15,7) using real key holds.
-	for i in range(6):
+	# A save standing inside the classroom: the first step starts the lesson (slice 3.16).
+	await _hold(KEY_LEFT, 0.3)
+	await get_tree().create_timer(0.5).timeout
+	_check("classroom: lesson starts without examining anything", main.runner.active and main.runner.current_event == "lesson" and main.dialogue_box != null)
+	# Advance dialogue by pressing the ▼ button until the event finishes.
+	for i in range(80):
+		if GameState.data.flags.get("ch01.lesson_done", false) and not main.runner.active and main.dialogue_box == null:
+			break
+		var btn = _find_button(main, "▼")
+		if btn != null:
+			btn.pressed.emit()
+		await get_tree().create_timer(0.4).timeout
+	_check("classroom: lesson completed, fire learned", GameState.data.flags.get("ch01.fire_learned", false) and GameState.data.flags.get("ch01.lesson_done", false))
+	_check("classroom: male companion joined (party of 2)", GameState.data.party[1].joined and not GameState.data.party[2].joined)
+	await get_tree().create_timer(1.0).timeout
+	fm = main.field_map # the map is rebuilt when the event ends
+	# Walk west along row 11 using real key holds.
+	for i in range(5):
 		await _hold(KEY_LEFT, 0.3)
 	print("after west walk cell=", fm.cell, " walking=", fm.walking, " pending=", fm.pending_transition)
 	_check("classroom: key-hold walk west moved leader", fm.cell.x < 7)
@@ -61,26 +77,6 @@ func _run() -> void:
 	await _goto(main, Vector2i(7, 11))
 	await _goto(main, Vector2i(7, 5))
 	_check("classroom: reached (7,5) in front of Mira's desk", fm.cell == Vector2i(7, 5))
-	# Face north and press Enter to start the lesson.
-	fm.move_dir("up")
-	await get_tree().create_timer(0.3).timeout
-	_key(KEY_ENTER, true)
-	await get_tree().create_timer(0.1).timeout
-	_key(KEY_ENTER, false)
-	await get_tree().create_timer(0.5).timeout
-	_check("classroom: lesson dialogue opened", main.dialogue_box != null)
-	# Advance dialogue by pressing the ▼ button until the event finishes.
-	for i in range(80):
-		if GameState.data.flags.get("ch01.lesson_done", false) and not main.runner.active and main.dialogue_box == null:
-			break
-		var btn = _find_button(main, "▼")
-		if btn != null:
-			btn.pressed.emit()
-		await get_tree().create_timer(0.4).timeout
-	_check("classroom: lesson completed, fire learned", GameState.data.flags.get("ch01.fire_learned", false) and GameState.data.flags.get("ch01.lesson_done", false))
-	_check("classroom: male companion joined (party of 2)", GameState.data.party[1].joined and not GameState.data.party[2].joined)
-	await get_tree().create_timer(1.0).timeout
-	fm = main.field_map
 	print("after lesson cell=", fm.cell, " area=", fm.area_id, " leader_valid=", is_instance_valid(fm.leader))
 	# Leave by the south door (7,12) to the west corridor, with the full party.
 	await _goto(main, Vector2i(7, 11))

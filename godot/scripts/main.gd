@@ -8,7 +8,8 @@ const QuestLog = preload("res://scripts/core/quest_log.gd")
 const Campus = preload("res://scripts/core/campus.gd")
 const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
-const BUILD_ID = "slice318-guide-20261130"
+const SpellFx = preload("res://scripts/ui/spell_fx.gd")
+const BUILD_ID = "slice316-feedback-20261130"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -34,6 +35,8 @@ var battle_actor_cursor := 0
 var forest_steps := 0
 var sleeping := false
 var color_pick := 0
+# True until the first tap on the title screen (web only).
+var audio_gate := OS.has_feature("web")
 var route_test := false
 var route_failures := 0
 var route_visited: Array[String] = []
@@ -106,6 +109,7 @@ func _ready() -> void:
 	SceneRouter.mode_requested.connect(_on_mode); runner=Runner.new(); add_child(runner); runner.say.connect(_show_say); runner.choice_requested.connect(_show_choice); runner.battle_requested.connect(_start_battle); runner.finished.connect(_on_event_finished)
 	runner.goto_requested.connect(_on_goto_requested); runner.sleep_requested.connect(_on_sleep_requested); runner.actor_enter_requested.connect(_on_actor_enter_requested)
 	runner.fade_requested.connect(_on_fade_requested); runner.bgm_requested.connect(_on_bgm_requested)
+	runner.stage_requested.connect(_on_stage_requested); runner.fx_requested.connect(_on_fx_requested)
 	ambient=AmbientTalk.new(); ambient.main=self; add_child(ambient)
 	facility=FacilityMenu.new(); facility.main=self; add_child(facility)
 	field_command=FieldCommand.new(); field_command.main=self; add_child(field_command)
@@ -144,6 +148,7 @@ func _show_place(area: String) -> void:
 	if is_instance_valid(place_label): place_label.text="現在地：%s" % Campus.area_name(area)
 	if area==place_shown or route_test: return
 	place_shown=area
+	if is_instance_valid(objective_banner): objective_banner.hide()
 	if is_instance_valid(place_banner): place_banner.queue_free()
 	place_banner=DQWindow.box(ui_layer,Rect2(),0.85); place_banner.name="PlaceBanner"; place_banner.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	place_banner.anchor_left=.5; place_banner.anchor_right=.5; place_banner.grow_horizontal=Control.GROW_DIRECTION_BOTH; place_banner.offset_top=56
@@ -170,6 +175,27 @@ func _on_event_finished(event_id: String) -> void:
 	# Rebuild the map so NPCs, followers and the golem match the new story state.
 	if is_instance_valid(field_map): field_map.setup(field_map.area_id,field_map.cell)
 	_restore_controls()
+	_announce_objective()
+
+# What to do next, shown for a few seconds whenever an event changes it (slice 3.16). The same text stays
+# available in the command window and on the map.
+var objective_banner: PanelContainer
+var objective_announced := ""
+func _announce_objective() -> void:
+	if route_test or not is_instance_valid(field_map): return
+	var text: String=Campus.objective(GameState.data.flags,int(GameState.data.day)).text
+	if text==objective_announced: return
+	objective_announced=text
+	hide_banners()
+	objective_banner=DQWindow.box(ui_layer,Rect2(),0.9); objective_banner.name="ObjectiveBanner"; objective_banner.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	objective_banner.anchor_left=.02; objective_banner.anchor_right=.98; objective_banner.offset_top=30
+	var label:=Label.new(); label.text="次の目的：%s" % text; label.autowrap_mode=TextServer.AUTOWRAP_ARBITRARY; label.add_theme_font_size_override("font_size",11); label.mouse_filter=Control.MOUSE_FILTER_IGNORE; objective_banner.add_child(label)
+	var tween:=objective_banner.create_tween(); tween.tween_interval(6.0); tween.tween_property(objective_banner,"modulate:a",0.0,0.4); tween.tween_callback(objective_banner.queue_free)
+
+# The top banners give way to any window.
+func hide_banners() -> void:
+	if is_instance_valid(place_banner): place_banner.hide()
+	if is_instance_valid(objective_banner): objective_banner.hide()
 
 func _location_for(area: String) -> String:
 	return area if area in ["forest","cave"] else "school"
@@ -236,8 +262,16 @@ func _on_sleep_requested() -> void:
 		_restore_controls()
 	runner.async_done()
 
-func _on_actor_enter_requested(actor: String, from: Vector2i, to: Vector2i) -> void:
-	if not route_test: await field_map.spawn_actor(actor,from,to).finished
+func _on_actor_enter_requested(actor: String, from: Vector2i, to: Vector2i, face: String) -> void:
+	if not route_test: await field_map.spawn_actor(actor,from,to,face).finished
+	runner.async_done()
+
+# Deferred: on a new map the party sprites are built deferred too, and they must exist first.
+func _on_stage_requested(id: String) -> void:
+	if is_instance_valid(field_map): field_map.apply_stage.call_deferred(DataDB.files.get("stages/%s.json" % id,{}))
+
+func _on_fx_requested(kind: String, from: String, to: String, power: float) -> void:
+	if not route_test and is_instance_valid(field_map): await field_map.play_fx(kind,from,to,power).finished
 	runner.async_done()
 
 func _on_field_interaction(kind: String, id: String) -> void:
@@ -367,10 +401,16 @@ func _on_mode(mode: String, _payload: Dictionary) -> void:
 	elif mode == "cave": show_cave()
 	elif mode == "chapter1_end": show_chapter_end()
 func show_title() -> void:
-	runner.cancel(); sleeping=false; mock_return={}; place_shown=""
+	runner.cancel(); sleeping=false; mock_return={}; place_shown=""; objective_announced=""
 	if dialogue_box: dialogue_box.queue_free(); dialogue_box=null
 	AudioManager.play_track("title")
-	_clear(); _label("魔法学校クロニクル",28); _label("ビルド %s" % BUILD_ID,10); _button("はじめから",show_create); _button("つづきから",show_load); _button("セーブ書き出し / 読み込み",show_transfer)
+	_clear(); _label("魔法学校クロニクル",28); _label("ビルド %s" % BUILD_ID,10)
+	# A browser plays nothing before the first tap. Without this step that tap is already a menu choice, so the
+	# title music could never be heard on the title menu.
+	if audio_gate:
+		_button("タップしてはじめる",func(): audio_gate=false; show_title())
+		return
+	_button("はじめから",show_create); _button("つづきから",show_load); _button("セーブ書き出し / 読み込み",show_transfer)
 func show_create() -> void:
 	_clear(); _label("仲間を作成",24)
 	var edits: Array[LineEdit]=[]
@@ -403,7 +443,7 @@ func show_menu() -> void:
 	field_command.show_root()
 func _show_say(speaker: String, text: String) -> void:
 	if route_test: runner.advance(); return
-	ambient.stop()
+	ambient.stop(); hide_banners()
 	for control in field_controls: control.hide()
 	if dialogue_box: dialogue_box.queue_free()
 	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.04; dialogue_box.anchor_right=.96; dialogue_box.anchor_top=DIALOGUE_TOP; dialogue_box.anchor_bottom=.98
@@ -487,7 +527,7 @@ func _show_choice(prompt: String, options: Array) -> void:
 	if route_test:
 		runner.choose(0)
 		return
-	if is_instance_valid(place_banner): place_banner.hide()
+	hide_banners()
 	for control in field_controls: control.hide()
 	if dialogue_box: dialogue_box.queue_free()
 	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.12; dialogue_box.anchor_right=.88; dialogue_box.anchor_top=.3; dialogue_box.anchor_bottom=.8
@@ -685,7 +725,7 @@ func _clear_battle_menu() -> void:
 	for child in mode_layer.get_children():
 		if child!=battle_stage:
 			mode_layer.remove_child(child)
-			child.free()
+			child.queue_free() # often called from a button inside this window: it cannot be freed mid-signal
 
 func _battle_message(message: String) -> void:
 	if is_instance_valid(battle_message_label): battle_message_label.text=message
@@ -701,6 +741,9 @@ func _play_next_battle_event() -> void:
 	if event.type in ["damage","heal","restore_mp"]:
 		var target_node=_battle_actor_node(str(event.get("target_id","")))
 		if is_instance_valid(target_node) and is_instance_valid(battle_stage):
+			var caster_node=_battle_actor_node(str(event.get("actor_id","")))
+			if event.type=="damage" and event.get("action","")=="spell" and event.get("element","")=="fire" and is_instance_valid(caster_node):
+				SpellFx.play(battle_stage,"fireball",caster_node.position+caster_node.size/2.0,target_node.position+target_node.size/2.0,1.6,0.7)
 			var original_color=target_node.self_modulate
 			var flash=create_tween()
 			flash.tween_property(target_node,"self_modulate",Color(1.0,0.55,0.45) if event.type=="damage" else Color(0.55,1.0,0.55),0.08)
@@ -812,6 +855,9 @@ func _battle_enemy_scale(enemy_id: String) -> float:
 
 func _add_battle_display(enemies: Array) -> void:
 	_clear(); battle_party_nodes.clear(); battle_enemy_nodes.clear(); battle_enemy_shadows.clear(); battle_status_labels.clear(); battle_hp_bars.clear(); battle_mp_bars.clear()
+	# The menu list that _clear() makes lives on ui_layer, above mode_layer: left visible, it covers the whole
+	# screen and takes every tap meant for the battle commands (slice 3.16). The battle never uses it.
+	(root_box.get_parent() as Control).hide()
 	var stage=Control.new(); battle_stage=stage; battle_markers.clear(); stage.name="BattleStage"; stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); stage.mouse_filter=Control.MOUSE_FILTER_IGNORE; mode_layer.add_child(stage)
 	var bg=TextureRect.new(); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); bg.texture=load(_battle_background_path(enemies)); bg.stretch_mode=TextureRect.STRETCH_SCALE; bg.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST; bg.mouse_filter=Control.MOUSE_FILTER_IGNORE; stage.add_child(bg)
 	# Party backs (64x64, right hand), centred under the stage above the command window. Drawn first so the

@@ -13,5 +13,6 @@
   {"op": "say", "speaker": "金髪の少年", "text_key": "m1a.06"},
   {"op": "goto_area", "area": "d1_2m", "spawn": [29, 2]},
   {"op": "say", "speaker": "", "text_key": "m1a.n04"},
+  {"op": "say", "speaker": "", "text_key": "tour.next"},
   {"op": "flag", "id": "ch01.m1_met_dorm", "value": true}
 ]

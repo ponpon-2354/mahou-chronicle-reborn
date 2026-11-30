@@ -1,0 +1,76 @@
+extends Node2D
+# Small spell effects drawn in code. They work in any canvas space: the field map (lesson, ceremony) and the
+# battle stage. Each one frees itself; the returned tween finishes with it.
+const SELF := "res://scripts/ui/spell_fx.gd"
+const SECONDS := {"fireball": 0.8, "lights": 2.2, "smoke": 0.8}
+
+var kind := "fireball"
+var from := Vector2.ZERO
+var to := Vector2.ZERO
+var power := 1.0
+var progress := 0.0:
+	set(value):
+		progress = value
+		queue_redraw()
+
+static func play(parent: Node, effect: String, start: Vector2, goal: Vector2, strength := 1.0, seconds := -1.0) -> Tween:
+	var fx: Node2D = load(SELF).new()
+	fx.name = "SpellFx"
+	fx.kind = effect; fx.from = start; fx.to = goal; fx.power = strength
+	fx.z_index = 20
+	parent.add_child(fx)
+	var tween := fx.create_tween()
+	tween.tween_property(fx, "progress", 1.0, seconds if seconds > 0.0 else float(SECONDS.get(effect, 0.8)))
+	tween.tween_callback(fx.queue_free)
+	return tween
+
+func _draw() -> void:
+	match kind:
+		"fireball": _draw_fireball()
+		"lights": _draw_lights()
+		"smoke": _draw_smoke()
+
+# The ball gathers at the caster, flies to the target (first 70%) and bursts there.
+func _draw_fireball() -> void:
+	if progress < 0.7:
+		var t := clampf((progress - 0.15) / 0.55, 0.0, 1.0)
+		var grow := clampf(progress / 0.15, 0.2, 1.0) * power
+		for i in range(5, 0, -1):
+			var back := from.lerp(to, maxf(0.0, t - 0.05 * i))
+			draw_circle(back + Vector2(0, sin(progress * 60.0 + i) * 1.5), (4.0 - i * 0.6) * grow, Color(1.0, 0.45, 0.1, 0.6 - i * 0.09))
+		var at := from.lerp(to, t)
+		draw_circle(at, 7.0 * grow, Color(1.0, 0.35, 0.05, 0.45))
+		draw_circle(at, 4.5 * grow, Color(1.0, 0.6, 0.1))
+		draw_circle(at, 2.2 * grow, Color(1.0, 0.95, 0.6))
+	else:
+		var t := (progress - 0.7) / 0.3
+		var fade := 1.0 - t
+		draw_circle(to, (5.0 + 8.0 * t) * power, Color(1.0, 0.55, 0.1, 0.5 * fade))
+		for i in range(10):
+			var d := Vector2.from_angle(TAU * i / 10.0)
+			draw_circle(to + d * (4.0 + 18.0 * t) * power, 2.5 * fade * power, Color(1.0, 0.8, 0.25, fade))
+
+# A flame at `from` that breaks into lights, which drift up and spread toward `to`.
+func _draw_lights() -> void:
+	var flame := clampf(progress / 0.2, 0.0, 1.0) * clampf((0.55 - progress) / 0.15, 0.0, 1.0)
+	if flame > 0.0:
+		var flicker := 1.0 + 0.12 * sin(progress * 90.0)
+		draw_circle(from, 9.0 * flame * flicker, Color(1.0, 0.45, 0.05, 0.4))
+		draw_circle(from, 5.0 * flame * flicker, Color(1.0, 0.7, 0.15))
+		draw_circle(from + Vector2(0, -3) * flame, 2.5 * flame, Color(1.0, 0.97, 0.7))
+	if progress <= 0.3: return
+	var t := (progress - 0.3) / 0.7
+	var fade := clampf((1.0 - t) * 2.0, 0.0, 1.0)
+	for i in range(28):
+		var side := (fposmod(i * 0.618, 1.0) - 0.5) * 2.0
+		var reach := 0.4 + 0.6 * fposmod(i * 0.37, 1.0)
+		var at := from + Vector2(side * 170.0 * t * reach + sin(t * 9.0 + i) * 4.0, (to.y - from.y) * t * reach - sin(t * PI) * 14.0)
+		draw_circle(at, 3.0, Color(1.0, 0.75, 0.25, 0.3 * fade))
+		draw_circle(at, 1.3, Color(1.0, 0.96, 0.7, fade))
+
+# A failed spell: a few grey puffs rising from the wand.
+func _draw_smoke() -> void:
+	for i in range(4):
+		var t := clampf(progress * 1.5 - i * 0.15, 0.0, 1.0)
+		if t <= 0.0 or t >= 1.0: continue
+		draw_circle(from + Vector2(sin(i * 2.4) * 5.0 * t, -18.0 * t), 2.0 + 4.0 * t, Color(0.75, 0.75, 0.78, 0.8 * (1.0 - t)))

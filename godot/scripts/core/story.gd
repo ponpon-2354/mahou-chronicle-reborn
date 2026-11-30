@@ -52,7 +52,7 @@ static func plan(area: String, flags: Dictionary, day: int, heard: Dictionary, p
 	if not flags.get("ch01.tour_done", false):
 		if area == "hall_main":
 			for s in students:
-				if str(s.id) == "npc.rikka": result.entries.append(_student_entry(s, [12, 9]))
+				if str(s.id) == "npc.rikka": result.entries.append(_student_entry(s, [13, 9]) + ["up"])
 		return result
 	var st := stage(flags)
 	for s in students:
@@ -79,7 +79,32 @@ static func plan(area: String, flags: Dictionary, day: int, heard: Dictionary, p
 				if str(s.id) == id: result.entries.append(_student_entry(s, m.cell))
 			if str(m.role) == "visitor": result.visitors.append(id)
 	result.scene = scene
+	# Talking pairs turn to each other (slice 3.16). This also holds once the scene has been heard, as long as
+	# the same people still stand on their cells.
+	for rec in DataDB.files.get("ambient/ch01.json", []):
+		if str(rec.get("kind", "")) == "scene" and str(rec.area) == area and str(rec.stage) == st: _face_members(result.entries, rec)
 	return result
+
+# The host turns to the first other member, everyone else turns to the host. Entries gain a 5th value (facing).
+static func _face_members(entries: Array, rec: Dictionary) -> void:
+	var members: Array = rec.get("members", [])
+	if members.size() < 2: return
+	# Only while everyone of the talk is here: a host whose visitor has left faces front again.
+	for m in members:
+		if str(m.who) in FIXED: continue
+		var cell := Vector2i(int(m.cell[0]), int(m.cell[1]))
+		if not entries.any(func(e): return str(e[0]) == "npc." + str(m.who) and e[1] == cell): return
+	for i in range(members.size()):
+		var me: Dictionary = members[i]
+		if str(me.who) in FIXED: continue
+		var other: Dictionary = members[1 if i == 0 else 0]
+		var at := Vector2i(int(me.cell[0]), int(me.cell[1]))
+		var delta := Vector2i(int(other.cell[0]), int(other.cell[1])) - at
+		var face := ("right" if delta.x > 0 else "left") if delta.x != 0 and absi(delta.x) >= absi(delta.y) else ("up" if delta.y < 0 else "down")
+		for entry in entries:
+			if str(entry[0]) != "npc." + str(me.who) or entry[1] != at: continue
+			if entry.size() > 4: entry[4] = face
+			else: entry.append(face)
 
 # Overhear voice for an area and stage (one per area visit; the caller tracks that).
 static func voice_for(area: String, flags: Dictionary, heard: Dictionary) -> Dictionary:

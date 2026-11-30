@@ -170,7 +170,7 @@ area('infirmary', '医務室', 'infirmary', infirmary(), {'T': '医務寝台 白
      places=[[x, y, 'infirmary', 'bed'] for y in (3, 8) for x0 in (2, 7, 12) for x in (x0, x0 + 1, x0 + 2)], spawn=[15, 6])
 area('council', '学生自治会室', 'council', council(), {'T': '長机 二人用', 'S': '椅子 奥向き', 'B': '本棚 低'}, spawn=[1, 5])
 area('hall_main', '講堂', 'hall_main', hall_main(), {'S': '長椅子 木', 'T': '教卓 書見台'},
-     npcs=[['headmaster', [15, 4]], ['elena', [17, 4]]], spawn=[15, 9])
+     spawn=[15, 9])  # headmaster / vice are only here for the ceremony (data/npc/scripted.json)
 area('lib_main', '図書室', 'library', lib_main(), {'B': '本棚 低', 'T': '閲覧机 灯', 'S': '丸椅子'}, spawn=[1, 24])
 area('lib_upper', '図書室・上段回廊', 'lib_upper', lib_upper(), {'B': '本棚 幅広', 'T': '閲覧机 巻物', 'W': '巻物の大棚'}, spawn=[36, 11])
 
@@ -207,7 +207,8 @@ dm_g = pad(DM, 15, 13)
 open_wall_row(dm_g)
 area('hm_room', '校長室', 'principal', hm_g, {'B': '高本棚 赤褐', 'T': '校長の重厚机', 'C': '玉座風の椅子', 'S': '像 賢者', 'P': '柱 大理石'},
      places=[[x, 6, 'npc', 'headmaster'] for x in range(8, 13)], npcs=[['headmaster', [10, 4]]], spawn=[10, 17], decor=[('薔薇窓', 8, 1, 2, 1), ('薔薇窓', 11, 1, 2, 1)])
-area('dm_room', '副校長室', 'vice', dm_g, {'B': '本棚 細', 'T': '副校長の机', 'C': '椅子 奥向き', 'S': '椅子 奥向き'}, spawn=[7, 11], decor=[('飾り盾と剣', 6, 1, 3, 1)])
+area('dm_room', '副校長室', 'vice', dm_g, {'B': '本棚 細', 'T': '副校長の机', 'C': '椅子 奥向き', 'S': '椅子 奥向き'},
+     places=[[x, 5, 'npc', 'elena'] for x in range(5, 10)], spawn=[7, 11], decor=[('飾り盾と剣', 6, 1, 3, 1)])
 m2_g = pad(M2HALL, 31, 17)
 set_rect(m2_g, 26, 14, 28, 14, 'M')            # mock device on the right-hand bench
 area('m2_hall', '本館2F階段ホール', 'stair_hall', m2_g,
