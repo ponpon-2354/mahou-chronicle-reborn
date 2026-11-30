@@ -7,7 +7,7 @@ const FieldCommand = preload("res://scripts/ui/field_command.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
 const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
-const BUILD_ID = "slice314-academy3-20261130"
+const BUILD_ID = "slice315-exterior-20261130"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer

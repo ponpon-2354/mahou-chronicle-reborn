@@ -7,8 +7,11 @@ signal moved
 
 const CASTLE = preload("res://assets/tiles_castle_sfc.png")
 const ACADEMY = preload("res://assets/tiles_academy_sfc.png")
-const FOREST = preload("res://assets/tiles_forest_sfc.png")
+const FOREST = preload("res://assets/tiles_forest_sfc.png") # arena backdrop only (slice 3.15)
 const INTERIOR = preload("res://assets/tiles_interior_sfc.png")
+# Slice 3.15: outdoor areas, the forest and the cave are painted from the exterior atlases. Only the
+# drawing differs: solids, doors, places and NPCs are still computed here.
+const ExteriorAreas = preload("res://scripts/modes/exterior_areas.gd")
 # Interior areas are *drawn* from the slice 3.9 atlases (res://assets/interior39, parts looked up by
 # name through InteriorArt). Collision still comes from the castle tile index computed in _build_map,
 # and furniture solids keep the footprint of the old object PNGs, so changing the look never changes
@@ -21,11 +24,8 @@ const INTERIORS := {
 	"shop": {"floor":"木床 赤褐", "wall":"壁 木骨漆喰", "rug":"", "window":"角窓 昼", "banner":"旗 青 月", "windows":[3,15], "rugs":[], "deco":[]},
 	"tower": {"floor":"石畳 灰", "wall":"壁 大石積み 灰", "rug":"", "window":"アーチ窓 昼", "banner":"旗 紫 杖", "windows":[5,10], "rugs":[], "deco":[]},
 	"basement": {"floor":"地下石 苔", "wall":"壁 地下の岩壁", "rug":"", "window":"", "banner":"旗 赤褐 炎", "windows":[], "rugs":[], "deco":[["松明",3],["松明",17]]},
-	# Slice 3.13 outdoor areas (placeholder art until the exterior tiles of slice 3.15). Grid maps take their look from the data.
-	"front": {"floor":"石畳 灰", "wall":"壁 大石積み 灰", "rug":"", "window":"", "banner":"", "windows":[], "banners":[], "rugs":[], "deco":[]},
-	"gate": {"floor":"大判石板 灰", "wall":"壁 大石積み 灰", "rug":"", "window":"", "banner":"", "windows":[], "banners":[], "rugs":[], "deco":[]},
+	# 屋内訓練場 (slice 3.14). Outdoor areas do not use this table (exterior_areas.gd).
 	"yard": {"floor":"土間", "wall":"壁 乱石積み", "rug":"", "window":"", "banner":"", "windows":[], "banners":[], "rugs":[], "deco":[]},
-	"west": {"floor":"石畳 茶", "wall":"壁 石レンガ 茶", "rug":"", "window":"", "banner":"", "windows":[], "banners":[], "rugs":[], "deco":[]},
 	# Slice 3.12 main building (本館). Grid maps take their look from honkan.json; "stairs" is the stair part.
 	"lobby": {"floor":"大判石板 茶", "wall":"壁 大石積み 茶", "rug":"王宮の赤", "window":"窓とカーテン 青", "banner":"旗 赤 星", "stairs":"大理石階段", "windows":[3,8,22,27], "banners":[13,17], "deco":[["壁掛け織物 城",11],["肖像 白髭の学長",19]]},
 	"corridor": {"floor":"木床 明", "wall":"壁 漆喰＋腰板", "rug":"", "window":"窓とカーテン 白", "banner":"旗 青 月", "windows":[5,18,31,44,57,70], "banners":[], "deco":[["風景画 山と湖",12],["風景画 麦畑",38],["風景画 森の小道",62]]},
@@ -182,8 +182,10 @@ func _is_open(c: Vector2i) -> bool:
 
 func _build_map() -> void:
 	var spec: Dictionary=_table[area_id]
+	var exterior: bool = ExteriorAreas.handles(area_id)
 	if spec.has("grid"):
-		_build_grid_map(spec)
+		if exterior: _build_exterior_grid_map(spec)
+		else: _build_grid_map(spec)
 		return
 	for y in range(map_size.y):
 		for x in range(map_size.x):
@@ -215,15 +217,14 @@ func _build_map() -> void:
 				else: tile_index=5
 				if destination=="cave" or area_id=="cave": tile_index=23
 			if area_id=="arena": tile_index=0 if Vector2(c).distance_to(ARENA_CENTER)<ARENA_FLOOR_RADIUS else 2
-			var tile: Sprite2D
 			# Doorways and the sealed door (castle 21) keep their castle artwork.
-			if INTERIORS.has(area_id) and not (spec.transitions as Dictionary).has(c) and tile_index!=21:
-				tile=_interior_tile(c,tile_index)
-			elif area_id=="arena":
-				tile=_arena_tile(c)
-			else:
-				tile=_add_tile(FOREST if forest else CASTLE,tile_index,c)
-			if area_id=="cave" and tile_index!=23: tile.modulate=Color(0.72,0.62,0.52) if tile_index==1 else Color(0.6,0.7,0.85) if tile_index==13 else Color(0.5,0.44,0.4)
+			if not exterior:
+				if INTERIORS.has(area_id) and not (spec.transitions as Dictionary).has(c) and tile_index!=21:
+					_interior_tile(c,tile_index)
+				elif area_id=="arena":
+					_arena_tile(c)
+				else:
+					_add_tile(CASTLE,tile_index,c)
 			var blocked=tile_index in [6,7,8,10,12,22] if forest else tile_index in [2,3,4,13,15,16,20,21]
 			if blocked and not (spec.transitions as Dictionary).has(c): solids[c]=true
 	if INTERIORS.has(look_id): _build_north_wall()
@@ -243,22 +244,27 @@ func _build_map() -> void:
 			var crop_width:=footprint.x*TILE
 			if art.crop and rect.size.x>crop_width: rect.position.x+=(rect.size.x-crop_width)/2.0; rect.size.x=crop_width
 			obj.texture=art.tex; obj.region_enabled=true; obj.region_rect=rect; shown=rect.size
-		add_child(obj)
+		if exterior: obj.free() # the cave rocks are drawn by exterior_areas.gd
+		else: add_child(obj)
 		# Wall hangings (objects on row -1) hang from the wall base; everything else stands on its footprint.
 		var base_row:=at.y+footprint.y
 		if INTERIORS.has(area_id) and at.y<0: base_row=at.y+1
-		obj.position=Vector2((at.x+float(footprint.x)/2.0)*TILE, base_row*TILE)
-		obj.offset=Vector2(0,-shown.y/2.0)
+		if not exterior:
+			obj.position=Vector2((at.x+float(footprint.x)/2.0)*TILE, base_row*TILE)
+			obj.offset=Vector2(0,-shown.y/2.0)
 		if kind!="banner":
 			for oy in range(footprint.y):
 				for ox in range(footprint.x): solids[at+Vector2i(ox,oy)]=true
 		if entry.size()>2:
 			for oy in range(footprint.y):
 				for ox in range(footprint.x): places[at+Vector2i(ox,oy)]=[str(entry[2]),str(entry[3])]
+	var forest_rocks := [Vector2i(21,17),Vector2i(27,19),Vector2i(22,21),Vector2i(26,16)]
+	if forest:
+		for rock in forest_rocks: solids[rock]=true
+	if exterior: ExteriorAreas.paint(self, area_id, spec, map_size, solids)
 	for entry in _npcs_for(spec): _add_npc(str(entry[0]),entry[1],str(entry[2]) if entry.size()>2 else "",entry[3] if entry.size()>3 else Color.WHITE)
 	if forest:
 		if not _flag("ch01.exam.passed"): _add_golem()
-		for rock in [Vector2i(21,17),Vector2i(27,19),Vector2i(22,21),Vector2i(26,16)]: solids[rock]=true
 	if area_id=="basement": places[Vector2i(17,2)]=["npc","sealed_door"]
 
 # Grid maps (slice 3.12). Glyphs: # wall, D link (door or stairs), = stairs, : rug, @ arrival, . floor,
@@ -288,6 +294,18 @@ func _build_grid_map(spec: Dictionary) -> void:
 	for key in spec.transitions: transitions[key] = spec.transitions[key]
 	for obj in spec.objects: _draw_art(str(obj.art), Vector2i(int(obj.at[0]), int(obj.at[1])), int(obj.w), int(obj.h))
 	for p in spec.places: places[Vector2i(int(p[0]), int(p[1]))] = [str(p[2]), str(p[3])]
+	for entry in _npcs_for(spec): _add_npc(str(entry[0]), entry[1], str(entry[2]) if entry.size() > 2 else "", entry[3] if entry.size() > 3 else Color.WHITE)
+
+# Outdoor grid maps: the same collision, links, places and NPCs as _build_grid_map, drawn from the
+# exterior atlases. The object list of the data only matters for the old placeholder look.
+func _build_exterior_grid_map(spec: Dictionary) -> void:
+	for y in range(map_size.y):
+		var row: String = spec.grid[y]
+		for x in range(map_size.x):
+			if row[x] == "#" or SOLID_GLYPHS.contains(row[x]): solids[Vector2i(x,y)] = true
+	for key in spec.transitions: transitions[key] = spec.transitions[key]
+	for p in spec.places: places[Vector2i(int(p[0]), int(p[1]))] = [str(p[2]), str(p[3])]
+	ExteriorAreas.paint(self, area_id, spec, map_size, solids)
 	for entry in _npcs_for(spec): _add_npc(str(entry[0]), entry[1], str(entry[2]) if entry.size() > 2 else "", entry[3] if entry.size() > 3 else Color.WHITE)
 
 # A run of furniture art: tiled along the longer side at natural size, the last tile cut short.
@@ -468,7 +486,7 @@ func is_blocked() -> bool:
 	return blocker.is_valid() and bool(blocker.call())
 
 func _pos(c: Vector2i) -> Vector2: return Vector2(c.x*TILE+8,c.y*TILE+16)
-func _view_top() -> int: return -3*TILE if INTERIORS.has(look_id) else 0 # interiors show the 3-row north wall
+func _view_top() -> int: return -3*TILE if INTERIORS.has(look_id) and not ExteriorAreas.handles(area_id) else 0 # interiors show the 3-row north wall
 func _camera_target(world_pos: Vector2) -> Vector2:
 	var viewport_size:=Vector2(480,270) if not is_inside_tree() else get_viewport_rect().size
 	var half:=viewport_size/2.0
