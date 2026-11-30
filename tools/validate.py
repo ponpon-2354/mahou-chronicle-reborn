@@ -192,7 +192,7 @@ for path in sorted((DATA/'ambient').glob('*.json')):
         for m in rec.get('members', []): person(f"ambient {rec['id']} {m['who']}", rec['area'], m['cell'])
 for name in ('teachers', 'campus', 'scripted'):
     for row in load(DATA/'npc'/f'{name}.json') or []: person(f"npc/{name}.json {row.get('id', row.get('kind'))}", row['area'], row['cell'])
-WHENS = {'day1', 'ceremony', 'after_ceremony', 'mira_class', 'before_lesson', 'mira_cave'}  # the conditions field_map.gd knows
+WHENS = {'day1', 'ceremony', 'after_ceremony', 'mira_office', 'mira_brief', 'before_lesson', 'mira_cave'}  # the conditions field_map.gd knows
 for row in load(DATA/'npc'/'scripted.json') or []:
     if row['when'] not in WHENS: err('npc/scripted.json', f"unknown condition {row['when']}")
 for rec in by_id.values():
@@ -209,6 +209,13 @@ def walk_event(name, ops, area):
         elif op.get('op') == 'actor_enter':
             if area is None: err(f'events/{name}.json', 'actor_enter without a known area (add the event to EVENT_START)'); continue
             for key in ('from', 'to'): person(f"events/{name}.json actor {op['actor']} {key}", area, op[key])
+        elif op.get('op') == 'gather':
+            if area is None: err(f'events/{name}.json', 'gather without a known area (add the event to EVENT_START)'); continue
+            for cell in ([op['hero']] if 'hero' in op else []) + op.get('party', []): person(f'events/{name}.json gather', area, cell)
+        elif op.get('op') == 'stage':
+            stage = load(DATA/'stages'/f"{op['id']}.json") or {}
+            if 'camera_y' not in stage:  # open scenes: their people stand on open cells
+                for a in stage.get('actors', []): person(f"stages/{op['id']}.json {a['id']}", area, a['cell'])
         for branch in [op.get('then', []), op.get('else', [])] + [o.get('commands', []) for o in op.get('options', [])]: walk_event(name, branch, area)
 for path in sorted((DATA/'events').glob('*.json')): walk_event(path.stem, load(path) or [], EVENT_START.get(path.stem))
 # Solid furniture must be drawn: a solid glyph without an object is an invisible wall. (Outdoor areas are painted by code.)

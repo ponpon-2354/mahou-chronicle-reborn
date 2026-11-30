@@ -1,4 +1,5 @@
 [
+  {"op": "gather", "hero": [29, 2], "face": "right"},
   {"op": "wait", "seconds": 1.0},
   {"op": "say", "speaker": "", "text_key": "m1a.n01"},
   {"op": "actor_enter", "actor": "companion_m", "from": [40, 3], "to": [30, 2]},

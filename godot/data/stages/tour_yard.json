@@ -1,0 +1,26 @@
+{
+ "focus": "elena",
+ "hero": {
+  "face": "left"
+ },
+ "actors": [
+  {
+   "id": "elena",
+   "art": "elena",
+   "cell": [
+    17,
+    9
+   ],
+   "face": "right"
+  },
+  {
+   "id": "student_f",
+   "art": "student_f",
+   "cell": [
+    21,
+    10
+   ],
+   "face": "left"
+  }
+ ]
+}

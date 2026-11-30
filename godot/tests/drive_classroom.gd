@@ -52,6 +52,21 @@ func _run() -> void:
 	_check("classroom: male companion joined (party of 2)", GameState.data.party[1].joined and not GameState.data.party[2].joined)
 	await get_tree().create_timer(1.0).timeout
 	fm = main.field_map # the map is rebuilt when the event ends
+	# Slice 3.21: the practical briefing starts by itself with the first step after the lesson.
+	await _hold(KEY_LEFT, 0.3)
+	await get_tree().create_timer(0.5).timeout
+	_check("classroom: the briefing starts by itself", main.runner.active and main.runner.current_event == "practical_brief")
+	for i in range(120):
+		if GameState.data.flags.get("ch01.practical_briefed", false) and not main.runner.active and main.dialogue_box == null:
+			break
+		var btn = _find_button(main, "▼")
+		if btn != null:
+			btn.pressed.emit()
+		await get_tree().create_timer(0.4).timeout
+	_check("classroom: briefing done, party of 3", GameState.data.party[2].joined)
+	await get_tree().create_timer(1.0).timeout
+	fm = main.field_map
+	await _goto(main, Vector2i(7, 11))
 	# Walk west along row 11 using real key holds.
 	for i in range(5):
 		await _hold(KEY_LEFT, 0.3)

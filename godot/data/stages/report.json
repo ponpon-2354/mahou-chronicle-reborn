@@ -1,0 +1,24 @@
+{
+ "hide_people": true,
+ "keep_party": true,
+ "actors": [
+  {
+   "id": "teacher_mira",
+   "art": "teacher_mira",
+   "cell": [
+    9,
+    4
+   ],
+   "face": "down"
+  },
+  {
+   "id": "student_m",
+   "art": "student_m",
+   "cell": [
+    4,
+    4
+   ],
+   "face": "right"
+  }
+ ]
+}

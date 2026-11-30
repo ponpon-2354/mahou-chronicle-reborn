@@ -1,4 +1,6 @@
 [
+  {"op": "stage", "id": "report"},
+  {"op": "gather", "hero": [8, 5], "party": [[7, 5], [6, 5]], "face": "up"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "report.welcome"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "report.done"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "report.hero"},
@@ -13,7 +15,7 @@
   {"op": "say", "speaker": "", "text_key": "report.learned"},
   {"op": "say", "speaker": "", "text_key": "report.cheer"},
   {"op": "say", "speaker": "", "text_key": "report.elena_in"},
-  {"op": "actor_enter", "actor": "elena", "from": [13, 5], "to": [11, 5]},
+  {"op": "actor_enter", "actor": "elena", "from": [13, 4], "to": [10, 4]},
   {"op": "say", "speaker": "エレナ", "text_key": "report.elena01"},
   {"op": "say", "speaker": "エレナ", "text_key": "report.elena02"},
   {"op": "say", "speaker": "", "text_key": "report.whisper"},

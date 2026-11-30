@@ -1,6 +1,7 @@
 [
-  {"op": "actor_enter", "actor": "companion_m", "from": [11, 6], "to": [4, 6]},
-  {"op": "actor_enter", "actor": "student_f2", "from": [1, 6], "to": [3, 6]},
+  {"op": "gather", "hero": [19, 15], "face": "right"},
+  {"op": "actor_enter", "actor": "companion_m", "from": [27, 15], "to": [20, 15]},
+  {"op": "actor_enter", "actor": "student_f2", "from": [27, 15], "to": [21, 15]},
   {"op": "say", "speaker": "金髪の少年", "text_key": "m1b.01"},
   {"op": "say", "speaker": "金髪の少年", "text_key": "m1b.02"},
   {"op": "say", "speaker": "", "text_key": "m1b.n01"},

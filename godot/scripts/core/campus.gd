@@ -38,11 +38,11 @@ static func objective(flags: Dictionary, day: int) -> Dictionary:
 		if day < 2: return {"text": "第1寮2Fの自分の部屋（203号室）で、黄色いベッドを調べて休む。", "area": OWN_ROOM}
 		return {"text": "本館1Fの教室（元素魔法）へ行き、ミラ先生の授業を受ける。", "area": "cls_01"}
 	for row in [
-		["ch01.practical_briefed", "教室（元素魔法）のミラ先生に話しかけ、実習の説明を聞く。", "cls_01"],
-		["ch01.cave_done", "前庭の東にある訓練洞窟に入り、最奥で待つミラ先生に話しかける。", "cave_b3"],
+		["ch01.practical_briefed", "教室（元素魔法）で、ミラ先生から実習の説明を聞く。", "cls_01"],
+		["ch01.cave_done", "前庭の東にある訓練洞窟に入り、最奥で待つミラ先生のところへ行く。", "cave_b3"],
 		["ch01.exam_announced", "訓練洞窟を出て教室（元素魔法）へ戻り、ミラ先生から試験の説明を聞く。", "cls_01"],
 		["ch01.exam.passed", "東庭の裏門から学院の森へ入り、試験用の魔物を倒す。", "forest"],
-		["ch01.report_done", "教室（元素魔法）のミラ先生に、試験の結果を報告する。", "cls_01"]]:
+		["ch01.report_done", "教室（元素魔法）へ戻り、ミラ先生に試験の結果を報告する。", "cls_01"]]:
 		if flags.get(row[0], false): continue
 		return {"text": row[1], "area": row[2]}
 	return {"text": "第1章の実習は終わった。学院を自由に歩ける。", "area": ""}

@@ -1,4 +1,5 @@
 [
+  {"op": "gather", "hero": [37, 9], "party": [[36, 9], [38, 9]], "face": "down"},
   {"op": "say", "speaker": "{m1}", "text_key": "cave.after.m1"},
   {"op": "say", "speaker": "{m2}", "text_key": "cave.after.m2"},
   {"op": "say", "speaker": "{m1}", "text_key": "cave.after.m1_tease"},

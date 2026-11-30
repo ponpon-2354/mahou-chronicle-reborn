@@ -178,7 +178,7 @@ func _audit_cave(main, fm) -> void:
 			fm.solids[c] = true
 		var without: Dictionary = _reach(fm)
 		_check("cave trigger %s on %s cannot be walked around" % [t.event, area], hit > 0 and open.has(goals[area]) and not without.has(goals[area]))
-	_check("cave triggers go down the floors in story order", order == [["cave_enter", "cave"], ["cave_calm", "cave_b2"], ["cave_panic", "cave_b3"]])
+	_check("cave triggers go down the floors in story order", order == [["cave_enter", "cave"], ["cave_calm", "cave_b2"], ["cave_panic", "cave_b3"], ["cave_done", "cave_b3"]])
 	fm.setup("cave_b3")
 	_check("cave: Mira's deepest hall is open in front of her", _reach(fm).has(Vector2i(24, 5)))
 
@@ -247,7 +247,8 @@ func _old_cave_saves(main) -> void:
 		var open: Dictionary = _reach(fm)
 		if fm.area_id != "cave" or fm.cell != Vector2i(1, 26) or fm.solids.has(fm.cell) or not open.has(Vector2i(0, 26)) or not open.has(Vector2i(41, 2)): bad.append([state, fm.area_id, fm.cell])
 		await _step(main, "right")
-		if fm.cell != Vector2i(2, 26): bad.append([state, "cannot walk", fm.cell])
+		# the first step starts the entrance talk when it is due, and the party then walks on to its places (slice 3.21)
+		if fm.cell != (Vector2i(5, 26) if state.is_empty() else Vector2i(2, 26)): bad.append([state, "cannot walk", fm.cell])
 		main.runner.cancel()
 		if main.dialogue_box: main.dialogue_box.free(); main.dialogue_box = null
 	_check("old cave saves (%d story states) load at the B1 entrance and can move %s" % [states.size(), bad], bad.is_empty())

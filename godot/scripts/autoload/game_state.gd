@@ -2,25 +2,33 @@ extends Node
 const State = preload("res://scripts/core/game_state.gd")
 var data = State.new()
 var started_at := 0.0
+# Opening-chapter balance (slice 3.21): hero, male companion, female companion. With defence 4 the enemies of the
+# first cave and the forest take 3 to 5 HP a hit.
+const START_HP := [20, 22, 17]
 func _process(delta: float) -> void: data.playtime += delta
 func new_game(names: Array, colors: Array, difficulty: String) -> void:
 	data = State.new(); data.difficulty = difficulty; data.location = "school"; started_at = Time.get_ticks_msec() / 1000.0
 	data.gold = 10
-	for i in range(3): data.party.append({"id":"student.%d" % i,"name":names[i],"color":colors[i],"level":1,"exp":0,"hp":100,"max_hp":100,"mp":40,"max_mp":40,"attack":12,"defense":4,"speed":10-i,"mdef":4,"joined":i==0,"spells":[]})
+	for i in range(3): data.party.append({"id":"student.%d" % i,"name":names[i],"color":colors[i],"level":1,"exp":0,"hp":START_HP[i],"max_hp":START_HP[i],"mp":40,"max_mp":40,"attack":12,"defense":4,"speed":10-i,"mdef":4,"joined":i==0,"spells":[]})
 	data.inventory = {"item.herb":3,"item.magic_water":2,"item.antidote_herb":1,"item.return_feather":1}
 func heal_party() -> void:
 	for p in data.party: p.hp=p.max_hp; p.mp=p.max_mp
+# A level up raises the maximum and adds the same amount to the current value, so damage already taken stays
+# (slice 3.21: it used to refill HP and MP, which in the first cave happened after almost every battle).
+# Someone who has fallen stays down until rest.
 func grant_exp(amount: int) -> void:
 	for p in data.party:
 		p.exp += amount
 		while p.exp >= int(p.level)*20:
 			p.exp -= int(p.level)*20
 			p.level += 1
-			p.max_hp += 8
+			p.max_hp += 4
 			p.max_mp += 3
 			p.attack += 1
 			if p.level%2==0:
 				p.mdef += 1
-			p.defense += 1
-			p.hp=p.max_hp
-			p.mp=p.max_mp
+			if p.level%3==1:
+				p.defense += 1
+			if int(p.hp)>0:
+				p.hp = int(p.hp) + 4
+				p.mp = int(p.mp) + 3

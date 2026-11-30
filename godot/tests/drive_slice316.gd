@@ -319,6 +319,7 @@ func _test_battle(kind: String, touch: bool) -> void:
 		var resume := _find(main, "続ける")
 		_check(label + ": the mock fight reaches its result screen", resume != null and main.mock_return.is_empty())
 		if resume == null: return
+		await _wait(0.4) # the result screen fades in; the effect takes taps until it is clear (slice 3.21)
 		await _tap(resume, touch)
 		await _wait(0.5)
 		_check(label + ": 続ける returns to the same place with the field free", is_instance_valid(main.field_map) and main.field_map.area_id == "m2_hall" and main.field_map.cell == Vector2i(27, 15) and not main._field_blocked())
@@ -360,7 +361,7 @@ func _test_every_command(label: String, touch: bool) -> void:
 		for j in range(100):
 			await _wait(0.1)
 			fled = is_instance_valid(main.field_map) and main.battle_stage == null
-			if fled or main.battle_round_events.is_empty(): break
+			if fled or (main.battle_round_events.is_empty() and not main.battle_changing): break
 		if fled: break
 	await _wait(0.5)
 	_check(label + ": にげる leaves the battle and the field is free", fled and not main._field_blocked())

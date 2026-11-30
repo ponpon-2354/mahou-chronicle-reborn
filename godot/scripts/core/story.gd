@@ -59,7 +59,10 @@ static func plan(area: String, flags: Dictionary, day: int, heard: Dictionary, p
 		var p: Dictionary = s.places.get(st, {})
 		if str(p.get("area", "")) == area: result.entries.append(_student_entry(s, p.cell))
 	for r in residents():
-		if str(r.area) == area: result.entries.append(_student_entry(r, r.cell))
+		if str(r.area) == area:
+			var entry := _student_entry(r, r.cell)
+			if r.has("face"): entry.append(str(r.face))
+			result.entries.append(entry)
 	var scene := {}
 	for rec in DataDB.files.get("ambient/ch01.json", []):
 		if str(rec.get("kind", "")) != "scene" or str(rec.area) != area or str(rec.stage) != st: continue

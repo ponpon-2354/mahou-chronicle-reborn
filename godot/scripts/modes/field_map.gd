@@ -58,6 +58,9 @@ const GOLEM_CELL := Vector2i(24,18)
 # Training cave (slice 3.19): three floors, laid out in cave_layout.gd.
 const CaveLayout = preload("res://scripts/modes/cave_layout.gd")
 const TILE := 16
+# Chance of a battle every 6th step in the cave. 0.15 until slice 3.21: the three-floor cave of 3.19 made the
+# round trip about 7.4 random battles, 0.10 makes it about 5.
+const CAVE_ENCOUNTER_RATE := 0.10
 const FACE_ROWS := {"down":0, "left":1, "right":2, "up":3}
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 # Doors between the grid maps (honkan.json, annex.json) and the legacy areas, written in both directions.
@@ -121,6 +124,17 @@ var idle_step := -1
 # Event staging (data/stages/*.json): named points for effects, and a camera held still above the talk window.
 var stage_points: Dictionary = {}
 var stage_camera_y := -1.0
+# Event conversations (slice 3.21). The cast is the party plus event_actors plus the people who have spoken.
+var event_running: Callable # main returns true while an event owns the map
+var event_actors: Dictionary = {} # actor id -> {sprite, to (resting position), gone}
+var cast_npcs: Array[Sprite2D] = []
+var cast_points: Array[Vector2] = [] # other things the camera must keep above the talk window
+var focus_id := "" # everyone looks at this one (the guide of the tour)
+var fixed_facing := false # the scene sets every facing itself
+var last_speaker: Sprite2D
+var talk_partner: Sprite2D # the person the player is talking to outside events
+const SPEAKERS := {"金髪の少年": "companion_m", "茶色の髪の少女": "companion_f", "ミラ先生": "teacher_mira", "エレナ": "elena", "アルベルト": "headmaster",
+	"丸顔の新入生": "student_m", "丸顔の生徒": "student_m", "おしゃべりな新入生": "student_f", "負けん気の強い生徒": "roy", "小声の生徒": "neri"}
 
 
 # Legacy MAPS plus every grid area in data/maps/honkan.json (slice 3.12), annex.json (3.13) and dorm.json (3.14).
@@ -158,12 +172,14 @@ func setup(area: Variant = "out_front", spawn: Vector2i = Vector2i(-1,-1)) -> vo
 	for child in get_children(): remove_child(child); child.free()
 	leader=null; camera=null; followers.clear(); history.clear(); party_sprites.clear(); npc_sprites.clear(); solids.clear(); places.clear(); transitions.clear(); pending_transition=false; walking=false; held_direction=""; queued_direction=""
 	stage_points.clear(); stage_camera_y=-1.0
+	event_actors.clear(); cast_npcs.clear(); cast_points.clear(); focus_id=""; fixed_facing=false; last_speaker=null; talk_partner=null
 	# Nothing may show outside the map: trees and hedges of the outdoor edges lean over it, and a view that is
 	# wider or taller than the map would show them in the black border (slice 3.18).
 	RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, Rect2(0, _view_top(), map_size.x*TILE, map_size.y*TILE-_view_top()))
 	RenderingServer.canvas_item_set_clip(get_canvas_item(), true)
 	_build_map()
 	if cell.x<0 or cell.y<0 or cell.x>=map_size.x or cell.y>=map_size.y or solids.has(cell): cell=spec.spawn
+	space_pairs()
 	call_deferred("_build_party_sprites")
 	camera = Camera2D.new(); camera.name="Camera2D"; camera.position_smoothing_enabled=false; camera.limit_left=0; camera.limit_top=_view_top(); camera.limit_right=map_size.x*TILE; camera.limit_bottom=map_size.y*TILE; camera.position=_camera_target(_pos(cell)); add_child(camera); camera.call_deferred("make_current")
 	set_process(true)
@@ -685,11 +701,14 @@ func _npcs_for(spec: Dictionary) -> Array:
 	if npc_provider.is_valid(): list.append_array(npc_provider.call(area_id))
 	var gs=_game_state()
 	var day: int = 1 if gs==null else int(gs.data.day)
-	# Mira leaves the classroom to wait at the bottom of the cave until the practical is done.
-	var in_practical := _flag("ch01.practical_briefed") and not _flag("ch01.cave_done")
 	var toured := _flag("ch01.tour_done")
-	var now := {"day1": day==1, "ceremony": not toured, "after_ceremony": toured, "mira_class": not in_practical, "before_lesson": day>=2 and not _flag("ch01.lesson_done"),
-		"mira_cave": _flag("ch01.practical_briefed") and not _flag("ch01.exam_announced")}
+	# Slice 3.21: Mira is in a classroom only for a class. Between the lesson and the briefing the class has not
+	# ended yet; the other classroom scenes stage her themselves. With no class due she is in the teachers' room.
+	var brief_pending := _flag("ch01.lesson_done") and not _flag("ch01.practical_briefed")
+	var away := brief_pending or (day>=2 and not _flag("ch01.lesson_done")) or (_flag("ch01.practical_briefed") and not _flag("ch01.cave_done")) \
+		or (_flag("ch01.cave_done") and not _flag("ch01.exam_announced")) or (_flag("ch01.exam.passed") and not _flag("ch01.report_done"))
+	var now := {"day1": day==1, "ceremony": not toured, "after_ceremony": toured, "mira_office": toured and not away, "mira_brief": brief_pending,
+		"before_lesson": day>=2 and not _flag("ch01.lesson_done"), "mira_cave": _flag("ch01.practical_briefed") and not _flag("ch01.exam_announced")}
 	for p in scripted_people():
 		if str(p.area)!=area_id or not bool(now.get(str(p.when),false)): continue
 		# "face" is the ceremony line-up (toward the platform); afterwards the same people face front again.
@@ -741,23 +760,240 @@ func _face_player(target: Vector2i, kind: String, id: String) -> void:
 			if str(entry.kind)==who: found=entry
 	if not found.is_empty(): _turn(found, face_toward(cell-(found.at as Vector2i)))
 
-# Event-only walk-in; the map is rebuilt when the event finishes, which removes the actor.
-# face: walk facing the way they go and end up facing this way ("" = front all along).
-func spawn_actor(kind: String, from: Vector2i, to: Vector2i, face: String = "") -> Tween:
-	var actor:=_actor_sprite(kind); actor.position=_pos(from); add_child(actor)
-	var size := actor.region_rect.size
-	var column := actor.region_rect.position.x
-	if not face.is_empty(): actor.region_rect = Rect2(column, int(FACE_ROWS[face_toward(to-from)])*size.y, size.x, size.y)
-	var tween:=create_tween(); tween.tween_property(actor,"position",_pos(to),0.15*from.distance_to(to))
-	if not face.is_empty(): tween.tween_callback(func(): actor.region_rect = Rect2(column, int(FACE_ROWS[face])*size.y, size.x, size.y))
+# Event-only walk-in; the map is rebuilt when the event finishes, which removes the actor. An actor who is already
+# here walks on from where they stand. Walkers face the way they go; on arrival they take `face`, or turn to the
+# hero when it is empty. `leaves`: they walk out of the scene and are gone.
+func spawn_actor(kind: String, from: Vector2i, to: Vector2i, face: String = "", leaves := false) -> Tween:
+	var known: Dictionary = event_actors.get(kind, {})
+	var actor: Sprite2D = known.get("sprite")
+	if actor == null:
+		actor=_actor_sprite(kind); actor.position=_pos(from); add_child(actor)
+	var start := actor.position
+	event_actors[kind] = {"sprite": actor, "to": _pos(to), "gone": leaves}
+	var tween:=create_tween()
+	_walk_sprite(tween, actor, [start, _pos(to)], 0.15)
+	tween.tween_callback(func():
+		if leaves: actor.hide()
+		elif not face.is_empty(): _set_row(actor, int(FACE_ROWS[face]))
+		elif is_instance_valid(leader): _look_at(actor, leader.position))
 	return tween
+
+# Appends a walk along `points` (pixels) to the tween: each leg is walked facing the way it goes.
+func _walk_sprite(tween: Tween, sprite: Sprite2D, points: Array, seconds_per_cell: float) -> void:
+	for i in range(1, points.size()):
+		var a: Vector2 = points[i-1]; var b: Vector2 = points[i]
+		var cells := a.distance_to(b)/float(TILE)
+		if cells <= 0.0: continue
+		var row := int(FACE_ROWS[face_toward(Vector2i(b-a))])
+		tween.tween_method(_walk_step.bind(sprite, a, b, row, cells), 0.0, 1.0, seconds_per_cell*cells)
+
+func _walk_step(t: float, sprite: Sprite2D, a: Vector2, b: Vector2, row: int, cells: float) -> void:
+	sprite.position = a.lerp(b, t)
+	var size := sprite.region_rect.size
+	var frame: int = [1,0,1,2][int(t*cells*2.0)%4] if t < 1.0 else 1
+	sprite.set_meta("row", row)
+	sprite.region_rect = Rect2(frame*size.x, row*size.y, size.x, size.y)
+
+func _set_row(sprite: Sprite2D, row: int) -> void:
+	for entry in npc_sprites:
+		if entry.sprite == sprite: entry.row = row
+	sprite.set_meta("row", row)
+	var size := sprite.region_rect.size
+	sprite.region_rect = Rect2(sprite.region_rect.position.x, row*size.y, size.x, size.y)
+
+func _look_at(sprite: Sprite2D, point: Vector2) -> void:
+	var delta := Vector2i((point - sprite.position).round())
+	if delta != Vector2i.ZERO: _set_row(sprite, int(FACE_ROWS[face_toward(delta)]))
+
+# Shortest walk over open cells; empty when there is none.
+func _walk_path(from: Vector2i, goal: Vector2i) -> Array:
+	var previous := {from: from}
+	var queue: Array = [from]
+	while not queue.is_empty():
+		var here: Vector2i = queue.pop_front()
+		if here == goal:
+			var path: Array = [goal]
+			while here != from:
+				here = previous[here]
+				path.push_front(here)
+			return path
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var n: Vector2i = here + d
+			if not previous.has(n) and _is_open(n):
+				previous[n] = here
+				queue.append(n)
+	return []
+
+# Only the corners of a path, so that a straight run is one leg.
+func _corners(path: Array) -> Array:
+	var out: Array = []
+	for i in range(path.size()):
+		if i == 0 or i == path.size()-1 or path[i]-path[i-1] != path[i+1]-path[i]: out.append(_pos(path[i]))
+	return out
+
+const GATHER_SECONDS_PER_CELL := 0.1
+# The "gather" event op: the hero (and the members who follow) walk to their places for a scene. This moves the
+# logical cell too, so the party is still there when the event ends. Returns null when there is nothing to wait for.
+# spec: hero [x,y], party [[x,y] for each follower in order], face (everyone, after arriving), talk "fixed"
+# (nobody turns by themselves), frame [[x,y], ...] (more cells the camera keeps in view).
+func gather(spec: Dictionary, instant := false) -> Tween:
+	if str(spec.get("talk", "")) == "fixed": fixed_facing = true
+	for p in spec.get("frame", []): cast_points.append(_pos(Vector2i(int(p[0]), int(p[1]))))
+	if not is_instance_valid(leader): return null
+	var goals: Array[Vector2i] = []
+	var hero: Array = spec.get("hero", [cell.x, cell.y])
+	goals.append(Vector2i(int(hero[0]), int(hero[1])))
+	var places_for: Array = spec.get("party", [])
+	for i in range(followers.size()):
+		goals.append(Vector2i(int(places_for[i][0]), int(places_for[i][1])) if i < places_for.size() else goals[0])
+	var face := str(spec.get("face", ""))
+	if not face.is_empty(): facing = {"down":Vector2i.DOWN,"left":Vector2i.LEFT,"right":Vector2i.RIGHT,"up":Vector2i.UP}[face]
+	var sprites: Array = [leader] + followers
+	var tween: Tween = null
+	for i in range(sprites.size()):
+		var sprite: Sprite2D = sprites[i]
+		var from: Vector2i = cell if i == 0 else history[mini(i, history.size()-1)]
+		var path := _walk_path(from, goals[i])
+		if instant or path.size() < 2:
+			sprite.position = _pos(goals[i])
+			if not face.is_empty(): _set_row(sprite, int(FACE_ROWS[face]))
+			continue
+		var walk := create_tween()
+		_walk_sprite(walk, sprite, _corners(path), GATHER_SECONDS_PER_CELL)
+		if not face.is_empty(): walk.tween_callback(_set_row.bind(sprite, int(FACE_ROWS[face])))
+		# main waits for the longest walk
+		var length := path.size()
+		if tween == null or length > int(tween.get_meta("length")):
+			walk.set_meta("length", length); tween = walk
+	cell = goals[0]
+	history.clear()
+	for g in goals: history.append(g)
+	return tween
+
+func _speaker_sprite(speaker: String) -> Sprite2D:
+	var gs = _game_state()
+	var id := str(SPEAKERS.get(speaker, ""))
+	var member := -1
+	for i in range(gs.data.party.size()):
+		if str(gs.data.party[i].name) == speaker: member = i
+	if member == 0: return leader
+	if member > 0: id = "companion_m" if member == 1 else "companion_f"
+	if id.begins_with("companion"):
+		var index := 0 if id == "companion_m" else 1
+		if index < followers.size() and followers[index].visible and not event_actors.has(id): return followers[index]
+	if event_actors.has(id): return event_actors[id].sprite
+	if id != "":
+		for entry in npc_sprites:
+			if str(entry.kind) == id and (entry.sprite as Sprite2D).visible: return entry.sprite
+	return null
+
+# Everyone taking part in the scene on this map.
+func cast() -> Array[Sprite2D]:
+	var out: Array[Sprite2D] = []
+	if is_instance_valid(leader): out.append(leader)
+	for sprite in followers:
+		if sprite.visible: out.append(sprite)
+	for id in event_actors:
+		if not event_actors[id].gone: out.append(event_actors[id].sprite)
+	for sprite in cast_npcs:
+		if not out.has(sprite): out.append(sprite)
+	return out
+
+# A line of an event is shown. The people talking face each other: everyone looks at the speaker, and the speaker
+# looks at whoever spoke before (the hero at first). With a focus, everyone looks at that one instead.
+func on_speaker(speaker: String) -> void:
+	if stage_camera_y >= 0.0: return # the lesson and the ceremony set seats and facings themselves
+	var who: Sprite2D = null if speaker.is_empty() else _speaker_sprite(speaker)
+	if who != null:
+		for entry in npc_sprites:
+			if entry.sprite == who and not cast_npcs.has(who): cast_npcs.append(who)
+	if who != null and not fixed_facing and is_instance_valid(leader):
+		var focus: Sprite2D = event_actors.get(focus_id, {}).get("sprite")
+		if focus != null:
+			for sprite in cast():
+				if sprite != focus: _look_at(sprite, focus.position)
+			_look_at(focus, leader.position if who == focus else who.position)
+		else:
+			var other: Sprite2D = leader
+			if is_instance_valid(last_speaker) and last_speaker != who: other = last_speaker
+			if other == who:
+				var people := cast()
+				people.erase(who)
+				if not people.is_empty(): other = people.back()
+			for sprite in cast():
+				if sprite != who: _look_at(sprite, who.position)
+			_look_at(who, other.position)
+		last_speaker = who
+	spread(cast())
+
+# Half a tile of air between two people who stand on neighbouring cells (drawing only: cells and collision stay).
+# In a line of neighbours each one moves by GAP for every person more on one side than on the other: a pair moves
+# 4px each, and in a line of three the middle one stays and the two ends move 8px.
+const GAP := 4.0
+func spread(people: Array) -> void:
+	for sprite: Sprite2D in people:
+		if not sprite.has_meta("base_offset"): sprite.set_meta("base_offset", sprite.offset)
+		var push := Vector2(_in_line(sprite, people, Vector2.LEFT) - _in_line(sprite, people, Vector2.RIGHT),
+			_in_line(sprite, people, Vector2.UP) - _in_line(sprite, people, Vector2.DOWN)) * GAP
+		sprite.offset = (sprite.get_meta("base_offset") as Vector2) + push
+
+# How many of `people` stand in an unbroken line of neighbouring cells from `sprite` toward `step`.
+func _in_line(sprite: Sprite2D, people: Array, step: Vector2) -> int:
+	var count := 0
+	var at := sprite.position
+	while count < people.size():
+		var next: Array = people.filter(func(other): return other.position.distance_to(at + step*TILE) < 4.0)
+		if next.is_empty(): break
+		count += 1
+		at += step*TILE
+	return count
+
+func apply_talk_spacing() -> void:
+	if is_instance_valid(talk_partner) and is_instance_valid(leader): spread([leader, talk_partner])
+
+func reset_spacing() -> void:
+	var people: Array = party_sprites + npc_sprites.map(func(e): return e.sprite)
+	for sprite in people:
+		if is_instance_valid(sprite) and sprite.has_meta("base_offset"): sprite.offset = sprite.get_meta("base_offset")
+	space_pairs()
+
+# Background talks (the overheard pairs) keep the same air: two neighbours who are looking at each other.
+func space_pairs() -> void:
+	var talking: Array = []
+	for a in npc_sprites:
+		for b in npc_sprites:
+			var d: Vector2i = b.at - a.at
+			if absi(d.x) + absi(d.y) == 1 and a.row == int(FACE_ROWS[face_toward(d)]) and b.row == int(FACE_ROWS[face_toward(-d)]):
+				talking.append(a.sprite)
+	spread(talking)
+
+# Camera during an event: the whole cast stays above the conversation window (its top is at 58% of the screen).
+func _cast_view() -> Vector2:
+	var points: Array[Vector2] = cast_points.duplicate()
+	for sprite in cast():
+		var rest: Vector2 = sprite.position
+		for id in event_actors:
+			if event_actors[id].sprite == sprite: rest = event_actors[id].to # where a walker is going, not the way there
+		points.append(rest)
+	if points.is_empty(): return _camera_target(_pos(cell))
+	var low := points[0]; var high := points[0]
+	for p in points:
+		low = low.min(p); high = high.max(p)
+	var half := (Vector2(480,270) if not is_inside_tree() else get_viewport_rect().size)/2.0
+	var hero_x := leader.position.x
+	var x := clampf((low.x+high.x)/2.0, hero_x-half.x+24.0, hero_x+half.x-24.0)
+	x = _camera_target(Vector2(x, 0)).x
+	# feet no lower than screen y 148; the group sits around y 90 when there is room
+	var y := maxf(maxf((low.y-24.0+high.y)/2.0+45.0, high.y-13.0), _view_top()+half.y)
+	return Vector2(x, y)
 
 # Arranges an event scene (data/stages/<id>.json). Collision and the player's cell do not change; the map is
 # rebuilt when the event finishes, which puts everything back.
 func apply_stage(spec: Dictionary) -> void:
 	if spec.get("hide_people", false):
 		for entry in npc_sprites: (entry.sprite as Sprite2D).hide()
-		for sprite in followers: sprite.hide()
+		if not spec.get("keep_party", false):
+			for sprite in followers: sprite.hide()
 	var hero: Dictionary = spec.get("hero", {})
 	if not hero.is_empty() and is_instance_valid(leader):
 		facing = {"down":Vector2i.DOWN,"left":Vector2i.LEFT,"right":Vector2i.RIGHT,"up":Vector2i.UP}[str(hero.get("face","down"))]
@@ -778,8 +1014,12 @@ func apply_stage(spec: Dictionary) -> void:
 		add_child(actor)
 		var size := actor.region_rect.size
 		actor.region_rect = Rect2(size.x, int(FACE_ROWS[str(a.get("face","down"))])*size.y, size.x, size.y)
+		actor.set_meta("row", int(FACE_ROWS[str(a.get("face","down"))]))
 		if a.get("seat", false): _seat(actor, at)
 		stage_points[str(a.id)] = actor
+		# Staged people of an open scene take part in it (they turn to the speaker and stay on screen).
+		if not spec.has("camera_y"): event_actors[str(a.id)] = {"sprite": actor, "to": actor.position, "gone": false}
+	focus_id = str(spec.get("focus", focus_id))
 	for p in spec.get("props", []):
 		var at := Vector2i(int(p.cell[0]), int(p.cell[1]))
 		var part := InteriorArt.trimmed(str(p.art))
@@ -849,8 +1089,13 @@ func move_dir(direction: String) -> void:
 	if transitions.has(cell):
 		pending_transition=true; transition_requested.emit(str(transitions[cell][0]),transitions[cell][1]); return
 	var entered_boss_zone: bool = forest and places.has(GOLEM_CELL) and _flag("ch01.exam_announced") and _in_boss_zone(cell) and not _in_boss_zone(cell-facing)
-	var encounter_rate: float = 0.25 if forest else 0.15 if CaveLayout.is_cave(area_id) else 0.0
+	var encounter_rate: float = 0.25 if forest else CAVE_ENCOUNTER_RATE if CaveLayout.is_cave(area_id) else 0.0
 	if not entered_boss_zone and encounter_rate>0.0 and steps%6==0 and randf()<encounter_rate: encounter.emit()
+	reset_spacing(); talk_partner=null
+	for i in range(followers.size()):
+		var ahead: Vector2i = history[min(i+1,history.size()-1)]
+		var behind: Vector2i = history[min(i+2,history.size()-1)]
+		if ahead != behind: followers[i].set_meta("row", int(FACE_ROWS[face_toward(ahead-behind)]))
 	var tween=create_tween(); tween.tween_property(leader,"position",_pos(cell),0.15)
 	for i in range(followers.size()): tween.parallel().tween_property(followers[i],"position",_pos(history[min(i+1,history.size()-1)]),0.15)
 	tween.finished.connect(func():
@@ -861,14 +1106,24 @@ func move_dir(direction: String) -> void:
 func complete_transition() -> void:
 	walking=false; pending_transition=false; pending_elapsed=0.0; held_direction=""; queued_direction=""
 
+func _facing_row() -> int:
+	return 0 if facing==Vector2i.DOWN else 1 if facing==Vector2i.LEFT else 2 if facing==Vector2i.RIGHT else 3
+
 func _face_sprites() -> void:
-	var row=0 if facing==Vector2i.DOWN else 1 if facing==Vector2i.LEFT else 2 if facing==Vector2i.RIGHT else 3
-	for sprite in party_sprites: sprite.region_rect=Rect2(16,row*24,16,24)
+	var row=_facing_row()
+	for sprite in party_sprites: sprite.set_meta("row", row); sprite.region_rect=Rect2(16,row*24,16,24)
+
+func _row_of(sprite: Sprite2D) -> int:
+	return int(sprite.get_meta("row", _facing_row()))
 func interact() -> void:
 	if is_blocked(): return
 	var target:=cell+facing
 	if places.has(target):
-		var place:Array=places[target]; _face_player(target,str(place[0]),str(place[1])); interacted.emit(str(place[0]),str(place[1]))
+		var place:Array=places[target]
+		talk_partner=null
+		for entry in npc_sprites:
+			if entry.at==target: talk_partner=entry.sprite
+		_face_player(target,str(place[0]),str(place[1])); interacted.emit(str(place[0]),str(place[1]))
 	elif forest and places.has(GOLEM_CELL) and _in_boss_zone(target): interacted.emit("boss","exam_construct")
 
 func press_direction(d: String) -> void:
@@ -886,8 +1141,7 @@ func _process(delta: float) -> void:
 		idle_step=step_idx
 		var idle_frame: int=[1,0,1,2][step_idx]
 		if not walking:
-			var prow=0 if facing==Vector2i.DOWN else 1 if facing==Vector2i.LEFT else 2 if facing==Vector2i.RIGHT else 3
-			for sprite in party_sprites: if is_instance_valid(sprite): sprite.region_rect=Rect2(idle_frame*16,prow*24,16,24)
+			for sprite in party_sprites: if is_instance_valid(sprite): sprite.region_rect=Rect2(idle_frame*16,_row_of(sprite)*24,16,24)
 		for entry in npc_sprites:
 			var ns: Sprite2D=entry.sprite
 			if is_instance_valid(ns): ns.region_rect=Rect2(idle_frame*entry.cell.x,int(entry.row)*entry.cell.y,entry.cell.x,entry.cell.y)
@@ -895,13 +1149,15 @@ func _process(delta: float) -> void:
 		if is_instance_valid(camera):
 			var view:=_camera_target(leader.position)
 			if stage_camera_y>=0.0: view.y=stage_camera_y
+			elif event_running.is_valid() and bool(event_running.call()):
+				camera.limit_top=-100000; camera.limit_bottom=100000
+				view=camera.position.lerp(_cast_view(), minf(1.0, delta*6.0))
 			camera.position=view
 	if walking and not pending_transition:
 		elapsed+=delta
 		if elapsed>0.6: walking=false
-		var row=0 if facing==Vector2i.DOWN else 1 if facing==Vector2i.LEFT else 2 if facing==Vector2i.RIGHT else 3
 		var frame=[1,0,1,2][int(elapsed/0.075)%4]
-		for sprite in [leader]+followers: sprite.region_rect=Rect2(frame*16,row*24,16,24)
+		for sprite in [leader]+followers: sprite.region_rect=Rect2(frame*16,_row_of(sprite)*24,16,24)
 	if pending_transition:
 		pending_elapsed+=delta
 		if pending_elapsed>2.0: complete_transition()

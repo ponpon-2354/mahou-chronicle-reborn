@@ -1,4 +1,5 @@
 [
+  {"op": "gather", "hero": [17, 11], "party": [[18, 11], [17, 10]], "face": "right"},
   {"op": "say", "speaker": "", "text_key": "cave.calm.n01"},
   {"op": "say", "speaker": "{m1}", "text_key": "cave.calm.m1a"},
   {"op": "say", "speaker": "{m2}", "text_key": "cave.calm.m2a"},

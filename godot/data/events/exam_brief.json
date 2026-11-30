@@ -1,4 +1,6 @@
 [
+  {"op": "stage", "id": "briefing"},
+  {"op": "gather", "hero": [8, 5], "party": [[7, 5], [6, 5]], "face": "up"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief_pre"},
   {"op": "say", "speaker": "", "text_key": "exam.brief_quiet"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief"},

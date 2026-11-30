@@ -55,7 +55,7 @@ func _run() -> void:
 	for member in GameState.data.party: member.joined = true
 	for member in GameState.data.party: member.spells = ["spell.heal", "spell.fire_1"]
 	GameState.data.party[0].mp = 12
-	GameState.data.party[1].hp = 60
+	GameState.data.party[1].hp = 1
 	GameState.data.inventory["item.herb"] = 2
 	main._clear()
 	main._setup_field_map("out_front", Vector2i(20, 20))
@@ -87,7 +87,7 @@ func _run() -> void:
 	var target := _find_button(main.dialogue_box, "ベン")
 	if target != null: target.pressed.emit()
 	await _wait()
-	_check("field heal targets an ally, restores HP, and spends MP", GameState.data.party[1].hp == 78 and GameState.data.party[0].mp == 8)
+	_check("field heal targets an ally, restores HP, and spends MP", GameState.data.party[1].hp == 19 and GameState.data.party[0].mp == 8)
 	_dismiss_toasts()
 	await _wait()
 
@@ -97,7 +97,7 @@ func _run() -> void:
 	if status != null: status.pressed.emit()
 	await _wait()
 	var status_text := _text(main.dialogue_box)
-	_check("status shows real HP/MP, combat stats and EXP", status_text.contains("Lv1") and status_text.contains("HP 100/100") and status_text.contains("MP 8/40") and status_text.contains("攻撃 12") and status_text.contains("防御 4") and status_text.contains("魔法防御 4") and status_text.contains("素早さ 10") and status_text.contains("EXP 0"))
+	_check("status shows real HP/MP, combat stats and EXP", status_text.contains("Lv1") and status_text.contains("HP 20/20") and status_text.contains("MP 8/40") and status_text.contains("攻撃 12") and status_text.contains("防御 4") and status_text.contains("魔法防御 4") and status_text.contains("素早さ 10") and status_text.contains("EXP 0"))
 	main.field_command.show_root()
 	await _wait()
 	var equipment := _find_button(main.dialogue_box, "そうび")

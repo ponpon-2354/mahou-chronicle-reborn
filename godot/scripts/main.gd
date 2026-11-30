@@ -9,7 +9,8 @@ const Campus = preload("res://scripts/core/campus.gd")
 const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
-const BUILD_ID = "slice320-map-20261130"
+const BUILD_ID = "slice321-facing-20261130"
+const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -28,6 +29,15 @@ const DIALOGUE_TOP := .58
 const DIALOGUE_TEXT_WIDTH := 418.0
 const DIALOGUE_TEXT_HEIGHT := 72.0
 var battle_core
+# True while the screen is closing into a battle or changing out of one (slice 3.21).
+var battle_changing := false
+var battle_transition: CanvasLayer
+var _transition_token := 0
+# The screen follows the blows, not the rules: HP a target still shows until its blow lands, and that blow.
+var battle_held_hp: Dictionary = {}
+var battle_impact: Callable
+var battle_impact_left := 0.0
+const BATTLE_FIREBALL_SECONDS := 0.7
 var battle_names: Array[String] = []
 var battle_win := false
 var battle_flee_allowed := false
@@ -106,13 +116,15 @@ func _ready() -> void:
 		ThemeDB.fallback_font_size = 16
 		theme = load("res://fonts/theme.tres")
 	mode_layer=$ModeLayer; ui_layer=$UILayer; system_layer=$SystemLayer
-	SceneRouter.mode_requested.connect(_on_mode); runner=Runner.new(); add_child(runner); runner.say.connect(_show_say); runner.choice_requested.connect(_show_choice); runner.battle_requested.connect(_start_battle); runner.finished.connect(_on_event_finished)
+	SceneRouter.mode_requested.connect(_on_mode); runner=Runner.new(); add_child(runner); runner.say.connect(_show_say); runner.choice_requested.connect(_show_choice); runner.battle_requested.connect(_enter_battle); runner.finished.connect(_on_event_finished)
 	runner.goto_requested.connect(_on_goto_requested); runner.sleep_requested.connect(_on_sleep_requested); runner.actor_enter_requested.connect(_on_actor_enter_requested)
+	runner.gather_requested.connect(_on_gather_requested)
 	runner.fade_requested.connect(_on_fade_requested); runner.bgm_requested.connect(_on_bgm_requested)
 	runner.stage_requested.connect(_on_stage_requested); runner.fx_requested.connect(_on_fx_requested)
 	ambient=AmbientTalk.new(); ambient.main=self; add_child(ambient)
 	facility=FacilityMenu.new(); facility.main=self; add_child(facility)
 	field_command=FieldCommand.new(); field_command.main=self; add_child(field_command)
+	battle_transition=BattleTransition.new(); add_child(battle_transition)
 	show_title()
 	route_test=OS.get_cmdline_user_args().has("--route-test")
 	runner.instant=route_test
@@ -130,7 +142,7 @@ func _clear() -> void:
 	root_box=VBoxContainer.new(); root_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; root_box.size_flags_vertical=Control.SIZE_EXPAND_FILL; root_box.add_theme_constant_override("separation",5); root_box.alignment=BoxContainer.ALIGNMENT_CENTER; scroll.add_child(root_box)
 func _setup_field_map(area: Variant, spawn: Vector2i = Vector2i(-1,-1)) -> void:
 	field_controls.clear()
-	var MapScript=load("res://scripts/modes/field_map.gd"); field_map=MapScript.new(); field_map.z_index=-1; field_map.blocker=_field_blocked; field_map.interacted.connect(_on_field_interaction); field_map.encounter.connect(_on_field_encounter); field_map.transition_requested.connect(_on_field_transition); field_map.moved.connect(_check_triggers); field_map.npc_provider=Callable(ambient,"plan"); mode_layer.add_child(field_map); field_map.setup(area,spawn); AudioManager.play_track(AudioManager.area_track(str(area))) # in the tree first: setup reads GameState
+	var MapScript=load("res://scripts/modes/field_map.gd"); field_map=MapScript.new(); field_map.z_index=-1; field_map.blocker=_field_blocked; field_map.interacted.connect(_on_field_interaction); field_map.encounter.connect(_on_field_encounter); field_map.transition_requested.connect(_on_field_transition); field_map.moved.connect(_check_triggers); field_map.npc_provider=Callable(ambient,"plan"); field_map.event_running=_event_running; mode_layer.add_child(field_map); field_map.setup(area,spawn); AudioManager.play_track(AudioManager.area_track(str(area))) # in the tree first: setup reads GameState
 	for spec in [["上","up",Vector2(42,168)],["左","left",Vector2(8,202)],["右","right",Vector2(76,202)],["下","down",Vector2(42,236)]]:
 		var b=Button.new(); b.text=spec[0]; b.position=spec[2]; b.size=Vector2(40,30); b.focus_mode=Control.FOCUS_NONE; DQWindow.apply(b); b.button_down.connect(func(): if is_instance_valid(field_map): field_map.press_direction(spec[1])); b.button_up.connect(func(): if is_instance_valid(field_map) and field_map.held_direction==spec[1]: field_map.held_direction=""); system_layer.add_child(b); field_controls.append(b)
 	var a=Button.new(); a.text="話す"; a.position=Vector2(414,218); a.size=Vector2(54,42); a.focus_mode=Control.FOCUS_NONE; DQWindow.apply(a); a.pressed.connect(func(): if is_instance_valid(field_map): field_map.interact()); system_layer.add_child(a); field_controls.append(a)
@@ -155,13 +167,16 @@ func _show_place(area: String) -> void:
 	var title:=Label.new(); title.text=Campus.area_name(area); title.mouse_filter=Control.MOUSE_FILTER_IGNORE; place_banner.add_child(title)
 	var tween:=place_banner.create_tween(); tween.tween_interval(2.4); tween.tween_property(place_banner,"modulate:a",0.0,0.4); tween.tween_callback(place_banner.queue_free)
 
+func _event_running() -> bool: return runner.active
+
 func _restore_controls() -> void:
 	# Controls come back only when no event, sleep or conversation window is open (R7).
-	if runner.active or sleeping or dialogue_box != null: return
+	if runner.active or sleeping or dialogue_box != null or battle_changing: return
+	if is_instance_valid(field_map): field_map.reset_spacing()
 	for control in field_controls: control.show()
 
 func _field_blocked() -> bool:
-	return runner.active or sleeping or dialogue_box != null or not mock_return.is_empty()
+	return runner.active or sleeping or battle_changing or dialogue_box != null or not mock_return.is_empty()
 
 func _on_event_finished(event_id: String) -> void:
 	ambient.cooldown=AmbientTalk.COOLDOWN_SECONDS
@@ -170,6 +185,7 @@ func _on_event_finished(event_id: String) -> void:
 		return
 	# Tour ends with the dorm talk (R5): the event that follows is started here, not by a trigger.
 	if event_id=="tour":
+		if is_instance_valid(field_map): field_map.setup(field_map.area_id,field_map.cell) # the guide has left
 		runner.run("m1_meet_dorm")
 		return
 	# Rebuild the map so NPCs, followers and the golem match the new story state.
@@ -264,8 +280,19 @@ func _on_sleep_requested() -> void:
 		_restore_controls()
 	runner.async_done()
 
-func _on_actor_enter_requested(actor: String, from: Vector2i, to: Vector2i, face: String) -> void:
-	if not route_test: await field_map.spawn_actor(actor,from,to,face).finished
+func _on_actor_enter_requested(actor: String, from: Vector2i, to: Vector2i, face: String, leaves: bool) -> void:
+	if not route_test: await field_map.spawn_actor(actor,from,to,face,leaves).finished
+	runner.async_done()
+
+# The party walks to its places for a scene. One frame first: after a new map or a battle the party sprites and
+# the stage are set up deferred.
+func _on_gather_requested(spec: Dictionary) -> void:
+	if not route_test:
+		for control in field_controls: control.hide()
+		await get_tree().process_frame
+		if is_instance_valid(field_map):
+			var walk: Tween=field_map.gather(spec)
+			if walk!=null: await walk.finished
 	runner.async_done()
 
 # Deferred: on a new map the party sprites are built deferred too, and they must exist first.
@@ -280,14 +307,9 @@ func _on_field_interaction(kind: String, id: String) -> void:
 	var flags: Dictionary = GameState.data.flags
 	match kind:
 		"classroom":
-			if GameState.data.day<2: _say_once("ミラ先生",DataDB.text("lesson.before"))
-			elif not flags.get("ch01.lesson_done",false): runner.run("lesson")
-			elif not flags.get("ch01.practical_briefed",false): runner.run("practical_brief")
-			elif not flags.get("ch01.cave_done",false): pass # Mira is waiting in the cave
-			elif not flags.get("ch01.exam_announced",false): runner.run("exam_brief")
-			elif not flags.get("ch01.exam.passed",false): _say_once("ミラ先生",DataDB.text("exam.remind"))
-			elif not flags.get("ch01.report_done",false): runner.run("report")
-			else: _say_once("ミラ先生",DataDB.text("clear.mira"))
+			var event:=_mira_event()
+			if event!="": runner.run(event)
+			elif field_map.npc_sprites.any(func(e): return e.kind=="teacher_mira"): _talk_mira() # an empty desk says nothing
 		"cave_teacher":
 			if not flags.get("ch01.cave_done",false): runner.run("cave_done")
 			else: _say_once("ミラ先生",DataDB.text("cave.waiting"))
@@ -311,7 +333,25 @@ func _on_field_interaction(kind: String, id: String) -> void:
 			if id.begins_with("npc."): _talk_student(id)
 			elif id=="companion_m": _say_once("",DataDB.text("companion.m1.before"))
 			elif id=="elena" or id=="headmaster": _talk_fixed(id)
+			elif id=="teacher_mira": _talk_mira()
 			elif id.begins_with("freshman"): _say_once(names[id],DataDB.text("npc."+id))
+
+# The classroom scene that is due ("" = none). They start by themselves (triggers); the desk starts them too.
+func _mira_event() -> String:
+	var flags: Dictionary=GameState.data.flags
+	if int(GameState.data.day)<2: return ""
+	if not flags.get("ch01.lesson_done",false): return "lesson"
+	if not flags.get("ch01.practical_briefed",false): return "practical_brief"
+	if flags.get("ch01.cave_done",false) and not flags.get("ch01.exam_announced",false): return "exam_brief"
+	if flags.get("ch01.exam.passed",false) and not flags.get("ch01.report_done",false): return "report"
+	return ""
+
+func _talk_mira() -> void:
+	if ambient.talk_to("teacher_mira"): return
+	var flags: Dictionary=GameState.data.flags
+	if int(GameState.data.day)<2: _say_once("ミラ先生",DataDB.text("lesson.before"))
+	elif flags.get("ch01.report_done",false): _say_once("ミラ先生",DataDB.text("clear.mira"))
+	elif flags.get("ch01.exam_announced",false) and not flags.get("ch01.exam.passed",false): _say_once("ミラ先生",DataDB.text("exam.remind"))
 
 # Students: a scene they take part in comes first (window), otherwise the next personal line of their stage.
 func _talk_student(id: String) -> void:
@@ -339,7 +379,7 @@ func _next_talk_line() -> void:
 
 # Chapter 1 triggers (R1): checked after a step or an area entry. Not while an event or a window is open.
 func _check_triggers() -> void:
-	if route_test or not is_instance_valid(field_map) or runner.active or dialogue_box != null or sleeping or field_transitioning or not mock_return.is_empty(): return
+	if route_test or not is_instance_valid(field_map) or runner.active or dialogue_box != null or sleeping or battle_changing or field_transitioning or not mock_return.is_empty(): return
 	var event:=_due_trigger()
 	if not event.is_empty(): runner.run(event)
 
@@ -384,7 +424,7 @@ func _on_field_encounter() -> void:
 	# trigger cell would be left behind unchecked (the cave events must happen in order).
 	if not _due_trigger().is_empty(): return
 	var list=DataDB.files.get("maps/encounters.json",{}).get(field_map.area_id,[])
-	if not list.is_empty(): call_deferred("_start_battle",[list.pick_random()],{})
+	if not list.is_empty(): _enter_battle([list.pick_random()],{})
 
 func _show_dorm_choice() -> void:
 	for control in field_controls: control.hide()
@@ -412,6 +452,8 @@ func _on_mode(mode: String, _payload: Dictionary) -> void:
 	elif mode == "chapter1_end": show_chapter_end()
 func show_title() -> void:
 	runner.cancel(); sleeping=false; mock_return={}; place_shown=""; objective_announced=""
+	_transition_token+=1; battle_changing=false
+	if is_instance_valid(battle_transition): battle_transition.cancel()
 	if dialogue_box: dialogue_box.queue_free(); dialogue_box=null
 	AudioManager.play_track("title")
 	_clear(); _label("魔法学校クロニクル",28); _label("ビルド %s" % BUILD_ID,10)
@@ -454,6 +496,9 @@ func show_menu() -> void:
 func _show_say(speaker: String, text: String) -> void:
 	if route_test: runner.advance(); return
 	ambient.stop(); hide_banners()
+	if is_instance_valid(field_map):
+		if runner.active: field_map.on_speaker(speaker)
+		else: field_map.apply_talk_spacing()
 	for control in field_controls: control.hide()
 	if dialogue_box: dialogue_box.queue_free()
 	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.04; dialogue_box.anchor_right=.96; dialogue_box.anchor_top=DIALOGUE_TOP; dialogue_box.anchor_bottom=.98
@@ -510,20 +555,24 @@ func _process(delta: float) -> void:
 	battle_anim_clock += delta
 	if is_instance_valid(ambient): ambient.update(delta)
 	if battle_core != null and is_instance_valid(battle_stage) and is_instance_valid(battle_message_label):
+		if battle_impact.is_valid():
+			battle_impact_left-=delta
+			if battle_impact_left<=0.0: _land_blow()
 		for i in range(battle_party_nodes.size()):
 			var actor = battle_core.party[i]
-			battle_party_nodes[i].modulate = Color(0.55,0.55,0.55) if actor.hp <= 0 else Color(0.58,0.78,1.0) if float(actor.get("guard_rate",0.0))>0.0 else Color.WHITE
+			battle_party_nodes[i].modulate = Color(0.55,0.55,0.55) if _shown_hp(actor) <= 0 else Color(0.58,0.78,1.0) if float(actor.get("guard_rate",0.0))>0.0 else Color.WHITE
 			var marker=battle_markers[i] if i<battle_markers.size() else null
 			if marker: marker.position.y=BATTLE_PARTY_TOP-14+sin(battle_anim_clock*5.0)*2.0
 		for i in range(battle_enemy_nodes.size()):
 			var actor = battle_core.enemies[i]
-			battle_enemy_nodes[i].visible = actor.hp > 0
-			if i < battle_enemy_shadows.size(): battle_enemy_shadows[i].visible = actor.hp > 0
+			battle_enemy_nodes[i].visible = _shown_hp(actor) > 0
+			if i < battle_enemy_shadows.size(): battle_enemy_shadows[i].visible = _shown_hp(actor) > 0
 		for i in range(battle_status_labels.size()):
 			var p = battle_core.party[i]
+			var hp:=_shown_hp(p)
 			battle_status_labels[i].text = _battle_status_text(p)
-			battle_status_labels[i].add_theme_color_override("font_color", Color.YELLOW if float(p.hp)/maxf(1.0,float(p.max_hp)) <= .25 else Color.WHITE)
-			battle_hp_bars[i].value=100.0*float(p.hp)/maxf(1.0,float(p.max_hp)); battle_mp_bars[i].value=100.0*float(p.mp)/maxf(1.0,float(p.max_mp))
+			battle_status_labels[i].add_theme_color_override("font_color", Color.YELLOW if float(hp)/maxf(1.0,float(p.max_hp)) <= .25 else Color.WHITE)
+			battle_hp_bars[i].value=100.0*float(hp)/maxf(1.0,float(p.max_hp)); battle_mp_bars[i].value=100.0*float(p.mp)/maxf(1.0,float(p.max_mp))
 		if not battle_round_events.is_empty():
 			battle_event_timer += delta
 			if battle_event_timer >= 1.2:
@@ -547,6 +596,39 @@ func _show_choice(prompt: String, options: Array) -> void:
 func _say_once(speaker: String, text: String) -> void: _show_say(speaker,text)
 func _toast(message: String) -> void:
 	var d=AcceptDialog.new(); d.dialog_text=message; system_layer.add_child(d); d.popup_centered()
+# Every battle that starts on screen goes through here: the field closes, then the battle opens.
+func _enter_battle(enemy_ids: Array, condition: Dictionary) -> void:
+	if route_test:
+		_start_battle(enemy_ids,condition); return
+	if battle_changing: return
+	battle_changing=true
+	_transition_token+=1
+	var token:=_transition_token
+	for control in field_controls: control.hide()
+	hide_banners(); ambient.stop()
+	var traits: Array=enemy_ids.map(func(id): return DataDB.get_record(str(id)).get("traits",[]))
+	AudioManager.play_track(AudioManager.battle_track(traits))
+	await battle_transition.swirl_out()
+	if token!=_transition_token: return
+	battle_changing=false
+	battle_transition.fade_in()
+	_start_battle(enemy_ids,condition)
+
+# Leaving a battle (or one of its screens): through black, `switch` builds the next screen.
+func _leave_battle(switch: Callable) -> void:
+	if route_test:
+		switch.call(); return
+	if battle_changing: return
+	battle_changing=true
+	_transition_token+=1
+	var token:=_transition_token
+	await battle_transition.fade_out()
+	if token!=_transition_token: return
+	battle_changing=false
+	battle_transition.fade_in()
+	switch.call()
+	_restore_controls()
+
 func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 	battle_return_area=field_map.area_id if is_instance_valid(field_map) else (GameState.data.location if GameState.data.location in ["forest","cave"] else "out_front")
 	battle_return_cell=field_map.cell if is_instance_valid(field_map) else Vector2i(24,34) if battle_return_area=="forest" else Vector2i(20,20)
@@ -559,6 +641,7 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 	battle_actor_cursor=0
 	battle_turn_actor=""
 	battle_round_events.clear()
+	battle_held_hp.clear(); battle_impact=Callable()
 	battle_event_index=0
 	battle_event_timer=0.0
 	battle_names.clear()
@@ -660,10 +743,29 @@ func _submit_battle_command(cmd: Dictionary) -> void:
 	if requires_target and str(cmd.get("target_id","")).is_empty():
 		cmd["target_id"]=str(living[0].id)
 	_clear_battle_menu()
-	battle_round_events=battle_core.act(battle_turn_actor,cmd)
+	_play_action(battle_turn_actor,cmd)
+
+# The rules resolve the whole action at once; a target keeps showing its old HP until the blow lands on screen.
+func _play_action(actor_id: String, command: Dictionary) -> void:
+	var before:={}
+	for fighter in battle_core.party+battle_core.enemies: before[str(fighter.id)]=int(fighter.hp)
+	battle_round_events=battle_core.act(actor_id,command)
+	battle_held_hp.clear()
+	for event in battle_round_events:
+		if event.type in ["damage","heal"]: battle_held_hp[str(event.target_id)]=before[str(event.target_id)]
 	battle_event_index=0
 	battle_event_timer=0
 	_play_next_battle_event()
+
+func _shown_hp(fighter: Dictionary) -> int:
+	return int(battle_held_hp.get(str(fighter.id),fighter.hp))
+
+# The blow on screen lands now (also called early when a tap skips ahead).
+func _land_blow() -> void:
+	if not battle_impact.is_valid(): return
+	var blow:=battle_impact
+	battle_impact=Callable()
+	blow.call()
 
 func _show_target_menu(targets: Array) -> void:
 	_clear_battle_menu()
@@ -741,6 +843,7 @@ func _battle_message(message: String) -> void:
 	if is_instance_valid(battle_message_label): battle_message_label.text=message
 
 func _play_next_battle_event() -> void:
+	_land_blow()
 	if battle_event_index>=battle_round_events.size():
 		_finish_battle_action()
 		return
@@ -748,43 +851,14 @@ func _play_next_battle_event() -> void:
 	var actor=_battle_actor(str(event.get("actor_id","")))
 	var target=_battle_actor(str(event.get("target_id","")))
 	var line=""
-	if event.type in ["damage","heal","restore_mp"]:
-		var target_node=_battle_actor_node(str(event.get("target_id","")))
-		if is_instance_valid(target_node) and is_instance_valid(battle_stage):
-			var caster_node=_battle_actor_node(str(event.get("actor_id","")))
-			if event.type=="damage" and event.get("action","")=="spell" and event.get("element","")=="fire" and is_instance_valid(caster_node):
-				SpellFx.play(battle_stage,"fireball",caster_node.position+caster_node.size/2.0,target_node.position+target_node.size/2.0,1.6,0.7)
-			var original_color=target_node.self_modulate
-			var flash=create_tween()
-			flash.tween_property(target_node,"self_modulate",Color(1.0,0.55,0.45) if event.type=="damage" else Color(0.55,1.0,0.55),0.08)
-			flash.tween_property(target_node,"self_modulate",original_color,0.18)
-			var pop=Label.new()
-			pop.text=str(event.amount)
-			pop.position=target_node.position+Vector2(4,-12)
-			pop.add_theme_font_size_override("font_size",20)
-			pop.add_theme_color_override("font_color",Color(0.3,1.0,0.4) if event.type!="damage" else Color(1.0,0.68,0.16))
-			battle_stage.add_child(pop)
-			var pop_tween=create_tween()
-			pop_tween.tween_property(pop,"position:y",pop.position.y-18,0.65)
-			pop_tween.parallel().tween_property(pop,"modulate:a",0.0,0.65)
-			pop_tween.tween_callback(pop.queue_free)
-			if event.type=="damage" and str(event.get("element","physical"))!="physical":
-				var overlay=ColorRect.new()
-				overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-				overlay.color=Color(1.0,0.25,0.12,0.22) if event.element=="fire" else Color(0.2,0.5,1.0,0.22)
-				overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
-				battle_stage.add_child(overlay)
-				var flash_tween=create_tween()
-				flash_tween.tween_property(overlay,"modulate:a",0.0,0.3)
-				flash_tween.tween_callback(overlay.queue_free)
-		if event.type=="damage":
-			var actor_node=_battle_actor_node(str(event.get("actor_id","")))
-			if is_instance_valid(actor_node):
-				var origin=actor_node.position
-				var step=Vector2(7.0 if origin.x<240.0 else -7.0,0.0)
-				var action_tween=create_tween()
-				action_tween.tween_property(actor_node,"position",origin+step,0.12)
-				action_tween.tween_property(actor_node,"position",origin,0.12)
+	if event.type=="damage":
+		var actor_node=_battle_actor_node(str(event.get("actor_id","")))
+		if is_instance_valid(actor_node):
+			var origin=actor_node.position
+			var step=Vector2(7.0 if origin.x<240.0 else -7.0,0.0)
+			var action_tween=create_tween()
+			action_tween.tween_property(actor_node,"position",origin+step,0.12)
+			action_tween.tween_property(actor_node,"position",origin,0.12)
 	match event.type:
 		"damage":
 			var action="じゅもん" if event.get("action","")=="spell" else "こうげき"
@@ -799,9 +873,51 @@ func _play_next_battle_event() -> void:
 		"victory": battle_win=true; line="まものを たおした！"
 		"defeat_party": _party_wiped(); return
 		"defeat": line="%sを たおした！" % target.get("name","")
-	if not line.is_empty():
+	if event.type in ["damage","heal","restore_mp"]:
+		var blow:=_show_blow.bind(event,line)
+		var from_node=_battle_actor_node(str(event.get("actor_id","")))
+		var to_node=_battle_actor_node(str(event.get("target_id","")))
+		if event.type=="damage" and event.get("action","")=="spell" and event.get("element","")=="fire" and is_instance_valid(from_node) and is_instance_valid(to_node) and is_instance_valid(battle_stage):
+			SpellFx.play(battle_stage,"fireball",from_node.position+from_node.size/2.0,to_node.position+to_node.size/2.0,1.6,BATTLE_FIREBALL_SECONDS)
+			battle_impact=blow
+			battle_impact_left=BATTLE_FIREBALL_SECONDS*SpellFx.IMPACT
+			_battle_message("%sの じゅもん！" % actor.get("name",""))
+		else:
+			blow.call()
+	elif not line.is_empty():
 		_battle_message(line)
 	battle_event_timer=0
+
+# What the player sees of a blow: the number, the flash, the HP and the line, all at the same moment.
+func _show_blow(event: Dictionary, line: String) -> void:
+	battle_held_hp.erase(str(event.target_id))
+	_battle_message(line)
+	var target_node=_battle_actor_node(str(event.get("target_id","")))
+	if not is_instance_valid(target_node) or not is_instance_valid(battle_stage): return
+	var original_color=target_node.self_modulate
+	var flash=create_tween()
+	flash.tween_property(target_node,"self_modulate",Color(1.0,0.55,0.45) if event.type=="damage" else Color(0.55,1.0,0.55),0.08)
+	flash.tween_property(target_node,"self_modulate",original_color,0.18)
+	var pop=Label.new()
+	pop.name="DamagePop"
+	pop.text=str(event.amount)
+	pop.position=target_node.position+Vector2(4,-12)
+	pop.add_theme_font_size_override("font_size",20)
+	pop.add_theme_color_override("font_color",Color(0.3,1.0,0.4) if event.type!="damage" else Color(1.0,0.68,0.16))
+	battle_stage.add_child(pop)
+	var pop_tween=create_tween()
+	pop_tween.tween_property(pop,"position:y",pop.position.y-18,0.65)
+	pop_tween.parallel().tween_property(pop,"modulate:a",0.0,0.65)
+	pop_tween.tween_callback(pop.queue_free)
+	if event.type=="damage" and str(event.get("element","physical"))!="physical":
+		var overlay=ColorRect.new()
+		overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		overlay.color=Color(1.0,0.25,0.12,0.22) if event.element=="fire" else Color(0.2,0.5,1.0,0.22)
+		overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		battle_stage.add_child(overlay)
+		var flash_tween=create_tween()
+		flash_tween.tween_property(overlay,"modulate:a",0.0,0.3)
+		flash_tween.tween_callback(overlay.queue_free)
 
 func _battle_actor(id: String) -> Dictionary:
 	for actor in battle_core.party+battle_core.enemies:
@@ -816,16 +932,12 @@ func _battle_actor_node(id: String) -> Control:
 	return null
 
 func _finish_battle_action() -> void:
-	battle_round_events.clear(); battle_event_index=0
+	battle_round_events.clear(); battle_event_index=0; battle_held_hp.clear()
 	for i in range(battle_core.party.size()):
 		GameState.data.party[i].hp=battle_core.party[i].hp
 		GameState.data.party[i].mp=battle_core.party[i].mp
 	if battle_fled:
-		if runner.waiting:
-			_restore_battle_field()
-			runner.battle_done()
-		else:
-			_restore_battle_field()
+		_leave_battle(_back_to_story if runner.waiting else _restore_battle_field)
 		return
 	if battle_win: _battle_victory(); return
 	if battle_core.party.all(func(p): return p.hp<=0): _party_wiped(); return
@@ -838,7 +950,7 @@ func _request_battle_turn() -> void:
 		battle_turn_actor=battle_core.next_actor_id()
 	if battle_turn_actor.is_empty(): return
 	if bool(_battle_actor(battle_turn_actor).get("is_enemy",false)):
-		battle_round_events=battle_core.act(battle_turn_actor,{}); battle_event_index=0; battle_event_timer=0; _play_next_battle_event(); return
+		_play_action(battle_turn_actor,{}); return
 	for i in range(battle_names.size()):
 		if battle_names[i]==battle_turn_actor: battle_actor_cursor=i
 	_show_battle_commands()
@@ -918,7 +1030,7 @@ func _status_style() -> StyleBoxFlat:
 	return style
 
 func _battle_status_text(p: Dictionary) -> String:
-	return "%s Lv%d\nHP%d/%d MP%d/%d" % [p.name,p.level,p.hp,p.max_hp,p.mp,p.max_mp]
+	return "%s Lv%d\nHP%d/%d MP%d/%d" % [p.name,p.level,_shown_hp(p),p.max_hp,p.mp,p.max_mp]
 
 # Command buttons and the spell / item / target lists all live in the same lower-left window.
 func _battle_menu_grid(columns: int) -> GridContainer:
@@ -960,12 +1072,17 @@ func _battle_victory() -> void:
 	var xp:=_battle_exp(); GameState.grant_exp(xp)
 	var quest_lines:=_record_quest_kills()
 	if runner.waiting:
-		_restore_battle_field()
-		runner.battle_done()
+		_leave_battle(_back_to_story)
 		return
-	_clear(); _label("勝利！ 経験値 %d" % xp,22)
-	for line in quest_lines: _label(line,12)
-	_button("続ける",_restore_battle_field)
+	_leave_battle(func():
+		_clear(); _label("勝利！ 経験値 %d" % xp,22)
+		for line in quest_lines: _label(line,12)
+		_button("続ける",_leave_battle.bind(_restore_battle_field)))
+
+# The field comes back first, then the event that asked for the battle goes on.
+func _back_to_story() -> void:
+	_restore_battle_field()
+	runner.battle_done()
 
 # Mock battle: straight into the arena and the fight, no preparation screen. Same rules as
 # the year-end exam: win at 20% teacher HP (10% in year 6), teacher battle logic, no fleeing.
@@ -974,7 +1091,7 @@ func start_mock_battle(teacher_id: String) -> void:
 	mock_return={"area":field_map.area_id,"cell":field_map.cell}
 	field_map.pending_transition=true
 	await _fade_to("arena",Vector2i(-1,-1))
-	_start_battle([teacher_id],{"type":"enemy_hp_ratio","ratio":0.1 if GameState.data.year>=6 else 0.2})
+	_enter_battle([teacher_id],{"type":"enemy_hp_ratio","ratio":0.1 if GameState.data.year>=6 else 0.2})
 
 # Win or lose, the teacher revives and fully heals everyone. Used items stay used; only a
 # win gives experience. This is the one battle where a wiped party is not a game over.
@@ -985,12 +1102,14 @@ func _end_mock_battle(won: bool) -> void:
 	if won: GameState.grant_exp(xp)
 	GameState.heal_party()
 	for p in GameState.data.party: p["poisoned"]=false
-	_clear(); _label("模擬戦に 勝った！ 経験値 %d" % xp if won else "模擬戦に 負けた……",22)
-	_label("先生が みんなを 回復してくれた。",12)
-	_button("続ける",_restore_battle_field)
+	_leave_battle(func():
+		_clear(); _label("模擬戦に 勝った！ 経験値 %d" % xp if won else "模擬戦に 負けた……",22)
+		_label("先生が みんなを 回復してくれた。",12)
+		_button("続ける",_leave_battle.bind(_restore_battle_field)))
 
 func _party_wiped() -> void:
-	if mock_return.is_empty(): _game_over()
+	battle_round_events.clear(); battle_event_index=0
+	if mock_return.is_empty(): _leave_battle(_game_over)
 	else: _end_mock_battle(false)
 
 func _restore_battle_field() -> void:
@@ -1010,7 +1129,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 # The top-left entry and ESC open the same command window, only while the field is free.
 func can_open_command() -> bool:
-	if not is_instance_valid(field_map) or dialogue_box != null or field_transitioning or runner.active or sleeping: return false
+	if not is_instance_valid(field_map) or dialogue_box != null or field_transitioning or runner.active or sleeping or battle_changing: return false
 	return not (battle_stage != null and is_instance_valid(battle_stage))
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and battle_round_events.size()>0:

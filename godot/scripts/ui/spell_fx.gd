@@ -4,6 +4,7 @@ extends Node2D
 const SELF := "res://scripts/ui/spell_fx.gd"
 const SECONDS := {"fireball": 0.8, "lights": 2.2, "smoke": 0.8}
 
+const IMPACT := 0.7 # share of the fireball's time at which the ball reaches its target
 var kind := "fireball"
 var from := Vector2.ZERO
 var to := Vector2.ZERO
@@ -32,8 +33,8 @@ func _draw() -> void:
 
 # The ball gathers at the caster, flies to the target (first 70%) and bursts there.
 func _draw_fireball() -> void:
-	if progress < 0.7:
-		var t := clampf((progress - 0.15) / 0.55, 0.0, 1.0)
+	if progress < IMPACT:
+		var t := clampf((progress - 0.15) / (IMPACT - 0.15), 0.0, 1.0)
 		var grow := clampf(progress / 0.15, 0.2, 1.0) * power
 		for i in range(5, 0, -1):
 			var back := from.lerp(to, maxf(0.0, t - 0.05 * i))
@@ -43,7 +44,7 @@ func _draw_fireball() -> void:
 		draw_circle(at, 4.5 * grow, Color(1.0, 0.6, 0.1))
 		draw_circle(at, 2.2 * grow, Color(1.0, 0.95, 0.6))
 	else:
-		var t := (progress - 0.7) / 0.3
+		var t := (progress - IMPACT) / (1.0 - IMPACT)
 		var fade := 1.0 - t
 		draw_circle(to, (5.0 + 8.0 * t) * power, Color(1.0, 0.55, 0.1, 0.5 * fade))
 		for i in range(10):

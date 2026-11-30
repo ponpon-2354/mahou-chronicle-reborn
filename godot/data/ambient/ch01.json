@@ -111,22 +111,16 @@
     "id": "amb.mira_roy.s1",
     "kind": "scene",
     "stage": "s1",
-    "area": "cls_01",
+    "area": "meeting",
     "members": [
       {
         "who": "roy",
-        "cell": [
-          13,
-          4
-        ],
+        "cell": [12, 3],
         "role": "host"
       },
       {
         "who": "teacher_mira",
-        "cell": [
-          12,
-          4
-        ],
+        "cell": [11, 3],
         "role": "fixed"
       }
     ],
@@ -846,22 +840,16 @@
     "id": "amb.mira_moba.s4",
     "kind": "scene",
     "stage": "s4",
-    "area": "cls_01",
+    "area": "meeting",
     "members": [
       {
         "who": "mob_a",
-        "cell": [
-          13,
-          4
-        ],
+        "cell": [12, 3],
         "role": "host"
       },
       {
         "who": "teacher_mira",
-        "cell": [
-          12,
-          4
-        ],
+        "cell": [11, 3],
         "role": "fixed"
       }
     ],

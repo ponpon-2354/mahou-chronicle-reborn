@@ -1,4 +1,5 @@
 [
+  {"op": "gather", "hero": [24, 6], "party": [[23, 6], [25, 6]], "face": "up"},
   {"op": "say", "speaker": "", "text_key": "cave.light"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "cave.arrive"},
   {"op": "say", "speaker": "{m1}", "text_key": "cave.m1_report"},

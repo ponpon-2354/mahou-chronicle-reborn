@@ -1,0 +1,47 @@
+{
+ "hide_people": true,
+ "keep_party": true,
+ "actors": [
+  {
+   "id": "teacher_mira",
+   "art": "teacher_mira",
+   "cell": [
+    9,
+    4
+   ],
+   "face": "down"
+  },
+  {
+   "id": "roy",
+   "art": "student_m",
+   "cell": [
+    3,
+    4
+   ],
+   "face": "right",
+   "tint": [
+    1.0,
+    0.85,
+    0.7
+   ]
+  },
+  {
+   "id": "neri",
+   "art": "student_f2",
+   "cell": [
+    12,
+    4
+   ],
+   "face": "left"
+  },
+  {
+   "id": "student_m",
+   "art": "student_m",
+   "cell": [
+    4,
+    4
+   ],
+   "face": "right"
+  }
+ ]
+}

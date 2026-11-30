@@ -69,6 +69,7 @@ func _settle(choice := "") -> void:
 			quiet = 0
 			resume.pressed.emit()
 			continue
+		if _button(main, "学院を歩く") != null: return # the chapter clear card: no map until it is closed
 		if main.runner.active or not _map_ready():
 			quiet = 0
 			continue
@@ -110,6 +111,7 @@ func _walk(goal: Vector2i) -> bool:
 				await _wait(0.1) # let the step finish; it may open the plaza prompt
 				continue
 			await _settle()
+		if not is_instance_valid(main.field_map): return true # the chapter clear card
 		if main.field_map.area_id != area: return true
 		if main.field_map.cell == goal: return true
 		var path := _path(goal)
@@ -338,21 +340,10 @@ func _run() -> void:
 	_check("exam: golem is gone afterwards", not main.field_map.places.has(Vector2i(24, 18)))
 
 	# --- report -> chapter clear -> free roam
-	await _go([[Vector2i(24, 35), "out_east"], [Vector2i(20, 40), "out_front"], [Vector2i(20, 6), "m1_lobby"], [Vector2i(0, 15), "m1_west"], [Vector2i(7, 1), "cls_01"]])
-	await _walk(Vector2i(7, 5))
+	# the report starts by itself on entering the classroom (slice 3.21); _go reads it through to the clear card
+	await _go([[Vector2i(24, 35), "out_east"], [Vector2i(20, 40), "out_front"], [Vector2i(20, 6), "m1_lobby"], [Vector2i(0, 15), "m1_west"]])
+	await _walk(Vector2i(7, 1))
 	await _settle()
-	main.field_map.move_dir("up")
-	await _wait(0.2)
-	main.field_map.interact()
-	for i in range(100):
-		await _wait(0.1)
-		if main.dialogue_box != null:
-			var next := _button(main.dialogue_box, "▼")
-			if next != null:
-				if lines.is_empty() or lines.back() != main.dialogue_full_text: lines.append(main.dialogue_full_text)
-				next.pressed.emit()
-		elif not main.runner.active:
-			break
 	await _wait(0.3)
 	await _shot("chapter_end")
 	var roam := _button(main, "学院を歩く")
