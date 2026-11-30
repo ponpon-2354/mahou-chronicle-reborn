@@ -9,7 +9,7 @@ const Campus = preload("res://scripts/core/campus.gd")
 const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
-const BUILD_ID = "slice319-cave-20261130"
+const BUILD_ID = "slice320-map-20261130"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer

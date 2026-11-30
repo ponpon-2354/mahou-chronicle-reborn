@@ -83,7 +83,7 @@ func _run() -> void:
 	_check("cave: walk back and exit to the front",await _enter_transition(Vector2i(0,26),"out_front") and map.cell==Vector2i(39,10))
 	GS.data.flags.erase("ch01.practical_briefed")
 	for route in [
-		["out_front",Vector2i(8,19),Vector2i(7,18),"chapel"],
+		["out_front",Vector2i(8,19),Vector2i(8,18),"chapel"],
 		["chapel",Vector2i(8,19),Vector2i(8,20),"out_front"],
 		["out_yard",Vector2i(30,1),Vector2i(30,0),"out_dorm"],
 		["out_dorm",Vector2i(12,41),Vector2i(12,40),"d1_f1"],

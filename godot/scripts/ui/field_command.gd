@@ -97,7 +97,9 @@ func show_map(page := -1) -> void:
 	var goal := objective()
 	if page < 0:
 		page = 0
-		for i in [1, 3]:
+		for i in [1, 2, 3]:
+			# 別館ほか also draws the main building and dorms 2-6 as single blocks: the campus page says more there
+			if i == 2 and (here.begins_with("d") or CampusMap.box_of(Campus.boxes(1), here) >= 0): continue
 			if CampusMap.box_of(Campus.boxes(i), here) >= 0 and not here.begins_with("out_"): page = i
 	for control in main.field_controls: control.hide()
 	if main.dialogue_box: main.dialogue_box.queue_free()

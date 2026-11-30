@@ -67,7 +67,7 @@ def front():
     cells(g, [(40, 10)])                      # temporary: the cave (no place in the design yet, see report 4)
     cells(g, [(40, 30)])                      # 小道 to 東庭 (No.7)
     rect(g, 0, 11, 16, 18, '#')               # 礼拝堂 building (y 11-18: keeps the 前庭 scene cells free), door faces south
-    cells(g, [(7, 18)])                       # 礼拝堂 door (No.4)
+    cells(g, [(6, 18), (7, 18), (8, 18)])     # 礼拝堂 door (No.4): as wide as the 大扉 art drawn there
     rect(g, 7, 21, 10, 23, 'B')               # 泉 (left)
     rect(g, 30, 21, 33, 23, 'B')              # 泉 (right, mirrored)
     area('out_front', '前庭', 'front', g, {'B': '石の浴槽'}, spawn=(20, 20))
@@ -271,7 +271,7 @@ def east():
     rect(g, 22, 0, 40, 14, '#')               # 屋内訓練場 (train) building
     rect(g, 0, 17, 20, 30, '#')               # 召喚獣舎 (beast) building
     cells(g, [(9, 14)])                       # 温室 door (No.64)
-    cells(g, [(28, 14)])                      # 訓練場 door (No.65)
+    cells(g, [(27, 14), (28, 14), (29, 14)])  # 訓練場 door (No.65): as wide as its art
     cells(g, [(9, 30)])                       # 獣舎 door (No.66)
     cells(g, [(20, 40)])                      # to the front (No.7)
     cells(g, [(0, 16)])                       # to the yard (No.58)
@@ -345,11 +345,11 @@ find('out_east')['links'].append({'cells': [[40, 28]], 'to': 'forest', 'arrive':
 
 # ---- links inside this file (design 3-2). Cross-file links are in field_map.gd LEGACY_LINKS ----
 link('out_front', [(0, 30)], 'out_west', [(20, 40)], (1, 30), (20, 39))                      # No.6
-link('out_front', [(7, 18)], 'chapel', [(8, 20)], (7, 19), (8, 19))                           # No.4
+link('out_front', [(6, 18), (7, 18), (8, 18)], 'chapel', [(8, 20)], (7, 19), (8, 19))                           # No.4
 link('out_front', [(40, 30)], 'out_east', [(20, 40)], (39, 30), (20, 39))                     # No.7
 link('out_yard', [(60, 22)], 'out_east', [(0, 16)], (59, 22), (1, 16))                        # No.58
 link('out_east', [(9, 14)], 'greenhouse', [(10, 16)], (9, 15), (10, 15))                      # No.64
-link('out_east', [(28, 14)], 'train', [(15, 24)], (28, 15), (15, 23))                         # No.65
+link('out_east', [(27, 14), (28, 14), (29, 14)], 'train', [(15, 24)], (28, 15), (15, 23))                         # No.65
 link('out_east', [(9, 30)], 'beast', [(10, 12)], (9, 31), (10, 11))                           # No.66
 link('out_gate', [(14, 0), (15, 0), (16, 0)], 'out_front', [(19, 40), (20, 40), (21, 40)],
      (15, 1), (20, 39))                                                                       # No.1

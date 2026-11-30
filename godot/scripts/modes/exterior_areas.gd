@@ -197,10 +197,11 @@ static func _front(cv: Canvas, reserved: Dictionary, solids: Dictionary) -> void
 	var lobby := _R(0,0,41,7)
 	var chapel := _R(0,11,17,8)
 	var star_tower := _R(27,12,13,7)
-	# 本館 with the 大扉 (cells 19-21), arcade and two round towers
+	# 本館 with the 大扉 (cells 19-21) and four round towers. The 大扉 is its only opening: windows beside it
+	# (slice 3.20: the dark arcade arches there looked like two more ways in)
 	_building(cv, lobby, {"doors": [[20.0, "正面大扉"]], "window": "", "towers": []})
 	for wx in [96, 136, 496, 536]: cv.part("鎧戸の窓", wx, 62)
-	for ax in [232, 360]: cv.part("回廊のアーチ", ax, 64)
+	for wx in [228, 266, 358, 396]: cv.part("鎧戸の窓", wx, 62)
 	cv.part("玄関の三角屋根", 328 - 32, 34)
 	for tx in [3, 12, 28, 37]:
 		cv.shadow(tx * 16 + 14, 110, 52, 12)
@@ -212,14 +213,22 @@ static func _front(cv: Canvas, reserved: Dictionary, solids: Dictionary) -> void
 	_building(cv, star_tower, {"window": "鎧戸の窓", "fronted": [33.0]})
 	cv.part("塔", 33 * 16 + 8 - 24, 19 * 16 - 112)
 	cv.part("通用口 扉", 33 * 16 - 8, 19 * 16 - 48)
-	_edges(cv, solids, [lobby, chapel, star_tower], true, false, false)
+	# the hedges stop short of the lower gate post of each side path, or they would hide it
+	_edges(cv, solids, [lobby, chapel, star_tower, _R(0,31,1,2), _R(40,31,1,2)], true, false, false)
 	# south wall: iron fence between stone posts, open at the 正門
 	cv.run("鉄柵", 0, 19 * 16, 40 * 16 - 14, 0, false, cv.deco)
 	cv.run("鉄柵", 22 * 16, 41 * 16, 40 * 16 - 14, 0, false, cv.deco)
 	for px in [18, 22]: cv.put("石の門柱", px * 16 + 8, 41 * 16, 16)
 	for fx in [9, 32]: cv.put_anim("噴水", fx * 16, 24 * 16, 70)
-	_edge_trees(cv, solids, 22, 39, 4, [30])
-	_edge_trees(cv, solids, 9, 9, 4, [])
+	_edge_trees(cv, solids, 22, 39, 4, [30, 33])
+	cv.put("広葉樹 緑", 6, 10 * 16, 34)
+	# Ways out of the sides (slice 3.20). Stone gate posts, like the 正門's, frame the paths to the 西庭 and the
+	# 東庭; mossy rocks (no tree over the opening any more) frame the way to the training cave.
+	for x in [0, 40]:
+		cv.put("石の門柱", x * 16 + 8, 30 * 16, 16)
+		cv.put("石の門柱", x * 16 + 8, 31 * 16 + 30, 16)
+	cv.put("苔岩 中", 40 * 16 + 4, 10 * 16, 26)
+	cv.put("苔岩 中", 40 * 16 + 4, 11 * 16 + 22, 26)
 	_bushes(cv, [["茂み 丸", 1.0, 19.0], ["花の茂み 白", 15.0, 19.0], ["花の茂み 桃", 28.0, 19.0], ["茂み 丸", 39.0, 19.0]])
 	for p in [[16, 33], [25, 33], [16, 25], [25, 25]]:
 		cv.decal("花むら 黄", p[0] * 16 + 8, p[1] * 16 + 14)
