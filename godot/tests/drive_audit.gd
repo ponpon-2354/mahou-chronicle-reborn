@@ -74,6 +74,7 @@ func _run() -> void:
 	for area in honkan_ids:
 		if not graph_seen.has(area): missing.append(area)
 	_check("audit grid areas: every area is reachable from the lobby (missing: %s)" % str(missing), missing.is_empty() and graph_seen.has("out_front"))
+	await _audit_people(main, fm)
 	fm.queue_free()
 	await get_tree().process_frame
 	# Part 2: party drive through the main building and the outdoor routes via Main.
@@ -123,6 +124,75 @@ func _run() -> void:
 	_check("party: cave west exit returns to the front (39,10)", main.field_map.area_id == "out_front" and main.field_map.cell == Vector2i(39, 10))
 	print("Audit drive done: ", failures, " failure(s)")
 	get_tree().quit(failures)
+
+# Slice 3.17: with every person placed (each story stage, ambient scenes included) no area loses access to
+# a door, place or cell, everyone can be talked to, and nobody stands next to a door or an arrival cell.
+func _audit_people(main, fm) -> void:
+	fm.setup("m1_lobby")
+	var arrivals := {}
+	for area in fm._table:
+		for t in fm._table[area].transitions:
+			var link: Array = fm._table[area].transitions[t]
+			if not arrivals.has(str(link[0])): arrivals[str(link[0])] = []
+			arrivals[str(link[0])].append(link[1])
+	var stage_flags := ["ch01.tour_done", "ch01.lesson_done", "ch01.cave_done", "ch01.exam_announced", "ch01.exam.passed"]
+	var Story = load("res://scripts/core/story.gd")
+	var ids: Array = Story.residents().map(func(r): return str(r.id))
+	var saved_flags: Dictionary = GameState.data.flags
+	for count in range(1, stage_flags.size() + 1):
+		var flags := {}
+		for i in range(count): flags[stage_flags[i]] = true
+		GameState.data.flags = flags
+		var st: String = Story.stage(flags)
+		var bad: Array = []
+		var placed := {}
+		for area in fm._table:
+			if area == "arena": continue
+			fm.npc_provider = Callable()
+			fm.setup(area)
+			var open_before := _reach(fm)
+			var people: Array = []
+			fm.npc_provider = func(a):
+				var entries: Array = Story.plan(a, flags, 2, {}, "", []).entries
+				for e in entries: people.append([str(e[0]), e[1]])
+				return entries
+			fm.setup(area)
+			await get_tree().process_frame
+			var reached := _reach(fm)
+			var taken := {}
+			for p in people:
+				var id: String = p[0]
+				var at: Vector2i = p[1]
+				placed[id] = true
+				if taken.has(at) or not open_before.has(at): bad.append([area, id, "cell taken or not open"])
+				taken[at] = true
+				var talk := false
+				for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+					if reached.has(at + d): talk = true
+				if not talk: bad.append([area, id, "cannot be talked to"])
+				if not ids.has(id): continue
+				for door in fm.transitions.keys() + arrivals.get(area, []):
+					if maxi(absi(at.x - door.x), absi(at.y - door.y)) < 2: bad.append([area, id, "next to door/arrival %s" % door])
+			for c in open_before:
+				if not taken.has(c) and not reached.has(c): bad.append([area, "cut off", c])
+		for id in ids:
+			if not placed.has(id): bad.append([id, "never placed"])
+		_check("audit people %s: %d residents placed, nothing blocked %s" % [st, ids.size(), str(bad.slice(0, 12))], bad.is_empty())
+	fm.npc_provider = Callable()
+	GameState.data.flags = saved_flags
+
+func _reach(fm) -> Dictionary:
+	var reached := {fm.cell: true}
+	var queue: Array[Vector2i] = [fm.cell]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_back()
+		if fm.transitions.has(c): continue # stepping on a door leaves the area
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var n: Vector2i = c + d
+			if n.x < 0 or n.y < 0 or n.x >= fm.map_size.x or n.y >= fm.map_size.y or fm.solids.has(n) or reached.has(n): continue
+			reached[n] = true
+			queue.append(n)
+	return reached
 
 func _settle(main) -> void:
 	for i in range(40):

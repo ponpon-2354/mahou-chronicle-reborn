@@ -7,7 +7,7 @@ const FieldCommand = preload("res://scripts/ui/field_command.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
 const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
-const BUILD_ID = "slice315-exterior-20261130"
+const BUILD_ID = "slice317-people-20261130"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -260,7 +260,7 @@ func _on_field_interaction(kind: String, id: String) -> void:
 func _talk_student(id: String) -> void:
 	if ambient.talk_to(id): return
 	var key: String = ambient.personal_key(id, Story.stage(GameState.data.flags))
-	_say_once(Story.student_name(id.trim_prefix("npc.")), DataDB.text(key) if not key.is_empty() else "……")
+	_say_once(Story.speaker_name(id), DataDB.text(key) if not key.is_empty() else "……")
 
 func _talk_fixed(id: String) -> void:
 	if ambient.talk_to(id): return

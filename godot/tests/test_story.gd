@@ -45,6 +45,26 @@ func _run() -> void:
 			if s.name != "生徒" and not text.has(base + ".2"): lines_ok = false
 	_check("students: every stage has a personal line (named NPCs have at least two)", lines_ok)
 
+	# Slice 3.17: 20 teachers in lab_01..lab_20 and the students around campus.
+	var teachers: Array = _json("npc/teachers.json")
+	var campus: Array = _json("npc/campus.json")
+	var labs_ok: bool = teachers.size() == 20
+	for i in range(teachers.size()):
+		if str(teachers[i].id) != "npc.t%02d" % (i + 1) or str(teachers[i].area) != "lab_%02d" % (i + 1): labs_ok = false
+		if not str(teachers[i].art) in ["teacher_m", "teacher_f"] or str(teachers[i].title).is_empty(): labs_ok = false
+	_check("teachers: T01..T20 each in the lab of the same number, with a subject and teacher art", labs_ok)
+	var names := {}
+	var ids := {}
+	var every_line := true
+	for r in students + teachers + campus:
+		ids[r.id] = true
+		if r.name != "生徒": names[r.name] = int(names.get(r.name, 0)) + 1
+	for r in teachers + campus:
+		for st in stages:
+			if not text.has("%s.%s.1" % [r.id, st]): every_line = false
+	_check("residents: unique ids and names across students, teachers and campus", ids.size() == students.size() + teachers.size() + campus.size() and names.values().all(func(n): return n == 1))
+	_check("residents: every teacher and campus student has a line in all five stages", every_line)
+
 	var fixed_ok := true
 	for who in ["elena", "headmaster"]:
 		for st in stages:

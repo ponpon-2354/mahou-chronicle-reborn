@@ -17,6 +17,17 @@ static func student_name(short_id: String) -> String:
 		if str(s.id) == "npc." + short_id: return str(s.name)
 	return "生徒"
 
+# People who stay in one place (slice 3.17): the 20 teachers in their labs and the students around campus.
+static func residents() -> Array:
+	return DataDB.files.get("npc/teachers.json", []) + DataDB.files.get("npc/campus.json", [])
+
+# Name shown in the talk window. Teachers also show their subject, which is how a lab is identified.
+static func speaker_name(id: String) -> String:
+	for r in residents():
+		if str(r.id) == id:
+			return "%s先生（%s）" % [r.name, r.title] if r.has("title") else str(r.name)
+	return student_name(id.trim_prefix("npc."))
+
 static func _tint(value: Variant) -> Color:
 	if value is Array and value.size() == 3: return Color(float(value[0]), float(value[1]), float(value[2]))
 	return Color.WHITE
@@ -47,6 +58,8 @@ static func plan(area: String, flags: Dictionary, day: int, heard: Dictionary, p
 	for s in students:
 		var p: Dictionary = s.places.get(st, {})
 		if str(p.get("area", "")) == area: result.entries.append(_student_entry(s, p.cell))
+	for r in residents():
+		if str(r.area) == area: result.entries.append(_student_entry(r, r.cell))
 	var scene := {}
 	for rec in DataDB.files.get("ambient/ch01.json", []):
 		if str(rec.get("kind", "")) != "scene" or str(rec.area) != area or str(rec.stage) != st: continue

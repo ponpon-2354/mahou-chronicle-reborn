@@ -72,10 +72,28 @@ for path in sorted((DATA/'triggers').glob('*.json')):
         if not (DATA/'events'/f"{t.get('event')}.json").exists(): err(path.relative_to(ROOT), f"trigger {t.get('id')} names a missing event {t.get('event')}")
         for f in t.get('require_flags', []) + t.get('forbid_flags', []): used_flags.add(f)
         if 'rect' in t and not (isinstance(t['rect'], list) and len(t['rect']) == 4): err(path.relative_to(ROOT), f"trigger {t.get('id')} rect must be [x, y, w, h]")
+WALKABLE_GLYPHS = set('.:=C@')
 for s_row in load(DATA/'npc'/'students.json') or []:
     base = s_row.get('id', '')
     for st in ('s1', 's2', 's3', 's4', 's5'):
         if f'{base}.{st}.1' not in text: err('data/npc/students.json', f'{base} has no line for stage {st}')
+# Slice 3.17: teachers (teachers.json) and the students around campus (campus.json) stay in one cell.
+seen_ids, seen_cells = set(), set()
+grids = {r['id']: r['grid'] for part in ('honkan', 'annex', 'dorm') for r in load(DATA/'maps'/f'{part}.json') or []}
+for name in ('teachers', 'campus'):
+    where = f'data/npc/{name}.json'
+    for row in load(DATA/'npc'/f'{name}.json') or []:
+        base, area, (x, y) = row.get('id', ''), row.get('area'), row.get('cell', [-1, -1])
+        if base in seen_ids: err(where, f'duplicate id {base}')
+        seen_ids.add(base)
+        if (area, x, y) in seen_cells: err(where, f'{base} shares a cell with another resident')
+        seen_cells.add((area, x, y))
+        if area != 'tower':  # the one legacy area with residents has no grid
+            g = grids.get(area)
+            if g is None: err(where, f'{base} is in unknown area {area}')
+            elif not (0 <= y < len(g) and 0 <= x < len(g[y])) or g[y][x] not in WALKABLE_GLYPHS: err(where, f'{base} stands on a non-walkable cell {(x, y)}')
+        for st in ('s1', 's2', 's3', 's4', 's5'):
+            if f'{base}.{st}.1' not in text: err(where, f'{base} has no line for stage {st}')
 for f in sorted(used_flags-registered): err('data/flags.json',f'used flag is not registered: {f}')
 for f in sorted(registered-used_flags): warn('data/flags.json',f'registered flag is unused: {f}')
 encounters=load(DATA/'maps/encounters.json') or {}

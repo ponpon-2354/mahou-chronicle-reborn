@@ -1,0 +1,22 @@
+[
+  {"id": "npc.t01", "name": "バルド", "title": "元素魔法・主任", "art": "teacher_m", "area": "lab_01", "cell": [4, 5]},
+  {"id": "npc.t02", "name": "イリス", "title": "元素魔法・担当", "art": "teacher_f", "area": "lab_02", "cell": [4, 5]},
+  {"id": "npc.t03", "name": "マルタ", "title": "治癒術・主任", "art": "teacher_f", "area": "lab_03", "cell": [4, 5]},
+  {"id": "npc.t04", "name": "ポーラ", "title": "治癒術・担当", "art": "teacher_f", "area": "lab_04", "cell": [4, 5]},
+  {"id": "npc.t05", "name": "オズワルド", "title": "召喚契約・主任", "art": "teacher_m", "area": "lab_05", "cell": [4, 5]},
+  {"id": "npc.t06", "name": "コリン", "title": "召喚契約・担当", "art": "teacher_m", "area": "lab_06", "cell": [4, 5]},
+  {"id": "npc.t07", "name": "ヒューゴ", "title": "結界防護・主任", "art": "teacher_m", "area": "lab_07", "cell": [4, 5]},
+  {"id": "npc.t08", "name": "ダリア", "title": "結界防護・担当", "art": "teacher_f", "area": "lab_08", "cell": [4, 5]},
+  {"id": "npc.t09", "name": "セドリック", "title": "変成錬金・主任", "art": "teacher_m", "area": "lab_09", "cell": [4, 5]},
+  {"id": "npc.t10", "name": "フェリクス", "title": "変成錬金・担当", "art": "teacher_m", "area": "lab_10", "cell": [4, 5]},
+  {"id": "npc.t11", "name": "ベアトリス", "title": "魔法薬・主任", "art": "teacher_f", "area": "lab_11", "cell": [4, 5]},
+  {"id": "npc.t12", "name": "ハンナ", "title": "魔法薬・担当", "art": "teacher_f", "area": "lab_12", "cell": [4, 5]},
+  {"id": "npc.t13", "name": "ルシアン", "title": "占星予知・主任", "art": "teacher_m", "area": "lab_13", "cell": [4, 5]},
+  {"id": "npc.t14", "name": "ノルン", "title": "占星予知・担当", "art": "teacher_f", "area": "lab_14", "cell": [4, 5]},
+  {"id": "npc.t15", "name": "ジル", "title": "幻影精神・主任", "art": "teacher_f", "area": "lab_15", "cell": [4, 5]},
+  {"id": "npc.t16", "name": "エミール", "title": "幻影精神・担当", "art": "teacher_m", "area": "lab_16", "cell": [4, 5]},
+  {"id": "npc.t17", "name": "レオナ", "title": "魔導具工学・主任", "art": "teacher_f", "area": "lab_17", "cell": [4, 5]},
+  {"id": "npc.t18", "name": "ガンツ", "title": "魔導具工学・担当", "art": "teacher_m", "area": "lab_18", "cell": [4, 5]},
+  {"id": "npc.t19", "name": "ユーディット", "title": "古代魔法史・主任", "art": "teacher_f", "area": "lab_19", "cell": [4, 5]},
+  {"id": "npc.t20", "name": "モーリス", "title": "古代魔法史・担当", "art": "teacher_m", "area": "lab_20", "cell": [4, 5]}
+]
