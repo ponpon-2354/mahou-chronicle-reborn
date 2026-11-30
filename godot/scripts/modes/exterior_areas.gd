@@ -124,11 +124,14 @@ static func _building(cv: Canvas, cells: Rect2i, opts: Dictionary) -> void:
 		for dx in range(left + 40, right - 72, 96):
 			cv.part("硝子窓" if window == "" else window, dx + 16, ridge + 30)
 			cv.part("玄関の三角屋根", dx, ridge + 8)
+	# no window half hidden behind a tower
+	var tower_xs: Array = (opts.get("towers", []) + opts.get("fronted", [])).map(func(t): return int(float(t) * 16.0 + 8.0))
 	if window != "":
 		var rows_y: Array = [base - wall_h + (14 if wall_h >= 64 else 8)]
 		if storeys == 2: rows_y.append(wall_top + 14)
 		for row in range(rows_y.size()):
 			for wx in range(left + 24, right - 40, 48):
+				if tower_xs.any(func(t: int): return absi(wx + 16 - t) < 40): continue
 				if row == 0 and door_x.any(func(d: int): return absi(wx + 16 - d) < 44): continue
 				cv.part(window, wx, rows_y[row])
 	for g in opts.get("gables", []):
@@ -195,8 +198,7 @@ static func _front(cv: Canvas, reserved: Dictionary, solids: Dictionary) -> void
 	var star_tower := _R(27,12,13,7)
 	# 本館 with the 大扉 (cells 19-21), arcade and two round towers
 	_building(cv, lobby, {"doors": [[20.0, "正面大扉"]], "window": "", "towers": []})
-	for wx in range(24, 232, 48): cv.part("鎧戸の窓", wx, 62)
-	for wx in range(400, 616, 48): cv.part("鎧戸の窓", wx, 62)
+	for wx in [96, 136, 496, 536]: cv.part("鎧戸の窓", wx, 62)
 	for ax in [232, 360]: cv.part("回廊のアーチ", ax, 64)
 	cv.part("玄関の三角屋根", 328 - 32, 34)
 	for tx in [3, 12, 28, 37]:
@@ -205,9 +207,8 @@ static func _front(cv: Canvas, reserved: Dictionary, solids: Dictionary) -> void
 	cv.part("石段 広", 296, 112, cv.deco)
 	# 礼拝堂 exterior
 	_building(cv, chapel, {"doors": [[7.0, "正面大扉"]], "window": "灯りの窓", "gables": [7.0, 12.5], "towers": [1.5]})
-	cv.part("硝子窓", 7 * 16 - 8, 11 * 16 + 22)
 	# 星見の塔: a tall round tower in front of its keep, door at cell (33,18)
-	_building(cv, star_tower, {"window": "鎧戸の窓"})
+	_building(cv, star_tower, {"window": "鎧戸の窓", "fronted": [33.0]})
 	cv.part("塔", 33 * 16 + 8 - 24, 19 * 16 - 112)
 	cv.part("通用口 扉", 33 * 16 - 8, 19 * 16 - 48)
 	_edges(cv, solids, [lobby, chapel, star_tower], true, false, false)

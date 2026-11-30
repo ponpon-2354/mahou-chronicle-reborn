@@ -3,6 +3,8 @@ extends Node
 # plus save and title. It is a DQ window held in main.dialogue_box, so the field stays
 # where it is underneath, and movement and talking stay locked while it is open.
 
+const Campus = preload("res://scripts/core/campus.gd")
+const CampusMap = preload("res://scripts/ui/campus_map.gd")
 const DQWindow = preload("res://scripts/ui/dq_window.gd")
 # Equipment data is not in the game yet: these are the slots shown, all empty.
 const EQUIP_SLOTS := ["武器", "防具"]
@@ -30,6 +32,7 @@ func _open(lines: Array, columns := 2) -> GridContainer:
 	for control in main.field_controls: control.hide()
 	if main.dialogue_box: main.dialogue_box.queue_free()
 	main.dialogue_body = null
+	if is_instance_valid(main.place_banner): main.place_banner.hide()
 	var panel := DQWindow.box(main.ui_layer)
 	panel.anchor_left = .06; panel.anchor_right = .94; panel.anchor_top = .04; panel.anchor_bottom = .96
 	main.dialogue_box = panel; _panel = panel
@@ -69,7 +72,8 @@ func _joined_indices() -> Array[int]:
 # ---- top level ----
 
 func show_root() -> void:
-	var list := _open(["コマンド", "所持金 %dG" % GameState.data.gold])
+	var list := _open(["所持金 %dG　　現在地：%s" % [GameState.data.gold, Campus.area_name(_area())], "目的：%s" % objective().text])
+	_button(list, "地図", show_map)
 	_button(list, "じゅもん", show_casters)
 	_button(list, "どうぐ", show_items)
 	_button(list, "つよさ", show_status)
@@ -78,6 +82,44 @@ func show_root() -> void:
 	_button(list, "タイトルへ", main.show_title)
 	_button(list, "戻る", close)
 	_focus_first(list)
+
+# ---- 地図 ----
+
+func _area() -> String:
+	return main.field_map.area_id if is_instance_valid(main.field_map) else ""
+
+func objective() -> Dictionary:
+	return Campus.objective(GameState.data.flags, int(GameState.data.day))
+
+# page -1 opens the most detailed page that shows the player.
+func show_map(page := -1) -> void:
+	var here := _area()
+	var goal := objective()
+	if page < 0:
+		page = 0
+		for i in [1, 3]:
+			if CampusMap.box_of(Campus.boxes(i), here) >= 0 and not here.begins_with("out_"): page = i
+	for control in main.field_controls: control.hide()
+	if main.dialogue_box: main.dialogue_box.queue_free()
+	main.dialogue_body = null
+	if is_instance_valid(main.place_banner): main.place_banner.hide()
+	var panel := DQWindow.box(main.ui_layer)
+	panel.anchor_left = .04; panel.anchor_right = .96; panel.anchor_top = .01; panel.anchor_bottom = .99
+	main.dialogue_box = panel; _panel = panel
+	var column := VBoxContainer.new(); column.add_theme_constant_override("separation", 2); panel.add_child(column)
+	_label(column, "目的：%s" % goal.text)
+	var route: Array = Campus.route(main.field_map._table, here, str(goal.area)) if is_instance_valid(main.field_map) else []
+	var where := "現在地：%s" % Campus.area_name(here)
+	if route.size() > 1: where += "　→ 次は「%s」へ" % Campus.area_name(str(route[1]))
+	elif str(goal.area) == here: where += "（目的地）"
+	_label(column, where).add_theme_font_size_override("font_size", 10)
+	var view := CampusMap.new(); view.name = "CampusMap"; view.page = page; view.here = here; view.target = str(goal.area)
+	view.size_flags_vertical = Control.SIZE_EXPAND_FILL; column.add_child(view)
+	var row := HBoxContainer.new(); column.add_child(row)
+	for i in range(Campus.PAGES.size()):
+		_button(row, Campus.PAGES[i], show_map.bind(i), i != page).custom_minimum_size = Vector2(56, 24)
+	_button(row, "もどる", show_root).custom_minimum_size = Vector2(56, 24)
+	row.get_child(row.get_child_count() - 1).grab_focus()
 
 # ---- じゅもん ----
 

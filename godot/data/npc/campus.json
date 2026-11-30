@@ -17,7 +17,7 @@
   {"id": "npc.leon", "name": "レオン", "art": "student_m2", "area": "cls_08", "cell": [1, 7], "tint": [1.0, 0.85, 1.0]},
   {"id": "npc.teo", "name": "テオ", "art": "student_m", "area": "cls_09", "cell": [1, 7], "tint": [0.9, 0.95, 1.0]},
   {"id": "npc.maya", "name": "マヤ", "art": "student_f", "area": "cls_10", "cell": [1, 7], "tint": [1.0, 0.95, 0.85]},
-  {"id": "npc.lutz", "name": "ルッツ", "art": "student_m2", "area": "lib_main", "cell": [8, 12], "tint": [0.95, 0.9, 0.8]},
+  {"id": "npc.lutz", "name": "ルッツ", "art": "student_m2", "area": "lib_main", "cell": [17, 12], "tint": [0.95, 0.9, 0.8]},
   {"id": "npc.emma", "name": "エマ", "art": "student_f", "area": "lib_main", "cell": [22, 9], "tint": [0.9, 0.95, 1.0]},
   {"id": "npc.oscar", "name": "オスカー", "art": "student_m", "area": "lib_main", "cell": [30, 16], "tint": [0.8, 0.9, 0.85]},
   {"id": "npc.vera", "name": "ヴェラ", "art": "student_f2", "area": "lib_upper", "cell": [10, 7], "tint": [0.9, 0.85, 0.95]},

@@ -51,14 +51,14 @@ ROOM_ITEMS = {
     203: ('花瓶 白 黄花', '旅行鞄 赤褐', '木箱 空'), 204: ('杖立て', '樽', '箒立て'), 205: ('本の山 高', '油ランプ', '本の山 中'), 206: ('竪琴', '大桶', '本の山 低'),
     208: ('写真立て', '花瓶 緑 青花', '書類'), 209: ('惑星儀 小', '木箱', '鳥籠 卓上'),
     210: ('穀物袋 開', '学生鞄', '地球儀'), 211: ('将棋盤風の遊戯盤', '木箱', '書類'),
-    212: ('鉢植え 小 葉', '乳鉢', '薬草棚'), 213: ('書類', '木箱 空', '箒立て'),
+    212: ('鉢植え 小 葉', '乳鉢', '薬瓶台車'), 213: ('書類', '木箱 空', '箒立て'),
     214: ('傘立て', '旅行鞄 青', '杖掛け'), 215: ('毛糸玉', '書類', '布の棚'),
     216: ('天球儀', '望遠鏡', '果物籠'), 217: ('本の山 中', '筆立て', '書類'),
     218: ('本の山 低', '呼び鈴', '書類'), 219: ('画架', '旅行鞄 青', '木箱'),
     220: ('ティーセット', '丸椅子', '皿'), 221: ('花瓶 白 黄花', '姿見', '本の山 低'),
-    222: ('本の山 中', '黒板 中 文章', '目覚まし時計'), 223: ('穀物袋 開', '羽ペンと手紙', '書類'),
+    222: ('本の山 中', '学生鞄', '目覚まし時計'), 223: ('穀物袋 開', '羽ペンと手紙', '書類'),
     224: ('料理の皿', '小麦袋', '魔導書'), 225: ('巻物の束', '湯呑みと受皿', '鉢植え 小 茂み'),
-    226: ('手燭', '水晶玉 紫', '本の山 低'), 227: ('仕切り縄', '実技の的 水晶', '木箱 林檎'),
+    226: ('手燭', '水晶玉 紫', '本の山 低'), 227: ('木箱 空', '実技の的 水晶', '木箱 林檎'),
 }
 
 
@@ -70,7 +70,7 @@ def room_rows(kind, num):
     """Room rows for the standard room 'kind' (N/S) with the 3 special layouts (203, 207, 228)."""
     if num == 203:  # 主人公の部屋（北型の専用図）
         return ['###########', '#####W#####', '#HTT.a.TTH#', '#H.......H#', '#B.:::::.B#',
-                '#H..:::..H#', '#H..:::..H#', '#B.b.@.c.B#', '#####D#####']
+                '#H.:::::.H#', '#H.:::::.H#', '#B.b.@.c.B#', '#####D#####']
     if num == 207:  # 空室・予備寝具置場（専用図）
         return ['###########', '#####W#####', '#.BB...HH.#', '#......HH.#', '#.........#',
                 '#.BB...TT.#', '#.BB...TT.#', '#....@....#', '#####D#####']
@@ -90,6 +90,10 @@ def room(num, kind, decor_art='窓とカーテン 青'):
         furn = room_furn(BED_COLORS[num % 4], a, b, c)
     decor = [(decor_art, 4, 1, 3, 1)] if kind == 'N' and num != 228 else []
     return rows, furn, decor
+
+
+def room_name(num):
+    return f'第1寮 {num}号室'
 
 
 def lounge_1f(name, decor, furn_extra=None):
@@ -115,11 +119,11 @@ def lounge_1f(name, decor, furn_extra=None):
         g[15][x] = 'B'
     for x in range(26, 29):
         g[15][x] = 'B'
-    for x in range(12, 16):
+    for x in range(9, 13):  # clear of the way in from the door (15,18)
         g[16][x] = 'T'
     furn = {'S': '長椅子 赤', 'T': '長食卓 樫', 'B': '本棚 幅広'}
     furn.update(furn_extra or {})
-    return mk(name, '談話室', 'dorm', [''.join(r) for r in g], furn, decor=decor, spawn=(15, 17))
+    return mk(name, f'第{name[1]}寮1F 談話室', 'dorm', [''.join(r) for r in g], furn, decor=decor, spawn=(15, 17))
 
 
 def stair_hall_2f():
@@ -191,7 +195,7 @@ def dorm_2f_corridor():
 def build_dorm(n):
     """第2〜6寮: 1F談話室, 2F廊下, 男子室 (rm), 女子室 (rw). Only these four are walkable (design 2-8-6)."""
     lounge_1f(f'd{n}_f1', [('掲示板 大', 9, 1, 3, 1)])
-    mk(f'd{n}_f2', f'第{n}寮2F廊下', 'dorm', dorm_2f_corridor(), {'S': '長椅子 木', 'B': '本棚 低'}, spawn=(15, 8))
+    mk(f'd{n}_f2', f'第{n}寮2F 廊下', 'dorm', dorm_2f_corridor(), {'S': '長椅子 木', 'B': '本棚 低'}, spawn=(15, 8))
     for sex, rid in (('男子', f'd{n}_rm'), ('女子', f'd{n}_rw')):
         mk(rid, f'第{n}寮 {sex}室', 'dorm', ROOM_N, room_furn(BED_COLORS[n % 4], '本の山 低', '木箱', '木箱'),
            decor=[('窓とカーテン 青', 4, 1, 3, 1)], spawn=(5, 7))
@@ -199,21 +203,21 @@ def build_dorm(n):
 
 def build_dorm1():
     """第1寮 (41 areas): 1F, 2F stair hall, two corridors, 28 rooms, wash/wc/bath, warden, study, d1_up (3F)."""
-    lounge_1f('d1_f1', [('暖炉 石', 14, 1, 3, 1), ('掲示板 大', 4, 1, 3, 1), ('世界地図', 24, 1, 3, 1)])
-    mk('d1_f2', '第1寮2F階段ホール', 'stair_hall', stair_hall_2f(),
-       {'S': '長椅子 赤', 'T': '丸卓 食事'}, decor=[('掲示板 大', 9, 1, 3, 1), ('丸時計', 19, 1, 2, 1)], spawn=(15, 14))
+    lounge_1f('d1_f1', [('暖炉 石', 19, 1, 4, 1), ('掲示板 大', 4, 1, 3, 1), ('世界地図', 24, 1, 3, 1)])
+    mk('d1_f2', '第1寮2F 階段ホール', 'stair_hall', stair_hall_2f(),
+       {'S': '長椅子 赤', 'S1': '足置き 赤', 'T': '丸卓 食事', 'T1': '飾り卓 花瓶'}, decor=[('掲示板 大', 9, 1, 3, 1), ('丸時計', 19, 1, 2, 1)], spawn=(15, 14))
     male_n = [(41, 201), (35, 202), (29, 203), (23, 204), (17, 205), (11, 206), (5, 207)]
     male_s = [(41, 208), (35, 209), (29, 210), (23, 211), (17, 212), (11, 213), (5, 214)]
     fem_n = [(5, 215), (11, 216), (17, 217), (23, 218), (29, 219), (35, 220), (41, 221)]
     fem_s = [(5, 222), (11, 223), (17, 224), (23, 225), (29, 226), (35, 227), (41, 228)]
-    mk('d1_2m', '第1寮2F男子廊下', 'dorm', corridor_2m_2w(male_n, male_s), {'S': '長椅子 木'}, spawn=(29, 2))
-    mk('d1_2w', '第1寮2F女子廊下', 'dorm', corridor_2m_2w(fem_n, fem_s), {'S': '長椅子 木'}, spawn=(29, 2))
+    mk('d1_2m', '第1寮2F 男子廊下', 'dorm', corridor_2m_2w(male_n, male_s), {'S': '長椅子 木'}, spawn=(29, 2))
+    mk('d1_2w', '第1寮2F 女子廊下', 'dorm', corridor_2m_2w(fem_n, fem_s), {'S': '長椅子 木'}, spawn=(29, 2))
     for x, num in male_n + fem_n:
         rows, furn, decor = room(num, 'N')
-        mk(f'd1_{num}', f'第1寮2F {num}号室', 'dorm', rows, furn, decor=decor, spawn=(5, 7))
+        mk(f'd1_{num}', room_name(num), 'dorm', rows, furn, decor=decor, spawn=(5, 7))
     for x, num in male_s + fem_s:
         rows, furn, decor = room(num, 'S')
-        mk(f'd1_{num}', f'第1寮2F {num}号室', 'dorm', rows, furn, decor=decor, spawn=(5, 2))
+        mk(f'd1_{num}', room_name(num), 'dorm', rows, furn, decor=decor, spawn=(5, 2))
     wash_m = ['###############', '##D#WWWWWWW#D##', '#.@.TTTTTTT.@.#', '#.............#', '#.............#',
               '#............@D', '#.............#', '#.............#', '#...TT...BB...#', '#.............#', '###############']
     wash_w = ['###############', '##D#WWWWWWW#D##', '#.@.TTTTTTT.@.#', '#.............#', '#.............#',
@@ -221,25 +225,39 @@ def build_dorm1():
     wc = ['#########', '#########', '#S.S.S.S#', '#.......#', '#.......#', '#TT...TT#', '#.......#', '#...@...#', '####D####']
     bath = ['###########', '###########', '#S#S#S#S#S#', '#.#.#.#.#.#', '#.........#', '#.........#',
             '#B.......B#', '#....@....#', '#####D#####']
-    warden = ['###########', '###########', '#BB..W.HH.#', '#B.....HH.#', '#...C.....#', '#..TTT....#',
+    warden = ['###########', '###########', '#BB....HH.#', '#B.....HH.#', '#...C.....#', '#..TTT....#',
               '#S......S.#', '#....@....#', '#####D#####']
-    study = ['###############', '###############', '#BBB.WWWWW.BBB#', '#.............#', '#.TTT.....TTT.#',
+    study = ['###############', '###############', '#BBB.......BBB#', '#.............#', '#.TTT.....TTT.#',
              '#.SSS.....SSS.#', '#.....:::.....#', '#.TT..:::..TT.#', '#.SS..:::..SS.#', '#......@......#', '#######D#######']
     up = ['###############', '#####WWWWW#####', '#.............#', '#.............#', '#' + '.' * 11 + '###',
           '#' + '.' * 12 + '##', '#.............#', '#.............#', '#......@......#', '#######D#######']
-    mk('d1_2m_wash', '第1寮2F男子洗面所', 'corridor', wash_m, {'T': '洗面台', 'B': '洗濯物干し'}, decor=[('鏡台', 6, 0, 1, 1)], spawn=(2, 2))
-    mk('d1_2w_wash', '第1寮2F女子洗面所', 'corridor', wash_w, {'T': '洗面台', 'B': '洗濯物干し'}, spawn=(2, 2))
-    mk('d1_2m_wc', '第1寮2F男子便所', 'corridor', wc, {'S': '丸椅子', 'T': '石鹸置き'}, spawn=(4, 7))
-    mk('d1_2w_wc', '第1寮2F女子便所', 'corridor', wc, {'S': '丸椅子', 'T': '石鹸置き'}, spawn=(4, 7))
+    mk('d1_2m_wash', '第1寮2F男子洗面所', 'corridor', wash_m, {'T': '洗面台', 'B': '洗濯物干し'}, decor=[('楕円鏡', x, 1, 1, 1) for x in (5, 9)], spawn=(2, 2))
+    mk('d1_2w_wash', '第1寮2F女子洗面所', 'corridor', wash_w, {'T': '洗面台', 'B': '洗濯物干し'}, decor=[('楕円鏡', x, 1, 1, 1) for x in (5, 9)], spawn=(2, 2))
+    mk('d1_2m_wc', '第1寮2F男子便所', 'corridor', wc, {'S': '丸椅子', 'T': '洗面台'}, spawn=(4, 7))
+    mk('d1_2w_wc', '第1寮2F女子便所', 'corridor', wc, {'S': '丸椅子', 'T': '洗面台'}, spawn=(4, 7))
     mk('d1_2m_bath', '第1寮2F男子湯浴み室', 'corridor', bath, {'B': '湯桶', 'S': '脱衣かご'}, spawn=(5, 7))
     mk('d1_2w_bath', '第1寮2F女子湯浴み室', 'corridor', bath, {'B': '湯桶', 'S': '脱衣かご'}, spawn=(5, 7))
     mk('d1_2warden', '第1寮 寮監室', 'dorm', warden,
-       {'B': '箪笥 樫', 'H': '寝台 緑', 'T': '教師机', 'S': '椅子 奥向き', 'W': '窓とカーテン 白'}, spawn=(5, 7))
+       {'B': '箪笥 樫', 'H': '寝台 緑', 'T': '教師机', 'S': '椅子 奥向き'}, spawn=(5, 7))
     mk('d1_2study', '第1寮2F自習談話室', 'dorm', study,
-       {'B': '本棚 細', 'T': '寮机 樫', 'S': '椅子 奥向き', 'W': '掲示板 大'}, spawn=(7, 9))
+       {'B': '本棚 細', 'T': '寮机 樫', 'S': '椅子 奥向き'}, decor=[('掲示板 大', 5, 1, 5, 1)], spawn=(7, 9))
     mk('d1_up', '第1寮 上階の踊り場（3階）', 'stair_hall', up, {'W': '窓とカーテン 白'}, spawn=(7, 8))
-    # 203 is the hero's room: its left-top bed (1,2)〜(1,3) is the sleeping place (design 2-8-5)
-    G.find('d1_203')['places'] = [[1, 2, 'dorm', 'dorm'], [1, 3, 'dorm', 'dorm']]
+    # 203 is the hero's room: its left-top bed (1,2)-(1,3) is the sleeping place (design 2-8-5), see mark_beds
+    hero = G.find('d1_203')
+    hero['places'] = [[1, 2, 'dorm', 'dorm'], [1, 3, 'dorm', 'dorm']]
+    hero['art_at'] = {(1, 2): '寝台 黄'}  # the only yellow bed of the school
+
+
+def mark_beds():
+    """Every other bed answers when examined, so the hero's bed cannot be mistaken for one (slice 3.18)."""
+    for a in G.AREAS:
+        if a['id'] not in DORM_IDS or a['look'] != 'dorm':
+            continue
+        taken = {tuple(p[:2]) for p in a['places']}
+        for y, row in enumerate(a['grid']):
+            for x, ch in enumerate(row):
+                if ch == 'H' and (x, y) not in taken:
+                    a['places'].append([x, y, 'sign', 'sign.bed203' if a['id'] == 'd1_203' else 'sign.bed'])
 
 
 def build_outside():
@@ -276,7 +294,7 @@ def build_outside():
         lobby[7][x + 14] = 'S'
     mk('bath_lobby', '大浴場・休憩所', 'corridor', [''.join(r) for r in lobby],
        {'T': '配膳カウンター', 'S': '長椅子 木'}, spawn=(10, 9))
-    for rid, name in (('bath_m', '男湯'), ('bath_w', '女湯')):
+    for rid, name in (('bath_m', '大浴場・男湯'), ('bath_w', '大浴場・女湯')):
         b = [['#'] * 17 for _ in range(13)]
         for y in range(1, 12):
             for x in range(1, 16):
@@ -336,6 +354,7 @@ def main():
         build_dorm(n)
     build_outside()
     build_links()
+    mark_beds()
     dorm_set = set(DORM_IDS)
     annex = [a for a in G.AREAS if a['id'] not in dorm_set]
     dorm = [a for a in G.AREAS if a['id'] in dorm_set]

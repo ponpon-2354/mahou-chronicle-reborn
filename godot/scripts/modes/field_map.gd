@@ -23,7 +23,7 @@ const INTERIORS := {
 	"dorm": {"floor":"木床 明", "wall":"壁 壁紙 緑ダマスク", "rug":"夜空の青", "window":"角窓 昼", "banner":"旗 赤 星", "windows":[2,10,14,22], "rugs":[Rect2i(4,3,4,2),Rect2i(11,3,4,2),Rect2i(9,8,6,4)], "deco":[["肖像 金髪の令嬢",6],["旗 青 月",18]]},
 	"shop": {"floor":"木床 赤褐", "wall":"壁 木骨漆喰", "rug":"", "window":"角窓 昼", "banner":"旗 青 月", "windows":[3,15], "rugs":[], "deco":[]},
 	"tower": {"floor":"石畳 灰", "wall":"壁 大石積み 灰", "rug":"", "window":"アーチ窓 昼", "banner":"旗 紫 杖", "windows":[5,10], "rugs":[], "deco":[]},
-	"basement": {"floor":"地下石 苔", "wall":"壁 地下の岩壁", "rug":"", "window":"", "banner":"旗 赤褐 炎", "windows":[], "rugs":[], "deco":[["松明",3],["松明",17]]},
+	"basement": {"floor":"地下石 苔", "wall":"壁 地下の岩壁", "rug":"", "window":"", "banner":"旗 赤褐 炎", "windows":[], "rugs":[], "deco":[["松明",2],["松明",13]]},
 	# 屋内訓練場 (slice 3.14). Outdoor areas do not use this table (exterior_areas.gd).
 	"yard": {"floor":"土間", "wall":"壁 乱石積み", "rug":"", "window":"", "banner":"", "windows":[], "banners":[], "rugs":[], "deco":[]},
 	# Slice 3.12 main building (本館). Grid maps take their look from honkan.json; "stairs" is the stair part.
@@ -34,7 +34,7 @@ const INTERIORS := {
 	"library": {"floor":"木床 赤褐", "wall":"壁 羽目板 明", "rug":"生成り草花", "window":"窓とカーテン 緑", "banner":"旗 緑 大樹", "stairs":"大理石階段", "windows":[4,12,20,28,36], "banners":[], "deco":[["肖像 黒髪の魔女",8]]},
 	"lib_upper": {"floor":"木床 暗", "wall":"壁 羽目板 暗", "rug":"生成り草花", "window":"窓とカーテン 緑", "banner":"旗 緑 大樹", "windows":[6,18,30], "banners":[], "deco":[["壁棚 本",12]]},
 	"north": {"floor":"石畳 茶", "wall":"壁 赤レンガ", "rug":"", "window":"角窓 昼", "banner":"旗 緑 大樹", "stairs":"石階段 上り", "windows":[4,26], "banners":[15], "deco":[]},
-	"infirmary": {"floor":"大理石 白", "wall":"壁 漆喰 生成り", "rug":"", "window":"角窓 昼", "banner":"旗 白 本", "windows":[4,11], "banners":[], "deco":[["薔薇",7]]},
+	"infirmary": {"floor":"大理石 白", "wall":"壁 漆喰 生成り", "rug":"", "window":"角窓 昼", "banner":"旗 白 本", "windows":[4,11], "banners":[], "deco":[["植物図",7]]},
 	"council": {"floor":"木床 縦板", "wall":"壁 木骨漆喰", "rug":"", "window":"角窓 昼", "banner":"旗 青緑 雫", "windows":[4,10], "banners":[], "deco":[["風景画 静物",7]]},
 	"meeting": {"floor":"木床 暗", "wall":"壁 鏡板 暗", "rug":"夜空の青", "window":"窓とカーテン 紫 夜", "banner":"旗 黒 梟", "windows":[3,11], "banners":[], "deco":[]},
 	"stair_hall": {"floor":"木床 暗", "wall":"壁 羽目板 暗", "rug":"王宮の赤", "window":"窓とカーテン 白", "banner":"旗 黒 梟", "windows":[2,10,18,26], "banners":[], "deco":[["肖像 白髭の学長",6],["肖像 赤毛の騎士",14],["肖像 黒髪の魔女",22]]},
@@ -45,7 +45,7 @@ const INTERIORS := {
 # Interior furniture art, one part name per entry of MAPS[area].objects (same order). A leading "*"
 # crops a wider part to the footprint width (used for bookshelf rows so they read as one wall).
 const INTERIOR_FURN := {
-	"tower": ["宝箱","*高本棚 混在"],
+	"tower": ["宝箱","本棚 細"],
 	"basement": ["柱 暗木","柱 石","旗 赤褐 炎","木箱 林檎","木箱 芋","樽","大桶","横倒し酒樽","木箱 空","大桶","銭函"],
 }
 const WALKS = [preload("res://assets/sprites/sfc/hero_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_m_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_f_walk_sfc.png")]
@@ -79,7 +79,7 @@ const ARENA_STANDS_RADIUS := 8.7
 const VIEW_TILES := Vector2i(30, 16)
 const MAPS := {
 	"tower": {"size":Vector2i(16,13),"floor":19,"spawn":Vector2i(2,10),"transitions":{Vector2i(6,12):["out_front",Vector2i(33,19)]},"objects":[["chest",Vector2i(12,8),"chest","tower_chest"],["bookshelf_tall",Vector2i(3,1)]]},
-	"basement": {"size":Vector2i(20,13),"floor":11,"spawn":Vector2i(2,2),"transitions":{Vector2i(0,2):["m1_north",Vector2i(15,9)]},"objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(14,4)],["banner",Vector2i(9,3)],["crate",Vector2i(4,1)],["crate",Vector2i(5,1)],["barrel",Vector2i(7,1)],["jar",Vector2i(12,1)],["barrel",Vector2i(1,11)],["crate",Vector2i(2,11)],["jar",Vector2i(17,11)],["crate",Vector2i(18,11)]]},
+	"basement": {"size":Vector2i(20,13),"floor":11,"spawn":Vector2i(2,2),"transitions":{Vector2i(0,2):["m1_north",Vector2i(15,9)]},"objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(14,4)],["banner",Vector2i(9,-1)],["crate",Vector2i(4,1)],["crate",Vector2i(5,1)],["barrel",Vector2i(7,1)],["jar",Vector2i(12,1)],["barrel",Vector2i(1,11)],["crate",Vector2i(2,11)],["jar",Vector2i(17,11)],["crate",Vector2i(18,11)]]},
 	"arena": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(14,11),"transitions":{},"objects":[]},
 	"forest": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,34),"transitions":{Vector2i(24,35):["out_east",Vector2i(39,28)]},"objects":[]},
 	"cave": {"size":Vector2i(28,18),"floor":1,"spawn":Vector2i(1,14),"transitions":{Vector2i(0,14):["out_front",Vector2i(39,10)]},"objects":[["rock",Vector2i(8,12)],["rock",Vector2i(5,11)],["rock",Vector2i(16,5)],["rock",Vector2i(12,6)],["rock",Vector2i(20,14)],["rock",Vector2i(18,11)],["rock",Vector2i(26,2)],["rock",Vector2i(22,6)]]}
@@ -111,6 +111,7 @@ var camera: Camera2D
 var held_direction := ""
 var queued_direction := ""
 var blocker: Callable # main returns true while an event/dialogue owns the player
+var _art_rects: Array[Rect2] = [] # what already stands against the north wall (pixels)
 var npc_sprites: Array = [] # {sprite, cell} for idle stepping
 # main sets this: area id -> placements for the students and ambient talk [kind, cell, art, tint] (ambient_talk.gd).
 var npc_provider: Callable
@@ -152,6 +153,10 @@ func setup(area: Variant = "out_front", spawn: Vector2i = Vector2i(-1,-1)) -> vo
 	position = Vector2.ZERO
 	for child in get_children(): remove_child(child); child.free()
 	leader=null; camera=null; followers.clear(); history.clear(); party_sprites.clear(); npc_sprites.clear(); solids.clear(); places.clear(); transitions.clear(); pending_transition=false; walking=false; held_direction=""; queued_direction=""
+	# Nothing may show outside the map: trees and hedges of the outdoor edges lean over it, and a view that is
+	# wider or taller than the map would show them in the black border (slice 3.18).
+	RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, Rect2(0, _view_top(), map_size.x*TILE, map_size.y*TILE-_view_top()))
+	RenderingServer.canvas_item_set_clip(get_canvas_item(), true)
 	_build_map()
 	if cell.x<0 or cell.y<0 or cell.x>=map_size.x or cell.y>=map_size.y or solids.has(cell): cell=spec.spawn
 	call_deferred("_build_party_sprites")
@@ -203,7 +208,6 @@ func _build_map() -> void:
 				if Vector2i(x,y) in [Vector2i(21,17),Vector2i(27,19),Vector2i(22,21),Vector2i(26,16)]: tile_index=10 if (x+y)%2==0 else 22
 			elif x==0 or y==0 or x==map_size.x-1 or y==map_size.y-1: tile_index=2
 			if area_id=="basement" and Vector2i(x,y)==Vector2i(0,2): tile_index=6
-			if area_id=="basement" and Vector2i(x,y)==Vector2i(17,2): tile_index=21
 			if area_id=="cave":
 				tile_index=2
 				for rect in CAVE_FLOOR:
@@ -227,6 +231,7 @@ func _build_map() -> void:
 					_add_tile(CASTLE,tile_index,c)
 			var blocked=tile_index in [6,7,8,10,12,22] if forest else tile_index in [2,3,4,13,15,16,20,21]
 			if blocked and not (spec.transitions as Dictionary).has(c): solids[c]=true
+	_art_rects.clear()
 	if INTERIORS.has(look_id): _build_north_wall()
 	for key in spec.transitions: transitions[key]=spec.transitions[key]
 	for i in range(spec.objects.size()):
@@ -265,7 +270,9 @@ func _build_map() -> void:
 	for entry in _npcs_for(spec): _add_npc(str(entry[0]),entry[1],str(entry[2]) if entry.size()>2 else "",entry[3] if entry.size()>3 else Color.WHITE)
 	if forest:
 		if not _flag("ch01.exam.passed"): _add_golem()
-	if area_id=="basement": places[Vector2i(17,2)]=["npc","sealed_door"]
+	if area_id=="basement":
+		places[Vector2i(17,0)]=["npc","sealed_door"]
+		_wall_art("鉄扉", 17*TILE+8, TILE, 36.0)
 
 # Grid maps (slice 3.12). Glyphs: # wall, D link (door or stairs), = stairs, : rug, @ arrival, . floor,
 # T B S P W M solid furniture (art comes from the object list), C walkable decor. See tools/gen_honkan.py.
@@ -273,28 +280,169 @@ const SOLID_GLYPHS := "TBSPWMHabc"
 func _build_grid_map(spec: Dictionary) -> void:
 	var look: Dictionary = INTERIORS[look_id]
 	var rugs := {}
+	var stairs := {}
 	for y in range(map_size.y):
-		var row: String = spec.grid[y]
 		for x in range(map_size.x):
 			var c := Vector2i(x,y)
-			var g := row[x]
-			if g == "D":
-				_add_tile(CASTLE, 5, c)
-			elif g == "#":
-				_part_tile(look.wall, Vector2i(posmod(x,3), 2 if y == 0 else 1), c)
+			if _rug_at(spec.grid, c): rugs[c] = true
+			elif _glyph(spec.grid, c) == "=" or (_glyph(spec.grid, c) == "@" and _glyph(spec.grid, c+Vector2i.LEFT) == "=" and _glyph(spec.grid, c+Vector2i.RIGHT) == "="): stairs[c] = true
+	for y in range(map_size.y):
+		for x in range(map_size.x):
+			var c := Vector2i(x,y)
+			var g := _glyph(spec.grid, c)
+			if g == "#":
+				_wall_cell(c, look)
 				solids[c] = true
-			elif g == "=":
-				_part_tile(str(look.get("stairs", "木階段")), Vector2i(posmod(x,3), posmod(y,3)), c)
-			else:
-				if g == ":": rugs[c] = true
-				else: _part_tile(look.floor, Vector2i(posmod(x,4), posmod(y,4)), c)
-				if SOLID_GLYPHS.contains(g): solids[c] = true
+				continue
+			# The floor goes under everything: rugs and furniture have see-through corners.
+			_part_tile(look.floor, Vector2i(posmod(x,4), posmod(y,4)), c)
+			if SOLID_GLYPHS.contains(g): solids[c] = true
 	for c in rugs: _rug_cell(c, rugs, look.rug)
-	_build_north_wall()
+	for c in stairs: _stair_cell(c, stairs, str(look.get("stairs", "木階段")))
 	for key in spec.transitions: transitions[key] = spec.transitions[key]
-	for obj in spec.objects: _draw_art(str(obj.art), Vector2i(int(obj.at[0]), int(obj.at[1])), int(obj.w), int(obj.h))
+	_art_rects.clear()
 	for p in spec.places: places[Vector2i(int(p[0]), int(p[1]))] = [str(p[2]), str(p[3])]
+	_build_doors(spec, look)
+	for obj in spec.objects: _draw_art(str(obj.art), Vector2i(int(obj.at[0]), int(obj.at[1])), int(obj.w), int(obj.h))
+	_build_north_wall()
+	if area_id == "d1_203": _add_bed_marker(Vector2i(1,2))
 	for entry in _npcs_for(spec): _add_npc(str(entry[0]), entry[1], str(entry[2]) if entry.size() > 2 else "", entry[3] if entry.size() > 3 else Color.WHITE)
+
+func _glyph(grid: Array, c: Vector2i) -> String:
+	return str(grid[c.y])[c.x] if c.y >= 0 and c.y < grid.size() and c.x >= 0 and c.x < str(grid[c.y]).length() else "#"
+
+# A rug runs on under arrival cells and furniture that stand inside it, so it keeps its shape.
+func _rug_at(grid: Array, c: Vector2i) -> bool:
+	var g := _glyph(grid, c)
+	if g == ":": return true
+	if not "@TBSPCMabc".contains(g): return false
+	return (_glyph(grid, c+Vector2i.LEFT) == ":" and _glyph(grid, c+Vector2i.RIGHT) == ":") or (_glyph(grid, c+Vector2i.UP) == ":" and _glyph(grid, c+Vector2i.DOWN) == ":")
+
+# Side and south walls repeat one row of the wall art. Panelled walls have a seam in that row, which read as a
+# comb of broken tiles, so they use a plain wall there.
+const SIDE_WALLS := {"壁 漆喰＋腰板": "壁 漆喰 生成り", "壁 木骨漆喰": "壁 漆喰 生成り"}
+func _wall_cell(c: Vector2i, look: Dictionary) -> void:
+	var side: bool = c.x == 0 or c.x == map_size.x-1 or c.y == map_size.y-1
+	if c.y > 0 and side: _part_tile(str(SIDE_WALLS.get(look.wall, look.wall)), Vector2i(posmod(c.x,3),1), c)
+	else: _part_tile(look.wall, Vector2i(posmod(c.x,3), 2 if c.y == 0 else 1), c)
+
+# One cell of a flight of stairs: left rail, steps, right rail. Parts are 32 or 48px wide; a column past the
+# part would show whatever is next to it on the sheet.
+func _stair_cell(c: Vector2i, cells: Dictionary, part_name: String, shade := 1.0) -> void:
+	var cols := int(InteriorArt.part(part_name).rect.size.x) / TILE
+	var left := cells.has(c+Vector2i.LEFT); var right := cells.has(c+Vector2i.RIGHT)
+	var col := 0 if not left else cols-1 if not right else mini(1, cols-1)
+	_part_tile(part_name, Vector2i(col, 1), c).modulate = Color(shade, shade, shade)
+
+# True when the link at c is a staircase: "=" beside it here or beside its other end.
+func _is_stairs(c: Vector2i) -> bool:
+	if _beside_stairs(area_id, c): return true
+	var dest := str(transitions[c][0])
+	var back: Dictionary = _table.get(dest, {}).get("transitions", {})
+	for t in back:
+		if str(back[t][0]) == area_id and _beside_stairs(dest, t): return true
+	return false
+
+func _beside_stairs(area: String, c: Vector2i) -> bool:
+	var grid: Array = _table[area].get("grid", [])
+	if grid.is_empty() or ExteriorAreas.handles(area): return false
+	for x in [-1,0,1]:
+		for y in [-1,0,1]:
+			if _glyph(grid, c+Vector2i(x,y)) == "=": return true
+	return false
+
+# Link cells (slice 3.18). Before, every link cell was the same 16px door tile, so the top of a staircase looked
+# like a row of little doors. Now stairs are steps, a doorway in a north wall is a full-size door, and a
+# doorway in a side or south wall keeps the small door. Every room door also gets a name plate (a "sign").
+func _build_doors(spec: Dictionary, look: Dictionary) -> void:
+	for c: Vector2i in transitions:
+		if transitions.has(c+Vector2i.LEFT): continue # drawn with the first cell of its run
+		var run := 1
+		while transitions.has(c+Vector2i(run,0)): run += 1
+		var middle := (float(c.x)+float(run)/2.0)*TILE
+		var north: bool = _glyph(spec.grid, c+Vector2i.UP) == "#" and c.y < map_size.y-1 and not c.x in [0, map_size.x-1]
+		if _is_stairs(c):
+			var cells := {}
+			for i in range(run): cells[c+Vector2i(i,0)] = true
+			if north and c.y > 1 and c.y < map_size.y-2 and run == 3: # a grand staircase ends in an open archway
+				for cell_ in cells: _stair_cell(cell_, cells, str(look.get("stairs", "木階段")))
+				_wall_art("アーチ通路", middle, (c.y+1)*TILE, 48.0)
+			elif not north and _arrival(c).y > c.y: # a free-standing flight going up, climbed from below
+				var part := InteriorArt.part("木階段 手すり付")
+				_art_sprite(part.tex, part.rect, Vector2(middle-24.0, (c.y+1)*TILE), Vector2(0,-48))
+			else: # steps that go down (or up into the wall): darker at the far end
+				var wide := cells.duplicate()
+				for side in [c+Vector2i.LEFT, c+Vector2i(run,0)]:
+					if _glyph(spec.grid, side) == "=": wide[side] = true
+				for cell_ in wide: _stair_cell(cell_, wide, "木階段 手すり付" if wide.size() > 1 else "地下への階段", 0.55 if wide.size() > 1 else 1.4)
+			continue
+		if north:
+			if run >= 3: _wall_art("大アーチ両開き", middle, (c.y+1)*TILE, 48.0)
+			else: _wall_art("木の扉", middle, (c.y+1)*TILE, 36.0)
+		elif run >= 3:
+			var big := InteriorArt.part("両開き扉")
+			_art_sprite(big.tex, Rect2(big.rect.position+Vector2(0,20), Vector2(48,16)), Vector2(c.x*TILE, (c.y+1)*TILE), Vector2(0,-16))
+		else: _add_tile(CASTLE, 5, c)
+		_add_plate(spec, c, run, middle, north)
+
+# Where you stand after coming back through the link at c (c itself when the far side has no way back).
+func _arrival(c: Vector2i) -> Vector2i:
+	var back: Dictionary = _table.get(str(transitions[c][0]), {}).get("transitions", {})
+	for t in back:
+		if str(back[t][0]) == area_id and Vector2(back[t][1]-c).length() <= 2.0: return back[t][1]
+	return c
+
+# Art standing in the wall, centred on x with its bottom at y; remembered so that hangings keep clear of it.
+func _wall_art(part_name: String, x: float, y: float, width: float) -> void:
+	var part := InteriorArt.trimmed(part_name)
+	_art_sprite(part.tex, part.rect, Vector2(x-part.rect.size.x/2.0, y), Vector2(0,-part.rect.size.y))
+	_art_rects.append(Rect2(x-width/2.0, y-part.rect.size.y, width, part.rect.size.y))
+
+# Name plate of a room door: on the wall above a north door, beside a south door. Examined from the wall cell
+# to the right of the door (the door itself is walked through).
+func _add_plate(spec: Dictionary, c: Vector2i, run: int, middle: float, north: bool) -> void:
+	var dest := str(transitions[c][0])
+	if c.x == 0 or c.x == map_size.x-1: return
+	var at := c+Vector2i(run,0)
+	if _glyph(spec.grid, at) == "#" and not places.has(at): places[at] = ["sign", dest]
+	var number := dest.trim_prefix("d1_") if dest.begins_with("d1_") and dest.trim_prefix("d1_").is_valid_int() else ""
+	if _glyph(spec.grid, at) != "#" or not (north or number != ""): return
+	var tex := _plate_texture(number)
+	var plate := Sprite2D.new(); plate.texture = tex; plate.centered = false; plate.z_index = 1
+	var size := tex.get_size()
+	plate.position = Vector2(floorf(middle-size.x/2.0), (c.y+1)*TILE-45.0-size.y) if north else Vector2(at.x*TILE, c.y*TILE+3)
+	if north: _art_rects.append(Rect2(plate.position, size))
+	add_child(plate)
+
+const DIGITS := ["111101101101111","010110010010111","111001111100111","111001111001111","101101111001001","111100111001111","111100111101111","111001001001001","111101111101111","111101111001111"]
+static var _plates: Dictionary = {}
+# A brass plate with a 3x5 pixel number ("" = two lines of engraving).
+static func _plate_texture(number: String) -> Texture2D:
+	if _plates.has(number): return _plates[number]
+	var img := Image.create(maxi(11, number.length()*4+5), 11, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.14,0.11,0.15)); img.fill_rect(Rect2i(1,1,img.get_width()-2,9), Color(0.93,0.78,0.38))
+	var ink := Color(0.2,0.1,0.06)
+	if number == "":
+		img.fill_rect(Rect2i(3,4,img.get_width()-6,1), ink); img.fill_rect(Rect2i(3,6,img.get_width()-6,1), ink)
+	for i in range(number.length()):
+		var bits: String = DIGITS[int(number[i])]
+		for k in range(15):
+			if bits[k] == "1": img.set_pixel(3+i*4+k%3, 3+k/3, ink)
+	_plates[number] = ImageTexture.create_from_image(img)
+	return _plates[number]
+
+# A gold arrow bobbing over the hero's own bed (room 203).
+func _add_bed_marker(at: Vector2i) -> void:
+	var img := Image.create(11, 8, false, Image.FORMAT_RGBA8)
+	for y in range(7):
+		for x in range(11):
+			if absi(x-5) <= 5-y: img.set_pixel(x, y, Color(1.0,0.85,0.2))
+			elif absi(x-5) == 6-y: img.set_pixel(x, y, Color(0.2,0.1,0.06))
+	var mark := Sprite2D.new(); mark.name = "BedMarker"; mark.texture = ImageTexture.create_from_image(img); mark.z_index = 2
+	mark.position = Vector2(at.x*TILE+8, at.y*TILE-9); add_child(mark)
+	if is_inside_tree():
+		var tween := mark.create_tween().set_loops()
+		tween.tween_property(mark, "position:y", mark.position.y+3.0, 0.4); tween.tween_property(mark, "position:y", mark.position.y, 0.4)
 
 # Outdoor grid maps: the same collision, links, places and NPCs as _build_grid_map, drawn from the
 # exterior atlases. The object list of the data only matters for the old placeholder look.
@@ -308,30 +456,90 @@ func _build_exterior_grid_map(spec: Dictionary) -> void:
 	ExteriorAreas.paint(self, area_id, spec, map_size, solids)
 	for entry in _npcs_for(spec): _add_npc(str(entry[0]), entry[1], str(entry[2]) if entry.size() > 2 else "", entry[3] if entry.size() > 3 else Color.WHITE)
 
-# A run of furniture art: tiled along the longer side at natural size, the last tile cut short.
-# A single tile narrower than the art is cut from its middle. The bottom edge sits on the run's bottom row.
+# Furniture that can be drawn at any width: both ends are kept and the middle is cut out or repeated.
+const STRETCH := ["長食卓", "配膳カウンター", "角カウンター", "調理台", "長椅子", "長机", "高本棚", "本棚", "薬品棚", "薬草棚", "薬棚", "陳列棚", "食料棚", "石の浴槽", "脱衣棚", "寮机", "教師机", "生徒机", "箪笥", "閲覧机", "作業台", "巻物の大棚", "校長の重厚机", "副校長の机"]
+
+# Stretching these would repeat the lamp, candles or spout in their middle.
+const WHOLE_IF_WIDER := ["閲覧机", "長食卓", "石の浴槽", "副校長の机"]
+
+# Furniture on a w x h block of cells, bottom edge on the bottom row. Art is never cut off at the edge of the
+# block (slice 3.18): stretchable art fills the block exactly, other art is repeated only as often as it fits
+# whole (evenly spaced, at least once), beds and pillars are shortened in the middle.
 func _draw_art(art_name: String, at: Vector2i, w: int, h: int) -> void:
-	var part := InteriorArt.part(art_name)
+	var part := InteriorArt.trimmed(art_name)
 	if part.is_empty():
 		push_error("field_map: unknown art '%s'" % art_name)
 		return
-	var rect: Rect2 = part.rect
+	var size: Vector2 = part.rect.size
 	var run_w := float(w * TILE)
-	var run_h := float(h * TILE)
 	var left := float(at.x * TILE)
-	var top := float(at.y * TILE)
-	if w >= h:
-		var tiles := ceili(run_w / rect.size.x)
-		for i in range(tiles):
-			var width := minf(rect.size.x, run_w - float(i) * rect.size.x)
-			var crop := (rect.size.x - width) / 2.0 if tiles == 1 else 0.0
-			_art_sprite(part.tex, Rect2(rect.position + Vector2(crop, 0), Vector2(width, rect.size.y)), Vector2(left + float(i) * rect.size.x, top + run_h), Vector2(0, -rect.size.y))
-	else:
-		var stacks := ceili(run_h / rect.size.y)
-		var crop_x := (rect.size.x - run_w) / 2.0 if rect.size.x > run_w else 0.0
+	var bottom := float((at.y + h) * TILE)
+	var wall_side: bool = at.x <= 1 or at.x + w >= map_size.x - 1
+	if art_name.begins_with("寝台") and w == 1:
+		# headboard, pillow, blanket and footboard, each shortened
+		_sliced(part, Rect2(left - 2.0, bottom - 40.0, 20.0, 40.0), bottom, [[0.0, 7.0], [14.0, 10.0], [29.0, 17.0], [size.y - 6.0, 6.0]])
+	elif art_name.begins_with("柱"):
+		_sliced(part, Rect2(left + run_w / 2.0 - size.x / 2.0, bottom - 46.0, size.x, 46.0), bottom)
+	elif art_name.begins_with("箪笥") and w == 1:
+		_sliced(part, Rect2(left - 2.0, bottom - 26.0, 20.0, 26.0), bottom)
+	elif w == 1 and h >= 3 and art_name.begins_with("本棚"): # a row of cases along a side wall
+		var stacks := maxi(1, roundi(float(h * TILE) / 56.0))
 		for j in range(stacks):
-			var height := minf(rect.size.y, run_h - float(j) * rect.size.y)
-			_art_sprite(part.tex, Rect2(rect.position + Vector2(crop_x, 0), Vector2(minf(run_w, rect.size.x), height)), Vector2(left, top + run_h - float(j) * rect.size.y), Vector2(0, -height))
+			var foot := bottom - float(h * TILE) * float(stacks - 1 - j) / float(stacks)
+			_whole(part, left + run_w / 2.0, foot)
+	elif art_name == "角カウンター": # low enough to see who stands behind it
+		var parts := maxi(1, roundi(run_w / size.x))
+		for i in range(parts): _sliced(part, Rect2(left + run_w * float(i) / float(parts), bottom - 25.0, run_w / float(parts), 25.0), bottom)
+	elif run_w > size.x and WHOLE_IF_WIDER.any(func(n): return art_name.begins_with(n)):
+		var fit := maxi(1, floori(run_w / size.x))
+		for i in range(fit): _whole(part, left + run_w * (float(i) + 0.5) / float(fit), bottom)
+	elif STRETCH.any(func(n): return art_name.begins_with(n)) and (w > 1 or not wall_side or size.x <= 20.0) and not (w == 1 and art_name == "本棚 細"):
+		var pieces := maxi(1, roundi(run_w / size.x))
+		for i in range(pieces):
+			var x0 := floorf(run_w * float(i) / float(pieces))
+			var x1 := floorf(run_w * float(i + 1) / float(pieces))
+			_sliced(part, Rect2(left + x0, bottom - size.y, x1 - x0, size.y), bottom)
+	else:
+		var copies := maxi(1, floori((run_w + 2.0) / size.x))
+		if w == 1: copies = 1
+		for i in range(copies): _whole(part, left + run_w * (float(i) + 0.5) / float(copies), bottom)
+
+func _whole(part: Dictionary, middle: float, bottom: float) -> void:
+	var size: Vector2 = part.rect.size
+	var pos := Vector2(clampf(floorf(middle - size.x / 2.0), 0.0, map_size.x * TILE - size.x), bottom)
+	_art_rects.append(Rect2(pos - Vector2(0, size.y), size))
+	_art_sprite(part.tex, part.rect, pos, Vector2(0, -size.y))
+
+# Draws a part into `box`: the two ends (left / right, top / bottom) stay, the middle is cut out or repeated.
+func _sliced(part: Dictionary, box: Rect2, bottom: float, rows: Array = []) -> void:
+	_art_rects.append(box)
+	var r: Rect2 = part.rect
+	var spans_x := _spans(r.size.x, box.size.x)
+	# vertically the top keeps two thirds (a bed's pillow, a pillar's capital)
+	var spans_y: Array = rows if not rows.is_empty() else [[0.0, r.size.y]]
+	if rows.is_empty() and box.size.y < r.size.y:
+		var head := floorf(box.size.y * 0.6)
+		spans_y = [[0.0, head], [r.size.y - (box.size.y - head), box.size.y - head]]
+	var y := box.position.y
+	for sy in spans_y:
+		var x := box.position.x
+		for sx in spans_x:
+			_art_sprite(part.tex, Rect2(r.position + Vector2(sx[0], sy[0]), Vector2(sx[1], sy[1])), Vector2(x, bottom), Vector2(0, y - bottom))
+			x += sx[1]
+		y += sy[1]
+
+# [source offset, length] pieces that cover `want` pixels from a strip of `have` pixels.
+func _spans(have: float, want: float) -> Array:
+	var first := floorf(minf(have, want) / 2.0)
+	var last := minf(have, want) - first
+	var out := [[0.0, first]]
+	var gap := want - have
+	while gap > 0.0:
+		var piece := minf(gap, floorf(have / 2.0))
+		out.append([floorf((have - piece) / 2.0), piece])
+		gap -= piece
+	out.append([have - last, last])
+	return out
 
 func _art_sprite(tex: Texture2D, region: Rect2, pos: Vector2, offset: Vector2) -> void:
 	var sprite := Sprite2D.new()
@@ -401,16 +609,32 @@ func _build_north_wall() -> void:
 	for x in range(map_size.x):
 		for row in range(3):
 			_part_tile(look.wall, Vector2i(posmod(x,3),row), Vector2i(x,row-3))
-	for x in look.windows: _wall_hanging(look.window, x)
-	for x in look.get("banners",[]): _wall_hanging(look.banner, x)
-	for entry in look.get("deco",[]): _wall_hanging(entry[0], entry[1])
+	var wanted: Array = [] # [part, cell x] in order of importance
+	for entry in look.get("deco",[]): wanted.append([str(entry[0]), int(entry[1])])
+	for x in look.get("banners",[]): wanted.append([str(look.banner), int(x)])
+	for x in look.windows: wanted.append([str(look.window), int(x)])
+	# The table is written for one room size but shared by many rooms: rooms that are wider repeat the pattern,
+	# and _wall_hanging drops what a narrower room has no space for.
+	var period := 0
+	for e in wanted: period = maxi(period, int(e[1]) + 5)
+	var repeats := 1 if period == 0 else maxi(1, ceili(float(map_size.x) / float(period)))
+	for k in range(repeats):
+		for e in wanted: _wall_hanging(e[0], int(e[1]) + k * period)
 
-# A hanging picture or window: its left edge on cell x, its bottom on the wall base (row 0 top).
+# A hanging picture or window, bottom on the wall base (row 0 top). It must fit inside the wall and stay clear
+# of doors, tall furniture and the other hangings; it may move up to 3 cells, otherwise it is left out.
 func _wall_hanging(part_name: String, x: int) -> void:
 	if part_name=="": return
-	var part:=InteriorArt.part(part_name)
-	var hang:=Sprite2D.new(); hang.texture=part.tex; hang.region_enabled=true; hang.region_rect=part.rect
-	hang.centered=false; hang.position=Vector2(x*TILE, -part.rect.size.y); hang.z_index=1; add_child(hang) # z above the wall tiles (y-sort would hide them)
+	var part:=InteriorArt.trimmed(part_name)
+	var size: Vector2 = part.rect.size
+	for shift in [0,1,-1,2,-2,3,-3]:
+		var box := Rect2(Vector2((x+shift)*TILE, -size.y-4.0), size)
+		if box.position.x < 4 or box.end.x > map_size.x*TILE-4: continue
+		if _art_rects.any(func(r: Rect2): return r.grow(2.0).intersects(box)): continue
+		_art_rects.append(box)
+		var hang:=Sprite2D.new(); hang.name="Hanging"; hang.texture=part.tex; hang.region_enabled=true; hang.region_rect=part.rect
+		hang.centered=false; hang.position=Vector2(box.position.x, 0); hang.offset=Vector2(0, box.position.y); add_child(hang, true)
+		return
 
 # Interior furniture art for MAPS[area].objects[index]; empty when the area has no art list.
 func _furniture_art(index: int) -> Dictionary:
@@ -424,23 +648,26 @@ func _flag(id: String) -> bool:
 	var gs=_game_state()
 	return gs!=null and bool(gs.data.flags.get(id,false))
 
+# People who come and go with the story. In a data file so that tools/validate.py can check their cells.
+static var _scripted: Array = []
+static func scripted_people() -> Array:
+	if _scripted.is_empty(): _scripted = JSON.parse_string(FileAccess.get_file_as_string("res://data/npc/scripted.json"))
+	return _scripted
+
 # Static NPCs plus the ones that depend on story progress.
+var with_people := true # tests turn this off to read the bare collision
 func _npcs_for(spec: Dictionary) -> Array:
+	if not with_people: return []
 	var list: Array = spec.get("npcs",[]).duplicate()
 	if npc_provider.is_valid(): list.append_array(npc_provider.call(area_id))
 	var gs=_game_state()
 	var day: int = 1 if gs==null else int(gs.data.day)
-	if day==1 and area_id=="out_front":
-		for entry in [["freshman_m",Vector2i(13,13)],["freshman_f",Vector2i(14,15)],["freshman_m",Vector2i(26,15),"student_m2"],["freshman_f",Vector2i(25,10),"student_f2"],["freshman_f",Vector2i(13,8)]]: list.append(entry)
-	if day==1 and area_id=="hall_main":
-		for entry in [["freshman_m",Vector2i(11,11)],["freshman_f",Vector2i(19,11)],["freshman_f",Vector2i(11,6),"student_f2"],["freshman_m",Vector2i(19,7),"student_m2"]]: list.append(entry)
 	# Mira leaves the classroom to wait at the bottom of the cave until the practical is done.
-	var in_cave_practical := _flag("ch01.practical_briefed") and not _flag("ch01.cave_done")
-	if area_id=="cls_01":
-		if not in_cave_practical: list.append(["teacher_mira",Vector2i(7,3)])
-		if day>=2 and not _flag("ch01.lesson_done"): list.append(["companion_m",Vector2i(13,6)])
-	if area_id=="cave" and _flag("ch01.practical_briefed") and not _flag("ch01.exam_announced"):
-		list.append(["teacher_mira",Vector2i(24,3)])
+	var in_practical := _flag("ch01.practical_briefed") and not _flag("ch01.cave_done")
+	var now := {"day1": day==1, "mira_class": not in_practical, "before_lesson": day>=2 and not _flag("ch01.lesson_done"),
+		"mira_cave": _flag("ch01.practical_briefed") and not _flag("ch01.exam_announced")}
+	for p in scripted_people():
+		if str(p.area)==area_id and bool(now.get(str(p.when),false)): list.append([str(p.kind), Vector2i(int(p.cell[0]),int(p.cell[1])), str(p.get("art",""))])
 	return list
 
 # art: optional NPCS key that overrides the art for this placement (same kind, different look).

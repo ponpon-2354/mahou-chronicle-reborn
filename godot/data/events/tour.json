@@ -5,7 +5,7 @@
   {"op": "say", "speaker": "おしゃべりな新入生", "text_key": "tour.hall_q"},
   {"op": "say", "speaker": "エレナ", "text_key": "tour.hall_a"},
   {"op": "goto_area", "area": "out_front", "spawn": [20, 10]},
-  {"op": "actor_enter", "actor": "companion_m", "from": [22, 5], "to": [20, 5]},
+  {"op": "actor_enter", "actor": "companion_m", "from": [24, 9], "to": [22, 9]},
   {"op": "say", "speaker": "エレナ", "text_key": "tour.courtyard"},
   {"op": "say", "speaker": "エレナ", "text_key": "tour.courtyard2"},
   {"op": "say", "speaker": "金髪の少年", "text_key": "tour.yard_q"},

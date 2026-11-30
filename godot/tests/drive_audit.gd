@@ -75,6 +75,7 @@ func _run() -> void:
 		if not graph_seen.has(area): missing.append(area)
 	_check("audit grid areas: every area is reachable from the lobby (missing: %s)" % str(missing), missing.is_empty() and graph_seen.has("out_front"))
 	await _audit_people(main, fm)
+	_audit_standing(fm)
 	fm.queue_free()
 	await get_tree().process_frame
 	# Part 2: party drive through the main building and the outdoor routes via Main.
@@ -180,6 +181,36 @@ func _audit_people(main, fm) -> void:
 		_check("audit people %s: %d residents placed, nothing blocked %s" % [st, ids.size(), str(bad.slice(0, 12))], bad.is_empty())
 	fm.npc_provider = Callable()
 	GameState.data.flags = saved_flags
+
+# Slice 3.18: everyone a map can place (fixed, scripted, students, residents, scenes; every stage, day 1 and 2,
+# every chapter flag state) stands on a cell that is open in the real collision, the legacy areas included.
+func _audit_standing(fm) -> void:
+	var Story = load("res://scripts/core/story.gd")
+	var saved: Dictionary = GameState.data.flags
+	var saved_day: int = GameState.data.day
+	var states: Array = [{}]
+	for f in ["ch01.tour_done", "ch01.lesson_done", "ch01.practical_briefed", "ch01.cave_done", "ch01.exam_announced", "ch01.exam.passed"]:
+		var next: Dictionary = states.back().duplicate(); next[f] = true; states.append(next)
+	var checked := 0
+	var bad: Array = []
+	for area in fm._table:
+		fm.npc_provider = Callable()
+		fm.with_people = false
+		fm.setup(area)
+		var bare: Dictionary = fm.solids.duplicate()
+		fm.with_people = true
+		for day in [1, 2]:
+			for flags in states:
+				GameState.data.flags = flags; GameState.data.day = day
+				fm.npc_provider = func(a): return Story.plan(a, flags, day, {}, "", []).entries
+				for e in fm._npcs_for(fm._table[area]):
+					checked += 1
+					var at: Vector2i = e[1]
+					if bare.has(at) or at.x < 0 or at.y < 0 or at.x >= fm.map_size.x or at.y >= fm.map_size.y:
+						if not bad.has([area, e[0], at]): bad.append([area, e[0], at])
+	fm.npc_provider = Callable()
+	GameState.data.flags = saved; GameState.data.day = saved_day
+	_check("audit standing: %d placements stand on walkable cells %s" % [checked, bad], bad.is_empty() and checked > 1000)
 
 func _reach(fm) -> Dictionary:
 	var reached := {fm.cell: true}

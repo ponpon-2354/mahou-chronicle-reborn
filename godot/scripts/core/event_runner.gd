@@ -74,7 +74,7 @@ func _next() -> void:
 			"bgm": bgm_requested.emit(str(cmd.get("track","")))
 			"choice":
 				var options: Array = cmd.get("options", [])
-				waiting=true; choice_requested.emit(str(cmd.get("prompt", "どうしますか？")),options); return
+				waiting=true; choice_requested.emit(str(cmd.get("prompt", "どうしますか？")).replace("{m0}",str(GameState.data.party[0].name)),options); return
 			"if":
 				var cond: Dictionary = cmd.get("condition", {})
 				var actual = GameState.data.flags.get(str(cond.get("flag", "")), false)

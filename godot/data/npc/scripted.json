@@ -1,0 +1,14 @@
+[
+  {"kind": "freshman_m", "area": "out_front", "cell": [17, 14], "when": "day1"},
+  {"kind": "freshman_f", "area": "out_front", "cell": [18, 16], "when": "day1"},
+  {"kind": "freshman_m", "area": "out_front", "cell": [24, 16], "art": "student_m2", "when": "day1"},
+  {"kind": "freshman_f", "area": "out_front", "cell": [25, 10], "art": "student_f2", "when": "day1"},
+  {"kind": "freshman_f", "area": "out_front", "cell": [14, 8], "when": "day1"},
+  {"kind": "freshman_m", "area": "hall_main", "cell": [11, 11], "when": "day1"},
+  {"kind": "freshman_f", "area": "hall_main", "cell": [19, 11], "when": "day1"},
+  {"kind": "freshman_f", "area": "hall_main", "cell": [11, 6], "art": "student_f2", "when": "day1"},
+  {"kind": "freshman_m", "area": "hall_main", "cell": [19, 7], "art": "student_m2", "when": "day1"},
+  {"kind": "teacher_mira", "area": "cls_01", "cell": [7, 3], "when": "mira_class"},
+  {"kind": "companion_m", "area": "cls_01", "cell": [13, 6], "when": "before_lesson"},
+  {"kind": "teacher_mira", "area": "cave", "cell": [24, 3], "when": "mira_cave"}
+]

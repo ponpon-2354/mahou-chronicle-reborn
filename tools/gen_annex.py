@@ -83,7 +83,8 @@ def gate():
     rect(g, 22, 4, 30, 8, '#')                # 守衛所の建物
     cells(g, [(14, 0), (15, 0), (16, 0)])     # to the front (No.1)
     cells(g, [(24, 8)])                       # to the guard house (No.2)
-    area('out_gate', '正門前', 'gate', g, {}, decor=[('鉄の両開き', 14, 0, 3, 1)], spawn=(15, 10))
+    area('out_gate', '正門前', 'gate', g, {}, decor=[('鉄の両開き', 14, 0, 3, 1)],
+         places=[(x, 20, 'sign', 'sign.gate') for x in (13, 14, 15, 16, 17)], spawn=(15, 10))
 
 
 def guard():
@@ -215,7 +216,7 @@ def shop():
     rect(g, 25, 14, 27, 14, 'T')
     g[6][33] = 'W'
     g[19][1] = 'W'
-    g[19][33] = 'W'
+    g[10][33] = 'W'
     places = [[x, 2, 'shop', 'shop'] for x in range(12, 18)]
     furn = {'B': '角カウンター', 'M': '陳列棚 杖', 'P': '陳列棚 本', 'T': '木箱 林檎', 'W': '観葉 広葉'}
     area('an2_shop', '別館2F売店', 'shop', g, furn, places=places,
@@ -256,7 +257,7 @@ def chapel():
     rect(g, 13, 17, 14, 18, 'B')
     area('chapel', '礼拝堂', 'hall_main', g,
          {'M': '祭壇 水晶', 'S': '長椅子 木', 'B': '像 賢者'},
-         decor=[('ステンドグラス 賢者', 5, 0, 7, 1)], spawn=(8, 17))
+         decor=[('ステンドグラス 賢者', 5, 0, 1, 1), ('ステンドグラス 賢者', 11, 0, 1, 1), ('燭台 三灯', 6, 1, 1, 2), ('燭台 三灯', 10, 1, 1, 2)], spawn=(8, 17))
 
 
 # ---- 東庭 out_east (41x41, design 2-7 and 3-2 No.7, 58, 64-66) ------------------------------
@@ -387,8 +388,10 @@ def export(a):
     g = a['grid']
     objects = []
     for glyph, art in a['furn'].items():
+        if len(glyph) > 1: continue  # 'T1': the art for a run that is one cell wide
         for (x, y, w, h) in runs_of(g, glyph):
-            objects.append({'art': art, 'at': [x, y], 'w': w, 'h': h})
+            name = a['furn'].get(f'{glyph}{w}', art)
+            objects.append({'art': a.get('art_at', {}).get((x, y), name), 'at': [x, y], 'w': w, 'h': h})
     for art, x, y, w, h in a['decor']:
         objects.append({'art': art, 'at': [x, y], 'w': w, 'h': h})
     return {'id': a['id'], 'name': a['name'], 'look': a['look'], 'size': a['size'],

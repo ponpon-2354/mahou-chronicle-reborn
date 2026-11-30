@@ -5,9 +5,10 @@ const DQWindow = preload("res://scripts/ui/dq_window.gd")
 const FacilityMenu = preload("res://scripts/ui/facility_menu.gd")
 const FieldCommand = preload("res://scripts/ui/field_command.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
+const Campus = preload("res://scripts/core/campus.gd")
 const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
-const BUILD_ID = "slice317-people-20261130"
+const BUILD_ID = "slice318-guide-20261130"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -130,6 +131,24 @@ func _setup_field_map(area: Variant, spawn: Vector2i = Vector2i(-1,-1)) -> void:
 		var b=Button.new(); b.text=spec[0]; b.position=spec[2]; b.size=Vector2(40,30); b.focus_mode=Control.FOCUS_NONE; DQWindow.apply(b); b.button_down.connect(func(): if is_instance_valid(field_map): field_map.press_direction(spec[1])); b.button_up.connect(func(): if is_instance_valid(field_map) and field_map.held_direction==spec[1]: field_map.held_direction=""); system_layer.add_child(b); field_controls.append(b)
 	var a=Button.new(); a.text="話す"; a.position=Vector2(414,218); a.size=Vector2(54,42); a.focus_mode=Control.FOCUS_NONE; DQWindow.apply(a); a.pressed.connect(func(): if is_instance_valid(field_map): field_map.interact()); system_layer.add_child(a); field_controls.append(a)
 	var command=Button.new(); command.text="コマンド"; command.position=Vector2(2,2); command.size=Vector2(64,22); command.focus_mode=Control.FOCUS_NONE; DQWindow.apply(command); command.pressed.connect(func(): if can_open_command(): show_menu()); system_layer.add_child(command); field_controls.append(command)
+	place_label=Label.new(); place_label.name="PlaceLabel"; place_label.position=Vector2(124,252); place_label.size=Vector2(280,16); place_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; place_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	place_label.add_theme_font_size_override("font_size",10); place_label.add_theme_color_override("font_outline_color",Color.BLACK); place_label.add_theme_constant_override("outline_size",4); system_layer.add_child(place_label); field_controls.append(place_label)
+	_show_place(str(field_map.area_id))
+
+# Where you are: the name at the bottom edge at all times, plus a band for a few seconds on entering an area
+# (not when the same area is rebuilt after an event or a battle).
+var place_label: Label
+var place_banner: PanelContainer
+var place_shown := ""
+func _show_place(area: String) -> void:
+	if is_instance_valid(place_label): place_label.text="現在地：%s" % Campus.area_name(area)
+	if area==place_shown or route_test: return
+	place_shown=area
+	if is_instance_valid(place_banner): place_banner.queue_free()
+	place_banner=DQWindow.box(ui_layer,Rect2(),0.85); place_banner.name="PlaceBanner"; place_banner.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	place_banner.anchor_left=.5; place_banner.anchor_right=.5; place_banner.grow_horizontal=Control.GROW_DIRECTION_BOTH; place_banner.offset_top=56
+	var title:=Label.new(); title.text=Campus.area_name(area); title.mouse_filter=Control.MOUSE_FILTER_IGNORE; place_banner.add_child(title)
+	var tween:=place_banner.create_tween(); tween.tween_interval(2.4); tween.tween_property(place_banner,"modulate:a",0.0,0.4); tween.tween_callback(place_banner.queue_free)
 
 func _restore_controls() -> void:
 	# Controls come back only when no event, sleep or conversation window is open (R7).
@@ -184,6 +203,7 @@ func _fade_to(area: String, spawn: Vector2i) -> void:
 	field_map.setup(area,spawn)
 	AudioManager.play_track(AudioManager.area_track(area))
 	field_map.pending_transition=true
+	_show_place(area)
 	GameState.data.location=_location_for(area)
 	var in_tween=create_tween(); in_tween.tween_property(curtain,"modulate:a",0.0,0.25); await get_tree().create_timer(0.3).timeout
 	curtain.queue_free(); field_map.complete_transition(); field_transitioning=false
@@ -238,6 +258,7 @@ func _on_field_interaction(kind: String, id: String) -> void:
 		"dorm":
 			if flags.get("ch01.tour_done",false) and GameState.data.day==1: runner.run("sleep")
 			else: _show_dorm_choice()
+		"sign": _say_once("",Campus.sign_text(id,GameState.data.party))
 		"infirmary": GameState.heal_party(); _say_once("","ベッドで休んだ。全員の体力と魔力が回復した。")
 		"exit": _on_field_transition(id,Vector2i(24,34) if id=="forest" else Vector2i(20,20))
 		"chest": _say_once("","（からっぽ）")
@@ -325,7 +346,7 @@ func _show_dorm_choice() -> void:
 	for control in field_controls: control.hide()
 	if dialogue_box: dialogue_box.queue_free()
 	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.55; dialogue_box.anchor_right=.96; dialogue_box.anchor_top=.50; dialogue_box.anchor_bottom=.92
-	var v=VBoxContainer.new(); dialogue_box.add_child(v); var title=Label.new(); title.text="ベッドで休みますか？"; v.add_child(title)
+	var v=VBoxContainer.new(); dialogue_box.add_child(v); var title=Label.new(); title.text="%sのベッド。休めそうだ。\nベッドで休みますか？" % GameState.data.party[0].name; v.add_child(title)
 	for answer in ["はい","いいえ"]:
 		var b=Button.new(); b.text=answer; DQWindow.apply(b); b.pressed.connect(func():
 			var accept=answer=="はい"
@@ -346,7 +367,7 @@ func _on_mode(mode: String, _payload: Dictionary) -> void:
 	elif mode == "cave": show_cave()
 	elif mode == "chapter1_end": show_chapter_end()
 func show_title() -> void:
-	runner.cancel(); sleeping=false; mock_return={}
+	runner.cancel(); sleeping=false; mock_return={}; place_shown=""
 	if dialogue_box: dialogue_box.queue_free(); dialogue_box=null
 	AudioManager.play_track("title")
 	_clear(); _label("魔法学校クロニクル",28); _label("ビルド %s" % BUILD_ID,10); _button("はじめから",show_create); _button("つづきから",show_load); _button("セーブ書き出し / 読み込み",show_transfer)
@@ -466,6 +487,7 @@ func _show_choice(prompt: String, options: Array) -> void:
 	if route_test:
 		runner.choose(0)
 		return
+	if is_instance_valid(place_banner): place_banner.hide()
 	for control in field_controls: control.hide()
 	if dialogue_box: dialogue_box.queue_free()
 	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.12; dialogue_box.anchor_right=.88; dialogue_box.anchor_top=.3; dialogue_box.anchor_bottom=.8

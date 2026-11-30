@@ -9,6 +9,7 @@ Run from the repo root: python3 tools/gen_honkan.py
 import json
 from pathlib import Path
 
+TEACHERS = [t['name'] for t in json.loads((Path(__file__).resolve().parents[1] / 'godot' / 'data' / 'npc' / 'teachers.json').read_text(encoding='utf-8'))]
 OUT = Path(__file__).resolve().parents[1] / 'godot' / 'data' / 'maps' / 'honkan.json'
 
 # ---- source ASCII (design.md 2-2 / 2-3, extracted to tools/honkan_ascii.txt) --------------
@@ -75,7 +76,7 @@ def infirmary():
     for y in (3, 8):
         for x0 in (2, 7, 12):
             set_rect(g, x0, y, x0 + 2, y, 'T')
-    set_rect(g, 2, 1, 6, 1, 'B')
+    set_rect(g, 5, 1, 6, 1, 'B')  # between two beds: a bed covers anything behind it
     return g
 
 def council():
@@ -98,7 +99,6 @@ def meeting():
     g[12][7] = 'D'
     set_rect(g, 6, 5, 8, 7, 'T')
     for (x, y) in [(5, 6), (9, 6), (7, 4), (7, 8)]: g[y][x] = 'S'
-    set_rect(g, 3, 2, 11, 2, 'W')
     return g
 
 def hall_main():
@@ -147,11 +147,16 @@ def corridor_w(west_end_d, east_end_d, doors):
 # furn: glyph -> art name ("T3" for a 3-wide run of T). art names exist in interior39 atlases.
 AREAS = []
 
-def area(id_, name, look, grid, furn, places=None, npcs=None, spawn=None):
+def open_wall_row(g):
+    """Wall-mounted things (W: boards, windows, shields) hang on the wall (row 1), so the floor below them is open."""
+    for x, ch in enumerate(g[2]):
+        if ch == 'W': g[2][x] = '.'
+
+def area(id_, name, look, grid, furn, places=None, npcs=None, spawn=None, decor=()):
     h = len(grid); w = len(grid[0])
     for row in grid: assert len(row) == w, (id_, len(row), w)
     AREAS.append({'id': id_, 'name': name, 'look': look, 'grid': grid, 'furn': furn,
-                  'places': places or [], 'npcs': npcs or [], 'spawn': spawn, 'size': [w, h], 'links': []})
+                  'places': places or [], 'npcs': npcs or [], 'spawn': spawn, 'size': [w, h], 'links': [], 'decor': list(decor)})
 
 LOOK_FURN_LOBBY = {'B': '掲示板 大', 'T': '長机 二人用', 'S': '長椅子 赤', 'P': '柱 大理石'}
 area('m1_lobby', '本館1F大ロビー', 'lobby', build_grid(LOBBY, 31, 25), LOOK_FURN_LOBBY,
@@ -166,14 +171,14 @@ area('infirmary', '医務室', 'infirmary', infirmary(), {'T': '医務寝台 白
 area('council', '学生自治会室', 'council', council(), {'T': '長机 二人用', 'S': '椅子 奥向き', 'B': '本棚 低'}, spawn=[1, 5])
 area('hall_main', '講堂', 'hall_main', hall_main(), {'S': '長椅子 木', 'T': '教卓 書見台'},
      npcs=[['headmaster', [15, 4]], ['elena', [17, 4]]], spawn=[15, 9])
-area('lib_main', '図書室', 'library', lib_main(), {'B': '高本棚 樫', 'T': '閲覧机 灯', 'S': '丸椅子'}, spawn=[1, 24])
+area('lib_main', '図書室', 'library', lib_main(), {'B': '本棚 低', 'T': '閲覧机 灯', 'S': '丸椅子'}, spawn=[1, 24])
 area('lib_upper', '図書室・上段回廊', 'lib_upper', lib_upper(), {'B': '本棚 幅広', 'T': '閲覧机 巻物', 'W': '巻物の大棚'}, spawn=[36, 11])
 
 CLS_MARKS = {
-    'cls_01': ('燭台 三灯',), 'cls_02': ('医務寝台 水色',), 'cls_03': ('梟の止まり木',),
+    'cls_01': ('燭台 三灯',), 'cls_02': ('薬瓶台車',), 'cls_03': ('梟の止まり木',),
     'cls_04': ('台座の水晶',), 'cls_05': ('銅の蒸留塔',), 'cls_06': ('大釜 緑',),
-    'cls_07': ('天球儀',), 'cls_08': ('姿見',), 'cls_09': ('作業台 調合',),
-    'cls_10': ('巻物の大棚',),
+    'cls_07': ('天球儀',), 'cls_08': ('姿見',), 'cls_09': ('標本筒 青',),
+    'cls_10': ('巻物ラック',),
 }
 CLS_NAMES = {'cls_01': '元素魔法', 'cls_02': '治癒術', 'cls_03': '召喚契約', 'cls_04': '結界防護', 'cls_05': '変成錬金',
              'cls_06': '魔法薬', 'cls_07': '占星予知', 'cls_08': '幻影精神', 'cls_09': '魔導具工学', 'cls_10': '古代魔法史'}
@@ -185,18 +190,24 @@ for i in range(1, 11):
     places = []
     if cid == 'cls_01':
         places = [[6, 4, 'classroom', 'lesson'], [7, 4, 'classroom', 'lesson'], [8, 4, 'classroom', 'lesson']]
-    furn = {'T': '生徒机', 'T3': '教師机', 'B': '本棚 細', 'W': '黒板 大 星陣', 'S': '椅子 奥向き', 'M': mark_art}
-    area(cid, f'教室・{CLS_NAMES[cid]}', 'classroom', g, furn, places=places,
-         npcs=[], spawn=[7, 11])
+    open_wall_row(g)
+    furn = {'T': '生徒机', 'T3': '教師机', 'B': '本棚 細', 'S': '椅子 奥向き', 'M': mark_art}
+    area(cid, f'教室（{CLS_NAMES[cid]}）', 'classroom', g, furn, places=places,
+         npcs=[], spawn=[7, 11], decor=[('黒板 大 星陣', 4, 1, 7, 1)])
 
 m2w = corridor(list(range(5, 75, 7))[:10], west_d=False, east_d=True)
 m2e = corridor(list(range(5, 75, 7))[:10], west_d=True, east_d=False)
 area('m2_west', '本館2F西研究廊下', 'corridor', m2w, {}, spawn=[37, 6])
 area('m2_east', '本館2F東研究廊下', 'corridor', m2e, {}, spawn=[37, 6])
 hm_g = pad(HM, 21, 19)
-area('hm_room', '校長室', 'principal', hm_g, {'B': '高本棚 赤褐', 'W': '薔薇窓', 'T': '校長の重厚机', 'C': '玉座風の椅子', 'S': '像 賢者'},
-     places=[[x, 6, 'npc', 'headmaster'] for x in range(8, 13)], npcs=[['headmaster', [10, 4]]], spawn=[10, 17])
-area('dm_room', '副校長室', 'vice', pad(DM, 15, 13), {'B': '高本棚 暗', 'W': '飾り盾と剣', 'T': '副校長の机', 'C': '椅子 奥向き', 'S': '椅子 奥向き'}, spawn=[7, 11])
+open_wall_row(hm_g)
+for y in (12, 14):  # one statue on each side: only its own cell is solid
+    for x in (2, 18): hm_g[y][x] = '.'
+dm_g = pad(DM, 15, 13)
+open_wall_row(dm_g)
+area('hm_room', '校長室', 'principal', hm_g, {'B': '高本棚 赤褐', 'T': '校長の重厚机', 'C': '玉座風の椅子', 'S': '像 賢者', 'P': '柱 大理石'},
+     places=[[x, 6, 'npc', 'headmaster'] for x in range(8, 13)], npcs=[['headmaster', [10, 4]]], spawn=[10, 17], decor=[('薔薇窓', 8, 1, 2, 1), ('薔薇窓', 11, 1, 2, 1)])
+area('dm_room', '副校長室', 'vice', dm_g, {'B': '本棚 細', 'T': '副校長の机', 'C': '椅子 奥向き', 'S': '椅子 奥向き'}, spawn=[7, 11], decor=[('飾り盾と剣', 6, 1, 3, 1)])
 m2_g = pad(M2HALL, 31, 17)
 set_rect(m2_g, 26, 14, 28, 14, 'M')            # mock device on the right-hand bench
 area('m2_hall', '本館2F階段ホール', 'stair_hall', m2_g,
@@ -204,10 +215,11 @@ area('m2_hall', '本館2F階段ホール', 'stair_hall', m2_g,
      places=[[x, 14, 'lab', 'mock_device'] for x in (26, 27, 28)], spawn=[15, 15])
 for i in range(20):
     lid = f'lab_{i + 1:02d}'
-    area(lid, f'研究室{i + 1:02d}', 'lab', lab_grid(), {'B': '本棚 細', 'C': '椅子 奥向き', 'T': '教師机', 'S': '丸椅子'}, spawn=[4, 7])
+    area(lid, f'研究室（T{i + 1:02d} {TEACHERS[i]}）', 'lab', lab_grid(), {'B': '本棚 細', 'C': '椅子 奥向き', 'T': '地球儀', 'T3': '教師机', 'S': '丸椅子'}, spawn=[4, 7])
 
 # Fix up the meeting room (grid built above) and register it.
-area('meeting', '教員会議室', 'meeting', meeting(), {'T': '丸卓 食事', 'S': '丸椅子', 'W': '世界地図'}, spawn=[7, 11])
+area('meeting', '教員会議室', 'meeting', meeting(), {'T': '丸卓 食事', 'S': '丸椅子'}, spawn=[7, 11],
+     decor=[('世界地図', 3, 1, 3, 1), ('星図', 9, 1, 3, 1)])
 
 # ---- links (design 3-2): (area_a, cells_a, area_b, cells_b, arrive_a, arrive_b) ------------
 LINKS = []
@@ -271,6 +283,7 @@ def export(a):
             if glyph == 'T' and w == 3 and 'T3' in a['furn']:
                 name = a['furn']['T3']
             objects.append({'art': name, 'at': [x, y], 'w': w, 'h': h})
+    for art, x, y, w, h in a['decor']: objects.append({'art': art, 'at': [x, y], 'w': w, 'h': h})
     # Rugs and stairs are drawn by the look, so they are not listed here.
     return {'id': a['id'], 'name': a['name'], 'look': a['look'], 'size': a['size'], 'grid': grid,
             'spawn': a['spawn'] if a['spawn'] else [1, 1], 'links': a['links'], 'objects': objects,

@@ -170,8 +170,54 @@ for rec in honkan:
     for kind, cell in [(n[0], n[1]) for n in rec['npcs']] + [(p[2], (p[0], p[1])) for p in rec['places']]:
         x, y = cell
         # shop counters are solid: the player faces them from the front
-        if grid[y][x] not in WALKABLE and grid[y][x] != 'D' and not (kind in ('npc', 'lab', 'infirmary', 'classroom', 'board', 'shop', 'dorm')):
+        if grid[y][x] not in WALKABLE and grid[y][x] != 'D' and not (kind in ('npc', 'lab', 'infirmary', 'classroom', 'board', 'shop', 'dorm', 'sign')):
             err(where, f'{kind} at {cell} is on a non-walkable glyph {grid[y][x]!r}')
+# Slice 3.18: every person must stand on a walkable cell: students (every stage), ambient scenes, teachers, campus,
+# scripted people, map NPCs, event actors (start and end) and event arrivals. The legacy areas without a grid
+# (tower, forest, cave, basement) are checked against the real collision by tests/drive_audit.gd.
+LEGACY_AREAS = LEGACY_TARGETS | {'arena'}
+PERSON_GLYPHS = set('.:=C@')
+def person(where, area, cell):
+    if area in LEGACY_AREAS: return
+    rec = by_id.get(area)
+    if rec is None: err(where, f'person in unknown area {area}'); return
+    x, y = cell
+    g = rec['grid']
+    if not (0 <= y < len(g) and 0 <= x < len(g[y])) or g[y][x] not in PERSON_GLYPHS:
+        err(where, f'person stands on a non-walkable cell {(x, y)} of {area}')
+for row in load(DATA/'npc'/'students.json') or []:
+    for st, p in row['places'].items(): person(f"npc/students.json {row['id']} {st}", p['area'], p['cell'])
+for path in sorted((DATA/'ambient').glob('*.json')):
+    for rec in load(path) or []:
+        for m in rec.get('members', []): person(f"ambient {rec['id']} {m['who']}", rec['area'], m['cell'])
+for name in ('teachers', 'campus', 'scripted'):
+    for row in load(DATA/'npc'/f'{name}.json') or []: person(f"npc/{name}.json {row.get('id', row.get('kind'))}", row['area'], row['cell'])
+WHENS = {'day1', 'mira_class', 'before_lesson', 'mira_cave'}  # the conditions field_map.gd knows
+for row in load(DATA/'npc'/'scripted.json') or []:
+    if row['when'] not in WHENS: err('npc/scripted.json', f"unknown condition {row['when']}")
+for rec in by_id.values():
+    for n in rec['npcs']: person(f"maps {rec['id']} {n[0]}", rec['id'], n[1])
+# Where each event starts: its trigger's area, or the place it is started from in main.gd.
+EVENT_START = {'opening': 'hall_main', 'tour': 'hall_main', 'm1_meet_dorm': 'd1_2m', 'lesson': 'cls_01', 'practical_brief': 'cls_01', 'exam_brief': 'cls_01',
+               'report': 'cls_01', 'cave_done': 'cave', 'cave_return': 'out_front', 'exam': 'forest', 'sleep': 'd1_203'}
+for path in sorted((DATA/'triggers').glob('*.json')):
+    for t in load(path) or []: EVENT_START[t['event']] = t['area']
+def walk_event(name, ops, area):
+    for op in ops:
+        if op.get('op') == 'goto_area':
+            area = op['area']; person(f'events/{name}.json goto_area', area, op['spawn'])
+        elif op.get('op') == 'actor_enter':
+            if area is None: err(f'events/{name}.json', 'actor_enter without a known area (add the event to EVENT_START)'); continue
+            for key in ('from', 'to'): person(f"events/{name}.json actor {op['actor']} {key}", area, op[key])
+        for branch in [op.get('then', []), op.get('else', [])] + [o.get('commands', []) for o in op.get('options', [])]: walk_event(name, branch, area)
+for path in sorted((DATA/'events').glob('*.json')): walk_event(path.stem, load(path) or [], EVENT_START.get(path.stem))
+# Solid furniture must be drawn: a solid glyph without an object is an invisible wall. (Outdoor areas are painted by code.)
+for rec in honkan:
+    if rec['id'].startswith('out_'): continue
+    covered = {(x, y) for o in rec['objects'] for x in range(o['at'][0], o['at'][0] + o['w']) for y in range(o['at'][1], o['at'][1] + o['h'])}
+    for y, row in enumerate(rec['grid']):
+        for x, ch in enumerate(row):
+            if ch in SOLID - {'#'} and (x, y) not in covered: err(f"maps {rec['id']}", f'solid {ch!r} at {(x, y)} has no object')
 for line in WARNINGS+ERRORS: print(line)
 print(f'Validation: {len(ERRORS)} error(s), {len(WARNINGS)} warning(s).')
 if ERRORS: sys.exit(1)

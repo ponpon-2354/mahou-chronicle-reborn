@@ -35,3 +35,22 @@ static func has_part(name: String) -> bool:
 static func all_names() -> Array:
 	_ensure()
 	return _parts.keys()
+
+static var _trims: Dictionary = {}
+static var _images: Dictionary = {}
+
+# The part cut to its opaque bounding box (same shape as part()). Furniture is placed by this box: the sheet
+# cells have transparent padding, so fitting by cell size cut the art short (slice 3.18).
+static func trimmed(name: String) -> Dictionary:
+	if _trims.has(name): return _trims[name]
+	var p := part(name)
+	if p.is_empty(): return {}
+	var tex: Texture2D = p.tex
+	if not _images.has(tex):
+		var sheet := tex.get_image()
+		if sheet.is_compressed(): sheet.decompress()
+		_images[tex] = sheet
+	var rect: Rect2 = p.rect
+	var used: Rect2i = (_images[tex] as Image).get_region(Rect2i(rect)).get_used_rect()
+	_trims[name] = {"tex": tex, "rect": Rect2(rect.position + Vector2(used.position), Vector2(used.size)), "section": p.section}
+	return _trims[name]
