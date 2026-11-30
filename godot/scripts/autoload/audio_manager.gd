@@ -31,7 +31,7 @@ func stop_bgm() -> void:
 
 # Field music for an area: forest and cave are dungeons, everything else on the academy grounds.
 static func area_track(area: String) -> String:
-	return "dungeon" if area in ["forest","cave"] else "academy"
+	return "dungeon" if area in ["forest","cave","cave_b2","cave_b3"] else "academy"
 
 # Battle music: a boss, a teacher (mock or year-end exam) or an exam construct uses the boss track.
 # enemy_traits holds one traits array per enemy.

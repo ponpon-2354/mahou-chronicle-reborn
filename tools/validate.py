@@ -121,7 +121,7 @@ ANNEX_PATH = DATA / 'maps' / 'annex.json'  # slice 3.13/3.14: outdoor, annex, ch
 DORM_PATH = DATA / 'maps' / 'dorm.json'  # slice 3.14: 寮エリア and the six dorms (tools/gen_dorm.py)
 WALKABLE = set('.:=C@')
 SOLID = set('#TBSPWMHabc')  # H bed, a b c small items (slice 3.14)
-LEGACY_TARGETS = {'basement', 'tower', 'cave', 'forest'}  # legacy areas (field_map.gd MAPS)
+LEGACY_TARGETS = {'basement', 'tower', 'cave', 'cave_b2', 'cave_b3', 'forest'}  # legacy areas (field_map.gd MAPS)
 LEGACY_DOORS = {('m1_lobby', 14, 24), ('m1_lobby', 15, 24), ('m1_lobby', 16, 24), ('m1_north', 15, 10),
                 ('m1_north', 14, 1), ('m1_north', 15, 1), ('m1_north', 16, 1),  # 裏大扉 to out_yard
                 ('out_front', 19, 6), ('out_front', 20, 6), ('out_front', 21, 6),  # 大扉 to the lobby
@@ -174,7 +174,7 @@ for rec in honkan:
             err(where, f'{kind} at {cell} is on a non-walkable glyph {grid[y][x]!r}')
 # Slice 3.18: every person must stand on a walkable cell: students (every stage), ambient scenes, teachers, campus,
 # scripted people, map NPCs, event actors (start and end) and event arrivals. The legacy areas without a grid
-# (tower, forest, cave, basement) are checked against the real collision by tests/drive_audit.gd.
+# (tower, forest, cave floors, basement) are checked against the real collision by tests/drive_audit.gd.
 LEGACY_AREAS = LEGACY_TARGETS | {'arena'}
 PERSON_GLYPHS = set('.:=C@')
 def person(where, area, cell):
@@ -199,7 +199,7 @@ for rec in by_id.values():
     for n in rec['npcs']: person(f"maps {rec['id']} {n[0]}", rec['id'], n[1])
 # Where each event starts: its trigger's area, or the place it is started from in main.gd.
 EVENT_START = {'opening': 'hall_main', 'tour': 'hall_main', 'm1_meet_dorm': 'd1_2m', 'lesson': 'cls_01', 'practical_brief': 'cls_01', 'exam_brief': 'cls_01',
-               'report': 'cls_01', 'cave_done': 'cave', 'cave_return': 'out_front', 'exam': 'forest', 'sleep': 'd1_203'}
+               'report': 'cls_01', 'cave_done': 'cave_b3', 'cave_return': 'out_front', 'exam': 'forest', 'sleep': 'd1_203'}
 for path in sorted((DATA/'triggers').glob('*.json')):
     for t in load(path) or []: EVENT_START[t['event']] = t['area']
 def walk_event(name, ops, area):

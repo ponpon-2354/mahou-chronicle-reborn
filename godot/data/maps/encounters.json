@@ -11,5 +11,17 @@
     "enemy.rock_beetle",
     "enemy.mushroomling",
     "enemy.moss_slime"
+  ],
+  "cave_b2": [
+    "enemy.rock_beetle",
+    "enemy.mushroomling",
+    "enemy.mushroomling",
+    "enemy.moss_slime"
+  ],
+  "cave_b3": [
+    "enemy.rock_beetle",
+    "enemy.rock_beetle",
+    "enemy.mushroomling",
+    "enemy.moss_slime"
   ]
 }

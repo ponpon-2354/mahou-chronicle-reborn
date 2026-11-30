@@ -86,7 +86,7 @@ func _run() -> void:
 	await _open("tower", Vector2i(6, 10), "legacy_tower")
 	await _open("basement", Vector2i(3, 3), "legacy_basement")
 	await _open("hall_main", Vector2i(28, 20), "door_side_hall")
-	await _open("cave", Vector2i(2, 14), "legacy_cave")
+	await _open("cave", Vector2i(2, 26), "legacy_cave")
 	await _open("out_front", Vector2i(20, 8), "door_front")
 	await _open("out_front", Vector2i(34, 19), "door_tower_outside")
 	await _open("out_front", Vector2i(38, 11), "door_cave_outside")

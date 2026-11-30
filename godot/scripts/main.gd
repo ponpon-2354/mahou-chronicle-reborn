@@ -9,7 +9,7 @@ const Campus = preload("res://scripts/core/campus.gd")
 const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
-const BUILD_ID = "slice316-feedback-20261130"
+const BUILD_ID = "slice319-cave-20261130"
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -197,8 +197,10 @@ func hide_banners() -> void:
 	if is_instance_valid(place_banner): place_banner.hide()
 	if is_instance_valid(objective_banner): objective_banner.hide()
 
+# Every cave floor is saved as "cave" (loading starts at the B1 entrance), so the save format is unchanged.
 func _location_for(area: String) -> String:
-	return area if area in ["forest","cave"] else "school"
+	if area.begins_with("cave"): return "cave"
+	return area if area=="forest" else "school"
 
 func _on_field_transition(area: String, spawn: Vector2i) -> void:
 	if field_transitioning: return
@@ -338,6 +340,11 @@ func _next_talk_line() -> void:
 # Chapter 1 triggers (R1): checked after a step or an area entry. Not while an event or a window is open.
 func _check_triggers() -> void:
 	if route_test or not is_instance_valid(field_map) or runner.active or dialogue_box != null or sleeping or field_transitioning or not mock_return.is_empty(): return
+	var event:=_due_trigger()
+	if not event.is_empty(): runner.run(event)
+
+# The event of the first trigger that applies where the player is now ("" = none).
+func _due_trigger() -> String:
 	if trigger_list.is_empty(): trigger_list=DataDB.files.get("triggers/ch01.json",[])
 	var flags: Dictionary=GameState.data.flags
 	var day:=int(GameState.data.day)
@@ -353,8 +360,8 @@ func _check_triggers() -> void:
 			if not flags.get(str(f),false): ok=false
 		for f in t.get("forbid_flags",[]):
 			if flags.get(str(f),false): ok=false
-		if ok:
-			runner.run(str(t.event)); return
+		if ok: return str(t.event)
+	return ""
 
 # Fade op (design O1): a curtain that stays until a fade to clear finishes.
 func _on_fade_requested(to: String, seconds: float) -> void:
@@ -373,6 +380,9 @@ func _on_bgm_requested(track: String) -> void:
 	else: AudioManager.play_track(track)
 
 func _on_field_encounter() -> void:
+	# A story step wins over a random enemy: the battle would rebuild the map before the step ends, and the
+	# trigger cell would be left behind unchecked (the cave events must happen in order).
+	if not _due_trigger().is_empty(): return
 	var list=DataDB.files.get("maps/encounters.json",{}).get(field_map.area_id,[])
 	if not list.is_empty(): call_deferred("_start_battle",[list.pick_random()],{})
 
@@ -846,7 +856,7 @@ func _battle_background_path(enemies: Array) -> String:
 	if not mock_return.is_empty(): return BATTLE_ART_DIR+"backgrounds/bg_arena.png"
 	for enemy in enemies:
 		if str(enemy.id)=="enemy.exam_construct": return BATTLE_ART_DIR+"backgrounds/bg_academy.png"
-	var by_area={"forest":"bg_forest","cave":"bg_cave","out_front":"bg_courtyard","out_yard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
+	var by_area={"forest":"bg_forest","cave":"bg_cave","cave_b2":"bg_cave","cave_b3":"bg_cave","out_front":"bg_courtyard","out_yard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
 	return BATTLE_ART_DIR+"backgrounds/%s.png" % by_area.get(battle_return_area,"bg_academy")
 
 # Teacher mock opponents are 16x24 field sprites; they are shown at a whole 3x so the pixels stay crisp.
@@ -1025,7 +1035,7 @@ func _run_route_test() -> void:
 	checks.append(["lesson: male companion joins (party of 2), both learn Fire",flag.call("ch01.lesson_done") and joined.call()==2 and GameState.data.party[0].spells.has("spell.fire_1") and GameState.data.party[1].spells.has("spell.fire_1")])
 	_on_field_interaction("classroom","lesson")
 	checks.append(["practical briefing: female companion joins (party of 3)",flag.call("ch01.practical_briefed") and joined.call()==3 and GameState.data.party[2].spells.has("spell.fire_1")])
-	_fade_free_move("cave",Vector2i(24,4))
+	_fade_free_move("cave_b3",Vector2i(24,5))
 	var herbs:=int(GameState.data.inventory.get("item.herb",0))
 	_on_field_interaction("cave_teacher","mira")
 	auto=SaveManager.core.load_game("save_auto")

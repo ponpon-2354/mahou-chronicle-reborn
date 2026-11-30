@@ -62,19 +62,25 @@ func _run() -> void:
 	# --- training cave: connection, BFS reachability and a real walk to the deepest hall and back
 	map.setup("out_front",Vector2i(39,10)); await process_frame
 	_check("front -> cave transition by walking onto the east gate",await _enter_transition(Vector2i(40,10),"cave"))
-	_check("cave arrival is the entrance (1,14)",map.cell==Vector2i(1,14))
+	_check("cave arrival is the entrance (1,26)",map.cell==Vector2i(1,26))
 	GS.data.flags["ch01.practical_briefed"]=true
-	map.setup("cave",Vector2i(1,14)); await process_frame
-	var reached:=_reach(map.cell)
-	var unreached:=0
-	for y in range(map.map_size.y):
-		for x in range(map.map_size.x):
-			if not map.solids.has(Vector2i(x,y)) and not reached.has(Vector2i(x,y)): unreached+=1
-	print("cave walkable=",reached.size()," unreached=",unreached)
-	_check("cave BFS: every walkable cell is reachable from the entrance",unreached==0)
-	_check("cave BFS: the cell in front of Mira (24,4) is reachable",reached.has(Vector2i(24,4)) and map.places.get(Vector2i(24,3),[])==["cave_teacher","mira"])
-	_check("cave: walk from the entrance to Mira",await _walk_to(map.cell,Vector2i(24,4)))
-	_check("cave: walk back and exit to the front",await _enter_transition(Vector2i(0,14),"out_front") and map.cell==Vector2i(39,10))
+	for floor_spec in [["cave",Vector2i(1,26),Vector2i(41,2)],["cave_b2",Vector2i(7,21),Vector2i(36,4)],["cave_b3",Vector2i(6,19),Vector2i(24,5)]]:
+		map.setup(floor_spec[0],floor_spec[1]); await process_frame
+		var reached:=_reach(map.cell)
+		var unreached:=0
+		for y in range(map.map_size.y):
+			for x in range(map.map_size.x):
+				if not map.solids.has(Vector2i(x,y)) and not reached.has(Vector2i(x,y)): unreached+=1
+		print(floor_spec[0]," walkable=",reached.size()," unreached=",unreached)
+		_check("%s BFS: every walkable cell is reachable from the way in" % floor_spec[0],unreached==0 and reached.has(floor_spec[2]))
+	_check("cave BFS: Mira waits on B3 and the cell in front of her (24,5) is open",not map.solids.has(Vector2i(24,5)) and map.places.get(Vector2i(24,4),[])==["cave_teacher","mira"])
+	map.setup("cave",Vector2i(1,26)); await process_frame
+	_check("cave: walk B1 and go down to B2",await _enter_transition(Vector2i(41,2),"cave_b2") and map.cell==Vector2i(7,21))
+	_check("cave: walk B2 and go down to B3",await _enter_transition(Vector2i(36,4),"cave_b3") and map.cell==Vector2i(6,19))
+	_check("cave: walk from the stairs to Mira",await _walk_to(map.cell,Vector2i(24,5)))
+	_check("cave: walk back up to B2",await _enter_transition(Vector2i(4,18),"cave_b2") and map.cell==Vector2i(34,5))
+	_check("cave: walk back up to B1",await _enter_transition(Vector2i(5,20),"cave") and map.cell==Vector2i(43,3))
+	_check("cave: walk back and exit to the front",await _enter_transition(Vector2i(0,26),"out_front") and map.cell==Vector2i(39,10))
 	GS.data.flags.erase("ch01.practical_briefed")
 	for route in [
 		["out_front",Vector2i(8,19),Vector2i(7,18),"chapel"],

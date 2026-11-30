@@ -2,7 +2,8 @@ extends RefCounted
 # Slice 3.18: names of the areas, the current objective of chapter 1, and the campus map data.
 # Read only: the objective is derived from the existing flags, nothing here is saved.
 
-const LEGACY_NAMES := {"tower": "星見の塔", "basement": "本館地下", "arena": "闘技場", "forest": "学院の森", "cave": "訓練洞窟"}
+const LEGACY_NAMES := {"tower": "星見の塔", "basement": "本館地下", "arena": "闘技場", "forest": "学院の森",
+	"cave": "訓練洞窟 地下1階", "cave_b2": "訓練洞窟 地下2階", "cave_b3": "訓練洞窟 地下3階"}
 const OWN_ROOM := "d1_203"
 
 static var _records: Dictionary = {}
@@ -38,7 +39,7 @@ static func objective(flags: Dictionary, day: int) -> Dictionary:
 		return {"text": "本館1Fの教室（元素魔法）へ行き、ミラ先生の授業を受ける。", "area": "cls_01"}
 	for row in [
 		["ch01.practical_briefed", "教室（元素魔法）のミラ先生に話しかけ、実習の説明を聞く。", "cls_01"],
-		["ch01.cave_done", "前庭の東にある訓練洞窟に入り、最奥で待つミラ先生に話しかける。", "cave"],
+		["ch01.cave_done", "前庭の東にある訓練洞窟に入り、最奥で待つミラ先生に話しかける。", "cave_b3"],
 		["ch01.exam_announced", "訓練洞窟を出て教室（元素魔法）へ戻り、ミラ先生から試験の説明を聞く。", "cls_01"],
 		["ch01.exam.passed", "東庭の裏門から学院の森へ入り、試験用の魔物を倒す。", "forest"],
 		["ch01.report_done", "教室（元素魔法）のミラ先生に、試験の結果を報告する。", "cls_01"]]:
@@ -96,7 +97,7 @@ static func boxes(page: int) -> Array:
 				["別館", Rect2(10, 59, 86, 16), ["an1_dining", "an_kitchen", "an2_shop"]], ["魔導工房", Rect2(40, 104, 56, 14), ["workshop"]],
 				["東庭", Rect2(290, 56, 92, 68), ["out_east"]],
 				["温室", Rect2(294, 59, 34, 14), ["greenhouse"]], ["訓練場", Rect2(332, 59, 46, 14), ["train"]], ["召喚獣舎", Rect2(294, 104, 56, 14), ["beast"]],
-				["学院の森", Rect2(386, 84, 28, 40), ["forest"]], ["訓練洞窟", Rect2(290, 128, 60, 14), ["cave"]]]
+				["学院の森", Rect2(386, 84, 28, 40), ["forest"]], ["訓練洞窟", Rect2(290, 128, 60, 14), ["cave", "cave_b2", "cave_b3"]]]
 		1:
 			var list: Array = [["2F 西研究廊下", Rect2(0, 18, 150, 14), ["m2_west"]], ["2F 階段ホール", Rect2(154, 18, 106, 14), ["m2_hall"]], ["2F 東研究廊下", Rect2(264, 18, 150, 14), ["m2_east"]],
 				["副校長室", Rect2(154, 0, 50, 16), ["dm_room"]], ["校長室", Rect2(206, 0, 40, 16), ["hm_room"]], ["会議室", Rect2(248, 0, 40, 16), ["meeting"]],

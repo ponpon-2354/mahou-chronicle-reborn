@@ -1,5 +1,6 @@
 extends Node
 
+const CaveLayout = preload("res://scripts/modes/cave_layout.gd")
 var failures := 0
 
 func _ready() -> void:
@@ -31,7 +32,7 @@ func _run() -> void:
 	for path in ["res://data/maps/honkan.json", "res://data/maps/annex.json", "res://data/maps/dorm.json"]:
 		for rec in JSON.parse_string(FileAccess.get_file_as_string(path)):
 			honkan_ids.append(str(rec.id))
-	var all_areas: Array = ["out_front", "tower", "basement", "forest", "cave"] + honkan_ids
+	var all_areas: Array = ["out_front", "tower", "basement", "forest"] + CaveLayout.AREAS + honkan_ids
 	for area in all_areas:
 		fm.setup(area)
 		await get_tree().process_frame
@@ -57,7 +58,7 @@ func _run() -> void:
 			if not reached.has(t): transitions_ok = false
 		# Main-building areas must have every walkable cell connected; the legacy outdoor maps keep the
 		# original rule (their decorative flower-bed pockets were never walkable-connected).
-		var connected: bool = unreached.is_empty() or not honkan_ids.has(area)
+		var connected: bool = unreached.is_empty() or not (honkan_ids.has(area) or CaveLayout.is_cave(area))
 		_check("audit %s: all transition cells reachable and walkable cells connected" % area, transitions_ok and connected)
 	# Area graph: starting from the lobby, every grid area and the front must be reachable through the doors.
 	var graph_seen := {"m1_lobby": true}
@@ -74,6 +75,7 @@ func _run() -> void:
 	for area in honkan_ids:
 		if not graph_seen.has(area): missing.append(area)
 	_check("audit grid areas: every area is reachable from the lobby (missing: %s)" % str(missing), missing.is_empty() and graph_seen.has("out_front"))
+	_audit_cave(main, fm)
 	await _audit_people(main, fm)
 	_audit_standing(fm)
 	fm.queue_free()
@@ -120,11 +122,135 @@ func _run() -> void:
 	main._setup_field_map("out_front", Vector2i(39, 10))
 	await _settle(main)
 	await _step(main, "right")
-	_check("party: front east gate (40,10) reaches the cave", main.field_map.area_id == "cave" and main.field_map.cell == Vector2i(1, 14))
+	_check("party: front east gate (40,10) reaches the cave", main.field_map.area_id == "cave" and main.field_map.cell == Vector2i(1, 26))
 	await _step(main, "left")
 	_check("party: cave west exit returns to the front (39,10)", main.field_map.area_id == "out_front" and main.field_map.cell == Vector2i(39, 10))
+	await _cave_round_trip(main)
+	await _old_cave_saves(main)
 	print("Audit drive done: ", failures, " failure(s)")
 	get_tree().quit(failures)
+
+# Slice 3.19: the three cave floors. Size, the stairs, and that every story step lies on the only way through.
+func _audit_cave(main, fm) -> void:
+	var total := 0
+	var walkable := 0
+	for area in CaveLayout.AREAS:
+		fm.setup(area)
+		total += fm.map_size.x * fm.map_size.y
+		var rocks_ok := true
+		var floor_cells: Dictionary = CaveLayout.cells(CaveLayout.FLOORS[area].floor)
+		for o in fm._table[area].objects:
+			if not floor_cells.has(o[1]): rocks_ok = false
+		for y in range(fm.map_size.y):
+			for x in range(fm.map_size.x):
+				if not fm.solids.has(Vector2i(x, y)): walkable += 1
+		var stairs_ok := rocks_ok
+		for t in fm.transitions:
+			var link: Array = fm.transitions[t]
+			if not CaveLayout.is_cave(str(link[0])): continue
+			# one cell in a north wall, under its stair art; the arrival is open, has wall above (a held "up"
+			# goes nowhere) and is within two cells of the stair that leads back
+			var back: Array = fm._table[str(link[0])].transitions.keys().filter(func(k): return str(fm._table[str(link[0])].transitions[k][0]) == area)
+			if back.size() != 1 or maxi(absi(back[0].x - link[1].x), absi(back[0].y - link[1].y)) > 2: stairs_ok = false
+			if not CaveLayout.FLOORS[area].stairs.has(t) or not fm.solids.has(t + Vector2i.UP) or not fm.solids.has(t + Vector2i.LEFT) or not fm.solids.has(t + Vector2i.RIGHT): stairs_ok = false
+		for t in fm.transitions.keys():
+			var link: Array = fm.transitions[t]
+			if not CaveLayout.is_cave(str(link[0])): continue
+			fm.setup(str(link[0]), link[1])
+			if fm.cell != link[1] or not fm.solids.has(fm.cell + Vector2i.UP) or fm.transitions.has(fm.cell): stairs_ok = false
+			fm.setup(area)
+		_check("cave %s: stairs pair up, arrivals are safe, rocks stand on the floor" % area, stairs_ok)
+	_check("cave size: %d cells (old 504, x%.2f), %d walkable (old 133, x%.2f)" % [total, total / 504.0, walkable, walkable / 133.0],
+		absf(total / 504.0 - 7.0) < 0.35 and absf(walkable / 133.0 - 7.0) < 0.35)
+	# every trigger is a cut: without its cells the way from the floor's start to its goal is gone
+	var goals := {"cave": Vector2i(41, 2), "cave_b2": Vector2i(36, 4), "cave_b3": Vector2i(24, 5)}
+	var order: Array = []
+	for t in JSON.parse_string(FileAccess.get_file_as_string("res://data/triggers/ch01.json")):
+		var area := str(t.area)
+		if not CaveLayout.is_cave(area): continue
+		order.append([str(t.event), area])
+		fm.setup(area)
+		var open: Dictionary = _reach(fm)
+		var rect := Rect2i(int(t.rect[0]), int(t.rect[1]), int(t.rect[2]), int(t.rect[3]))
+		var hit := 0
+		for c in CaveLayout.cells([rect]):
+			if open.has(c): hit += 1
+			fm.solids[c] = true
+		var without: Dictionary = _reach(fm)
+		_check("cave trigger %s on %s cannot be walked around" % [t.event, area], hit > 0 and open.has(goals[area]) and not without.has(goals[area]))
+	_check("cave triggers go down the floors in story order", order == [["cave_enter", "cave"], ["cave_calm", "cave_b2"], ["cave_panic", "cave_b3"]])
+	fm.setup("cave_b3")
+	_check("cave: Mira's deepest hall is open in front of her", _reach(fm).has(Vector2i(24, 5)))
+
+# Walks the shortest way to `goal` with real steps (other links are avoided); stops when the area changes.
+func _walk_cave(main, goal: Vector2i) -> void:
+	var area: String = main.field_map.area_id
+	for i in range(300):
+		var fm = main.field_map
+		if fm.area_id != area or fm.cell == goal: return
+		var previous := {goal: goal}
+		var queue: Array[Vector2i] = [goal]
+		while not queue.is_empty() and not previous.has(fm.cell):
+			var c: Vector2i = queue.pop_front()
+			for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+				var n: Vector2i = c + d
+				if previous.has(n) or n.x < 0 or n.y < 0 or n.x >= fm.map_size.x or n.y >= fm.map_size.y or fm.solids.has(n) or (fm.transitions.has(n) and n != fm.cell): continue
+				previous[n] = c
+				queue.append(n)
+		if not previous.has(fm.cell): return
+		var delta: Vector2i = previous[fm.cell] - fm.cell
+		await _step(main, "up" if delta == Vector2i.UP else "down" if delta == Vector2i.DOWN else "left" if delta == Vector2i.LEFT else "right")
+
+# The whole cave on foot through Main: entrance -> B2 -> B3 (deepest hall) -> B2 -> B1 -> out.
+func _cave_round_trip(main) -> void:
+	var saved: Dictionary = GameState.data.flags.duplicate()
+	for f in ["ch01.cave_done", "ch01.cave_return_talked"]: GameState.data.flags[f] = true # no story scenes in this walk
+	Engine.time_scale = 4.0
+	main._clear()
+	main._setup_field_map("out_front", Vector2i(39, 10))
+	await _settle(main)
+	await _step(main, "right")
+	var legs := [[Vector2i(41, 2), "cave_b2", Vector2i(7, 21)], [Vector2i(36, 4), "cave_b3", Vector2i(6, 19)], [Vector2i(24, 5), "cave_b3", Vector2i(24, 5)],
+		[Vector2i(4, 18), "cave_b2", Vector2i(34, 5)], [Vector2i(5, 20), "cave", Vector2i(43, 3)], [Vector2i(0, 26), "out_front", Vector2i(39, 10)]]
+	for leg in legs:
+		if main.field_map.encounter.is_connected(main._on_field_encounter): main.field_map.encounter.disconnect(main._on_field_encounter)
+		await _walk_cave(main, leg[0])
+		await _settle(main)
+		var arrived: bool = main.field_map.area_id == leg[1] and main.field_map.cell == leg[2]
+		_check("cave walk: %s reaches %s %s (now %s %s)" % [leg[0], leg[1], leg[2], main.field_map.area_id, main.field_map.cell], arrived)
+		if CaveLayout.is_cave(str(leg[1])):
+			_check("cave walk: %s shows its floor, keeps the dungeon BGM and saves as cave" % leg[1],
+				main.place_label.text == "現在地：訓練洞窟 地下%d階" % (CaveLayout.AREAS.find(leg[1]) + 1) and AudioManager.current_track == "dungeon" and (leg[0] == Vector2i(24, 5) or GameState.data.location == "cave"))
+		if leg[2] != leg[0]: # arrived by a link: a held "up" must not send the party straight back
+			if CaveLayout.is_cave(str(leg[1])):
+				var here: Vector2i = main.field_map.cell
+				await _step(main, "up")
+				_check("cave walk: holding up after the stairs stays on %s" % leg[1], main.field_map.area_id == leg[1] and main.field_map.cell == here)
+	GameState.data.flags = saved
+	Engine.time_scale = 1.0
+
+# A save made in the old cave only says location "cave" (no cell): it must load at the B1 entrance in every
+# cave stage of chapter 1, with the way out and the way to the deepest hall open.
+func _old_cave_saves(main) -> void:
+	var states := [[], ["ch01.cave_entered"], ["ch01.cave_entered", "ch01.m2_cave_calm"], ["ch01.cave_entered", "ch01.m2_cave_calm", "ch01.m2_cave_panic"],
+		["ch01.cave_entered", "ch01.m2_cave_calm", "ch01.m2_cave_panic", "ch01.cave_done"]]
+	var bad: Array = []
+	for state in states:
+		GameState.data.flags = {"ch01.tour_done": true, "ch01.lesson_done": true, "ch01.practical_briefed": true}
+		for f in state: GameState.data.flags[f] = true
+		GameState.data.location = "cave"
+		if not SaveManager.save_slot("save_manual_3") or not SaveManager.load_slot("save_manual_3"): bad.append([state, "save/load"])
+		main._clear()
+		SceneRouter.go(GameState.data.location)
+		await _settle(main)
+		var fm = main.field_map
+		var open: Dictionary = _reach(fm)
+		if fm.area_id != "cave" or fm.cell != Vector2i(1, 26) or fm.solids.has(fm.cell) or not open.has(Vector2i(0, 26)) or not open.has(Vector2i(41, 2)): bad.append([state, fm.area_id, fm.cell])
+		await _step(main, "right")
+		if fm.cell != Vector2i(2, 26): bad.append([state, "cannot walk", fm.cell])
+		main.runner.cancel()
+		if main.dialogue_box: main.dialogue_box.free(); main.dialogue_box = null
+	_check("old cave saves (%d story states) load at the B1 entrance and can move %s" % [states.size(), bad], bad.is_empty())
 
 # Slice 3.17: with every person placed (each story stage, ambient scenes included) no area loses access to
 # a door, place or cell, everyone can be talked to, and nobody stands next to a door or an arrival cell.

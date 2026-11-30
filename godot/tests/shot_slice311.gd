@@ -94,7 +94,7 @@ func _run() -> void:
 	# 3. training cave, spring: the pebble and the bubble (cave_calm), with the party in place
 	GameState.data.flags["ch01.practical_briefed"] = true
 	GameState.data.flags["ch01.lesson_done"] = true
-	main._clear(); main._setup_field_map("cave", Vector2i(12, 5))
+	main._clear(); main._setup_field_map("cave_b2", Vector2i(18, 11))
 	main.runner.run("cave_calm")
 	await _shot_when(main, DataDB.text("cave.calm.n02"), "cave_spring")
 	await _settle_box(main)

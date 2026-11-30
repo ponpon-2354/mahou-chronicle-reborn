@@ -10,7 +10,7 @@
   {"kind": "freshman_m", "area": "hall_main", "cell": [19, 11], "art": "student_m2", "when": "day1", "face": "up"},
   {"kind": "teacher_mira", "area": "cls_01", "cell": [9, 4], "when": "mira_class"},
   {"kind": "companion_m", "area": "cls_01", "cell": [13, 6], "when": "before_lesson"},
-  {"kind": "teacher_mira", "area": "cave", "cell": [24, 3], "when": "mira_cave"},
+  {"kind": "teacher_mira", "area": "cave_b3", "cell": [24, 4], "when": "mira_cave"},
   {"kind": "headmaster", "area": "hall_main", "cell": [15, 4], "when": "ceremony"},
   {"kind": "elena", "area": "hall_main", "cell": [17, 4], "when": "ceremony"},
   {"kind": "elena", "area": "dm_room", "cell": [10, 5], "when": "after_ceremony"}

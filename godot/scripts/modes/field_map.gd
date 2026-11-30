@@ -55,11 +55,8 @@ const NPC_CELL := {"headmaster": Vector2i(20,28)} # all other NPCs are 16x24
 const OBJECTS = {"desk": preload("res://assets/objects/desk.png"), "counter": preload("res://assets/objects/counter.png"), "pillar": preload("res://assets/objects/pillar.png"), "candelabra": preload("res://assets/objects/candelabra.png"), "banner": preload("res://assets/objects/banner.png"), "blackboard": preload("res://assets/objects/blackboard.png"), "bed_dq": preload("res://assets/objects/bed_dq.png"), "dresser": preload("res://assets/objects/dresser.png"), "mirror_stand": preload("res://assets/objects/mirror_stand.png"), "bookshelf_tall": preload("res://assets/objects/bookshelf_tall.png"), "chair": preload("res://assets/objects/chair.png"), "sink": preload("res://assets/objects/sink.png"), "jar": preload("res://assets/objects/jar.png"), "barrel": preload("res://assets/objects/barrel.png"), "crate": preload("res://assets/objects/crate.png"), "plant_pot": preload("res://assets/objects/plant_pot.png"), "table_set": preload("res://assets/objects/table_set.png"), "stove": preload("res://assets/objects/stove.png"), "lectern": preload("res://assets/objects/lectern.png"), "chest": preload("res://assets/objects/chest.png"), "rock": preload("res://assets/objects/rock.png"), "quest_board": preload("res://assets/objects/quest_board.png"), "mock_device": preload("res://assets/objects/mock_device.png")}
 const GOLEM = preload("res://assets/sprites/ai/enemy_forest_lord.png") # placeholder art for enemy.exam_construct
 const GOLEM_CELL := Vector2i(24,18)
-# Training cave: everything outside these floor rects is dark wall (one winding path + small rooms + deepest hall).
-const CAVE_FLOOR: Array[Rect2i] = [
-	Rect2i(1,14,6,1), Rect2i(5,11,5,5), Rect2i(7,5,2,6), Rect2i(7,3,6,2), Rect2i(12,2,5,5),
-	Rect2i(15,7,2,7), Rect2i(17,13,2,1), Rect2i(18,11,4,5), Rect2i(20,8,2,3), Rect2i(22,8,2,1), Rect2i(21,2,6,6)]
-const CAVE_WATER: Array[Rect2i] = [Rect2i(12,2,2,2), Rect2i(5,15,3,1), Rect2i(25,5,2,3), Rect2i(21,2,1,2)]
+# Training cave (slice 3.19): three floors, laid out in cave_layout.gd.
+const CaveLayout = preload("res://scripts/modes/cave_layout.gd")
 const TILE := 16
 const FACE_ROWS := {"down":0, "left":1, "right":2, "up":3}
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
@@ -69,7 +66,7 @@ const LEGACY_LINKS := {
 	"m1_north": {Vector2i(15,10): ["basement", Vector2i(1,2)], Vector2i(14,1): ["out_yard", Vector2i(30,43)], Vector2i(15,1): ["out_yard", Vector2i(30,43)], Vector2i(16,1): ["out_yard", Vector2i(30,43)]},
 	# 前庭: the lobby door, the tower (design No.5), and the cave door on the east edge (no place in the design yet).
 	"out_front": {Vector2i(19,6): ["m1_lobby", Vector2i(15,23)], Vector2i(20,6): ["m1_lobby", Vector2i(15,23)], Vector2i(21,6): ["m1_lobby", Vector2i(15,23)],
-		Vector2i(33,18): ["tower", Vector2i(6,11)], Vector2i(40,10): ["cave", Vector2i(1,14)]},
+		Vector2i(33,18): ["tower", Vector2i(6,11)], Vector2i(40,10): ["cave", Vector2i(1,26)]},
 	# 校庭: the 裏大扉 to the north hall.
 	"out_yard": {Vector2i(29,44): ["m1_north", Vector2i(15,2)], Vector2i(30,44): ["m1_north", Vector2i(15,2)], Vector2i(31,44): ["m1_north", Vector2i(15,2)]},
 }
@@ -84,7 +81,9 @@ const MAPS := {
 	"basement": {"size":Vector2i(20,13),"floor":11,"spawn":Vector2i(2,2),"transitions":{Vector2i(0,2):["m1_north",Vector2i(15,9)]},"objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(14,4)],["banner",Vector2i(9,-1)],["crate",Vector2i(4,1)],["crate",Vector2i(5,1)],["barrel",Vector2i(7,1)],["jar",Vector2i(12,1)],["barrel",Vector2i(1,11)],["crate",Vector2i(2,11)],["jar",Vector2i(17,11)],["crate",Vector2i(18,11)]]},
 	"arena": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(14,11),"transitions":{},"objects":[]},
 	"forest": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,34),"transitions":{Vector2i(24,35):["out_east",Vector2i(39,28)]},"objects":[]},
-	"cave": {"size":Vector2i(28,18),"floor":1,"spawn":Vector2i(1,14),"transitions":{Vector2i(0,14):["out_front",Vector2i(39,10)]},"objects":[["rock",Vector2i(8,12)],["rock",Vector2i(5,11)],["rock",Vector2i(16,5)],["rock",Vector2i(12,6)],["rock",Vector2i(20,14)],["rock",Vector2i(18,11)],["rock",Vector2i(26,2)],["rock",Vector2i(22,6)]]}
+	"cave": {"size":Vector2i(48,32),"floor":1,"spawn":Vector2i(1,26),"transitions":{Vector2i(0,26):["out_front",Vector2i(39,10)],Vector2i(41,2):["cave_b2",Vector2i(7,21)]},"objects":[["rock",Vector2i(12,23)],["rock",Vector2i(5,12)],["rock",Vector2i(8,5)],["rock",Vector2i(23,9)],["rock",Vector2i(28,13)],["rock",Vector2i(24,26)],["rock",Vector2i(29,23)],["rock",Vector2i(38,7)],["rock",Vector2i(43,6)],["rock",Vector2i(37,22)]]},
+	"cave_b2": {"size":Vector2i(42,28),"floor":1,"spawn":Vector2i(7,21),"transitions":{Vector2i(5,20):["cave",Vector2i(43,3)],Vector2i(36,4):["cave_b3",Vector2i(6,19)]},"objects":[["rock",Vector2i(4,10)],["rock",Vector2i(17,15)],["rock",Vector2i(27,8)],["rock",Vector2i(23,24)],["rock",Vector2i(19,22)],["rock",Vector2i(37,8)],["rock",Vector2i(36,22)]]},
+	"cave_b3": {"size":Vector2i(34,24),"floor":1,"spawn":Vector2i(6,19),"transitions":{Vector2i(4,18):["cave_b2",Vector2i(34,5)]},"objects":[["rock",Vector2i(11,10)],["rock",Vector2i(19,19)],["rock",Vector2i(24,15)],["rock",Vector2i(20,6)],["rock",Vector2i(28,6)]]}
 }
 var area_id := "out_front"
 var look_id := "out_front" # INTERIORS key for the current area (honkan areas name their look in the data)
@@ -214,18 +213,18 @@ func _build_map() -> void:
 				if Vector2i(x,y) in [Vector2i(21,17),Vector2i(27,19),Vector2i(22,21),Vector2i(26,16)]: tile_index=10 if (x+y)%2==0 else 22
 			elif x==0 or y==0 or x==map_size.x-1 or y==map_size.y-1: tile_index=2
 			if area_id=="basement" and Vector2i(x,y)==Vector2i(0,2): tile_index=6
-			if area_id=="cave":
+			if CaveLayout.is_cave(area_id):
 				tile_index=2
-				for rect in CAVE_FLOOR:
+				for rect in CaveLayout.FLOORS[area_id].floor:
 					if rect.has_point(c): tile_index=1
-				for rect in CAVE_WATER:
+				for rect in CaveLayout.FLOORS[area_id].water:
 					if rect.has_point(c): tile_index=13
 			if (spec.transitions as Dictionary).has(c):
 				var destination:=str(spec.transitions[c][0])
 				if area_id=="basement" and destination=="m1_north": tile_index=6
 				elif area_id=="tower" and destination=="out_front": tile_index=23
 				else: tile_index=5
-				if destination=="cave" or area_id=="cave": tile_index=23
+				if destination=="cave" or CaveLayout.is_cave(area_id): tile_index=23
 			if area_id=="arena": tile_index=0 if Vector2(c).distance_to(ARENA_CENTER)<ARENA_FLOOR_RADIUS else 2
 			# Doors and stairs of the tower and the basement use the interior atlas too (slice 3.16);
 			# only the sealed door (castle 21) keeps its castle artwork.
@@ -717,7 +716,7 @@ func _add_npc(kind: String, at: Vector2i, art: String = "", tint: Color = Color.
 	npc_sprites.append(entry)
 	_turn(entry, face if not face.is_empty() else "down")
 	if area_id=="cls_01" and kind=="teacher_mira": places[at]=["classroom","lesson"]
-	elif area_id=="cave" and kind=="teacher_mira": places[at]=["cave_teacher","mira"]
+	elif CaveLayout.is_cave(area_id) and kind=="teacher_mira": places[at]=["cave_teacher","mira"]
 	elif area_id=="an2_shop" and kind=="shopkeeper": places[at]=["shop","shop"]
 	else: places[at]=["npc",kind]
 	solids[at]=true
@@ -850,7 +849,7 @@ func move_dir(direction: String) -> void:
 	if transitions.has(cell):
 		pending_transition=true; transition_requested.emit(str(transitions[cell][0]),transitions[cell][1]); return
 	var entered_boss_zone: bool = forest and places.has(GOLEM_CELL) and _flag("ch01.exam_announced") and _in_boss_zone(cell) and not _in_boss_zone(cell-facing)
-	var encounter_rate: float = 0.25 if forest else 0.15 if area_id=="cave" else 0.0
+	var encounter_rate: float = 0.25 if forest else 0.15 if CaveLayout.is_cave(area_id) else 0.0
 	if not entered_boss_zone and encounter_rate>0.0 and steps%6==0 and randf()<encounter_rate: encounter.emit()
 	var tween=create_tween(); tween.tween_property(leader,"position",_pos(cell),0.15)
 	for i in range(followers.size()): tween.parallel().tween_property(followers[i],"position",_pos(history[min(i+1,history.size()-1)]),0.15)

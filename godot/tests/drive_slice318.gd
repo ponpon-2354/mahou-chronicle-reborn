@@ -66,7 +66,7 @@ func _run() -> void:
 		for page in range(Campus.PAGES.size()):
 			if CampusMap.box_of(Campus.boxes(page), area) >= 0: found = true
 		if not found or CampusMap.box_of(Campus.boxes(0), area) < 0: unmapped.append(area)
-	_check("names: all %d areas have their own name %s" % [table.size(), unnamed], unnamed.is_empty() and table.size() == 129)
+	_check("names: all %d areas have their own name %s" % [table.size(), unnamed], unnamed.is_empty() and table.size() == 131)
 	_check("map: every area is on the campus page %s" % [unmapped], unmapped.is_empty())
 	_check("names: lab and dorm room are specific", Campus.area_name("lab_05") == "研究室（T05 オズワルド）" and Campus.area_name("d1_210") == "第1寮 210号室")
 	# band and corner label
@@ -82,7 +82,7 @@ func _run() -> void:
 	_check("band: shown after walking through a door", is_instance_valid(main.place_banner) and "本館1F大ロビー" in _texts(main.place_banner) and main.place_label.text == "現在地：本館1F大ロビー")
 	await _shot("banner_lobby")
 	# objective for each step of chapter 1
-	var steps := [["day 1", {}, 1, "d1_203"], ["day 2", {}, 2, "cls_01"], ["lesson", {"ch01.lesson_done": true}, 2, "cls_01"], ["practical", {"ch01.practical_briefed": true}, 2, "cave"],
+	var steps := [["day 1", {}, 1, "d1_203"], ["day 2", {}, 2, "cls_01"], ["lesson", {"ch01.lesson_done": true}, 2, "cls_01"], ["practical", {"ch01.practical_briefed": true}, 2, "cave_b3"],
 		["cave done", {"ch01.cave_done": true}, 2, "cls_01"], ["exam", {"ch01.exam_announced": true}, 2, "forest"], ["passed", {"ch01.exam.passed": true}, 2, "cls_01"], ["report", {"ch01.report_done": true}, 2, ""]]
 	var seen_text := {}
 	for s in steps:

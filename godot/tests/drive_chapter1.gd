@@ -135,6 +135,22 @@ func _go(route: Array) -> void:
 			_check("walk to %s (now %s %s)" % [leg[1], main.field_map.area_id, main.field_map.cell], false)
 			return
 
+# Walks to a stair or exit that may be many steps and several random battles away.
+func _climb(goal: Vector2i, area: String) -> void:
+	for i in range(30):
+		await _walk(goal)
+		await _settle()
+		if main.field_map.area_id == area: return
+	_check("climb to %s (now %s %s)" % [area, main.field_map.area_id, main.field_map.cell], false)
+
+func _line_index(key: String) -> int:
+	var text := DataDB.text(key)
+	for i in range(GameState.data.party.size()):
+		text = text.replace("{m%d}" % i, str(GameState.data.party[i].name))
+	for i in range(lines.size()):
+		if lines[i].contains(text): return i
+	return -1
+
 # Stand on `from`, face `target`, press talk.
 func _talk(from: Vector2i, target: Vector2i, choice := "") -> void:
 	await _walk(from)
@@ -252,8 +268,8 @@ func _run() -> void:
 	await _go([[Vector2i(40, 10), "cave"]])
 	await _shot("cave_entrance")
 	# force one cave encounter so the cave table + return-to-cave path is always exercised
-	await _walk_to(Vector2i(6, 14))
-	_check("cave trigger: entrance talk at (2,14) (ch01.cave_entered)", _flag("ch01.cave_entered") and _all_lines_seen("cave_enter"))
+	await _walk_to(Vector2i(6, 26))
+	_check("cave trigger: entrance talk at (2,26) (ch01.cave_entered)", _flag("ch01.cave_entered") and _all_lines_seen("cave_enter"))
 	var encounter_cell: Vector2i = main.field_map.cell
 	var fought := battles.size()
 	main.field_map.encounter.emit()
@@ -263,19 +279,41 @@ func _run() -> void:
 	var cave_table: Array = DataDB.files["maps/encounters.json"]["cave"]
 	_check("cave encounter: enemy from the cave table, returns to the same cave cell", battles.size() == fought + 1 and cave_table.has(battles.back().get_slice("@", 0)) and main.field_map.area_id == "cave" and main.field_map.cell == encounter_cell)
 	var herbs := int(GameState.data.inventory.get("item.herb", 0))
-	await _walk_to(Vector2i(24, 4))
-	_check("cave triggers: spring (12,4) and spore room (19,11..15) fire on the way (R1)", _flag("ch01.m2_cave_calm") and _flag("ch01.m2_cave_panic") and _all_lines_seen("cave_calm") and _all_lines_seen("cave_panic"))
+	await _climb(Vector2i(41, 2), "cave_b2")
+	await _shot("cave_b2")
+	_check("B1 -> B2: the spring has not fired yet", main.field_map.cell == Vector2i(7, 21) and not _flag("ch01.m2_cave_calm"))
+	# an encounter drawn on the very step that reaches a story trigger must give way to the story
+	var before_cell: Vector2i = main.field_map.cell
+	var before_fights := battles.size()
+	main.field_map.cell = Vector2i(15, 10)
+	main.field_map.encounter.emit()
+	await _wait(0.5)
+	_check("no random battle on a story trigger step", not _in_battle() and battles.size() == before_fights)
+	main.field_map.cell = before_cell
+	await _climb(Vector2i(36, 4), "cave_b3")
+	await _shot("cave_b3")
+	_check("B2 -> B3: the spring fired on B2, the spore room not yet", main.field_map.cell == Vector2i(6, 19) and _flag("ch01.m2_cave_calm") and not _flag("ch01.m2_cave_panic"))
+	await _walk_to(Vector2i(24, 5))
+	_check("cave triggers: spring (B2) and spore room (B3) fire on the way (R1)", _flag("ch01.m2_cave_calm") and _flag("ch01.m2_cave_panic") and _all_lines_seen("cave_calm") and _all_lines_seen("cave_panic"))
 	_check("spore room: the scripted battle was fought and won", battles.any(func(b): return b.begins_with("enemy.mushroomling")))
 	await _shot("cave_deepest")
-	await _talk(Vector2i(24, 4), Vector2i(24, 3))
+	await _talk(Vector2i(24, 5), Vector2i(24, 4))
+	var story_order: Array = ["cave.enter.n", "cave.calm.n01", "cave.panic.m2a", "cave.light"].map(func(k): return _line_index(k))
+	_check("cave story keeps its order %s" % [story_order], story_order[0] >= 0 and story_order[0] < story_order[1] and story_order[1] < story_order[2] and story_order[2] < story_order[3])
 	_check("cave: goal reached on foot, 2 herbs", _flag("ch01.cave_done") and int(GameState.data.inventory.get("item.herb", 0)) == herbs + 2 and _all_lines_seen("cave_done"))
 	# the autosave made inside the cave loads back into the cave
 	_check("cave autosave loads", SaveManager.load_slot("save_auto") and GameState.data.location == "cave")
 	main.runner.cancel()
 	SceneRouter.go("cave")
 	await _settle()
-	_check("loaded game is back at the cave entrance", main.field_map.area_id == "cave")
-	await _go([[Vector2i(0, 14), "out_front"]])
+	_check("loaded game is back at the cave entrance", main.field_map.area_id == "cave" and main.field_map.cell == Vector2i(1, 26))
+	# the way back on foot, as Mira asks: down to the deepest floor again and up through all three
+	await _climb(Vector2i(41, 2), "cave_b2")
+	await _climb(Vector2i(36, 4), "cave_b3")
+	await _climb(Vector2i(4, 18), "cave_b2")
+	await _climb(Vector2i(5, 20), "cave")
+	_check("the way back up the stairs does not play the bond talk early", not _flag("ch01.cave_return_talked"))
+	await _climb(Vector2i(0, 26), "out_front")
 	_check("cave exit plays the three impressions and Chloe's bond once", _flag("ch01.cave_return_talked") and _flag("ch01.m2_bonded") and _all_lines_seen("cave_return"))
 
 	# --- exam announcement and exam
@@ -323,13 +361,14 @@ func _run() -> void:
 		roam.pressed.emit()
 		await _settle()
 		_check("free roam resumes in the classroom", main.field_map.area_id == "cls_01")
-		await _go([[Vector2i(7, 12), "m1_west"], [Vector2i(74, 6), "m1_lobby"], [Vector2i(15, 24), "out_front"], [Vector2i(40, 30), "out_east"], [Vector2i(40, 28), "forest"], [Vector2i(24, 35), "out_east"], [Vector2i(20, 40), "out_front"], [Vector2i(40, 10), "cave"], [Vector2i(0, 14), "out_front"]])
+		await _go([[Vector2i(7, 12), "m1_west"], [Vector2i(74, 6), "m1_lobby"], [Vector2i(15, 24), "out_front"], [Vector2i(40, 30), "out_east"], [Vector2i(40, 28), "forest"], [Vector2i(24, 35), "out_east"], [Vector2i(20, 40), "out_front"], [Vector2i(40, 10), "cave"], [Vector2i(0, 26), "out_front"]])
 		await main._on_field_transition("d1_2m", Vector2i(29, 2))
 		await _settle()
 		await _go([[Vector2i(29, 1), "d1_203"]])
 		GameState.data.party[0].hp = 1
 		await _talk(Vector2i(2, 3), Vector2i(1, 3), "はい")
 		_check("after clear: forest and cave stay open, bed heals without changing the day", GameState.data.party[0].hp == GameState.data.party[0].max_hp and GameState.data.day == 2)
+	print("party at the end: ", GameState.data.party.map(func(p): return "Lv%d HP%d/%d" % [p.level, p.hp, p.max_hp]))
 	print("battles fought: ", battles.map(func(b): return b.get_slice("@", 0)))
 	print("Chapter 1 drive done: ", failures, " failure(s)")
 	get_tree().quit(failures)

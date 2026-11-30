@@ -46,7 +46,7 @@ func _run() -> void:
 	main._clear()
 
 	# Cave: rock beetle (large-ish) in the cave background.
-	main._setup_field_map("cave", Vector2i(24, 4))
+	main._setup_field_map("cave_b3", Vector2i(24, 5))
 	await get_tree().create_timer(0.5).timeout
 	main._start_battle(["enemy.rock_beetle"], {})
 	await get_tree().process_frame

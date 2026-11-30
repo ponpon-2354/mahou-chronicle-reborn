@@ -5,7 +5,8 @@ extends RefCounted
 
 const Canvas = preload("res://scripts/modes/exterior_canvas.gd")
 const Art = preload("res://scripts/core/exterior_art.gd")
-const AREAS := ["out_front", "out_gate", "out_yard", "out_west", "out_east", "out_dorm", "forest", "cave"]
+const CaveLayout = preload("res://scripts/modes/cave_layout.gd")
+const AREAS := ["out_front", "out_gate", "out_yard", "out_west", "out_east", "out_dorm", "forest", "cave", "cave_b2", "cave_b3"]
 
 const PAVE_EDGE := "境 石畳 縁石"
 const PAVE := "石畳 中庭の角石"
@@ -31,7 +32,7 @@ static func paint(map: Node2D, area: String, spec: Dictionary, size: Vector2i, s
 		"out_east": _east(cv, reserved, solids)
 		"out_dorm": _dorm(cv, reserved, solids)
 		"forest": _forest(cv, reserved, solids)
-		"cave": _cave(cv, spec, solids)
+		"cave", "cave_b2", "cave_b3": _cave(cv, area, spec, solids)
 	cv.finish()
 
 # Stable per-cell noise, so a rebuilt map looks the same every time.
@@ -458,11 +459,10 @@ static func _forest_edge(cv: Canvas, solids: Dictionary) -> void:
 		cv.put(trees[k % trees.size()], cx, by + k % 3)
 
 # ---- 訓練洞窟 ----
-static func _cave(cv: Canvas, spec: Dictionary, solids: Dictionary) -> void:
-	var script: GDScript = load("res://scripts/modes/field_map.gd")
-	var constants := script.get_script_constant_map()
-	var water := Canvas.rects(constants.CAVE_WATER)
-	var open := Canvas.rects(constants.CAVE_FLOOR)
+static func _cave(cv: Canvas, area: String, spec: Dictionary, solids: Dictionary) -> void:
+	var data: Dictionary = CaveLayout.FLOORS[area]
+	var water := Canvas.rects(data.water)
+	var open := Canvas.rects(data.floor)
 	open.merge(water)
 	for c in spec.transitions: open[c] = true
 	cv.fill("洞窟の床 茶", cv.everywhere())
@@ -471,13 +471,13 @@ static func _cave(cv: Canvas, spec: Dictionary, solids: Dictionary) -> void:
 		for c: Vector2i in Canvas.rects(list):
 			if open.has(c) and not water.has(c): out[c] = true
 		return out
-	cv.terrain("境 洞窟の暗がり床", floor_only.call([_R(1,14,4,1), _R(5,13,2,3), _R(15,11,2,3), _R(24,2,3,2), _R(9,5,1,4)]), "洞窟の床 暗")
-	cv.terrain("境 洞窟の踏み道", _walked_path(spec, solids, cv, Vector2i(spec.spawn), Vector2i(24, 4)), "洞窟の床 踏み道")
-	cv.terrain("境 洞窟の小石床", floor_only.call([_R(5,11,3,2), _R(7,5,1,3), _R(18,14,4,2), _R(20,8,2,2), _R(12,5,3,2)]), "洞窟の床 茶 小石多")
-	cv.terrain("縁 苔の広がり", floor_only.call([_R(7,3,3,2), _R(14,2,3,2), _R(8,13,2,3), _R(21,6,2,2)]))
-	cv.terrain("縁 遺跡の敷石", floor_only.call([_R(22,3,5,4), _R(23,7,3,1)]), "遺跡の敷石")
+	cv.terrain("境 洞窟の暗がり床", floor_only.call(data.dark), "洞窟の床 暗")
+	cv.terrain("境 洞窟の踏み道", _walked_path(spec, solids, cv, Vector2i(spec.spawn), data.path_to), "洞窟の床 踏み道")
+	cv.terrain("境 洞窟の小石床", floor_only.call(data.pebble), "洞窟の床 茶 小石多")
+	cv.terrain("縁 苔の広がり", floor_only.call(data.moss))
+	cv.terrain("縁 遺跡の敷石", floor_only.call(data.ruins), "遺跡の敷石")
 	# water bodies with their rocky shore
-	for r in constants.CAVE_WATER:
+	for r in data.water:
 		cv.water("岸 地底の水 茶岩", "地底の水", Canvas.rects([r]))
 	# wall faces: a solid cell with open ground within 3 cells below shows the rock face (48px)
 	var face := {} # cell -> 1..3 (distance to the floor below)
@@ -492,11 +492,10 @@ static func _cave(cv: Canvas, spec: Dictionary, solids: Dictionary) -> void:
 					break
 			if not face.has(c): top[c] = true
 	for c: Vector2i in face:
-		var art := "岩壁 茶"
-		if c.x >= 21: art = "岩壁 茶 地層"
-		elif c.x >= 12 and c.x <= 17: art = "岩壁 茶 濡れ"
-		elif c.x >= 5 and c.x <= 10: art = "岩壁 茶 苔"
-		elif (c.x / 4) % 2 == 0: art = "岩壁 茶 別形"
+		var art := "岩壁 茶 別形" if (c.x / 4) % 2 == 0 else "岩壁 茶"
+		if area == "cave_b3": art = "岩壁 茶 地層"
+		elif area == "cave_b2" and c.x >= 12 and c.x <= 29: art = "岩壁 茶 濡れ"
+		elif area == "cave_b2" or (c.x >= 4 and c.x <= 12): art = "岩壁 茶 苔"
 		var row: int = (3 - int(face[c])) * 16
 		cv.ground.blit_rect(Art.image(art), Rect2i(posmod(c.x * 16, 64), row, 16, 16), c * 16)
 		for side in [[-1, "左"], [1, "右"]]:
@@ -511,8 +510,8 @@ static func _cave(cv: Canvas, spec: Dictionary, solids: Dictionary) -> void:
 			cv.rect(c.x * 16, c.y * 16 + 3, 16, 4, Color(0.06, 0.04, 0.14, 0.26), cv.deco)
 		if c.x > 0 and not open.has(c + Vector2i.LEFT): cv.rect(c.x * 16, c.y * 16, 5, 16, Color(0.06, 0.04, 0.14, 0.3), cv.deco)
 	var lights: Array = [] # [x, y, radius, strength, tint]
-	_cave_dressing(cv, open, water, face, solids, spec, lights)
-	_cave_light(cv, lights)
+	_cave_dressing(cv, area, open, water, face, solids, spec, lights)
+	_cave_light(cv, area, lights)
 
 # The shortest walk from the entrance to the deepest hall, used for the trodden-path texture.
 static func _walked_path(spec: Dictionary, solids: Dictionary, cv: Canvas, from: Vector2i, to: Vector2i) -> Dictionary:
@@ -539,15 +538,24 @@ const BLUE := Color(0.35, 0.71, 1.0)
 const GREEN := Color(0.31, 0.9, 0.63)
 const VIOLET := Color(0.71, 0.43, 1.0)
 
-static func _cave_dressing(cv: Canvas, open: Dictionary, water: Dictionary, face: Dictionary, solids: Dictionary, spec: Dictionary, lights: Array) -> void:
+const LIGHT_TINTS := {"warm": WARM, "blue": BLUE, "green": GREEN, "violet": VIOLET, "day": Color(0.86, 0.9, 1.0)}
+
+static func _cave_dressing(cv: Canvas, area: String, open: Dictionary, water: Dictionary, face: Dictionary, solids: Dictionary, spec: Dictionary, lights: Array) -> void:
+	var data: Dictionary = CaveLayout.FLOORS[area]
 	var used := {} # columns of wall already dressed, so props do not pile up
 	var taken := func(c: Vector2i) -> bool:
 		return used.keys().any(func(u: Vector2i): return absi(u.x - c.x) <= 1 and absi(u.y - c.y) <= 1)
-	# waterfall into the upper pool (its wall is only two rows high, so the top is off the map)
-	cv.put_anim("滝 地底", 13 * 16, 2 * 16)
-	used[Vector2i(12, 1)] = true; used[Vector2i(13, 1)] = true
+	# stairs stand in a north wall, 3x3 cells around the link cell; nothing else is dressed there
+	for at: Vector2i in data.stairs:
+		cv.decal(data.stairs[at], at.x * 16 + 8, at.y * 16 + 16)
+		for y in range(-2, 1):
+			for x in range(-1, 2): used[at + Vector2i(x, y)] = true
+	# waterfalls into a pool (the cell is the left column of the water's top row)
+	for at: Vector2i in data.falls:
+		cv.put_anim("滝 地底", at.x * 16, at.y * 16)
+		used[at + Vector2i(-1, -1)] = true; used[at + Vector2i(0, -1)] = true
 	# wall torches on faces with floor right below
-	for at in [Vector2i(3,13), Vector2i(6,10), Vector2i(9,2), Vector2i(15,1), Vector2i(19,10), Vector2i(21,7), Vector2i(22,1), Vector2i(26,1)]:
+	for at: Vector2i in data.torches:
 		var c := _nearest_face_foot(face, at, taken)
 		if c.x < 0: continue
 		used[c] = true
@@ -556,17 +564,12 @@ static func _cave_dressing(cv: Canvas, open: Dictionary, water: Dictionary, face
 		cv.put_anim("壁の松明", x, y, 0, lights.size() % 3)
 		lights.append([x, y - 12, 62, 1.0, WARM])
 	# crystals and glowing mushrooms grow from solid cells at the foot of the walls
-	var glows := [
-		["水晶 青 中", Vector2i(16,1), BLUE], ["水晶 紫 中", Vector2i(4,10), VIOLET], ["光きのこ 緑 群れ", Vector2i(11,4), GREEN],
-		["光きのこ 青 群れ", Vector2i(2,13), BLUE], ["水晶 青 大", Vector2i(24,1), BLUE], ["水晶 紫 小", Vector2i(10,11), VIOLET],
-		["傘広きのこ 緑", Vector2i(8,4), GREEN], ["水晶 琥珀 中", Vector2i(18,10), WARM], ["光きのこ 紫 群れ", Vector2i(22,11), VIOLET],
-		["水晶 青 小", Vector2i(14,7), BLUE]]
-	for g in glows:
+	for g in data.glows:
 		var c := _nearest_solid_foot(open, solids, cv, g[1], taken, Art.trimmed(g[0]).get_height() > 24)
 		if c.x < 0: continue
 		used[c] = true
 		cv.put(g[0], c.x * 16 + 8, c.y * 16 + 16)
-		lights.append([c.x * 16 + 8, c.y * 16 + 6, 42, 0.8, g[2]])
+		lights.append([c.x * 16 + 8, c.y * 16 + 6, 42, 0.8, LIGHT_TINTS[g[2]]])
 	# stalagmites at wall feet, stalactites hanging from the tops of tall faces
 	var feet: Array = []
 	for c: Vector2i in face:
@@ -599,17 +602,13 @@ static func _cave_dressing(cv: Canvas, open: Dictionary, water: Dictionary, face
 		var at: Vector2i = entry[1]
 		cv.put("岩 中 茶", at.x * 16 + 8, at.y * 16 + 16, 22)
 	# flat litter on the floor
-	for d in [["骨の散らばり", 9, 13], ["頭蓋骨", 6, 6], ["骨の山", 20, 15], ["洞窟の小石 茶", 3, 14], ["洞窟の小石 茶", 11, 3],
-		["苔だまり 中", 8, 5], ["苔だまり 点々", 15, 12], ["洞窟の小石 茶", 25, 3], ["宝石 青", 23, 2], ["苔だまり 点々", 19, 12]]:
+	for d in data.litter:
 		var c := Vector2i(d[1], d[2])
 		if open.has(c) and not water.has(c): cv.decal(d[0], c.x * 16 + 8, c.y * 16 + 14)
-	cv.part("床の紋章陣 青", 24 * 16 + 8 - 32, 3 * 16 + 8 - 32, cv.deco)
-	lights.append([24 * 16 + 8, 3 * 16 + 14, 56, 0.75, BLUE])
-	# pool glints and the daylight at the entrance
-	lights.append([13 * 16, 3 * 16, 46, 0.55, GREEN])
-	lights.append([26 * 16, 6 * 16, 46, 0.55, GREEN])
-	lights.append([6 * 16 + 8, 15 * 16 + 8, 40, 0.5, GREEN])
-	lights.append([8, 14 * 16 + 8, 64, 0.9, Color(0.86, 0.9, 1.0)])
+	if data.emblem.x >= 0:
+		cv.part("床の紋章陣 青", data.emblem.x * 16 + 8 - 32, data.emblem.y * 16 + 8 - 32, cv.deco)
+	# the magic circle, pool glints, stair lamps and the daylight at the entrance
+	for l in data.lights: lights.append([l[0], l[1], l[2], l[3], LIGHT_TINTS[l[4]]])
 
 static func _nearest_face_foot(face: Dictionary, at: Vector2i, taken: Callable) -> Vector2i:
 	var best := Vector2i(-1, -1)
@@ -639,12 +638,12 @@ static func _nearest_solid_foot(open: Dictionary, solids: Dictionary, cv: Canvas
 				best_d = d
 	return best
 
-static var _light_cache: ImageTexture
+static var _light_cache: Dictionary = {} # area id -> ImageTexture
 
 # Darkness with pools of light, plus a soft tint around each source. One texture above the whole map
 # (characters included), built once. Values are stepped with a Bayer dither to stay pixel-art like.
-static func _cave_light(cv: Canvas, lights: Array) -> void:
-	if _light_cache == null:
+static func _cave_light(cv: Canvas, area: String, lights: Array) -> void:
+	if not _light_cache.has(area):
 		var w := cv.cols * 16
 		var h := cv.rows * 16
 		var level := PackedFloat32Array(); level.resize(w * h)
@@ -680,10 +679,10 @@ static func _cave_light(cv: Canvas, lights: Array) -> void:
 				bytes[i * 4 + 1] = int(color.g * 255.0)
 				bytes[i * 4 + 2] = int(color.b * 255.0)
 				bytes[i * 4 + 3] = int(a * 255.0)
-		_light_cache = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, bytes))
+		_light_cache[area] = ImageTexture.create_from_image(Image.create_from_data(w, h, false, Image.FORMAT_RGBA8, bytes))
 	var overlay := Sprite2D.new()
 	overlay.name = "CaveLight"
-	overlay.texture = _light_cache
+	overlay.texture = _light_cache[area]
 	overlay.centered = false
 	overlay.z_index = 5
 	cv.map.add_child(overlay)
