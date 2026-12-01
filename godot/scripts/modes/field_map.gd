@@ -190,7 +190,7 @@ func _build_party_sprites() -> void:
 	var gs=_game_state()
 	if gs==null: return
 	for i in range(3):
-		if i >= gs.data.party.size() or not bool(gs.data.party[i].get("joined",i==0)): continue
+		if not gs.data.is_present(i): continue
 		# One cell behind the previous member; if that is a wall or a doorway, share the cell.
 		var start: Vector2i = cell
 		if i > 0:

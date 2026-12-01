@@ -1,6 +1,9 @@
 [
+  {"op": "fade", "to": "black", "seconds": 0.5},
+  {"op": "goto_area", "area": "out_yard", "spawn": [11, 10]},
   {"op": "stage", "id": "ev_ben_yard"},
   {"op": "gather", "hero": [11, 10], "face": "left"},
+  {"op": "fade", "to": "clear", "seconds": 0.5},
   {"op": "say", "speaker": "", "text_key": "ev.ben_yard.n_open"},
   {"op": "fx", "kind": "smoke", "from": "companion_m", "to": "", "power": 1.0},
   {"op": "say", "speaker": "{m1}", "text_key": "ev.ben_yard.cheer_self"},

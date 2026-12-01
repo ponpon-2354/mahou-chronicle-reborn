@@ -8,7 +8,7 @@ const EVENTS := {
 	"ev_ben_bath": ["bath_lobby", "out_dorm", Vector2i(10, 9), 1, ["spell.heal_high", "spell.heal_circle"], "ch01.ben_ev2", 3, "ch01.ben_ev1"],
 	"ev_chloe_green": ["greenhouse", "out_east", Vector2i(10, 15), 2, ["spell.ice_needle", "spell.slow"], "ch01.chloe_ev1", 1, ""],
 	"ev_chloe_shop": ["an2_shop", "an1_dining", Vector2i(31, 17), 2, ["spell.power_down", "spell.armor_break"], "ch01.chloe_ev2", 3, "ch01.chloe_ev1"]}
-const YARD_CELL := Vector2i(12, 13) # inside the trigger area around the targets
+const YARD_CELL := Vector2i(40, 20) # any cell: the yard scene is due on entering the yard (slice 3.26)
 
 func _run() -> void:
 	main = load("res://scenes/Main.tscn").instantiate()
@@ -111,22 +111,17 @@ func _unlock_rules() -> void:
 			main._clear()
 			if _due_at(flags, EVENTS[event][0], YARD_CELL if event == "ev_ben_yard" else EVENTS[event][2]) == event: order.append(event)
 	_check("unlock: the two companions do not wait for each other %s" % [order], order == ["ev_ben_yard", "ev_chloe_green"])
-	main._clear()
-	_check("unlock: nothing in the yard away from the targets", _due_at(_with(1), "out_yard", Vector2i(40, 20)) == "")
 	await _wait(0.2)
 
-# Walks into the place (for the yard: steps into the area around the targets).
+# Walks into the place.
 func _enter(event: String, flags: Dictionary) -> void:
 	var e: Array = EVENTS[event]
-	if event == "ev_ben_yard":
-		await _prepare(flags, "out_yard")
-		main.field_map.setup("out_yard", Vector2i(12, 15))
-		await _wait(0.4)
-		main.field_map.move_dir("up")
-	else:
-		await _prepare(flags, e[1])
-		await main._on_field_transition(e[0], e[2])
-	await _wait(0.5)
+	await _prepare(flags, e[1])
+	await main._on_field_transition(e[0], e[2])
+	# the yard scene moves the hero to Ben behind a black screen before its first line (slice 3.26)
+	for i in range(30):
+		await _wait(0.2)
+		if main.dialogue_box != null: break
 
 func _flags_for(event: String, extra := {}) -> Dictionary:
 	var e: Array = EVENTS[event]
@@ -148,9 +143,9 @@ func _all_events() -> void:
 		await _wait(0.3)
 		var fm = main.field_map
 		var partner := "companion_m" if member == 1 else "companion_f"
-		# the party sprites stay hidden: the partner is on stage once, the other one not at all
-		_check("%s: the followers and the residents are hidden, the partner is on stage" % event, fm.followers.size() == 2
-			and fm.followers.all(func(s): return not s.visible) and fm.npc_sprites.all(func(n): return not n.sprite.visible)
+		# the hero is alone (slice 3.26): the partner is on stage once, the other one not at all
+		_check("%s: no followers, the residents are hidden, the partner is on stage" % event, fm.followers.is_empty()
+			and fm.npc_sprites.all(func(n): return not n.sprite.visible)
 			and fm.event_actors.has(partner) and not fm.event_actors.has("companion_f" if member == 1 else "companion_m"))
 		var lines := await _play(event)
 		await _wait(0.5)
@@ -161,8 +156,8 @@ func _all_events() -> void:
 			and GameState.data.party[0].spells == others[0] and GameState.data.party[3 - member].spells == others[1])
 		var saved = SaveManager.core.load_game("save_auto")
 		_check("%s: flagged and autosaved" % event, GameState.data.flags.get(e[5], false) and saved != null and saved.flags.get(e[5], false) and saved.party[member].spells.has(e[4][1]))
-		_check("%s: the party is back and nothing starts again" % event, main.field_map.followers.size() == 2
-			and main.field_map.followers.all(func(s): return s.visible) and main._due_trigger() == "")
+		_check("%s: the hero is alone again and nothing starts again" % event, main.field_map.party_sprites.size() == 1
+			and main.field_map.followers.is_empty() and main._due_trigger() == "")
 
 # A save that never took the healing lesson (design 9).
 func _heal_branches() -> void:

@@ -1,6 +1,8 @@
 extends RefCounted
 class_name CoreGameState
 
+const Electives = preload("res://scripts/core/electives.gd")
+
 # Magic power (slice 3.22): starts at START_MAGIC and gains 1 a level. Saves made before it have no "magic";
 # for them it follows from the level.
 const START_MAGIC := 10
@@ -18,6 +20,13 @@ var year: int = 1
 var day: int = 1
 var difficulty: String = "normal"
 var quests: Dictionary = {}
+
+# Who is with the hero now: on the field, in battle and in the command window (slice 3.26). The hero goes alone in the
+# free period (from the end of free_start until the exam is announced). It follows from the flags, so "joined" is not
+# touched and a loaded save is right without a new field.
+func is_present(index: int) -> bool:
+	if index < 0 or index >= party.size() or not bool(party[index].get("joined", index == 0)): return false
+	return index == 0 or not Electives.free_period(flags)
 
 func to_dict() -> Dictionary:
 	return {"save_version":save_version, "playtime":playtime, "flags":flags.duplicate(true), "inventory":inventory.duplicate(true), "gold":gold, "party":party.duplicate(true), "location":location, "year":year, "day":day, "difficulty":difficulty, "quests":quests.duplicate(true)}

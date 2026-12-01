@@ -39,7 +39,7 @@ static func aim_of(command: Dictionary) -> String:
 	return "single"
 
 # A stat as it counts right now. Raising and lowering are kept apart (see _apply_mods) and both apply.
-# "attack" is the multiplier on attack and spell damage; the others are the base value plus the changes.
+# "attack" is the multiplier on physical attack damage (not on spells, slice 3.26); the others are the base value plus the changes.
 static func stat_of(actor: Dictionary, stat: String) -> float:
 	var up: Dictionary = actor.get("mod_up", {})
 	var down: Dictionary = actor.get("mod_down", {})
@@ -197,7 +197,9 @@ func _deal_damage(actor: Dictionary, target: Dictionary, command: Dictionary, ev
 	if typ == "spell" and command.has("magic_coef"):
 		power = float(heal_roll(command, State.magic_of(actor), rng))
 	var defense = int(stat_of(target, "mdef" if element != "physical" else "defense"))
-	var raw = roundi(power * stat_of(actor, "attack")) - defense
+	# A spell is its power (with the magic bonus) minus magic defense: the attack multiplier is for blows (slice 3.26).
+	var multiplier := 1.0 if typ == "spell" else stat_of(actor, "attack")
+	var raw = roundi(power * multiplier) - defense
 	var resistance = float(target.get("resistances", {}).get(element, 1.0))
 	var amount = max(1, roundi(max(0, raw) * resistance * (1.0 - float(target.get("guard_rate", 0.0)))))
 	target.hp = max(0, int(target.hp) - amount)

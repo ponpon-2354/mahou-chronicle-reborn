@@ -2,6 +2,7 @@
   {"op": "say", "speaker": "", "text_key": "assembly.bell"},
   {"op": "say", "speaker": "校内の声", "text_key": "assembly.call"},
   {"op": "fade", "to": "black", "seconds": 0.6},
+  {"op": "flag", "id": "ch01.exam_announced", "value": true},
   {"op": "goto_area", "area": "hall_main", "spawn": [15, 10]},
   {"op": "stage", "id": "assembly"},
   {"op": "gather", "hero": [15, 10], "party": [[14, 10], [16, 10]], "face": "up"},
@@ -28,6 +29,5 @@
   {"op": "say", "speaker": "{m2}", "text_key": "exam.brief_m2add"},
   {"op": "say", "speaker": "{m1}", "text_key": "exam.brief_m1add"},
   {"op": "say", "speaker": "", "text_key": "exam.next"},
-  {"op": "flag", "id": "ch01.exam_announced", "value": true},
   {"op": "autosave"}
 ]

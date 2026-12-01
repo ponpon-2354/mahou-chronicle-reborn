@@ -205,11 +205,11 @@ func _spell_checks() -> void:
 	var golem := {"defense":5, "mdef":3}
 	var core = _battle(golem)
 	var lv5 := [_hit(core, "p0", {"type":"attack","target_id":"e1","power":16}), _spell_hit(core, "spell.fire_1"), _spell_hit(core, "spell.aqua"), _spell_hit(core, "spell.wind_bird"), _spell_hit(core, "spell.ice_needle")]
-	_check("Lv5 against the golem: attack 11, fire 13, aqua 14, wind 17, ice 19 (got %s)" % str(lv5), lv5 == [11, 13, 14, 17, 19])
+	_check("Lv5 against the golem: attack 11, fire 7, aqua 8, wind 10, ice 11 (got %s)" % str(lv5), lv5 == [11, 7, 8, 10, 11])
 	core.party[0].magic = 10
-	_check("fire at magic 10 is the old 12 power (12 - mdef 3 = 9)", _spell_hit(core, "spell.fire_1") == 9)
+	_check("fire at magic 10 is its bare 8 power (8 - mdef 3 = 5)", _spell_hit(core, "spell.fire_1") == 5)
 	core.party[0].magic = 5
-	_check("magic below the base does not weaken an attack spell", _spell_hit(core, "spell.fire_1") == 9)
+	_check("magic below the base does not weaken an attack spell", _spell_hit(core, "spell.fire_1") == 5)
 
 	# enemy spells are written in enemy_command, without magic keys: unchanged by Q4
 	var teacher := {"traits":["teacher"], "spells":["spell.fire_1","spell.fire_2"], "magic":99, "level":50, "defense":0}
@@ -262,7 +262,7 @@ func _spell_checks() -> void:
 	var flame := {"type":"spell","power":20,"element":"fire","mp_cost":0}
 	var base := [_enemy_hit(core, claw), _enemy_hit(core, flame)]
 	events = _cast(core, "p0", "spell.mirage")
-	_check("mirage: targets the foe, attack x0.75, weakens its spells too", events[0].type == "debuff" and events[0].target_id == "e1" and base == [15, 14] and _enemy_hit(core, claw) == 10 and _enemy_hit(core, flame) == 9)
+	_check("mirage: targets the foe, attack x0.75, weakens its blows but not its spells", events[0].type == "debuff" and events[0].target_id == "e1" and base == [15, 14] and _enemy_hit(core, claw) == 10 and _enemy_hit(core, flame) == 14)
 	_cast(core, "p1", "spell.power_down")
 	_check("power down (x0.7) replaces mirage", is_equal_approx(_stat(core.enemies[0], "attack"), 0.7))
 	_cast(core, "p0", "spell.mirage")
@@ -273,17 +273,17 @@ func _spell_checks() -> void:
 	_cast(core, "p1", "spell.cheer", "p0")
 	_cast(core, "p1", "spell.cheer", "p2")
 	_check("cheer (x1.3) does not add to power up, and raises another ally", is_equal_approx(_stat(core.party[0], "attack"), 1.5) and is_equal_approx(_stat(core.party[2], "attack"), 1.3))
-	_check("attack multiplier works on attack spells too (round(16 x 1.3) - 3 = 18)", _hit(core, "p2", BattleCoreScript.spell_command(_spells["spell.fire_1"])) == 18)
+	_check("attack multiplier leaves attack spells alone (10 - 3 = 7)", _hit(core, "p2", BattleCoreScript.spell_command(_spells["spell.fire_1"])) == 7)
 	core = _battle({"defense":2, "mdef":1})
 	_cast(core, "p0", "spell.soften", "e1")
 	_check("soften: defense never goes below 0", _stat(core.enemies[0], "defense") == 0 and _hit(core, "p0", {"type":"attack","target_id":"e1","power":16}) == 16)
 	_cast(core, "p2", "spell.armor_break", "e1")
-	_check("armor break: magic defense never below 0 either", _stat(core.enemies[0], "mdef") == 0 and _spell_hit(core, "spell.fire_1") == 16)
+	_check("armor break: magic defense never below 0 either", _stat(core.enemies[0], "mdef") == 0 and _spell_hit(core, "spell.fire_1") == 10)
 	core = _battle(golem)
 	_cast(core, "p2", "spell.armor_break", "e1")
 	_cast(core, "p0", "spell.soften", "e1")
 	var broken := [_hit(core, "p0", {"type":"attack","target_id":"e1","power":16}), _spell_hit(core, "spell.ice_needle")]
-	_check("armor break + soften: only the stronger -4 (attack 15, ice 21; got %s)" % str(broken), broken == [15, 21])
+	_check("armor break + soften: only the stronger -4 (attack 15, ice 13; got %s)" % str(broken), broken == [15, 13])
 	core.enemies[0].mod_up = {"defense":3.0}
 	_check("raised and lowered are kept apart and both apply (5 + 3 - 4 = 4)", _stat(core.enemies[0], "defense") == 4)
 	core = _battle({"speed":11})

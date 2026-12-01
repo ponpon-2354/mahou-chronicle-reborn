@@ -17,11 +17,13 @@ func heal_party() -> void:
 # A level up raises the maximum and adds the same amount to the current value, so damage already taken stays
 # (slice 3.21: it used to refill HP and MP, which in the first cave happened after almost every battle).
 # Someone who has fallen stays down until rest.
-# Returns one report for each joined member who went up (however many levels): {"name", "level", "gains"}, in party
-# order. The caller shows them (main.show_level_ups).
+# Returns one report for each member with the hero who went up (however many levels): {"name", "level", "gains"}, in
+# party order. The caller shows them (main.show_level_ups). Everyone gets the experience, also a companion who is away
+# (the free period), so they come back at the hero's level.
 func grant_exp(amount: int) -> Array:
 	var reports: Array = []
-	for p in data.party:
+	for i in range(data.party.size()):
+		var p: Dictionary = data.party[i]
 		var level_before := int(p.level)
 		var before := LevelUp.snapshot(p)
 		p.exp += amount
@@ -39,6 +41,6 @@ func grant_exp(amount: int) -> Array:
 			if int(p.hp)>0:
 				p.hp = int(p.hp) + 4
 				p.mp = int(p.mp) + 3
-		if int(p.level)>level_before and bool(p.get("joined", false)):
+		if int(p.level)>level_before and data.is_present(i):
 			reports.append({"name":str(p.name),"level":int(p.level),"gains":LevelUp.gains(before, LevelUp.snapshot(p))})
 	return reports

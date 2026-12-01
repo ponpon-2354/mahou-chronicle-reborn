@@ -152,9 +152,10 @@ func _adds(id: String, targets: Array) -> bool:
 func _expected(core, actor: Dictionary, foe: Dictionary, id: String) -> float:
 	var magic := id != ""
 	var power := float(actor.attack)
-	if magic: power = float(spells[id].power) + maxf(0.0, float(actor.magic) - 10.0)
+	if magic: power = float(spells[id].power) + floorf(maxf(0.0, float(actor.magic) - 10.0) * float(spells[id].magic_coef))
 	var element := str(spells[id].element) if magic else "physical"
-	return maxf(1.0, roundf(power * Battle.stat_of(actor, "attack")) - Battle.stat_of(foe, "defense" if element == "physical" else "mdef"))
+	var multiplier := 1.0 if magic else Battle.stat_of(actor, "attack") # as BattleCore (slice 3.26)
+	return maxf(1.0, roundf(power * multiplier) - Battle.stat_of(foe, "defense" if element == "physical" else "mdef"))
 
 func _strike(core, actor: Dictionary, foe: Dictionary, with_magic: bool) -> Dictionary:
 	var best := ""

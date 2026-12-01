@@ -70,7 +70,7 @@ func _focus_first(node: Node) -> bool:
 func _joined_indices() -> Array[int]:
 	var result: Array[int] = []
 	for i in GameState.data.party.size():
-		if bool(GameState.data.party[i].get("joined", false)): result.append(i)
+		if GameState.data.is_present(i): result.append(i)
 	return result
 
 # ---- top level ----

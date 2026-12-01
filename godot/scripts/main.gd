@@ -12,7 +12,7 @@ const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const Electives = preload("res://scripts/core/electives.gd")
 const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
-const BUILD_ID = "slice324-newart-20261201"
+const BUILD_ID = "slice326-fixes-20261201"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -690,12 +690,16 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 	battle_event_timer=0.0
 	battle_names.clear()
 	var party:Array=[]
-	for p in GameState.data.party:
-		if not bool(p.get("joined",false)): continue
+	for i in range(GameState.data.party.size()):
+		if not GameState.data.is_present(i): continue
+		var p: Dictionary=GameState.data.party[i]
 		var actor=p.duplicate(true)
 		actor.is_enemy=false
 		party.append(actor)
 		battle_names.append(str(p.id))
+	# A hero who fell in the last battle of three can still be down when left on their own. With nobody standing the
+	# battle would be lost before the first command.
+	if not party.is_empty() and party.all(func(member): return int(member.hp)<=0): party[0].hp=1
 	var enemies:Array=[]
 	for id in enemy_ids:
 		var record=DataDB.get_record(str(id))
