@@ -13,7 +13,7 @@ const EVENTS := [
 	["ben1", "ch01.ben_ev1", "out_yard", 1, ""], ["ben2", "ch01.ben_ev2", "bath_lobby", 3, "ch01.ben_ev1"],
 	["chloe1", "ch01.chloe_ev1", "greenhouse", 1, ""], ["chloe2", "ch01.chloe_ev2", "an2_shop", 3, "ch01.chloe_ev1"]]
 # How many spells a companion has with the free period complete (design 4-3, 4-4): only shown, never judged.
-const SPELLS_FULL := {1: 6, 2: 6}
+const SPELLS_FULL := {1: 6, 2: 7}
 
 static func active(flags: Dictionary) -> bool:
 	return Electives.free_period(flags)

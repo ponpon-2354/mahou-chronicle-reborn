@@ -12,7 +12,7 @@ const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const Electives = preload("res://scripts/core/electives.gd")
 const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
-const BUILD_ID = "slice328-electives-20261201"
+const BUILD_ID = "slice330-heal-20261201"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -1271,7 +1271,7 @@ func _run_route_test() -> void:
 	_fade_free_move("cls_02",Vector2i(7,11))
 	var due:=_due_trigger()
 	if due!="": runner.run(due)
-	checks.append(["healing lesson: the male companion learns Heal, the others do not yet",due=="lesson2" and flag.call("ch01.lesson2_done") and GameState.data.party[1].spells.has("spell.heal") and not GameState.data.party[0].spells.has("spell.heal") and not GameState.data.party[2].spells.has("spell.heal")])
+	checks.append(["healing lesson: all three learn Heal",due=="lesson2" and flag.call("ch01.lesson2_done") and GameState.data.party.all(func(p): return p.spells.count("spell.heal")==1)])
 	_fade_free_move("cave_b3",Vector2i(24,5))
 	var herbs:=int(GameState.data.inventory.get("item.herb",0))
 	_on_field_interaction("cave_teacher","mira")
@@ -1281,7 +1281,7 @@ func _run_route_test() -> void:
 	_fade_free_move("cls_01",Vector2i(7,11))
 	_on_field_interaction("classroom","lesson")
 	checks.append(["free period begins in the classroom",flag.call("ch01.free_started") and not flag.call("ch01.exam_announced")])
-	for event in ["elective_element","elective_element","elective_healing","elective_healing","elective_barrier","elective_alchemy","elective_potion","elective_stars","ev_ben_yard","ev_ben_bath","ev_chloe_green","ev_chloe_shop"]:
+	for event in ["elective_element","elective_element","elective_healing","elective_illusion","elective_barrier","elective_alchemy","elective_potion","elective_stars","ev_ben_yard","ev_ben_bath","ev_chloe_green","ev_chloe_shop"]:
 		runner.run(event)
 	for quest in FacilityMenu.all_quests().filter(func(q): return str(q.id) in ["quest.ch01.sub02","quest.ch01.sub06","quest.ch01.sub07"]):
 		QuestLog.accept(GameState.data,quest)

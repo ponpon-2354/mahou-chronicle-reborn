@@ -2,6 +2,8 @@ extends RefCounted
 # Slice 3.28: the hero's elective classes. In each classroom of the free period the hero picks one spell of its
 # field. Pure functions over the flags and the hero's spells: the number taken is never saved. Each spell has its own
 # flag; the eight classes of the old fixed system keep their flag names, so old saves count without a migration.
+# Slice 3.30: Heal is not an elective (all three learn it in the second lesson). A 3.28 save that took it keeps the
+# spell, and that class no longer counts toward the limit.
 
 const LIMIT := 8
 # field -> [classroom, the teacher who gives it (away from the lab in the free period), name in the talk window, subject].
@@ -23,7 +25,6 @@ const SPELLS := {
 	"spell.ice_needle": ["element", "ch01.elective_ice", ""],
 	"spell.wind_bird": ["element", "ch01.elective_summon", ""],
 	"spell.thunder": ["element", "ch01.elective_thunder", ""],
-	"spell.heal": ["healing", "ch01.elective_heal", ""],
 	"spell.heal_circle": ["healing", "ch01.elective_heal_circle", "spell.heal"],
 	"spell.protect": ["barrier", "ch01.elective_protect", ""],
 	"spell.shield": ["barrier", "ch01.elective_barrier", "spell.protect"],

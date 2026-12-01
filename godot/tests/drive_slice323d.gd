@@ -43,8 +43,7 @@ func _lines() -> void:
 	var added: Array = []
 	var long: Array = []
 	var long_old: Array = []
-	var report: Array = _says_all(DataDB.files["events/report.json"])
-	var all: Array = _says_all(DataDB.files["events/free_start.json"]) + _says_all(DataDB.files["events/assembly.json"]) + report.filter(func(o): return str(o.text_key).begins_with("report.heal_known") or o.text_key == "report.learned_known")
+	var all: Array = _says_all(DataDB.files["events/free_start.json"]) + _says_all(DataDB.files["events/assembly.json"])
 	all.append({"speaker": "ミラ先生", "text_key": "free.mira"})
 	for op in all:
 		var speaker := _named(str(op.speaker)); var line := _named(DataDB.text(op.text_key))
@@ -56,7 +55,7 @@ func _lines() -> void:
 			added.append(op.text_key)
 			if tall: long.append(full)
 	print("reused briefing lines longer than two lines (unchanged): ", long_old)
-	_check("every new line fits in two lines (%d checked) %s" % [added.size(), long], long.is_empty() and added.size() == 24)
+	_check("every new line fits in two lines (%d checked) %s" % [added.size(), long], long.is_empty() and added.size() == 21)
 	_check("every key of the new events is in the text table", all.all(func(o): return DataDB.text(o.text_key) != o.text_key))
 	var count: int = _says_all(DataDB.files["events/free_start.json"]).size()
 	_check("free_start has 10 to 14 lines (%d)" % count, count >= 10 and count <= 14)
@@ -368,29 +367,26 @@ func _saves() -> void:
 	await _load(announced.merged({"ch01.free_started": true}), "school", {}, BEN_BASE)
 	foe = await _battle_exam()
 	_check("after the free period: the stronger golem (%s)" % foe, foe == "enemy.exam_construct_term 240/22")
-	# 4. passed, not reported. Q1 plan B: the lines follow whether Ben already knows Heal.
+	# 4. passed, not reported. Slice 3.30: the report teaches nothing, whatever the save knew before loading.
 	var passed := announced.merged({"ch01.exam.passed": true})
-	for c in [["with Heal", BEN_BASE, "report.heal_known", "report.learned_known", "report.heal", "report.learned"],
-			["without Heal", ["spell.fire_1"], "report.heal", "report.learned", "report.heal_known", "report.learned_known"]]:
-		await _load(passed, "school", {}, c[1])
+	for c in [["after the lesson", passed.merged({"ch01.lesson2_done": true}), BEN_BASE],
+			["from before the lesson", passed, ["spell.fire_1"]]]:
+		await _load(c[1], "school", {}, c[2])
+		var before: Array = GameState.data.party.map(func(p): return p.spells.duplicate())
 		await _enter("m1_west", "cls_01", Vector2i(7, 11))
-		_check("save after the exam, Ben %s: the report starts" % c[0], main.runner.current_event == "report" and main.runner.active)
+		_check("save after the exam, %s: the report starts" % c[0], main.runner.current_event == "report" and main.runner.active)
 		var seen: Array[String] = []
 		for i in range(600):
 			await _wait(0.1)
 			if main.dialogue_box != null:
 				seen.append("".join(PackedStringArray(main.dialogue_pages)).replace("\n", ""))
-				if main.dialogue_full_text.contains("おぼえた") or main.dialogue_full_text.contains("教えます"):
-					main.dialogue_visible_chars = main.dialogue_full_text.length(); main.dialogue_body.text = main.dialogue_full_text
-					await _wait(0.5)
-					await _shot("report_%s_%s" % [c[0].replace(" ", "_"), "heal" if main.dialogue_full_text.contains("教えます") else "learned"])
 				main._dialogue_tap(); main._dialogue_tap()
 				await _wait(0.1)
 				if main.dialogue_box != null: main._dialogue_tap()
 			if GameState.data.flags.get("ch01.report_done", false) and not main.runner.active: break
-		var said := func(key: String) -> bool: return seen.any(func(s): return s.contains(_named(DataDB.text(key))))
-		_check("report, Ben %s: says %s, not %s" % [c[0], c[2], c[4]], said.call(c[2]) and said.call(c[3]) and not said.call(c[4]) and not said.call(c[5]))
-		_check("report, Ben %s: all three know Heal once each" % c[0], GameState.data.party.all(func(p): return p.spells.count("spell.heal") == 1))
+		_check("report, %s: finishes with nothing taught or announced" % c[0], GameState.data.flags.get("ch01.report_done", false)
+			and not seen.any(func(s): return s.contains("おぼえた") or s.contains("教えます")) and GameState.data.party.map(func(p): return p.spells) == before)
+		_check("report, %s: no spell is held twice" % c[0], GameState.data.party.all(func(p): return p.spells.all(func(x): return p.spells.count(x) == 1)))
 	# 5. chapter finished
 	await _load(passed.merged({"ch01.report_done": true}), "school", {}, BEN_BASE)
 	await _enter("m1_west", "cls_01", Vector2i(7, 11))
@@ -436,7 +432,7 @@ func _screens() -> void:
 	_button(main.dialogue_box, "目的").pressed.emit()
 	await _wait(0.4)
 	text = _all_text()
-	var want := ["【大きな目的】学期末試験にそなえる", "・授業を8つ選んで呪文を習得する（現在 3/8）", "・サブクエストを3つクリアする（現在 1/3）", "・ベンの呪文をそろえる（現在 4/6）", "・クロエの呪文をそろえる（現在 1/6）",
+	var want := ["【大きな目的】学期末試験にそなえる", "・授業を8つ選んで呪文を習得する（現在 3/8）", "・サブクエストを3つクリアする（現在 1/3）", "・ベンの呪文をそろえる（現在 4/6）", "・クロエの呪文をそろえる（現在 1/7）",
 		"ベンが大浴場の休憩所で待っている。", "クロエが温室で待っている。", "あと5つ選べる"]
 	var missing: Array = want.filter(func(w): return not text.contains(w))
 	_check("goal screen: the four goals and who is waiting %s" % [missing], missing.is_empty())
