@@ -1,5 +1,6 @@
 extends Node
 const State = preload("res://scripts/core/game_state.gd")
+const LevelUp = preload("res://scripts/core/level_up.gd")
 var data = State.new()
 var started_at := 0.0
 # Opening-chapter balance (slice 3.21): hero, male companion, female companion. With defence 4 the enemies of the
@@ -16,8 +17,13 @@ func heal_party() -> void:
 # A level up raises the maximum and adds the same amount to the current value, so damage already taken stays
 # (slice 3.21: it used to refill HP and MP, which in the first cave happened after almost every battle).
 # Someone who has fallen stays down until rest.
-func grant_exp(amount: int) -> void:
+# Returns one report for each joined member who went up (however many levels): {"name", "level", "gains"}, in party
+# order. The caller shows them (main.show_level_ups).
+func grant_exp(amount: int) -> Array:
+	var reports: Array = []
 	for p in data.party:
+		var level_before := int(p.level)
+		var before := LevelUp.snapshot(p)
 		p.exp += amount
 		while p.exp >= int(p.level)*20:
 			p["magic"] = State.magic_of(p) + 1 # before the level changes: old saves derive it from the level
@@ -33,3 +39,6 @@ func grant_exp(amount: int) -> void:
 			if int(p.hp)>0:
 				p.hp = int(p.hp) + 4
 				p.mp = int(p.mp) + 3
+		if int(p.level)>level_before and bool(p.get("joined", false)):
+			reports.append({"name":str(p.name),"level":int(p.level),"gains":LevelUp.gains(before, LevelUp.snapshot(p))})
+	return reports

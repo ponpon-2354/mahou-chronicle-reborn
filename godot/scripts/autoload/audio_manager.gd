@@ -7,7 +7,12 @@ const TRACKS := {
 	"battle": preload("res://assets/bgm/bgm_battle.ogg"),
 	"boss": preload("res://assets/bgm/bgm_boss.ogg"),
 }
+# Level-up jingle (slice 3.25, tools/gen_levelup_jingle.py). It has its own player and plays over the BGM.
+const LEVEL_UP_JINGLE := preload("res://assets/sfx/sfx_levelup.ogg")
 var player: AudioStreamPlayer
+var jingle_player: AudioStreamPlayer
+# Times the jingle was asked for. Counted even when no player exists (headless).
+var jingle_count := 0
 # Name of the track that was last requested. Kept even when no player exists (headless), so the choice can be checked.
 var current_track := ""
 
@@ -15,6 +20,7 @@ func _ready() -> void:
 	for stream in TRACKS.values(): stream.loop = true
 	if DisplayServer.get_name()=="headless": return
 	player = AudioStreamPlayer.new(); add_child(player); player.volume_db=-20
+	jingle_player = AudioStreamPlayer.new(); add_child(jingle_player); jingle_player.stream=LEVEL_UP_JINGLE; jingle_player.volume_db=-14
 
 # Starts the track, or does nothing when it is already the current one (no restart on the same track).
 func play_track(track: String) -> void:
@@ -24,6 +30,10 @@ func play_track(track: String) -> void:
 	if player == null: return
 	player.stream = TRACKS[track]
 	player.play()
+
+func play_level_up() -> void:
+	jingle_count += 1
+	if jingle_player != null: jingle_player.play()
 
 func stop_bgm() -> void:
 	current_track = ""
@@ -51,3 +61,5 @@ func sfx(kind: String = "confirm") -> void:
 func _exit_tree() -> void:
 	if player != null:
 		player.stop(); player.stream=null; player.queue_free(); player=null
+	if jingle_player != null:
+		jingle_player.stop(); jingle_player.stream=null; jingle_player.queue_free(); jingle_player=null

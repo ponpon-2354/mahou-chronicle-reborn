@@ -313,6 +313,10 @@ func _test_battle(kind: String, touch: bool) -> void:
 		for i in range(1500):
 			await _wait(0.1)
 			if _find(main, "続ける") != null: break
+			if main.dialogue_box != null: # level-up windows (slice 3.25)
+				var page := _find(main.dialogue_box, "▼")
+				if page != null: await _tap(page, touch)
+				continue
 			if main.battle_round_events.is_empty() and is_instance_valid(main.battle_stage):
 				var next := _find(main.mode_layer, "こうげき")
 				if next != null: await _tap(next, touch)

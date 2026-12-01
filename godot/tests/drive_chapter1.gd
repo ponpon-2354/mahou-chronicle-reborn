@@ -48,7 +48,7 @@ func _settle(choice := "") -> void:
 	var quiet := 0
 	for i in range(3000):
 		await _wait(0.1)
-		if _in_battle():
+		if _in_battle() and main.dialogue_box == null: # level-up windows (slice 3.25) are tapped through below
 			quiet = 0
 			if battles.is_empty() or battles.back() != str(main.battle_core.enemies[0].id) + "@" + str(main.battle_core.get_instance_id()):
 				battles.append(str(main.battle_core.enemies[0].id) + "@" + str(main.battle_core.get_instance_id()))
@@ -82,6 +82,16 @@ func _settle(choice := "") -> void:
 		quiet += 1
 		if quiet >= 3: return
 	_check("settle timed out", false)
+
+# Reports the open quest, then taps through the level-up windows (slice 3.25) until the board is back.
+func _report_quest() -> void:
+	await _press("報告する")
+	for i in range(12):
+		if main.dialogue_box == null or not str(main.dialogue_full_text).contains("に あがった！"): return
+		var next := _button(main.dialogue_box, "▼")
+		if next == null: return
+		next.pressed.emit()
+		await _wait(0.2)
 
 func _path(goal: Vector2i) -> Array[Vector2i]:
 	var fm = main.field_map
@@ -289,13 +299,13 @@ func _free_period() -> void:
 	await _board()
 	for title in ["苔スライムの掃除", "温室の土集め"]:
 		await _press(title)
-		await _press("報告する")
+		await _report_quest()
 	await _press("やめる")
 	await _settle()
 	_check("two quests reported: still no assembly (%s)" % summary.call(), summary.call() == "大きな目的：授業6/6・依頼2/3・仲間4/4" and not main.runner.active and not _flag("ch01.exam_announced"))
 	await _board()
 	await _press("工房の石材調べ")
-	await _press("報告する")
+	await _report_quest()
 	await _shot("board_third")
 	_check("the assembly waits while the board is open", not main.runner.active)
 	await _press("やめる")

@@ -4,6 +4,7 @@ signal say(speaker: String, text: String)
 signal choice_requested(prompt: String, options: Array)
 signal battle_requested(enemies: Array, win_condition: Dictionary)
 signal finished(event_id: String)
+signal level_up_requested(reports: Array)
 signal goto_requested(area: String, spawn: Vector2i)
 signal sleep_requested
 signal fade_requested(to: String, seconds: float)
@@ -54,7 +55,9 @@ func _next() -> void:
 			"give":
 				if cmd.has("item"): GameState.data.inventory[str(cmd.item)]=int(GameState.data.inventory.get(str(cmd.item),0))+int(cmd.get("count",1))
 				if cmd.has("gold"): GameState.data.gold += int(cmd.gold)
-				if cmd.has("exp"): GameState.grant_exp(int(cmd.exp))
+				if cmd.has("exp"):
+					var reports: Array=GameState.grant_exp(int(cmd.exp))
+					if not reports.is_empty(): waiting=true; level_up_requested.emit(reports); return
 			"join":
 				var index:=int(cmd.get("member",0))
 				if index>0 and index<GameState.data.party.size():

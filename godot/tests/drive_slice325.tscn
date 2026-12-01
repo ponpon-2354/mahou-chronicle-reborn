@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/drive_slice325.gd" id="1"]
+
+[node name="DriveSlice325" type="Node"]
+script = ExtResource("1")

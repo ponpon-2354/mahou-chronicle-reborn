@@ -77,11 +77,17 @@ func _total_exp(p: Dictionary) -> int:
 func _in_battle() -> bool:
 	return is_instance_valid(main.battle_stage) and not main.battle_stage.is_queued_for_deletion()
 
+# A level-up window (slice 3.25) is tapped through like a player does. False when none is open.
+func _tap_level_up() -> bool:
+	if main.dialogue_box == null or not str(main.dialogue_full_text).contains("に あがった！") or not _window().contains("▼"): return false
+	return _press("▼")
+
 # Attacks with every member until the battle screen is gone.
 func _fight() -> void:
 	for i in range(1500):
 		await _wait(0.1)
 		if not _in_battle(): return
+		if _tap_level_up(): continue
 		if main.battle_round_events.is_empty():
 			if not _press("こうげき", main.mode_layer):
 				var target := _find_button(main.mode_layer, "")
@@ -232,6 +238,9 @@ func _test_quests() -> void:
 	_check("board: completed quest is listed for report", _window().contains("【達成・報告できる】"))
 	_press("森狼の討伐")
 	_press("報告する")
+	for i in range(20):
+		await _wait(0.1)
+		if not _tap_level_up(): break
 	_check("quest: reporting pays gold, item and exp", GameState.data.gold == gold + 20 and GameState.data.inventory["item.herb"] == herbs + 1 and _total_exp(GameState.data.party[0]) == exp_before + 15)
 	_check("quest: reported quest leaves the board and pays only once", QuestLog.state_of(GameState.data, wolf.id) == "reported" and _find_button(main.dialogue_box, "森狼の討伐") == null and _window().contains("報告ずみ 1件") and not QuestLog.report(GameState.data, wolf) and not QuestLog.accept(GameState.data, wolf))
 	await _shot("quest_reported")

@@ -177,8 +177,8 @@ func show_quest(quest: Dictionary) -> void:
 
 func _report(quest: Dictionary) -> void:
 	if not QuestLog.report(GameState.data, quest): return
-	GameState.grant_exp(int(quest.rewards.exp))
-	show_quest_board("報酬を 受け取った！ %s" % _reward_text(quest.rewards))
+	var reports: Array = GameState.grant_exp(int(quest.rewards.exp))
+	main.show_level_ups(reports, show_quest_board.bind("報酬を 受け取った！ %s" % _reward_text(quest.rewards)))
 
 # ---- mock battle ----
 

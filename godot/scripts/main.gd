@@ -11,7 +11,8 @@ const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const Electives = preload("res://scripts/core/electives.gd")
 const FreePeriod = preload("res://scripts/core/free_period.gd")
-const BUILD_ID = "slice323d-flow-20261201"
+const LevelUp = preload("res://scripts/core/level_up.gd")
+const BUILD_ID = "slice325-levelup-20261201"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -134,6 +135,7 @@ func _ready() -> void:
 	runner.gather_requested.connect(_on_gather_requested)
 	runner.fade_requested.connect(_on_fade_requested); runner.bgm_requested.connect(_on_bgm_requested)
 	runner.stage_requested.connect(_on_stage_requested); runner.fx_requested.connect(_on_fx_requested)
+	runner.level_up_requested.connect(func(reports: Array): show_level_ups(reports,runner.async_done))
 	ambient=AmbientTalk.new(); ambient.main=self; add_child(ambient)
 	facility=FacilityMenu.new(); facility.main=self; add_child(facility)
 	field_command=FieldCommand.new(); field_command.main=self; add_child(field_command)
@@ -403,6 +405,14 @@ func _next_talk_line() -> void:
 	var line: Dictionary=talk_queue.pop_front()
 	_show_say(str(line.speaker), str(line.text))
 
+# Level ups (slice 3.25): the jingle, then one conversation window for each member who went up, tapped through
+# like any other line. on_done runs after the last one, or at once when nobody went up.
+func show_level_ups(reports: Array, on_done: Callable) -> void:
+	if route_test or reports.is_empty():
+		on_done.call(); return
+	AudioManager.play_level_up()
+	start_talk(reports.map(func(r): return {"speaker":"","text":LevelUp.message(r)}),on_done)
+
 # Chapter 1 triggers (R1): checked after a step or an area entry. Not while an event or a window is open.
 func _check_triggers() -> void:
 	if route_test or not is_instance_valid(field_map) or runner.active or dialogue_box != null or sleeping or battle_changing or field_transitioning or not mock_return.is_empty(): return
@@ -535,6 +545,7 @@ func _show_say(speaker: String, text: String) -> void:
 	for control in field_controls: control.hide()
 	if dialogue_box: dialogue_box.queue_free()
 	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.04; dialogue_box.anchor_right=.96; dialogue_box.anchor_top=DIALOGUE_TOP; dialogue_box.anchor_bottom=.98
+	dialogue_box.grow_vertical=Control.GROW_DIRECTION_BEGIN # three lines are taller than the anchors: grow up, not off the screen
 	dialogue_box.mouse_filter=Control.MOUSE_FILTER_STOP
 	dialogue_box.gui_input.connect(_on_dialogue_gui_input)
 	var full:=("＊「%s」" % text) if speaker.is_empty() else "%s「%s」" % [speaker,text]
@@ -1147,8 +1158,23 @@ func _battle_victory() -> void:
 	if not mock_return.is_empty():
 		_end_mock_battle(true)
 		return
-	var xp:=_battle_exp(); GameState.grant_exp(xp)
+	var xp:=_battle_exp(); var reports:=GameState.grant_exp(xp)
 	var quest_lines:=_record_quest_kills()
+	_battle_level_ups(reports,_after_victory.bind(xp,quest_lines))
+
+# The level ups are told on the battle screen, before it closes. The status windows show the new level and maximum;
+# the log and the turn markers give way to the conversation window.
+func _battle_level_ups(reports: Array, on_done: Callable) -> void:
+	if not route_test and not reports.is_empty():
+		for fighter in battle_core.party:
+			for member in GameState.data.party:
+				if str(member.id)!=str(fighter.id): continue
+				for key in ["level","hp","mp","max_hp","max_mp"]: fighter[key]=member[key]
+		if is_instance_valid(battle_log_panel): battle_log_panel.hide()
+		for marker in battle_markers: marker.hide()
+	show_level_ups(reports,on_done)
+
+func _after_victory(xp: int, quest_lines: Array[String]) -> void:
 	if runner.waiting:
 		_leave_battle(_back_to_story)
 		return
@@ -1177,9 +1203,13 @@ func _end_mock_battle(won: bool) -> void:
 	mock_return={}
 	battle_round_events.clear(); battle_event_index=0
 	var xp:=_battle_exp() if won else 0
-	if won: GameState.grant_exp(xp)
+	var reports: Array=GameState.grant_exp(xp) if won else []
+	# Told first: the status windows must not look as if the level up had healed (the teacher heals after it).
+	_battle_level_ups(reports,_show_mock_result.bind(won,xp))
 	GameState.heal_party()
 	for p in GameState.data.party: p["poisoned"]=false
+
+func _show_mock_result(won: bool, xp: int) -> void:
 	_leave_battle(func():
 		_clear(); _label("模擬戦に 勝った！ 経験値 %d" % xp if won else "模擬戦に 負けた……",22)
 		_label("先生が みんなを 回復してくれた。",12)

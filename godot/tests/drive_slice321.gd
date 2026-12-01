@@ -219,6 +219,11 @@ func _transitions() -> void:
 	for i in range(200):
 		await _wait(0.1)
 		if main.dialogue_box != null: break
+	# this win levels the party up: its windows (slice 3.25) come first, on the battle screen
+	for i in range(200):
+		if not _in_battle() and main.dialogue_box != null: break
+		if main.dialogue_box != null and str(main.dialogue_full_text).contains("に あがった！"): main._dialogue_tap()
+		await _wait(0.1)
 	await _wait(0.8)
 	_check("event battle: back on the field and the event continues", main.runner.active and is_instance_valid(main.field_map) and not main.battle_changing and main.dialogue_full_text.contains("取り乱しました"))
 	# the title cancels a transition that is still running
