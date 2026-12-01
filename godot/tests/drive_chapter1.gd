@@ -297,8 +297,8 @@ func _free_period() -> void:
 	await _press("やめる")
 	await _settle()
 	# eight classes, picked from the lists; after the first one the companions are waiting
-	var classes := [["cls_02", "spell.heal"], ["cls_04", "spell.protect"], ["cls_05", "spell.soften"], ["cls_07", "spell.foresight"],
-		["cls_08", "spell.mirage"], ["cls_01", "spell.ice_needle"], ["cls_02", "spell.heal_circle"], ["cls_04", "spell.shield"]]
+	var classes := [["cls_02", "spell.heal_circle"], ["cls_04", "spell.protect"], ["cls_05", "spell.soften"], ["cls_07", "spell.foresight"],
+		["cls_08", "spell.mirage"], ["cls_01", "spell.ice_needle"], ["cls_06", "spell.mana_share"], ["cls_04", "spell.shield"]]
 	for i in range(classes.size()):
 		await _visit(classes[i][0], Vector2i(7, 11), [str(DataDB.get_record(classes[i][1]).name) + "　MP", "受ける"])
 		_check("elective %d of 8 (%s %s): picked from the list and taken" % [i + 1, classes[i][0], classes[i][1]], Electives.count(GameState.data.flags) == i + 1 and GameState.data.party[0].spells.has(classes[i][1]))
@@ -311,7 +311,7 @@ func _free_period() -> void:
 			await _visit("bath_lobby", Vector2i(10, 9))
 			await _visit("an2_shop", Vector2i(31, 17))
 	_check("the four companion events were played on the way", ["ben_ev1", "ben_ev2", "chloe_ev1", "chloe_ev2"].all(func(f): return _flag("ch01." + f)))
-	_check("Ben and Chloe know six spells each", GameState.data.party[1].spells.size() == 6 and GameState.data.party[2].spells.size() == 6)
+	_check("Ben knows six spells and Chloe seven", GameState.data.party[1].spells.size() == 6 and GameState.data.party[2].spells.size() == 7)
 	_check("with classes and companions done, only the quests are left: no assembly yet (%s)" % summary.call(), summary.call() == "大きな目的：授業8/8・依頼0/3・仲間4/4" and not _flag("ch01.exam_announced") and not main.runner.active)
 	# the kills, fought through the battle window in the cave
 	await _visit("cave", Vector2i(1, 26))
@@ -486,7 +486,8 @@ func _run() -> void:
 	await _go([[Vector2i(20, 6), "m1_lobby"], [Vector2i(0, 15), "m1_west"], [Vector2i(22, 1), "cls_02"]])
 	await _settle()
 	var party: Array = GameState.data.party
-	_check("healing lesson: Ben alone learns Heal", _flag("ch01.lesson2_done") and party[1].spells.has("spell.heal") and not party[0].spells.has("spell.heal") and not party[2].spells.has("spell.heal"))
+	_check("healing lesson: all three learn Heal, each shown", _flag("ch01.lesson2_done") and party.all(func(p): return p.spells.count("spell.heal") == 1)
+		and ["lesson2.learned", "lesson2.learned_hero", "lesson2.learned_m2"].all(func(k): return _saw(k)))
 	_check("every healing lesson line is shown", _all_lines_seen("lesson2"))
 	_check("objective: now the cave", Campus.objective(GameState.data.flags, 2).area == "cave_b3")
 
@@ -593,7 +594,7 @@ func _run() -> void:
 	await _shot("chapter_end")
 	var roam := _button(main, "学院を歩く")
 	_check("report: chapter 1 clear card is shown", _flag("ch01.report_done") and _all_lines_seen("report") and roam != null)
-	_check("report: Ben already knew Heal, so the other two are taught (and all three know it)", _saw("report.heal_known") and _saw("report.learned_known") and not _saw("report.heal") and not _saw("report.learned")
+	_check("report: no spell is taught, and all three still know Heal once", ["report.heal", "report.learned", "report.heal_known", "report.learned_known"].all(func(k): return DataDB.text(k) == k)
 		and GameState.data.party.all(func(p): return p.spells.count("spell.heal") == 1))
 	if roam != null:
 		roam.pressed.emit()

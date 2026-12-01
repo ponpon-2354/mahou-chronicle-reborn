@@ -44,6 +44,11 @@ func from_dict(d: Dictionary) -> bool:
 	for member in party:
 		for field in ["level", "exp", "hp", "mp"]:
 			member[field] = int(member[field])
+	# Slice 3.30: all three learn Heal in the healing lesson and the report no longer teaches it. A save already past
+	# that lesson (or in the cave without it, from before there was one) gets it here.
+	if ["ch01.lesson2_done", "ch01.cave_entered", "ch01.cave_done"].any(func(f): return flags.get(f, false)):
+		for member in party:
+			if not member.get("spells", []).has("spell.heal"): member["spells"] = member.get("spells", []) + ["spell.heal"]
 	location = str(d.location)
 	year = int(d.year)
 	day = int(d.day)

@@ -8,7 +8,6 @@
   {"op": "say", "speaker": "ミラ先生", "text_key": "report.m2"},
   {"op": "say", "speaker": "{m1}", "text_key": "report.m1_reply"},
   {"op": "say", "speaker": "{m2}", "text_key": "report.m2_reply"},
-  {"op": "if", "condition": {"member": 1, "spell": "spell.heal"}, "then": [{"op": "say", "speaker": "ミラ先生", "text_key": "report.heal_known"}, {"op": "say", "speaker": "ミラ先生", "text_key": "report.heal_known2"}, {"op": "learn", "member": 0, "spells": ["spell.heal"]}, {"op": "learn", "member": 1, "spells": ["spell.heal"]}, {"op": "learn", "member": 2, "spells": ["spell.heal"]}, {"op": "say", "speaker": "", "text_key": "report.learned_known"}], "else": [{"op": "say", "speaker": "ミラ先生", "text_key": "report.heal"}, {"op": "learn", "member": 0, "spells": ["spell.heal"]}, {"op": "learn", "member": 1, "spells": ["spell.heal"]}, {"op": "learn", "member": 2, "spells": ["spell.heal"]}, {"op": "say", "speaker": "", "text_key": "report.learned"}]},
   {"op": "say", "speaker": "", "text_key": "report.cheer"},
   {"op": "say", "speaker": "", "text_key": "report.elena_in"},
   {"op": "actor_enter", "actor": "elena", "from": [13, 4], "to": [10, 4]},

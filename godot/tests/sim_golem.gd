@@ -11,7 +11,7 @@ const State = preload("res://scripts/core/game_state.gd")
 const Electives = preload("res://scripts/core/electives.gd")
 const FIRE := "spell.fire_1"
 const BEN := [FIRE, "spell.heal", "spell.boost", "spell.protect", "spell.heal_circle", "spell.multi_boost"]
-const CHLOE := [FIRE, "spell.ice_needle", "spell.slow", "spell.power_down", "spell.armor_break", "spell.thunder"]
+const CHLOE := [FIRE, "spell.heal", "spell.ice_needle", "spell.slow", "spell.power_down", "spell.armor_break", "spell.thunder"]
 # Herbs carried: 3 at the start, 2 from the practical and a few from quest rewards or the shop. 0 and 12 are shown too.
 const HERBS := 5
 const TRIALS := 40 # for each of the 28 choices
@@ -44,15 +44,16 @@ func _initialize() -> void:
 				var r := _measure(golem, level, policy, true, stock)
 				results["%s%d_%d" % [policy, level, stock]] = r
 				_row("Lv%d %-5s, %d herbs" % [level, policy, stock], r)
-	print("-- for comparison: a save from before the free period against the old golem (Fire, Ben's Heal)")
+	print("-- for comparison: a save from before the free period against the old golem (Fire and Heal)")
 	var old: Dictionary = enemies["enemy.exam_construct"]
 	for level in [4, 5]: _row("Lv%d old golem" % level, _measure(old, level, "blunt", false, HERBS))
 	for level in [4, 5, 6, 7]: _row("Lv%d old golem, swing" % level, _measure(old, level, "swing", false, HERBS))
 	if custom.is_empty():
 		_check("a planned fight is won nearly always at Lv4 to Lv7", [4, 5, 6, 7].all(func(l): return results["plan%d" % l].win >= 0.97))
 		_check("it stays winnable without a single herb at Lv5", results.plan5_0.win >= 0.9)
-		# Slice 3.28: the margin was 2.0 herbs. The hero can now take Heal in the free period, so the blunt party needs fewer.
-		_check("hitting with spells and healing also wins at Lv4 and Lv5, by spending herbs", [4, 5].all(func(l): return results["blunt%d" % l].win >= 0.9 and results["blunt%d" % l].herbs > results["plan%d" % l].herbs + 1.5))
+		# Slice 3.30: all three know Heal, so the blunt party hardly needs herbs any more (until 3.29 it had to spend
+		# more than the planned fight). What planning still saves is time.
+		_check("hitting with spells and healing also wins at Lv4 and Lv5, in a longer fight", [4, 5].all(func(l): return results["blunt%d" % l].win >= 0.9 and results["blunt%d" % l].rounds > results["plan%d" % l].rounds + 1.5))
 		_check("the new spells matter: planned blows land at 60%% or less at Lv5 (%.1f against %.1f)" % [results.plan5.hit, results.blunt5.hit], results.plan5.hit <= results.blunt5.hit * 0.6)
 		_check("magic matters: plain attacks alone lose at Lv4 and do worse than a planned fight at Lv5", results.swing4.win <= 0.2 and results.swing5.win < results.plan5.win - 0.15)
 		_check("the fight is not over at once: 5 rounds or more at Lv5", results.plan5.rounds >= 5.0)
@@ -80,7 +81,7 @@ func _party(level: int, hero: Array, free: bool) -> Array:
 			if l % 2 == 0: p.mdef += 1
 			if l % 3 == 1: p.defense += 1
 		p.max_hp = p.hp; p.max_mp = p.mp
-		p.spells = hero if i == 0 else ((BEN if free else [FIRE, "spell.heal"]) if i == 1 else (CHLOE if free else [FIRE]))
+		p.spells = hero if i == 0 else ((BEN if free else [FIRE, "spell.heal"]) if i == 1 else (CHLOE if free else [FIRE, "spell.heal"]))
 		out.append(p)
 	return out
 
@@ -90,7 +91,7 @@ func _choices() -> Array:
 	rng.seed = 328
 	var out: Array = []
 	for n in range(28):
-		var known: Array = [FIRE]
+		var known: Array = [FIRE, "spell.heal"]
 		for i in range(Electives.LIMIT):
 			var open: Array = []
 			for field in Electives.FIELDS: open.append_array(Electives.available(field, {}, known))
@@ -107,7 +108,7 @@ func _measure(golem: Dictionary, level: int, policy: String, free: bool, herbs: 
 			var core = Battle.new()
 			var foe := golem.duplicate(true)
 			foe.max_hp = foe.hp; foe.is_enemy = true
-			core.setup(_party(level, choice if free else [FIRE], free), [foe], 1000 + battles, {"type": "all_enemies_defeated"})
+			core.setup(_party(level, choice if free else [FIRE, "spell.heal"], free), [foe], 1000 + battles, {"type": "all_enemies_defeated"})
 			var stock := herbs
 			var rounds := 1
 			var done := ""

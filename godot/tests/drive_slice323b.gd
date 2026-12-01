@@ -6,9 +6,11 @@ const Electives = preload("res://scripts/core/electives.gd")
 const Story = preload("res://scripts/core/story.gd")
 const FreePeriod = preload("res://scripts/core/free_period.gd")
 
-# field -> [classroom, corridor, what a hero who knows Fire can pick at first]
+# The hero's spells after the two lessons (slice 3.30: Heal is learned in the second).
+const BASE := ["spell.fire_1", "spell.heal"]
+# field -> [classroom, corridor, what a hero who knows BASE can pick at first]
 const ROOMS := {"element": [1, "m1_west", ["spell.aqua", "spell.ice_needle", "spell.wind_bird", "spell.thunder"]],
-	"healing": [2, "m1_west", ["spell.heal"]], "barrier": [4, "m1_west", ["spell.protect"]], "alchemy": [5, "m1_west", ["spell.soften", "spell.armor_break"]],
+	"healing": [2, "m1_west", ["spell.heal_circle"]], "barrier": [4, "m1_west", ["spell.protect"]], "alchemy": [5, "m1_west", ["spell.soften", "spell.armor_break"]],
 	"potion": [6, "m1_east", ["spell.mana_share"]], "stars": [7, "m1_east", ["spell.foresight"]],
 	"illusion": [8, "m1_east", ["spell.mirage", "spell.slow", "spell.power_down"]], "craft": [9, "m1_east", ["spell.boost"]]}
 # The flags of the eight classes of the old fixed system (before 3.28), as saves hold them.
@@ -112,6 +114,20 @@ func _data() -> void:
 	_check("stages: the teacher's own art, 4-5 seated students without Ben or Chloe, known props and effect points %s" % [bad], bad.is_empty())
 	_check("merging a stage leaves the shared file untouched", JSON.stringify(base) == before)
 
+# Slice 3.30: a save already past the healing lesson gets Heal on loading; one before it does not.
+func _old_saves() -> void:
+	var cases := [[{}, 0], [{"ch01.practical_briefed": true}, 0], [{"ch01.lesson2_done": true}, 1], [{"ch01.cave_entered": true}, 1], [{"ch01.cave_done": true}, 1]]
+	var wrong: Array = []
+	for c in cases:
+		for has in [false, true]:
+			GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+			GameState.data.flags = c[0].duplicate()
+			for p in GameState.data.party: p.spells = BASE.duplicate() if has else ["spell.fire_1"]
+			var loaded = SaveManager.core.load_game("save_manual_3") if SaveManager.save_slot("save_manual_3") else null
+			var want: int = 1 if has else c[1]
+			if loaded == null or not loaded.party.all(func(p): return p.spells.count("spell.heal") == want): wrong.append([c[0], has])
+	_check("old saves: Heal is given on loading only past the lesson, never twice %s" % [wrong], wrong.is_empty())
+
 # The event that is due on this map with these flags ("" = none).
 func _due(flags: Dictionary, area: String) -> String:
 	GameState.data.flags = flags.duplicate()
@@ -140,11 +156,15 @@ func _rules() -> void:
 	_check("summoning: its classroom holds no class", _due(FREE, "cls_03") == "" and not FileAccess.file_exists("res://data/events/elective_summon.json"))
 	var pool: Array = DataDB.files["spells/basics.json"].map(func(r): return r.id).filter(func(id): return Electives.SPELLS.has(id))
 	var flags: Array = Electives.SPELLS.keys().map(func(id): return Electives.flag_of(id))
-	_check("table: the 18 spells of the roster, each with its own flag", pool.size() == 18 and Electives.SPELLS.size() == 18 and flags.all(func(f): return flags.count(f) == 1))
+	_check("table: the roster without Heal (17 with Fire, 16 left for the hero), each with its own flag", pool.size() == 17 and Electives.SPELLS.size() == 17 and not Electives.SPELLS.has("spell.heal") and flags.all(func(f): return flags.count(f) == 1))
 	_check("old saves: the eight old class flags count as eight, six as six", Electives.count(_taken(OLD)) == 8 and Electives.count(_taken(OLD.slice(0, 6))) == 6)
 	# a save from before 3.27: the craft class taught Power Up, so Boost is neither counted twice nor offered
 	_check("old saves: a flag already set closes its spell, a known spell is not offered", Electives.available("craft", _taken(["craft"]), ["spell.fire_1", "spell.power_up"]) == []
 		and Electives.available("element", FREE, ["spell.fire_1", "spell.aqua"]) == ["spell.ice_needle", "spell.wind_bird", "spell.thunder"])
+	# slice 3.30: a 3.28 save that picked Heal keeps the spell; that class no longer counts
+	_check("3.28 save with Heal as an elective: not counted, Heal Circle open", Electives.count(_taken(["heal", "element"])) == 1
+		and Electives.available("healing", _taken(["heal"]), BASE) == ["spell.heal_circle"])
+	_old_saves()
 	var announced := _taken(OLD.slice(0, 6)).merged({"ch01.exam_announced": true})
 	_check("old saves: announced with six goes on (no class, no second assembly)", _due(announced, "cls_09") == "" and not FreePeriod.ready(announced, {}))
 	main.trigger_list = [{"event": "probe", "area": "cls_02", "min_electives": 3, "require_flags": ["ch01.free_started"]}]
@@ -179,7 +199,7 @@ func _teachers() -> void:
 	_check("teachers: the summoning teachers and the chiefs stay", [1, 5, 6, 7, 9, 11, 13, 15, 17].all(func(n): return _in_lab("npc.t%02d" % n)))
 
 # Walks in from the corridor, as a player does.
-func _walk_in(field: String, flags: Dictionary, known: Array = ["spell.fire_1"]) -> void:
+func _walk_in(field: String, flags: Dictionary, known: Array = BASE) -> void:
 	var c: Array = ROOMS[field]
 	await _prepare(flags, c[1])
 	GameState.data.party[0].spells = known.duplicate()
@@ -199,6 +219,7 @@ func _prepare(flags: Dictionary, area: String) -> void:
 	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
 	GameState.data.flags = flags.duplicate()
 	GameState.data.day = 2
+	GameState.data.party[0].spells = BASE.duplicate()
 	for p in GameState.data.party: p.joined = true
 	main._clear(); main.ambient.reset(); main.place_shown = area; main.objective_announced = ""
 	main._setup_field_map(area, Vector2i(7, 2))
@@ -255,7 +276,7 @@ func _all_classes() -> void:
 				and _prompt().contains(DataDB.text(record.description_key)) and _prompt().contains("残り8") and _on_screen(main.dialogue_box) and _choices() == ["受ける", "もどる"])
 			await _shot("%s_01_ask_%s" % [field, str(spell).get_extension()])
 			await _pick("もどる")
-			_check("%s: back returns to the list" % label, _offers(ROOMS[field][2]) and GameState.data.party[0].spells == ["spell.fire_1"])
+			_check("%s: back returns to the list" % label, _offers(ROOMS[field][2]) and GameState.data.party[0].spells == BASE)
 			await _pick(_label_of(spell))
 			_button(main.dialogue_box, "受ける").pressed.emit()
 			await _wait(0.8)
@@ -269,7 +290,7 @@ func _all_classes() -> void:
 			var want: int = _says(_lesson(field)).size() + 2 # the two notices of the first class
 			_check("%s: every line was played (%d of %d)" % [label, lines, want], lines == want)
 			_check("%s: one class counted, only the hero learned it" % label, GameState.data.flags.get(Electives.flag_of(spell), false) and Electives.count(GameState.data.flags) == 1
-				and GameState.data.party[0].spells == ["spell.fire_1", spell] and not GameState.data.party[1].spells.has(spell) and not GameState.data.party[2].spells.has(spell))
+				and GameState.data.party[0].spells == BASE + [spell] and not GameState.data.party[1].spells.has(spell) and not GameState.data.party[2].spells.has(spell))
 			var saved = SaveManager.core.load_game("save_auto")
 			_check("%s: autosaved after the class" % label, saved != null and saved.flags.get(Electives.flag_of(spell), false) and saved.party[0].spells.has(spell))
 			_check("%s: the party is back" % label, main.field_map.followers.all(func(s): return s.visible))
@@ -307,7 +328,7 @@ func _removed() -> void:
 
 # Heal Circle, Multi Boost and Shield only after the spell they build on.
 func _prerequisites() -> void:
-	for c in [["healing", "spell.heal", "spell.heal_circle"], ["craft", "spell.boost", "spell.multi_boost"], ["barrier", "spell.protect", "spell.shield"]]:
+	for c in [["craft", "spell.boost", "spell.multi_boost"], ["barrier", "spell.protect", "spell.shield"]]:
 		var field: String = c[0]
 		await _walk_in(field, FREE)
 		_check("prerequisite %s: not listed before %s %s" % [str(c[2]).get_extension(), str(c[1]).get_extension(), _choices()], _offers([c[1]]))
@@ -320,9 +341,17 @@ func _prerequisites() -> void:
 		await _play("post_" + field)
 		await _wait(0.5)
 		_check("prerequisite %s: learned" % str(c[2]).get_extension(), GameState.data.party[0].spells.has(c[2]) and Electives.count(GameState.data.flags) == 2)
-	# a hero who already knows Heal can take Heal Circle at once
-	await _walk_in("healing", FREE, ["spell.fire_1", "spell.heal"])
-	_check("prerequisite heal_circle: open to a hero who knows Heal", _offers(["spell.heal_circle"]))
+	# Heal Circle builds on Heal, which the hero has from the second lesson: Heal itself is never listed
+	await _walk_in("healing", FREE)
+	_check("healing room: only Heal Circle is listed, not Heal %s" % [_choices()], _offers(["spell.heal_circle"]))
+	await _take("spell.heal_circle")
+	await _play("circle")
+	await _wait(0.5)
+	await _leave_and_return("healing")
+	_check("healing room: with Heal Circle taken the teacher says there is nothing left", _button(main.dialogue_box, "やめる") == null
+		and main.dialogue_full_text.replace("\n", "").contains(DataDB.text("elective.healing.empty").replace("\n", "")))
+	await _play("circle_empty")
+	_check("prerequisite heal_circle: closed without Heal", Electives.available("healing", FREE, ["spell.fire_1"]) == [])
 
 func _decline() -> void:
 	await _walk_in("barrier", FREE)

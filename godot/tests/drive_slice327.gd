@@ -25,7 +25,8 @@ func _old_save() -> void:
 	main.field_command.show_spells(0)
 	await _wait(0.3)
 	var buttons: Array = main.dialogue_box.find_children("*", "Button", true, false).map(func(b): return b.text)
-	_check("old save: the field list shows the known spells only %s" % [buttons], buttons.size() == 4 and not str(buttons).contains("no_such"))
+	# slice 3.30: this save is past the healing lesson, so loading it adds Heal
+	_check("old save: the field list shows the known spells only, with Heal %s" % [buttons], buttons.size() == 5 and buttons.has("ヒール MP4") and not str(buttons).contains("no_such"))
 	main.field_command.show_status()
 	await _wait(0.3)
 	_check("old save: the status window opens", main.dialogue_box != null)

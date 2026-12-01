@@ -65,7 +65,7 @@ func _lesson() -> void:
 	var lines := await _play_with_fx("lesson2")
 	_check("every line was played (%d)" % lines, lines == DataDB.files["events/lesson2.json"].filter(func(o): return o.op == "say").size())
 	await _wait(0.5)
-	_check("after the lesson: flag set, Ben knows Heal, the party is back on its feet", GameState.data.flags.get("ch01.lesson2_done", false) and GameState.data.party[1].spells.has("spell.heal") and main.field_map.followers.size() == 2 and main.field_map.followers.all(func(s): return s.visible))
+	_check("after the lesson: flag set, all three know Heal, the party is back on its feet", GameState.data.flags.get("ch01.lesson2_done", false) and GameState.data.party.all(func(p): return p.spells.count("spell.heal") == 1) and main.field_map.followers.size() == 2 and main.field_map.followers.all(func(s): return s.visible))
 	var banner = main.objective_banner
 	_check("after the lesson: the next objective is the cave", Campus.objective(GameState.data.flags, 2).area == "cave_b3" and is_instance_valid(banner) and banner.get_child(0).text.contains("訓練洞窟"))
 	await _shot("lesson2_after")
@@ -87,7 +87,7 @@ func _play_with_fx(prefix: String) -> int:
 	get_tree().process_frame.connect(watcher)
 	var lines := await _play(prefix)
 	get_tree().process_frame.disconnect(watcher)
-	_check("three healing lights were shown (%d)" % seen.size(), seen.size() == 3)
+	_check("five healing lights were shown (%d)" % seen.size(), seen.size() == 5)
 	return lines
 
 func _open_map(area: String, cell: Vector2i) -> void:
@@ -136,11 +136,11 @@ func _old_saves() -> void:
 	await _play("oldsave")
 	_check("old save: after the lesson the cave opens", await _enter_cave())
 	main.runner.cancel()
-	# the end of chapter 1 still teaches the others, and does not give Ben the spell twice
+	# learning a spell already known adds nothing
 	await _start("cls_01", Vector2i(7, 11), BRIEFED.merged({"ch01.lesson2_done": true, "ch01.cave_done": true, "ch01.exam_announced": true, "ch01.exam.passed": true}), 2, 3, "none")
 	GameState.data.party[1].spells = ["spell.fire_1", "spell.heal"]
 	main.runner._learn(1, ["spell.heal"])
-	_check("learning Heal again at the report adds nothing for Ben", GameState.data.party[1].spells.count("spell.heal") == 1)
+	_check("learning Heal again adds nothing for Ben", GameState.data.party[1].spells.count("spell.heal") == 1)
 
 func _battle_and_status() -> void:
 	await _start("cave", Vector2i(3, 26), BRIEFED.merged({"ch01.lesson2_done": true, "ch01.cave_entered": true}), 2, 3, "none")
