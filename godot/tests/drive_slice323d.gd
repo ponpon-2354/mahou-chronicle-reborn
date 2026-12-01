@@ -438,8 +438,8 @@ func _screens() -> void:
 	_check("goal screen: the four goals and who is waiting %s" % [missing], missing.is_empty())
 	var rooms: Array = Electives.FIELDS.values().filter(func(f): return not text.contains(Campus.area_name(f[0])))
 	_check("goal screen: all eight classrooms, the taken ones named, no locked spell %s" % [rooms], rooms.is_empty() and text.count("【受講済】") == 2
-		and text.contains("【受講済】アクア、ウィンド") and text.contains("【受講済】ヘイスト") and text.contains("アイス MP3") and not text.contains("アクア MP") and text.contains("マルチ・シールド MP6")
-		and not text.contains("マルチ・ブースト MP") and not text.contains("ヒールサークル MP") and not text.contains("　シールド MP"))
+		and text.contains("【受講済】アクア、ウィンド") and text.contains("【受講済】ヘイスト") and text.contains("アイス MP3") and not text.contains("アクア MP") and text.contains("　シールド MP4")
+		and not text.contains("マルチ・ブースト MP") and not text.contains("ヒールサークル MP") and not text.contains("マルチ・シールド MP"))
 	var back: Button = _button(main.dialogue_box, "もどる")
 	var scroll: ScrollContainer = main.dialogue_box.find_children("*", "ScrollContainer", true, false)[0]
 	_check("goal screen: back is on screen under the list, and holds the focus", _on_screen(back) and back.has_focus())

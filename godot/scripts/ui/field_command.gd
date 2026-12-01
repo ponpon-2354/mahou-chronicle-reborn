@@ -318,7 +318,7 @@ func show_equipment() -> void:
 func show_save_slots() -> void:
 	var list := _open(["セーブ"], 1)
 	for i in 3:
-		_button(list, "スロット%dへ保存" % (i + 1), _save.bind("save_manual_%d" % (i + 1)))
+		_button(list, SaveManager.slot_text("save_manual_%d" % (i + 1), "スロット%d" % (i + 1)), _save.bind("save_manual_%d" % (i + 1)))
 	_button(list, "もどる", show_root)
 	_focus_first(list)
 

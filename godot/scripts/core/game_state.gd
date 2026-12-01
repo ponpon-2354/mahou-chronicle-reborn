@@ -20,6 +20,12 @@ var year: int = 1
 var day: int = 1
 var difficulty: String = "normal"
 var quests: Dictionary = {}
+# Slice 3.32: where the hero stood when the save was made (area id, feet cell, facing "down"/"left"/"right"/"up") and
+# when ("YYYY-MM-DD HH:MM"). Saves from before have none: area "" resumes at the area's usual spawn, as before.
+var area: String = ""
+var cell: Array = [0, 0]
+var facing: String = "down"
+var saved_at: String = ""
 
 # Who is with the hero now: on the field, in battle and in the command window (slice 3.26). The hero goes alone in the
 # free period (from the end of free_start until the exam is announced). It follows from the flags, so "joined" is not
@@ -29,7 +35,7 @@ func is_present(index: int) -> bool:
 	return index == 0 or not Electives.free_period(flags)
 
 func to_dict() -> Dictionary:
-	return {"save_version":save_version, "playtime":playtime, "flags":flags.duplicate(true), "inventory":inventory.duplicate(true), "gold":gold, "party":party.duplicate(true), "location":location, "year":year, "day":day, "difficulty":difficulty, "quests":quests.duplicate(true)}
+	return {"save_version":save_version, "playtime":playtime, "flags":flags.duplicate(true), "inventory":inventory.duplicate(true), "gold":gold, "party":party.duplicate(true), "location":location, "year":year, "day":day, "difficulty":difficulty, "quests":quests.duplicate(true), "area":area, "cell":cell.duplicate(), "facing":facing, "saved_at":saved_at}
 
 func from_dict(d: Dictionary) -> bool:
 	if not validate_dict(d): return false
@@ -57,6 +63,11 @@ func from_dict(d: Dictionary) -> bool:
 	quests = d.get("quests", {}).duplicate(true)
 	for quest_id in quests:
 		quests[quest_id]["count"] = int(quests[quest_id]["count"])
+	area = str(d.get("area", ""))
+	var c: Array = d.get("cell", [0, 0])
+	cell = [int(c[0]), int(c[1])] if c.size() == 2 else [0, 0]
+	facing = str(d.get("facing", "down"))
+	saved_at = str(d.get("saved_at", ""))
 	return true
 
 static func validate_dict(d: Dictionary) -> bool:
@@ -70,6 +81,9 @@ static func validate_dict(d: Dictionary) -> bool:
 	for member in d.party:
 		if not (member is Dictionary and _is_integer_number(member.get("level", -1)) and _is_integer_number(member.get("exp", -1)) and _is_integer_number(member.get("hp", -1)) and _is_integer_number(member.get("mp", -1)) and member.get("spells", []) is Array): return false
 	if not d.get("quests", {}) is Dictionary: return false
+	if not (d.get("area", "") is String and d.get("saved_at", "") is String and d.get("facing", "down") is String): return false
+	var c = d.get("cell", [0, 0])
+	if not (c is Array and c.size() == 2 and _is_integer_number(c[0]) and _is_integer_number(c[1])): return false
 	for entry in d.get("quests", {}).values():
 		if not (entry is Dictionary and entry.get("state") in ["active", "complete", "reported"] and _is_integer_number(entry.get("count")) and entry.count >= 0): return false
 	return true

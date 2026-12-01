@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Slice 3.31: install the approved 24x36 character art (headmaster 30x42) into the game.
+"""Slice 3.31 / 3.32: install the approved 24x36 character art (headmaster 30x42) into the game.
 
-Sources (only read): art-trial out/dq7trial (3 leads and Elena) and out/dq7cast (9 others).
+Sources (only read): art-trial out/dq7arm (slice 3.32: all 13 sheets regenerated with the arm swing;
+3.31 used out/dq7trial for the 3 leads and Elena and out/dq7cast for the 9 others: set FOLDER_* to go back).
 Walk sheets and front pictures are copied byte for byte. The battle backs are cut from the leads'
 sheets (back row, standing column); nothing is redrawn. The right row of each sheet is used as
 drawn: it is not a mirror of the left row (the staff stays in the right hand).
@@ -16,8 +17,8 @@ out = Path(__file__).resolve().parents[1] / 'godot' / 'assets' / 'sprites' / 'sf
 LEADS = ['hero', 'companion_m', 'companion_f']
 CAST = ['headmaster', 'teacher_mira', 'teacher_m', 'teacher_f',
         'student_m', 'student_m2', 'student_f', 'student_f2', 'shopkeeper']
-SOURCES = {n: ('dq7trial', n) for n in LEADS + ['npc_elena']}
-SOURCES.update({f'npc_{n}': ('dq7cast', f'npc_{n}') for n in CAST})
+SOURCES = {n: ('dq7arm', n) for n in LEADS + ['npc_elena']}
+SOURCES.update({f'npc_{n}': ('dq7arm', f'npc_{n}') for n in CAST})
 count = 0
 for name, (folder, source) in SOURCES.items():
     src = trial / 'out' / folder
@@ -28,7 +29,7 @@ for name, (folder, source) in SOURCES.items():
         count += 1
     count += 1
 for name in LEADS:
-    sheet = Image.open(trial / 'out' / 'dq7trial' / f'{name}_walk.png').convert('RGBA')
+    sheet = Image.open(trial / 'out' / 'dq7arm' / f'{name}_walk.png').convert('RGBA')
     w, h = sheet.width // 3, sheet.height // 4
     sheet.crop((w, 3 * h, 2 * w, 4 * h)).save(out / f'{name}_battle_back.png')
     count += 1

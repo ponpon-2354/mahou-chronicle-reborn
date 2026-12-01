@@ -193,19 +193,28 @@ func _build_party_sprites() -> void:
 	party_sprites.clear(); followers.clear(); history.clear(); leader=null
 	var gs=_game_state()
 	if gs==null: return
+	var count := 0
 	for i in range(3):
 		if not gs.data.is_present(i): continue
-		# One cell behind the previous member; if that is a wall or a doorway, share the cell.
-		var start: Vector2i = cell
-		if i > 0:
-			var ahead: Vector2i = history.back()
-			start = ahead - facing if _is_open(ahead - facing) else ahead
-		var sprite := Sprite2D.new(); sprite.texture=WALKS[i]; sprite.region_enabled=true; sprite.region_rect=Rect2(CHAR_CELL.x,CHAR_CELL.y,CHAR_CELL.x,CHAR_CELL.y); sprite.offset=_feet_offset(CHAR_CELL); sprite.position=_pos(start); add_child(sprite)
+		var sprite := Sprite2D.new(); sprite.texture=WALKS[i]; sprite.region_enabled=true; sprite.region_rect=Rect2(CHAR_CELL.x,CHAR_CELL.y,CHAR_CELL.x,CHAR_CELL.y); sprite.offset=_feet_offset(CHAR_CELL); sprite.position=_pos(cell); add_child(sprite)
 		party_sprites.append(sprite)
 		if i == 0: leader=sprite
 		else: followers.append(sprite)
-		history.append(start)
+		count += 1
+	# The trail behind the leader, one cell per entry; where a cell is a wall or a doorway the trail shares the cell.
+	history.append(cell)
+	for k in range(int(ceil(FOLLOW_GAP * maxi(count - 1, 0))) + 2):
+		var ahead: Vector2i = history.back()
+		history.append(ahead - facing if _is_open(ahead - facing) else ahead)
+	for i in range(followers.size()): followers[i].position = _trail_pos(i)
 	if leader: move_child(leader,-1) # drawn on top when someone shares the cell
+
+# Where follower i stands: FOLLOW_GAP*(i+1) cells back along the path the leader walked (history[0] = leader's cell).
+func _trail_pos(i: int) -> Vector2:
+	var t := FOLLOW_GAP * (i + 1)
+	var lo := int(floor(t))
+	var last := history.size() - 1
+	return _pos(history[mini(lo, last)]).lerp(_pos(history[mini(lo + 1, last)]), t - lo)
 
 func _is_open(c: Vector2i) -> bool:
 	return c.x>=0 and c.y>=0 and c.x<map_size.x and c.y<map_size.y and not solids.has(c) and not (_table[area_id].transitions as Dictionary).has(c)
@@ -837,6 +846,8 @@ func _corners(path: Array) -> Array:
 		if i == 0 or i == path.size()-1 or path[i]-path[i-1] != path[i+1]-path[i]: out.append(_pos(path[i]))
 	return out
 
+# Followers keep this many cells of the leader's path between them (1.5 = about half a cell of air between two).
+const FOLLOW_GAP := 1.5
 const GATHER_SECONDS_PER_CELL := 0.1
 # The "gather" event op: the hero (and the members who follow) walk to their places for a scene. This moves the
 # logical cell too, so the party is still there when the event ends. Returns null when there is nothing to wait for.
@@ -858,7 +869,7 @@ func gather(spec: Dictionary, instant := false) -> Tween:
 	var tween: Tween = null
 	for i in range(sprites.size()):
 		var sprite: Sprite2D = sprites[i]
-		var from: Vector2i = cell if i == 0 else history[mini(i, history.size()-1)]
+		var from: Vector2i = cell if i == 0 else Vector2i(roundi((sprite.position.x-8)/TILE), roundi((sprite.position.y-16)/TILE))
 		var path := _walk_path(from, goals[i])
 		if instant or path.size() < 2:
 			sprite.position = _pos(goals[i])
@@ -1115,7 +1126,8 @@ func move_dir(direction: String) -> void:
 	var cell_out=cell.x<0 or cell.y<0 or cell.x>=map_size.x or cell.y>=map_size.y
 	var target_out=target.x<0 or target.y<0 or target.x>=map_size.x or target.y>=map_size.y
 	if (target_out and not cell_out) or solids.has(target): return
-	cell=target; history.push_front(cell); walking=true; elapsed=0.0; steps+=1
+	cell=target; history.push_front(cell); if history.size()>24: history.resize(24)
+	walking=true; elapsed=0.0; steps+=1
 	if transitions.has(cell):
 		pending_transition=true; transition_requested.emit(str(transitions[cell][0]),transitions[cell][1]); return
 	var entered_boss_zone: bool = forest and places.has(GOLEM_CELL) and _flag("ch01.exam_announced") and _in_boss_zone(cell) and not _in_boss_zone(cell-facing)
@@ -1123,11 +1135,12 @@ func move_dir(direction: String) -> void:
 	if not entered_boss_zone and encounter_rate>0.0 and steps%6==0 and randf()<encounter_rate: encounter.emit()
 	reset_spacing(); talk_partner=null
 	for i in range(followers.size()):
-		var ahead: Vector2i = history[min(i+1,history.size()-1)]
-		var behind: Vector2i = history[min(i+2,history.size()-1)]
+		var newer := int(ceil(FOLLOW_GAP * (i + 1))) - 1
+		var ahead: Vector2i = history[min(newer,history.size()-1)]
+		var behind: Vector2i = history[min(newer+1,history.size()-1)]
 		if ahead != behind: followers[i].set_meta("row", int(FACE_ROWS[face_toward(ahead-behind)]))
 	var tween=create_tween(); tween.tween_property(leader,"position",_pos(cell),0.15)
-	for i in range(followers.size()): tween.parallel().tween_property(followers[i],"position",_pos(history[min(i+1,history.size()-1)]),0.15)
+	for i in range(followers.size()): tween.parallel().tween_property(followers[i],"position",_trail_pos(i),0.15)
 	tween.finished.connect(func():
 		walking=false
 		if entered_boss_zone: interacted.emit("boss","exam_construct")

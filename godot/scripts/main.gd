@@ -12,7 +12,7 @@ const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const Electives = preload("res://scripts/core/electives.gd")
 const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
-const BUILD_ID = "slice331-dq7cast-20261202"
+const BUILD_ID = "slice332-fixes-20261202"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -131,6 +131,7 @@ func _ready() -> void:
 		ThemeDB.fallback_font = jp_font
 		ThemeDB.fallback_font_size = 16
 		theme = load("res://fonts/theme.tres")
+	SaveManager.position_provider=hero_position
 	mode_layer=$ModeLayer; ui_layer=$UILayer; system_layer=$SystemLayer
 	SceneRouter.mode_requested.connect(_on_mode); runner=Runner.new(); add_child(runner); runner.say.connect(_show_say); runner.choice_requested.connect(_show_choice); runner.battle_requested.connect(_enter_battle); runner.finished.connect(_on_event_finished)
 	runner.goto_requested.connect(_on_goto_requested); runner.sleep_requested.connect(_on_sleep_requested); runner.actor_enter_requested.connect(_on_actor_enter_requested)
@@ -158,7 +159,7 @@ func _clear() -> void:
 	var scroll=ScrollContainer.new(); scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED; ui_layer.add_child(scroll)
 	root_box=VBoxContainer.new(); root_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; root_box.size_flags_vertical=Control.SIZE_EXPAND_FILL; root_box.add_theme_constant_override("separation",5); root_box.alignment=BoxContainer.ALIGNMENT_CENTER; scroll.add_child(root_box)
 func _setup_field_map(area: Variant, spawn: Vector2i = Vector2i(-1,-1)) -> void:
-	field_controls.clear(); elective_declined=""; elective_attended=""
+	field_controls.clear(); elective_declined=""; elective_attended=""; autosave_clock=0.0
 	var MapScript=load("res://scripts/modes/field_map.gd"); field_map=MapScript.new(); field_map.z_index=-1; field_map.blocker=_field_blocked; field_map.interacted.connect(_on_field_interaction); field_map.encounter.connect(_on_field_encounter); field_map.transition_requested.connect(_on_field_transition); field_map.moved.connect(_check_triggers); field_map.npc_provider=Callable(ambient,"plan"); field_map.event_running=_event_running; mode_layer.add_child(field_map); field_map.setup(area,spawn); AudioManager.play_track(AudioManager.area_track(str(area))) # in the tree first: setup reads GameState
 	for spec in [["上","up",Vector2(42,168)],["左","left",Vector2(8,202)],["右","right",Vector2(76,202)],["下","down",Vector2(42,236)]]:
 		var b=Button.new(); b.text=spec[0]; b.position=spec[2]; b.size=Vector2(40,30); b.focus_mode=Control.FOCUS_NONE; DQWindow.apply(b); b.button_down.connect(func(): if is_instance_valid(field_map): field_map.press_direction(spec[1])); b.button_up.connect(func(): if is_instance_valid(field_map) and field_map.held_direction==spec[1]: field_map.held_direction=""); system_layer.add_child(b); field_controls.append(b)
@@ -294,6 +295,7 @@ func _advance_day() -> void:
 	GameState.heal_party()
 	if is_instance_valid(field_map): field_map.setup(field_map.area_id,field_map.cell)
 
+const SLEEP_DARK_SECONDS := 6.5
 func _on_sleep_requested() -> void:
 	if route_test:
 		_advance_day()
@@ -301,8 +303,10 @@ func _on_sleep_requested() -> void:
 		sleeping=true
 		for control in field_controls: control.hide()
 		var curtain=_make_curtain()
-		var fade=create_tween(); fade.tween_property(curtain,"modulate:a",1.0,0.5); await get_tree().create_timer(0.8).timeout
+		var fade=create_tween(); fade.tween_property(curtain,"modulate:a",1.0,0.5); AudioManager.play_track("sleep"); await get_tree().create_timer(0.8).timeout
 		_advance_day()
+		await get_tree().create_timer(SLEEP_DARK_SECONDS).timeout # the lullaby plays in the dark
+		AudioManager.wake_to(AudioManager.area_track(str(field_map.area_id))) # the music of the area again, with the morning
 		var in_tween=create_tween(); in_tween.tween_property(curtain,"modulate:a",0.0,0.5); await get_tree().create_timer(0.55).timeout
 		curtain.queue_free(); sleeping=false
 		_restore_controls()
@@ -341,9 +345,7 @@ func _on_field_interaction(kind: String, id: String) -> void:
 		"cave_teacher":
 			if not flags.get("ch01.cave_done",false): runner.run("cave_done")
 			else: _say_once("ミラ先生",DataDB.text("cave.waiting"))
-		"dorm":
-			if flags.get("ch01.tour_done",false) and GameState.data.day==1: runner.run("sleep")
-			else: _show_dorm_choice()
+		"dorm": runner.run("sleep") # the same event every night: choice, dark, the next day, autosave
 		"sign": _say_once("",Campus.sign_text(id,GameState.data.party))
 		"infirmary": GameState.heal_party(); _say_once("","ベッドで休んだ。全員の体力と魔力が回復した。")
 		"exit": _on_field_transition(id,Vector2i(24,34) if id=="forest" else Vector2i(20,20))
@@ -472,19 +474,6 @@ func _on_field_encounter() -> void:
 	var list=DataDB.files.get("maps/encounters.json",{}).get(field_map.area_id,[])
 	if not list.is_empty(): _enter_battle([list.pick_random()],{})
 
-func _show_dorm_choice() -> void:
-	for control in field_controls: control.hide()
-	if dialogue_box: dialogue_box.queue_free()
-	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.55; dialogue_box.anchor_right=.96; dialogue_box.anchor_top=.50; dialogue_box.anchor_bottom=.92
-	var v=VBoxContainer.new(); dialogue_box.add_child(v); var title=Label.new(); title.text="%sのベッド。休めそうだ。\nベッドで休みますか？" % GameState.data.party[0].name; v.add_child(title)
-	for answer in ["はい","いいえ"]:
-		var b=Button.new(); b.text=answer; DQWindow.apply(b); b.pressed.connect(func():
-			var accept=answer=="はい"
-			dialogue_box.queue_free(); dialogue_box=null
-			_restore_controls()
-			if accept: GameState.heal_party(); SaveManager.save_slot("save_manual_1"); _say_once("","全員の体力と魔力が回復した。")
-		)
-		v.add_child(b)
 func _label(text: String, size := 16) -> Label:
 	var l=Label.new(); l.text=text; l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_font_size_override("font_size",size); root_box.add_child(l); return l
 func _button(text: String, cb: Callable) -> Button:
@@ -530,8 +519,44 @@ func show_cave() -> void:
 func show_load() -> void:
 	_clear(); _label("つづきから",23)
 	for slot in ["save_manual_1","save_manual_2","save_manual_3","save_auto"]:
-		_button(slot,func(): ambient.reset(); if SaveManager.load_slot(slot): SceneRouter.go(GameState.data.location if GameState.data.location in ["forest","cave","school"] else "school") else: _toast("このスロットにデータがありません"))
+		var b=_button(SaveManager.slot_text(slot,"スロット%s" % slot.right(1) if slot!="save_auto" else "オートセーブ"),func(): resume_slot(slot))
+		b.custom_minimum_size.y=50
 	_button("タイトルへ",show_title)
+# Loads a slot and returns to the saved place: the area and cell it was saved at (an old save has none: the
+# usual spawn of the area its location names). A bad cell is made safe by the map's setup.
+func resume_slot(slot: String) -> void:
+	ambient.reset()
+	if not SaveManager.load_slot(slot): _toast("このスロットにデータがありません"); return
+	var d = GameState.data
+	if d.area=="": SceneRouter.go(d.location if d.location in ["forest","cave","school"] else "school"); return
+	_clear(); _setup_field_map(d.area,Vector2i(d.cell[0],d.cell[1]))
+	field_map.facing={"down":Vector2i.DOWN,"left":Vector2i.LEFT,"right":Vector2i.RIGHT,"up":Vector2i.UP}.get(d.facing,Vector2i.DOWN)
+	d.location=_location_for(field_map.area_id)
+	SceneRouter.current_mode=d.location
+# Slice 3.32: a phone that overheats can drop the game, so the field saves itself every AUTOSAVE_SECONDS of play.
+# Not during a battle, an event, a talk, a menu or a transition: it waits for the next moment the field is free.
+var AUTOSAVE_SECONDS := 300.0 # a var so a test can shorten it
+var autosave_clock := 0.0
+func _tick_autosave(delta: float) -> void:
+	if route_test or not is_instance_valid(field_map) or not field_map.is_inside_tree(): autosave_clock=0.0; return
+	autosave_clock+=delta
+	if autosave_clock<AUTOSAVE_SECONDS or not autosave_ready(): return
+	autosave_clock=0.0
+	if SaveManager.save_slot("save_auto"): _note("記録した")
+func autosave_ready() -> bool:
+	if not can_open_command() or field_command.is_open() or field_map.walking or field_map.pending_transition or not _field_blocked_free(): return false
+	return not field_controls.is_empty() and field_controls[0].visible
+func _field_blocked_free() -> bool: return not _field_blocked()
+# A small note in the corner that does not take input and fades by itself.
+func _note(text: String) -> void:
+	var label=Label.new(); label.name="AutosaveNote"; label.text=text; label.position=Vector2(396,4); label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size",10); label.add_theme_color_override("font_outline_color",Color.BLACK); label.add_theme_constant_override("outline_size",4)
+	system_layer.add_child(label)
+	var tween=label.create_tween(); tween.tween_interval(1.2); tween.tween_property(label,"modulate:a",0.0,0.5); tween.tween_callback(label.queue_free)
+func hero_position() -> Dictionary:
+	if not is_instance_valid(field_map) or not is_instance_valid(field_map.leader) or field_map.pending_transition: return {}
+	var names={Vector2i.DOWN:"down",Vector2i.LEFT:"left",Vector2i.RIGHT:"right",Vector2i.UP:"up"}
+	return {"area":field_map.area_id,"cell":field_map.cell,"facing":names.get(field_map.facing,"down")}
 func show_transfer() -> void:
 	_clear(); _label("セーブ文字列",22); var edit=TextEdit.new(); edit.custom_minimum_size=Vector2(400,110); edit.text=SaveManager.export_string(); root_box.add_child(edit)
 	_button("書き出し",func(): edit.text=SaveManager.export_string())
@@ -600,6 +625,7 @@ func _paginate(text: String, font: Font, font_size: int, width: float, max_heigh
 
 func _process(delta: float) -> void:
 	battle_anim_clock += delta
+	_tick_autosave(delta)
 	if is_instance_valid(ambient): ambient.update(delta)
 	if battle_core != null and is_instance_valid(battle_stage) and is_instance_valid(battle_message_label):
 		if battle_impact.is_valid():

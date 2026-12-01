@@ -6,6 +6,7 @@ const TRACKS := {
 	"dungeon": preload("res://assets/bgm/bgm_dungeon.ogg"),
 	"battle": preload("res://assets/bgm/bgm_battle.ogg"),
 	"boss": preload("res://assets/bgm/bgm_boss.ogg"),
+	"sleep": preload("res://assets/bgm/bgm_sleep.ogg"), # slice 3.32: the lullaby on the way to the next day (plays once)
 }
 # Level-up jingle (slice 3.25, tools/gen_levelup_jingle.py). It has its own player and plays over the BGM.
 const LEVEL_UP_JINGLE := preload("res://assets/sfx/sfx_levelup.ogg")
@@ -17,7 +18,7 @@ var jingle_count := 0
 var current_track := ""
 
 func _ready() -> void:
-	for stream in TRACKS.values(): stream.loop = true
+	for key in TRACKS: TRACKS[key].loop = key != "sleep"
 	if DisplayServer.get_name()=="headless": return
 	player = AudioStreamPlayer.new(); add_child(player); player.volume_db=-20
 	jingle_player = AudioStreamPlayer.new(); add_child(jingle_player); jingle_player.stream=LEVEL_UP_JINGLE; jingle_player.volume_db=-14
@@ -30,6 +31,14 @@ func play_track(track: String) -> void:
 	if player == null: return
 	player.stream = TRACKS[track]
 	player.play()
+
+# The lullaby fades out and the given track takes over at the full volume again (waking up).
+func wake_to(track: String) -> void:
+	if player != null and player.playing:
+		var tween := create_tween(); tween.tween_property(player, "volume_db", -60.0, 0.7)
+		await tween.finished
+	if player != null: player.volume_db = -20
+	play_track(track)
 
 func play_level_up() -> void:
 	jingle_count += 1

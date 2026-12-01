@@ -10,7 +10,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const BASE := ["spell.fire_1", "spell.heal"]
 # field -> [classroom, corridor, what a hero who knows BASE can pick at first]
 const ROOMS := {"element": [1, "m1_west", ["spell.aqua", "spell.ice_needle", "spell.wind_bird", "spell.thunder"]],
-	"healing": [2, "m1_west", ["spell.heal_circle"]], "barrier": [4, "m1_west", ["spell.protect"]], "alchemy": [5, "m1_west", ["spell.soften", "spell.armor_break"]],
+	"healing": [2, "m1_west", ["spell.heal_circle"]], "barrier": [4, "m1_west", ["spell.shield"]], "alchemy": [5, "m1_west", ["spell.soften", "spell.armor_break"]],
 	"potion": [6, "m1_east", ["spell.mana_share"]], "stars": [7, "m1_east", ["spell.foresight"]],
 	"illusion": [8, "m1_east", ["spell.mirage", "spell.slow", "spell.power_down"]], "craft": [9, "m1_east", ["spell.boost"]]}
 # The flags of the eight classes of the old fixed system (before 3.28), as saves hold them.
@@ -328,7 +328,7 @@ func _removed() -> void:
 
 # Heal Circle, Multi Boost and Shield only after the spell they build on.
 func _prerequisites() -> void:
-	for c in [["craft", "spell.boost", "spell.multi_boost"], ["barrier", "spell.protect", "spell.shield"]]:
+	for c in [["craft", "spell.boost", "spell.multi_boost"], ["barrier", "spell.shield", "spell.protect"]]:
 		var field: String = c[0]
 		await _walk_in(field, FREE)
 		_check("prerequisite %s: not listed before %s %s" % [str(c[2]).get_extension(), str(c[1]).get_extension(), _choices()], _offers([c[1]]))

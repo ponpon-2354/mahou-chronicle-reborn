@@ -297,8 +297,8 @@ func _free_period() -> void:
 	await _press("やめる")
 	await _settle()
 	# eight classes, picked from the lists; after the first one the companions are waiting
-	var classes := [["cls_02", "spell.heal_circle"], ["cls_04", "spell.protect"], ["cls_05", "spell.soften"], ["cls_07", "spell.foresight"],
-		["cls_08", "spell.mirage"], ["cls_01", "spell.ice_needle"], ["cls_06", "spell.mana_share"], ["cls_04", "spell.shield"]]
+	var classes := [["cls_02", "spell.heal_circle"], ["cls_04", "spell.shield"], ["cls_05", "spell.soften"], ["cls_07", "spell.foresight"],
+		["cls_08", "spell.mirage"], ["cls_01", "spell.ice_needle"], ["cls_06", "spell.mana_share"], ["cls_04", "spell.protect"]]
 	for i in range(classes.size()):
 		await _visit(classes[i][0], Vector2i(7, 11), [str(DataDB.get_record(classes[i][1]).name) + "　MP", "受ける"])
 		_check("elective %d of 8 (%s %s): picked from the list and taken" % [i + 1, classes[i][0], classes[i][1]], Electives.count(GameState.data.flags) == i + 1 and GameState.data.party[0].spells.has(classes[i][1]))
