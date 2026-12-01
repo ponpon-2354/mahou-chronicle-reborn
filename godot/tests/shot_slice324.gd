@@ -1,6 +1,6 @@
 extends Node
 
-# Slice 3.24 check: the new character art (head 12 / torso 6 / legs 6) on the field and in battle.
+# Slice 3.24 check, kept up to date with the slice 3.31 art (24x36, headmaster 30x42), on the field and in battle.
 # Checks the feet line, the sheet frames and the shared battle back, and saves screenshots to
 # --shots= (default /tmp/shots324).
 
@@ -56,13 +56,13 @@ func _gallery() -> void:
 	for i in range(3):
 		field.party_sprites[i].position = field._pos(Vector2i(13 + i * 2, 17))
 	for entry in added:
-		var cell := Vector2i(20, 28) if entry.kind == "headmaster" else Vector2i(16, 24)
+		var cell := Vector2i(30, 42) if entry.kind == "headmaster" else Vector2i(24, 36)
 		var sprite: Sprite2D = entry.sprite
 		_check("%s: sheet is 3x4 cells of %s" % [entry.kind, cell], sprite.texture.get_size() == Vector2(cell.x * 3, cell.y * 4))
-		_check("%s: feet on the common line (+12)" % entry.kind, sprite.offset.y + sprite.region_rect.size.y / 2.0 == 12.0 - cell.y / 2.0)
+		_check("%s: the bottom of the cell is on the feet (position)" % entry.kind, sprite.offset.y + sprite.region_rect.size.y / 2.0 == 0.0)
 		_check_frames(str(entry.kind), sprite.texture, cell)
 	for i in range(3):
-		_check_frames("lead %d" % i, field.party_sprites[i].texture, Vector2i(16, 24))
+		_check_frames("lead %d" % i, field.party_sprites[i].texture, Vector2i(24, 36))
 	main.hide_banners()
 	for face in FACES:
 		for entry in added:
@@ -77,7 +77,7 @@ func _gallery() -> void:
 		for entry in added:
 			entry.sprite.region_rect = Rect2(Vector2(column * entry.cell.x, 0), entry.cell)
 		for sprite in field.party_sprites:
-			sprite.region_rect = Rect2(column * 16, 0, 16, 24)
+			sprite.region_rect = Rect2(column * 24, 0, 24, 36)
 		await _shot("gallery_step%d" % column)
 	field.set_process(true)
 
@@ -122,7 +122,12 @@ func _battles() -> void:
 	_check("battle backs: all three are pixel for pixel the same",
 		images[0].get_data() == images[1].get_data() and images[0].get_data() == images[2].get_data())
 	var used: Rect2i = images[0].get_used_rect()
-	_check("battle back: 64x64, feet on the last row, top at y=7", images[0].get_size() == Vector2i(64, 64) and used.end.y == 64 and used.position.y == 7)
+	_check("battle back: 24x36, feet on the last row, full height", images[0].get_size() == Vector2i(24, 36) and used.end.y == 36 and used.position.y == 0)
+	for lead in ["hero", "companion_m", "companion_f"]:
+		var sheet: Image = (load("res://assets/sprites/sfc/%s_walk_sfc.png" % lead) as Texture2D).get_image()
+		var back: Image = (load("res://assets/sprites/sfc/%s_battle_back.png" % lead) as Texture2D).get_image()
+		var row := sheet.get_region(Rect2i(24, 108, 24, 36))
+		_check(lead + ": the battle back is the standing back frame of the walk sheet", _same_pixels(row, back))
 	for spec in [["forest", Vector2i(24, 34), ["enemy.forest_wolf"], "battle_forest"],
 			["forest", Vector2i(24, 34), ["enemy.exam_construct"], "battle_exam"]]:
 		await _field(spec[0], spec[1])
@@ -137,6 +142,15 @@ func _battles() -> void:
 	await get_tree().create_timer(0.5).timeout
 	await _shot("battle_mira")
 	main.mock_return = {}
+
+# Visible pixels only: the importer rewrites the colour of fully transparent ones.
+func _same_pixels(a: Image, b: Image) -> bool:
+	if a.get_size() != b.get_size(): return false
+	for y in range(a.get_height()):
+		for x in range(a.get_width()):
+			var p := a.get_pixel(x, y); var q := b.get_pixel(x, y)
+			if p.a != q.a or (p.a > 0.0 and p != q): return false
+	return true
 
 func _shot(label: String) -> void:
 	await RenderingServer.frame_post_draw

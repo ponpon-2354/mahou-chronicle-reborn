@@ -117,9 +117,9 @@ func _check_party(main: Node, count: int) -> void:
 		var node: TextureRect = main.battle_party_nodes[i]
 		var bottom: float = node.position.y + node.size.y
 		var center: float = node.position.x + node.size.x / 2.0
-		ok = ok and abs(bottom - 216.0) < 0.01 and abs(node.size.x - 64.0) < 0.01 and abs(center - expected[i]) < 0.01
-		ok = ok and node.texture.get_size() == Vector2(64, 64)
-	_check("party backs (64x64) stand with feet on y=216 at x=105/232/359", ok)
+		ok = ok and abs(bottom - 216.0) < 0.01 and node.size.is_equal_approx(Vector2(48, 72)) and abs(center - expected[i]) < 0.01
+		ok = ok and node.texture.get_size() == Vector2(24, 36)
+	_check("party backs (24x36 at 2x) stand with feet on y=216 at x=105/232/359", ok)
 
 func _check_status_row(main: Node) -> void:
 	var ok: bool = main.battle_status_labels.size() == 3

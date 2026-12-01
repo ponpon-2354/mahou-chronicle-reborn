@@ -51,7 +51,11 @@ const INTERIOR_FURN := {
 const WALKS = [preload("res://assets/sprites/sfc/hero_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_m_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_f_walk_sfc.png")]
 const NPCS = {"teacher_m": preload("res://assets/sprites/sfc/npc_teacher_m_sfc.png"), "teacher_f": preload("res://assets/sprites/sfc/npc_teacher_f_sfc.png"), "headmaster": preload("res://assets/sprites/sfc/npc_headmaster_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_sfc.png"), "teacher_mira": preload("res://assets/sprites/sfc/npc_teacher_mira_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_sfc.png"), "student_m2": preload("res://assets/sprites/sfc/npc_student_m2_sfc.png"), "student_f2": preload("res://assets/sprites/sfc/npc_student_f2_sfc.png"), "shopkeeper": preload("res://assets/sprites/sfc/npc_shopkeeper_sfc.png")}
 const NPC_WALKS = {"teacher_m": preload("res://assets/sprites/sfc/npc_teacher_m_walk_sfc.png"), "teacher_f": preload("res://assets/sprites/sfc/npc_teacher_f_walk_sfc.png"), "headmaster": preload("res://assets/sprites/sfc/npc_headmaster_walk_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_walk_sfc.png"), "teacher_mira": preload("res://assets/sprites/sfc/npc_teacher_mira_walk_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_walk_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_walk_sfc.png"), "student_m2": preload("res://assets/sprites/sfc/npc_student_m2_walk_sfc.png"), "student_f2": preload("res://assets/sprites/sfc/npc_student_f2_walk_sfc.png"), "shopkeeper": preload("res://assets/sprites/sfc/npc_shopkeeper_walk_sfc.png")}
-const NPC_CELL := {"headmaster": Vector2i(20,28)} # all other NPCs are 16x24
+# One sheet cell per frame (3 columns of steps x 4 rows of directions). Every figure stands on the bottom row of
+# its cell; the art is wider than a tile and overlaps the neighbours (drawing only: cells and collision are 1 tile).
+const CHAR_CELL := Vector2i(24,36)
+const NPC_CELL := {"headmaster": Vector2i(30,42)} # all other characters are CHAR_CELL
+const CHEST := Vector2(0, -15) # from the feet; spell effects start and end here
 const OBJECTS = {"desk": preload("res://assets/objects/desk.png"), "counter": preload("res://assets/objects/counter.png"), "pillar": preload("res://assets/objects/pillar.png"), "candelabra": preload("res://assets/objects/candelabra.png"), "banner": preload("res://assets/objects/banner.png"), "blackboard": preload("res://assets/objects/blackboard.png"), "bed_dq": preload("res://assets/objects/bed_dq.png"), "dresser": preload("res://assets/objects/dresser.png"), "mirror_stand": preload("res://assets/objects/mirror_stand.png"), "bookshelf_tall": preload("res://assets/objects/bookshelf_tall.png"), "chair": preload("res://assets/objects/chair.png"), "sink": preload("res://assets/objects/sink.png"), "jar": preload("res://assets/objects/jar.png"), "barrel": preload("res://assets/objects/barrel.png"), "crate": preload("res://assets/objects/crate.png"), "plant_pot": preload("res://assets/objects/plant_pot.png"), "table_set": preload("res://assets/objects/table_set.png"), "stove": preload("res://assets/objects/stove.png"), "lectern": preload("res://assets/objects/lectern.png"), "chest": preload("res://assets/objects/chest.png"), "rock": preload("res://assets/objects/rock.png"), "quest_board": preload("res://assets/objects/quest_board.png"), "mock_device": preload("res://assets/objects/mock_device.png")}
 const GOLEM = preload("res://assets/sprites/ai/enemy_forest_lord.png") # placeholder art for enemy.exam_construct
 const GOLEM_CELL := Vector2i(24,18)
@@ -196,7 +200,7 @@ func _build_party_sprites() -> void:
 		if i > 0:
 			var ahead: Vector2i = history.back()
 			start = ahead - facing if _is_open(ahead - facing) else ahead
-		var sprite := Sprite2D.new(); sprite.texture=WALKS[i]; sprite.region_enabled=true; sprite.region_rect=Rect2(16,24,16,24); sprite.offset=Vector2(0,-12); sprite.position=_pos(start); add_child(sprite)
+		var sprite := Sprite2D.new(); sprite.texture=WALKS[i]; sprite.region_enabled=true; sprite.region_rect=Rect2(CHAR_CELL.x,CHAR_CELL.y,CHAR_CELL.x,CHAR_CELL.y); sprite.offset=_feet_offset(CHAR_CELL); sprite.position=_pos(start); add_child(sprite)
 		party_sprites.append(sprite)
 		if i == 0: leader=sprite
 		else: followers.append(sprite)
@@ -715,23 +719,25 @@ func _npcs_for(spec: Dictionary) -> Array:
 		list.append([str(p.kind), Vector2i(int(p.cell[0]),int(p.cell[1])), str(p.get("art","")), Color.WHITE, "" if toured else str(p.get("face",""))])
 	return list
 
+# The sprite is centred, so half its height up puts the bottom of the cell on position: the feet, which y_sort uses.
+static func _feet_offset(size: Vector2i) -> Vector2: return Vector2(0, -size.y/2.0)
+
 # art: optional NPCS key that overrides the art for this placement (same kind, different look).
 func _actor_sprite(kind: String, art: String = "") -> Sprite2D:
 	var sprite:=Sprite2D.new()
 	if kind in ["companion_m","companion_f"]:
-		sprite.texture=WALKS[1 if kind=="companion_m" else 2]; sprite.region_enabled=true; sprite.region_rect=Rect2(16,0,16,24); sprite.offset=Vector2(0,-12)
+		sprite.texture=WALKS[1 if kind=="companion_m" else 2]; sprite.region_enabled=true; sprite.region_rect=Rect2(CHAR_CELL.x,0,CHAR_CELL.x,CHAR_CELL.y); sprite.offset=_feet_offset(CHAR_CELL)
 	else:
 		var key:=art if art!="" else kind.replace("freshman","student")
-		var cell: Vector2i=NPC_CELL.get(key,Vector2i(16,24))
+		var cell: Vector2i=NPC_CELL.get(key,CHAR_CELL)
 		sprite.texture=NPC_WALKS[key]; sprite.region_enabled=true; sprite.region_rect=Rect2(cell.x,0,cell.x,cell.y)
-		# Feet stay on the same line for every NPC height (standard 16x24 NPCs: feet at +12).
-		sprite.offset=Vector2(0,12.0-float(cell.y))
+		sprite.offset=_feet_offset(cell)
 	return sprite
 
 func _add_npc(kind: String, at: Vector2i, art: String = "", tint: Color = Color.WHITE, face: String = "") -> void:
 	var npc:=_actor_sprite(kind, art); npc.position=_pos(at); npc.modulate=tint; add_child(npc)
 	var key:=art if art!="" else kind.replace("freshman","student")
-	var entry := {"sprite":npc,"cell":NPC_CELL.get(key,Vector2i(16,24)),"kind":kind,"at":at,"row":0}
+	var entry := {"sprite":npc,"cell":NPC_CELL.get(key,CHAR_CELL),"kind":kind,"at":at,"row":0}
 	npc_sprites.append(entry)
 	_turn(entry, face if not face.is_empty() else "down")
 	if area_id=="cls_01" and kind=="teacher_mira": places[at]=["classroom","lesson"]
@@ -984,7 +990,7 @@ func _cast_view() -> Vector2:
 	var x := clampf((low.x+high.x)/2.0, hero_x-half.x+24.0, hero_x+half.x-24.0)
 	x = _camera_target(Vector2(x, 0)).x
 	# feet no lower than screen y 148; the group sits around y 90 when there is room
-	var y := maxf(maxf((low.y-24.0+high.y)/2.0+45.0, high.y-13.0), _view_top()+half.y)
+	var y := maxf(maxf((low.y-CHAR_CELL.y+high.y)/2.0+45.0, high.y-13.0), _view_top()+half.y)
 	return Vector2(x, y)
 
 # A shared stage with the changes one event makes to it: "actors" and "props" of the stage command are merged
@@ -1061,11 +1067,11 @@ func _seat(sprite: Sprite2D, at: Vector2i) -> void:
 
 # Chest height of a staged actor, or of the person of that kind on the map; effects start and end there.
 func point_of(id: String) -> Vector2:
-	if stage_points.has(id): return (stage_points[id] as Node2D).position + Vector2(0, -10)
-	if event_actors.has(id): return (event_actors[id].sprite as Sprite2D).position + Vector2(0, -10) # someone who walked in
+	if stage_points.has(id): return (stage_points[id] as Node2D).position + CHEST
+	if event_actors.has(id): return (event_actors[id].sprite as Sprite2D).position + CHEST # someone who walked in
 	for entry in npc_sprites:
-		if str(entry.kind)==id: return (entry.sprite as Sprite2D).position + Vector2(0, -10)
-	return (leader.position if is_instance_valid(leader) else _pos(cell)) + Vector2(0, -10)
+		if str(entry.kind)==id: return (entry.sprite as Sprite2D).position + CHEST
+	return (leader.position if is_instance_valid(leader) else _pos(cell)) + CHEST
 
 # `to_id` may name several targets joined by "+" (a spell on the whole party): one effect each, at the same time.
 func play_fx(effect: String, from_id: String, to_id: String, strength: float) -> Tween:
@@ -1135,7 +1141,7 @@ func _facing_row() -> int:
 
 func _face_sprites() -> void:
 	var row=_facing_row()
-	for sprite in party_sprites: sprite.set_meta("row", row); sprite.region_rect=Rect2(16,row*24,16,24)
+	for sprite in party_sprites: sprite.set_meta("row", row); sprite.region_rect=Rect2(CHAR_CELL.x,row*CHAR_CELL.y,CHAR_CELL.x,CHAR_CELL.y)
 
 func _row_of(sprite: Sprite2D) -> int:
 	return int(sprite.get_meta("row", _facing_row()))
@@ -1165,7 +1171,7 @@ func _process(delta: float) -> void:
 		idle_step=step_idx
 		var idle_frame: int=[1,0,1,2][step_idx]
 		if not walking:
-			for sprite in party_sprites: if is_instance_valid(sprite): sprite.region_rect=Rect2(idle_frame*16,_row_of(sprite)*24,16,24)
+			for sprite in party_sprites: if is_instance_valid(sprite): sprite.region_rect=Rect2(idle_frame*CHAR_CELL.x,_row_of(sprite)*CHAR_CELL.y,CHAR_CELL.x,CHAR_CELL.y)
 		for entry in npc_sprites:
 			var ns: Sprite2D=entry.sprite
 			if is_instance_valid(ns): ns.region_rect=Rect2(idle_frame*entry.cell.x,int(entry.row)*entry.cell.y,entry.cell.x,entry.cell.y)
@@ -1181,7 +1187,7 @@ func _process(delta: float) -> void:
 		elapsed+=delta
 		if elapsed>0.6: walking=false
 		var frame=[1,0,1,2][int(elapsed/0.075)%4]
-		for sprite in [leader]+followers: sprite.region_rect=Rect2(frame*16,_row_of(sprite)*24,16,24)
+		for sprite in [leader]+followers: sprite.region_rect=Rect2(frame*CHAR_CELL.x,_row_of(sprite)*CHAR_CELL.y,CHAR_CELL.x,CHAR_CELL.y)
 	if pending_transition:
 		pending_elapsed+=delta
 		if pending_elapsed>2.0: complete_transition()

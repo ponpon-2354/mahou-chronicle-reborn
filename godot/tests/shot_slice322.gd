@@ -60,7 +60,7 @@ func _lesson() -> void:
 	await _wait(0.8)
 	var feet := _screen(marta)
 	_check("stage: the whole teacher is on screen above the talk window (feet %s)" % feet.round(), feet.y < 150.0 and feet.y - 24.0 > 0.0 and feet.x > 0.0 and feet.x < 480.0)
-	_check("stage: the hero sits like the others (no leftover talk spacing)", fm.leader.offset == Vector2(0, -12) and fm.leader.position.y == fm.stage_points.m1.position.y)
+	_check("stage: the hero sits like the others (no leftover talk spacing)", fm.leader.offset == Vector2(0, -18) and fm.leader.position.y == fm.stage_points.m1.position.y)
 	# the green light, mid flight
 	var lines := await _play_with_fx("lesson2")
 	_check("every line was played (%d)" % lines, lines == DataDB.files["events/lesson2.json"].filter(func(o): return o.op == "say").size())

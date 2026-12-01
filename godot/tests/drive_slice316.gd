@@ -189,7 +189,7 @@ func _test_staff_and_pairs() -> void:
 	await _open("out_front", Vector2i(13, 14))
 	_check("talking pair faces each other (Gareth right, Rikka left)", _row("npc.gareth") == 2 and _row("npc.rikka") == 1)
 	await _wait(0.8)
-	_check("facing survives the idle animation", int(_npc("npc.gareth").sprite.region_rect.position.y) == 48 and int(_npc("npc.rikka").sprite.region_rect.position.y) == 24)
+	_check("facing survives the idle animation", int(_npc("npc.gareth").sprite.region_rect.position.y) == 72 and int(_npc("npc.rikka").sprite.region_rect.position.y) == 36)
 	main.ambient.heard["amb.gareth_rikka.s1"] = true
 	await _open("out_front", Vector2i(12, 10))
 	_check("once the talk is over and the visitor gone, the host faces front again", _npc("npc.rikka").is_empty() and _row("npc.gareth") == 0)
@@ -217,7 +217,7 @@ func _test_lesson() -> void:
 	var seats := 0
 	for id in ["m1", "m2", "roy", "neri", "toma", "student_a", "student_b"]:
 		var node: Node = fm.get_node_or_null("Stage_" + id)
-		if node != null and int(node.region_rect.position.y) == 72: seats += 1
+		if node != null and int(node.region_rect.position.y) == 108: seats += 1
 	_check("lesson: everyone sits facing the front, the hero too", seats == 7 and fm.facing == Vector2i.UP and fm.leader.position.y < fm._pos(Vector2i(3, 9)).y)
 	var mira: Sprite2D = fm.get_node("Stage_mira")
 	_check("lesson: nothing is drawn over the teacher (whole figure visible)", _covering(mira).is_empty())

@@ -12,7 +12,7 @@ const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const Electives = preload("res://scripts/core/electives.gd")
 const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
-const BUILD_ID = "slice330-heal-20261201"
+const BUILD_ID = "slice331-dq7cast-20261202"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -104,9 +104,9 @@ const BATTLE_ENEMY_CENTER_X := 240.0
 const BATTLE_ENEMY_SPACING := 80.0
 const BATTLE_FLYING_LIFT := 8
 const BATTLE_NAME_Y := 150
-const BATTLE_PARTY_SIZE := 64
+const BATTLE_PARTY_SIZE := Vector2(48,72) # the 24x36 back picture at a whole 2x
 const BATTLE_PARTY_FEET_Y := 216
-const BATTLE_PARTY_TOP := BATTLE_PARTY_FEET_Y - BATTLE_PARTY_SIZE
+const BATTLE_PARTY_TOP := BATTLE_PARTY_FEET_Y - 72
 const BATTLE_PARTY_CENTER_X := 232.0
 const BATTLE_PARTY_SPACING := 127.0
 const BATTLE_STATUS_RECT_Y := 4
@@ -1074,9 +1074,9 @@ func _battle_background_path(enemies: Array) -> String:
 	var by_area={"forest":"bg_forest","cave":"bg_cave","cave_b2":"bg_cave","cave_b3":"bg_cave","out_front":"bg_courtyard","out_yard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
 	return BATTLE_ART_DIR+"backgrounds/%s.png" % by_area.get(battle_return_area,"bg_academy")
 
-# Teacher mock opponents are 16x24 field sprites; they are shown at a whole 3x so the pixels stay crisp.
+# Teacher mock opponents are the 24x36 front pictures; they are shown at a whole 2x so the pixels stay crisp.
 func _battle_enemy_scale(enemy_id: String) -> float:
-	return 3.0 if enemy_id in FacilityMenu.MOCK_TEACHERS else 1.0
+	return 2.0 if enemy_id in FacilityMenu.MOCK_TEACHERS else 1.0
 
 func _add_battle_display(enemies: Array) -> void:
 	_clear(); battle_party_nodes.clear(); battle_enemy_nodes.clear(); battle_enemy_shadows.clear(); battle_status_labels.clear(); battle_hp_bars.clear(); battle_mp_bars.clear()
@@ -1085,7 +1085,7 @@ func _add_battle_display(enemies: Array) -> void:
 	(root_box.get_parent() as Control).hide()
 	var stage=Control.new(); battle_stage=stage; battle_markers.clear(); stage.name="BattleStage"; stage.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); stage.mouse_filter=Control.MOUSE_FILTER_IGNORE; mode_layer.add_child(stage)
 	var bg=TextureRect.new(); bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); bg.texture=load(_battle_background_path(enemies)); bg.stretch_mode=TextureRect.STRETCH_SCALE; bg.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST; bg.mouse_filter=Control.MOUSE_FILTER_IGNORE; stage.add_child(bg)
-	# Party backs (64x64, right hand), centred under the stage above the command window. Drawn first so the
+	# Party backs (24x36 at 2x, staff in the right hand), centred under the stage above the command window. Drawn first so the
 	# enemies (the targets) stay on top where the two overlap.
 	var battle_textures=[preload("res://assets/sprites/sfc/hero_battle_back.png"),preload("res://assets/sprites/sfc/companion_m_battle_back.png"),preload("res://assets/sprites/sfc/companion_f_battle_back.png")]
 	var party_count=battle_core.party.size()
@@ -1093,13 +1093,14 @@ func _add_battle_display(enemies: Array) -> void:
 		var member=TextureRect.new()
 		member.texture=battle_textures[min(i,battle_textures.size()-1)]
 		var center_x=BATTLE_PARTY_CENTER_X+(i-(party_count-1)/2.0)*BATTLE_PARTY_SPACING
-		member.position=Vector2(center_x-BATTLE_PARTY_SIZE/2.0,BATTLE_PARTY_TOP)
-		member.size=Vector2(BATTLE_PARTY_SIZE,BATTLE_PARTY_SIZE)
+		member.position=Vector2(center_x-BATTLE_PARTY_SIZE.x/2.0,BATTLE_PARTY_TOP)
+		member.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		member.size=BATTLE_PARTY_SIZE
 		member.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		member.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 		stage.add_child(member)
 		battle_party_nodes.append(member)
-		var marker=Label.new(); marker.name="ActiveMarker%d" % i; battle_markers.append(marker); marker.text="▼"; marker.position=Vector2(center_x-6,BATTLE_PARTY_TOP-14); marker.add_theme_color_override("font_color",Color.YELLOW); marker.visible=i==battle_actor_cursor; stage.add_child(marker)
+		var marker=Label.new(); marker.name="ActiveMarker%d" % i; battle_markers.append(marker); marker.text="▼"; marker.position=Vector2(center_x-6,BATTLE_PARTY_TOP-14); marker.add_theme_color_override("font_color",Color.YELLOW); marker.visible=i==battle_actor_cursor; marker.z_index=1; stage.add_child(marker) # over the enemy art: with the taller backs it sits inside a big enemy
 	# Enemies: centred as a group, native size, feet on the ground line (flying ones hover above it).
 	for i in range(enemies.size()):
 		var enemy=enemies[i]; var enemy_id=str(enemy.id)

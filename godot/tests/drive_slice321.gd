@@ -345,7 +345,7 @@ func _talk_spacing() -> void:
 	var hero_base: Vector2 = fm.leader.offset
 	fm.move_dir("right"); fm.interact()
 	await _wait(0.3)
-	_check("talk: they face each other with half a tile of air (drawing only)", kevin.offset.x == base.x + 4 and fm.leader.offset.x == hero_base.x - 4 and fm.cell == Vector2i(22, 10) and kevin.region_rect.position.y == 24.0 and fm.leader.region_rect.position.y == 48.0)
+	_check("talk: they face each other with half a tile of air (drawing only)", kevin.offset.x == base.x + 4 and fm.leader.offset.x == hero_base.x - 4 and fm.cell == Vector2i(22, 10) and kevin.region_rect.position.y == 36.0 and fm.leader.region_rect.position.y == 72.0)
 	await _wait(1.5)
 	await _shot("talk_spacing")
 	for i in range(20):
