@@ -12,7 +12,7 @@ const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const Electives = preload("res://scripts/core/electives.gd")
 const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
-const BUILD_ID = "slice325-levelup-20261201"
+const BUILD_ID = "slice324-newart-20261201"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
