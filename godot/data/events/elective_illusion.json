@@ -1,30 +1,23 @@
 [
-  {"op": "choice", "prompt": "幻影精神の授業を受けますか？（残り{left}）\n覚える呪文：ヘイズ　MP5\n幻で敵の攻撃力を下げる", "options": [
-    {"text": "受ける", "commands": [
-      {"op": "stage", "id": "elective", "actors": [{"id": "teacher", "art": "teacher_m"}], "props": [{"id": "mirror", "art": "姿見", "cell": [3, 5]}, {"id": "mirror_s1", "art": "姿見", "cell": [5, 5]}]},
-      {"op": "say", "speaker": "エミール先生", "text_key": "elective.illusion.intro"},
-      {"op": "say", "speaker": "エミール先生", "text_key": "elective.illusion.rule"},
-      {"op": "say", "speaker": "エミール先生", "text_key": "elective.illusion.theory"},
-      {"op": "say", "speaker": "エミール先生", "text_key": "elective.illusion.theory2"},
-      {"op": "fx", "kind": "lights", "from": "s1", "to": "mirror_s1", "power": 0.5},
-      {"op": "say", "speaker": "", "text_key": "elective.illusion.other_n"},
-      {"op": "say", "speaker": "見上げる生徒", "text_key": "elective.illusion.other"},
-      {"op": "say", "speaker": "エミール先生", "text_key": "elective.illusion.other_t"},
-      {"op": "fx", "kind": "smoke", "from": "hero", "to": "mirror", "power": 0.6},
-      {"op": "say", "speaker": "", "text_key": "elective.illusion.fail_n"},
-      {"op": "say", "speaker": "エミール先生", "text_key": "elective.illusion.advice"},
-      {"op": "say", "speaker": "{m0}", "text_key": "elective.illusion.try"},
-      {"op": "fx", "kind": "lights", "from": "hero", "to": "mirror", "power": 0.9},
-      {"op": "say", "speaker": "", "text_key": "elective.illusion.success_n"},
-      {"op": "learn", "member": 0, "spells": ["spell.mirage"]},
-      {"op": "say", "speaker": "", "text_key": "elective.illusion.learned"},
-      {"op": "say", "speaker": "エミール先生", "text_key": "elective.illusion.review"},
-      {"op": "say", "speaker": "{m0}", "text_key": "elective.illusion.mono"},
-      {"op": "flag", "id": "ch01.elective_illusion", "value": true},
-      {"op": "autosave"},
-      {"op": "say", "speaker": "", "text_key": "elective.count"},
-      {"op": "elective_notice"}
-    ]},
-    {"text": "やめる", "commands": []}
+  {"op": "elective_choice", "field": "illusion", "lesson": [
+    {"op": "stage", "id": "elective", "actors": [{"id": "teacher", "art": "teacher_m"}], "props": [{"id": "mirror", "art": "姿見", "cell": [3, 5]}, {"id": "mirror_s1", "art": "姿見", "cell": [5, 5]}]},
+    {"op": "say", "speaker": "エミール先生", "text_key": "elective.illusion.intro"},
+    {"op": "say", "speaker": "エミール先生", "text_key": "elective.illusion.rule"},
+    {"op": "say", "speaker": "エミール先生", "text_key": "elective.illusion.theory"},
+    {"op": "fx", "kind": "lights", "from": "s1", "to": "mirror_s1", "power": 0.5},
+    {"op": "say", "speaker": "", "text_key": "elective.other_n"},
+    {"op": "fx", "kind": "smoke", "from": "hero", "to": "mirror", "power": 0.5},
+    {"op": "say", "speaker": "", "text_key": "elective.fail_n"},
+    {"op": "say", "speaker": "エミール先生", "text_key": "elective.illusion.advice"},
+    {"op": "say", "speaker": "{m0}", "text_key": "elective.try"},
+    {"op": "fx", "kind": "lights", "from": "hero", "to": "mirror", "power": 1.0},
+    {"op": "say", "speaker": "", "text_key": "elective.success_n"},
+    {"op": "elective_learn"},
+    {"op": "say", "speaker": "", "text_key": "elective.learned"},
+    {"op": "say", "speaker": "", "text_key": "elective.spell"},
+    {"op": "say", "speaker": "エミール先生", "text_key": "elective.illusion.review"},
+    {"op": "autosave"},
+    {"op": "say", "speaker": "", "text_key": "elective.count"},
+    {"op": "elective_notice"}
   ]}
 ]

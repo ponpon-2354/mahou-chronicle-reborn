@@ -93,8 +93,8 @@ func show_root() -> void:
 
 # ---- 目的 ----
 
-# The free period in full: the four goals, the companions who are waiting, and the eight classes to choose from, so
-# that nobody has to walk round eight rooms to choose.
+# The free period in full: the four goals, the companions who are waiting, and what each classroom offers now, so
+# that nobody has to walk round all the rooms to choose.
 func show_goals() -> void:
 	var flags: Dictionary = GameState.data.flags
 	var list := _open([], 1)
@@ -104,12 +104,18 @@ func show_goals() -> void:
 		_label(list, "【待っている仲間】")
 		for event in open: _label(list, "・" + _named(DataDB.text("elective.notice." + str(event[0]))))
 	var left := Electives.LIMIT - Electives.count(flags)
-	_label(list, "【選択授業】%s" % ("あと%dつ選べる" % left if left > 0 else "6つ受講した（受付終了）"))
-	for id in FreePeriod.CLASSES:
-		var entry: Array = FreePeriod.CLASSES[id]
-		var spell := DataDB.get_record(str(entry[1]))
-		var mark := "【受講済】" if flags.get("ch01.elective_" + str(id), false) else "【未受講】" if left > 0 else "【締切】"
-		_label(list, "%s%s\n　%s MP%d：%s" % [mark, Campus.area_name(str(entry[0])), spell.name, int(spell.mp_cost), DataDB.text(str(spell.description_key))])
+	_label(list, "【選択授業】%s" % ("あと%dつ選べる" % left if left > 0 else "%dつ受講した（受付終了）" % Electives.LIMIT))
+	var known: Array = GameState.data.party[0].spells
+	for field in Electives.FIELDS:
+		var taken: Array = Electives.SPELLS.keys().filter(func(id): return Electives.SPELLS[id][0] == field and flags.get(Electives.flag_of(id), false))
+		var offered: Array = Electives.available(field, flags, known) if left > 0 else []
+		var text := Campus.area_name(str(Electives.FIELDS[field][0]))
+		if not taken.is_empty(): text += "\n　【受講済】%s" % "、".join(taken.map(func(id): return str(DataDB.get_record(id).name)))
+		for id in offered:
+			var spell := DataDB.get_record(id)
+			text += "\n　%s MP%d：%s" % [spell.name, int(spell.mp_cost), DataDB.text(str(spell.description_key))]
+		if left > 0 and offered.is_empty(): text += "\n　いま受けられる授業はない"
+		_label(list, text)
 	# Back stays under the list, in sight however far it is scrolled. Up and down scroll the list from it.
 	var scroll: ScrollContainer = list.get_parent()
 	var back := _button(scroll.get_parent(), "もどる", show_root)

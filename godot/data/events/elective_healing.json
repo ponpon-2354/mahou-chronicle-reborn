@@ -1,0 +1,23 @@
+[
+  {"op": "elective_choice", "field": "healing", "lesson": [
+    {"op": "stage", "id": "elective", "actors": [{"id": "teacher", "art": "teacher_f"}], "props": [{"id": "seedling", "art": "鉢植え 小 葉", "cell": [3, 5]}, {"id": "seedling_s1", "art": "鉢植え 小 茂み", "cell": [5, 5]}]},
+    {"op": "say", "speaker": "ポーラ先生", "text_key": "elective.healing.intro"},
+    {"op": "say", "speaker": "ポーラ先生", "text_key": "elective.healing.rule"},
+    {"op": "say", "speaker": "ポーラ先生", "text_key": "elective.healing.theory"},
+    {"op": "fx", "kind": "heal", "from": "s1", "to": "seedling_s1", "power": 0.5},
+    {"op": "say", "speaker": "", "text_key": "elective.other_n"},
+    {"op": "fx", "kind": "smoke", "from": "hero", "to": "seedling", "power": 0.5},
+    {"op": "say", "speaker": "", "text_key": "elective.fail_n"},
+    {"op": "say", "speaker": "ポーラ先生", "text_key": "elective.healing.advice"},
+    {"op": "say", "speaker": "{m0}", "text_key": "elective.try"},
+    {"op": "fx", "kind": "heal", "from": "hero", "to": "seedling", "power": 1.0},
+    {"op": "say", "speaker": "", "text_key": "elective.success_n"},
+    {"op": "elective_learn"},
+    {"op": "say", "speaker": "", "text_key": "elective.learned"},
+    {"op": "say", "speaker": "", "text_key": "elective.spell"},
+    {"op": "say", "speaker": "ポーラ先生", "text_key": "elective.healing.review"},
+    {"op": "autosave"},
+    {"op": "say", "speaker": "", "text_key": "elective.count"},
+    {"op": "elective_notice"}
+  ]}
+]

@@ -119,7 +119,7 @@ func _battles() -> void:
 	_check("three, a fallen hero stays down", int(main.battle_core.party[0].hp) == 0)
 
 func _assembly() -> void:
-	var flags := _taken(Electives.TEACHERS.keys().slice(0, 6))
+	var flags := _taken(OLD)
 	for f in ["ch01.ben_ev1", "ch01.ben_ev2", "ch01.chloe_ev1", "ch01.chloe_ev2"]: flags[f] = true
 	_party_of_three(flags)
 	GameState.data.quests = {}
@@ -146,7 +146,7 @@ func _assembly() -> void:
 func _yard_rules() -> void:
 	var one := _taken(["stars"])
 	var wrong: Array = []
-	for c in [["open", one, "ev_ben_yard"], ["six classes", _taken(Electives.TEACHERS.keys().slice(0, 6)), "ev_ben_yard"], ["no class yet", FREE, ""],
+	for c in [["open", one, "ev_ben_yard"], ["six classes", _taken(OLD.slice(0, 6)), "ev_ben_yard"], ["no class yet", FREE, ""],
 			["seen", one.merged({"ch01.ben_ev1": true}), ""], ["announced", one.merged({"ch01.exam_announced": true}), ""],
 			["no free period", one.merged({"ch01.free_started": false}, true), ""]]:
 		for cell in PROBES:
@@ -188,7 +188,7 @@ func _companion_stage() -> void:
 	for c in [["ev_chloe_green", "out_east", "greenhouse", Vector2i(10, 15), "companion_f", 1, {}],
 			["ev_ben_bath", "out_dorm", "bath_lobby", Vector2i(10, 9), "companion_m", 3, {"ch01.ben_ev1": true}],
 			["ev_chloe_shop", "an1_dining", "an2_shop", Vector2i(31, 17), "companion_f", 3, {"ch01.chloe_ev1": true}]]:
-		_party_of_three(_taken(Electives.TEACHERS.keys().slice(0, c[5])).merged(c[6]))
+		_party_of_three(_taken(OLD.slice(0, c[5])).merged(c[6]))
 		await _field(c[1])
 		await main._on_field_transition(c[2], c[3])
 		await _wait(0.8)

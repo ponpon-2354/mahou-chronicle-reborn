@@ -1,13 +1,14 @@
 extends SceneTree
 # Slice 3.23d: the exam golem, played out with the real battle rules (BattleCore) to settle its numbers.
 #   godot --headless --path godot --script res://tests/sim_golem.gd [-- hp=240 attack=16 defense=6 mdef=4]
-# Every choice of six electives out of eight (28) is played, at the levels a free period can end at.
+# 28 sets of eight electives (slice 3.28: picked from 16 spells, in an order the prerequisites allow; fixed seed) are
+# played, at the levels a free period can end at.
 # Policies: "plan"  buffs and debuffs first, then the best attack; heals and herbs when someone is low.
 #           "blunt" the best attack spell or a swing, Heal and herbs when someone is low: the new spells unused.
 #           "swing" plain attacks only, herbs when someone is low: no magic at all.
 const Battle = preload("res://scripts/core/battle_core.gd")
 const State = preload("res://scripts/core/game_state.gd")
-const ELECTIVES := ["spell.aqua", "spell.wind_bird", "spell.shield", "spell.soften", "spell.mana_share", "spell.foresight", "spell.mirage", "spell.boost"]
+const Electives = preload("res://scripts/core/electives.gd")
 const FIRE := "spell.fire_1"
 const BEN := [FIRE, "spell.heal", "spell.boost", "spell.protect", "spell.heal_circle", "spell.multi_boost"]
 const CHLOE := [FIRE, "spell.ice_needle", "spell.slow", "spell.power_down", "spell.armor_break", "spell.thunder"]
@@ -49,7 +50,8 @@ func _initialize() -> void:
 	if custom.is_empty():
 		_check("a planned fight is won nearly always at Lv4 to Lv7", [4, 5, 6, 7].all(func(l): return results["plan%d" % l].win >= 0.97))
 		_check("it stays winnable without a single herb at Lv5", results.plan5_0.win >= 0.9)
-		_check("hitting with spells and healing also wins at Lv4 and Lv5, by spending herbs", [4, 5].all(func(l): return results["blunt%d" % l].win >= 0.9 and results["blunt%d" % l].herbs > results["plan%d" % l].herbs + 2.0))
+		# Slice 3.28: the margin was 2.0 herbs. The hero can now take Heal in the free period, so the blunt party needs fewer.
+		_check("hitting with spells and healing also wins at Lv4 and Lv5, by spending herbs", [4, 5].all(func(l): return results["blunt%d" % l].win >= 0.9 and results["blunt%d" % l].herbs > results["plan%d" % l].herbs + 1.5))
 		_check("the new spells matter: planned blows land at 60%% or less at Lv5 (%.1f against %.1f)" % [results.plan5.hit, results.blunt5.hit], results.plan5.hit <= results.blunt5.hit * 0.6)
 		_check("magic matters: plain attacks alone lose at Lv4 and do worse than a planned fight at Lv5", results.swing4.win <= 0.2 and results.swing5.win < results.plan5.win - 0.15)
 		_check("the fight is not over at once: 5 rounds or more at Lv5", results.plan5.rounds >= 5.0)
@@ -81,13 +83,18 @@ func _party(level: int, hero: Array, free: bool) -> Array:
 		out.append(p)
 	return out
 
+# 28 ways to take the eight classes: each class is drawn from what the classrooms offer at that point.
 func _choices() -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 328
 	var out: Array = []
-	for a in range(8):
-		for b in range(a + 1, 8):
-			var six: Array = ELECTIVES.duplicate()
-			six.remove_at(b); six.remove_at(a)
-			out.append([FIRE] + six)
+	for n in range(28):
+		var known: Array = [FIRE]
+		for i in range(Electives.LIMIT):
+			var open: Array = []
+			for field in Electives.FIELDS: open.append_array(Electives.available(field, {}, known))
+			known.append(open[rng.randi_range(0, open.size() - 1)])
+		out.append(known)
 	return out
 
 func _measure(golem: Dictionary, level: int, policy: String, free: bool, herbs: int) -> Dictionary:
@@ -184,7 +191,7 @@ func _choose(core, id: String, policy: String, herbs: int) -> Dictionary:
 		return {"type": "item", "target_id": low[0].id, "power": herb_power, "element": "heal"}
 	if policy == "plan":
 		# Ben and Chloe set up first; the hero adds what the others have not made stronger.
-		var order: Array = ["spell.armor_break", "spell.power_down", "spell.protect", "spell.multi_boost"] if id != "student.0" else ["spell.mirage", "spell.shield", "spell.soften", "spell.foresight", "spell.boost"]
+		var order: Array = ["spell.armor_break", "spell.power_down", "spell.protect", "spell.multi_boost"] if id != "student.0" else ["spell.mirage", "spell.power_down", "spell.armor_break", "spell.shield", "spell.protect", "spell.soften", "spell.foresight", "spell.boost", "spell.multi_boost", "spell.slow"]
 		for spell_id in order:
 			if not _can(actor, spell_id): continue
 			var spec: Dictionary = spells[spell_id]

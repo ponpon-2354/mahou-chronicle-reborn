@@ -60,6 +60,12 @@ def scan_event(v,where):
     elif isinstance(v,list):
         for x in v: scan_event(x,where)
 for path in sorted((DATA/'events').glob('*.json')): scan_event(load(path),path.relative_to(ROOT))
+# Slice 3.28: the elective spells and their flags are a table in electives.gd (the flags are set in code).
+ELECTIVES = ROOT/'godot'/'scripts'/'core'/'electives.gd'
+for spell, flag, first in re.findall(r'"(spell\.\w+)": \["\w+", "([\w.]+)", "([\w.]*)"\]', ELECTIVES.read_text(encoding='utf-8')):
+    used_flags.add(flag)
+    for ref in filter(None, (spell, first)):
+        if ref not in ids['spell']: err(ELECTIVES.relative_to(ROOT), f'unknown spell {ref}')
 # Slice 3.11: triggers, ambient scenes and student NPC lines (design R1, R3, R4; ambient.md 4-1).
 for path in sorted((DATA/'ambient').glob('*.json')):
     for rec in load(path) or []:

@@ -12,7 +12,7 @@ const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const Electives = preload("res://scripts/core/electives.gd")
 const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
-const BUILD_ID = "slice327-spells-20261201"
+const BUILD_ID = "slice328-electives-20261201"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -88,9 +88,10 @@ var talk_queue: Array = []
 var talk_done: Callable
 var fade_curtain: ColorRect
 var trigger_list: Array = []
-# The classroom whose elective was turned down: it is not offered again until the player leaves the room
-# (not saved). Otherwise the next step would ask again.
+# One class a visit: the classroom whose elective event has run (taken or turned down) does not start it again until
+# the player leaves the room (not saved). elective_attended is set when a class was taken there: the desk is closed too.
 var elective_declined := ""
+var elective_attended := ""
 # Non-empty from choosing a mock-battle teacher until that battle ends: {"area", "cell"} to go back to.
 var mock_return: Dictionary = {}
 # Battle layout (480x270, slice 3.10): status windows in a row across the top, enemies centred
@@ -156,7 +157,7 @@ func _clear() -> void:
 	var scroll=ScrollContainer.new(); scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED; ui_layer.add_child(scroll)
 	root_box=VBoxContainer.new(); root_box.size_flags_horizontal=Control.SIZE_EXPAND_FILL; root_box.size_flags_vertical=Control.SIZE_EXPAND_FILL; root_box.add_theme_constant_override("separation",5); root_box.alignment=BoxContainer.ALIGNMENT_CENTER; scroll.add_child(root_box)
 func _setup_field_map(area: Variant, spawn: Vector2i = Vector2i(-1,-1)) -> void:
-	field_controls.clear(); elective_declined=""
+	field_controls.clear(); elective_declined=""; elective_attended=""
 	var MapScript=load("res://scripts/modes/field_map.gd"); field_map=MapScript.new(); field_map.z_index=-1; field_map.blocker=_field_blocked; field_map.interacted.connect(_on_field_interaction); field_map.encounter.connect(_on_field_encounter); field_map.transition_requested.connect(_on_field_transition); field_map.moved.connect(_check_triggers); field_map.npc_provider=Callable(ambient,"plan"); field_map.event_running=_event_running; mode_layer.add_child(field_map); field_map.setup(area,spawn); AudioManager.play_track(AudioManager.area_track(str(area))) # in the tree first: setup reads GameState
 	for spec in [["上","up",Vector2(42,168)],["左","left",Vector2(8,202)],["右","right",Vector2(76,202)],["下","down",Vector2(42,236)]]:
 		var b=Button.new(); b.text=spec[0]; b.position=spec[2]; b.size=Vector2(40,30); b.focus_mode=Control.FOCUS_NONE; DQWindow.apply(b); b.button_down.connect(func(): if is_instance_valid(field_map): field_map.press_direction(spec[1])); b.button_up.connect(func(): if is_instance_valid(field_map) and field_map.held_direction==spec[1]: field_map.held_direction=""); system_layer.add_child(b); field_controls.append(b)
@@ -203,10 +204,11 @@ func _on_event_finished(event_id: String) -> void:
 		if is_instance_valid(field_map): field_map.setup(field_map.area_id,field_map.cell) # the guide has left
 		runner.run("m1_meet_dorm")
 		return
-	# An elective that ended without its flag was turned down. The free-period announcement (in the element
+	# After an elective event, whatever came of it, the room is quiet. The free-period announcement (in the element
 	# classroom) counts the same way, so the element class is not offered right on top of it.
-	if is_instance_valid(field_map) and (event_id=="free_start" or (event_id.begins_with("elective_") and not GameState.data.flags.get("ch01."+event_id,false))):
+	if is_instance_valid(field_map) and (event_id=="free_start" or event_id.begins_with("elective_")):
 		elective_declined=field_map.area_id
+		if runner.elective_learned: elective_attended=field_map.area_id
 	# Rebuild the map so NPCs, followers and the golem match the new story state.
 	if is_instance_valid(field_map): field_map.setup(field_map.area_id,field_map.cell)
 	_restore_controls()
@@ -269,7 +271,7 @@ func _fade_to(area: String, spawn: Vector2i) -> void:
 	var curtain=_make_curtain()
 	var fade=create_tween(); fade.tween_property(curtain,"modulate:a",1.0,0.25); await get_tree().create_timer(0.3).timeout
 	field_map.setup(area,spawn)
-	if area!=elective_declined: elective_declined=""
+	if area!=elective_declined: elective_declined=""; elective_attended=""
 	AudioManager.play_track(AudioManager.area_track(area))
 	field_map.pending_transition=true
 	_show_place(area)
@@ -368,7 +370,7 @@ func _mira_event() -> String:
 	if not flags.get("ch01.lesson_done",false): return "lesson"
 	if not flags.get("ch01.practical_briefed",false): return "practical_brief"
 	# In the free period the element classroom's desk offers its elective (even after it was turned down).
-	if Electives.free_period(flags): return "elective_element" if Electives.offered("element",flags) else ""
+	if Electives.free_period(flags): return "" if elective_attended=="cls_01" else "elective_element"
 	if flags.get("ch01.cave_done",false) and not flags.get("ch01.exam_announced",false): return "free_start"
 	if flags.get("ch01.exam.passed",false) and not flags.get("ch01.report_done",false): return "report"
 	return ""
@@ -633,7 +635,7 @@ func _show_choice(prompt: String, options: Array) -> void:
 	hide_banners()
 	for control in field_controls: control.hide()
 	if dialogue_box: dialogue_box.queue_free()
-	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.12; dialogue_box.anchor_right=.88; dialogue_box.anchor_top=.3; dialogue_box.anchor_bottom=.8
+	dialogue_box=DQWindow.box(ui_layer); dialogue_box.anchor_left=.12; dialogue_box.anchor_right=.88; dialogue_box.anchor_top=.3 if options.size()<=3 else .08; dialogue_box.anchor_bottom=.8 # a long list (the element classes) starts higher
 	var v=VBoxContainer.new(); dialogue_box.add_child(v); var title=Label.new(); title.text=prompt; v.add_child(title)
 	for i in range(options.size()):
 		var choice_index=i; var option: Dictionary=options[i]; var button=Button.new(); button.text=str(option.get("text", "選ぶ")); DQWindow.apply(button); button.pressed.connect(func(): dialogue_box.queue_free(); dialogue_box=null; runner.choose(choice_index)); v.add_child(button)
@@ -1279,7 +1281,7 @@ func _run_route_test() -> void:
 	_fade_free_move("cls_01",Vector2i(7,11))
 	_on_field_interaction("classroom","lesson")
 	checks.append(["free period begins in the classroom",flag.call("ch01.free_started") and not flag.call("ch01.exam_announced")])
-	for event in ["elective_element","elective_summon","elective_barrier","elective_alchemy","elective_potion","elective_stars","ev_ben_yard","ev_ben_bath","ev_chloe_green","ev_chloe_shop"]:
+	for event in ["elective_element","elective_element","elective_healing","elective_healing","elective_barrier","elective_alchemy","elective_potion","elective_stars","ev_ben_yard","ev_ben_bath","ev_chloe_green","ev_chloe_shop"]:
 		runner.run(event)
 	for quest in FacilityMenu.all_quests().filter(func(q): return str(q.id) in ["quest.ch01.sub02","quest.ch01.sub06","quest.ch01.sub07"]):
 		QuestLog.accept(GameState.data,quest)

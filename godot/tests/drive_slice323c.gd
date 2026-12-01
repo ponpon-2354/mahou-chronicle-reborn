@@ -79,7 +79,7 @@ func _event_data() -> void:
 
 # The free period with `taken` classes and these companion flags.
 func _with(taken: int, extra := {}) -> Dictionary:
-	return _taken(CLASSES.keys().slice(0, taken)).merged(extra, true)
+	return _taken(OLD.slice(0, taken)).merged(extra, true)
 
 func _due_at(flags: Dictionary, area: String, cell: Vector2i) -> String:
 	GameState.data.flags = flags.duplicate()
@@ -94,7 +94,7 @@ func _unlock_rules() -> void:
 		var e: Array = EVENTS[event]
 		var cell: Vector2i = YARD_CELL if event == "ev_ben_yard" else e[2]
 		var first := {} if e[7] == "" else {e[7]: true}
-		var cases := [["open", _with(e[6], first), event], ["six classes", _with(6, first), event],
+		var cases := [["open", _with(e[6], first), event], ["eight classes", _with(8, first), event],
 			["one class short", _with(e[6] - 1, first), ""], ["done", _with(6, first.merged({e[5]: true})), ""],
 			["announced", _with(6, first.merged({"ch01.exam_announced": true})), ""],
 			["no free period", _with(6, first.merged({"ch01.free_started": false}, true)), ""]]

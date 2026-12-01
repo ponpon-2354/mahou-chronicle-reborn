@@ -1,24 +1,61 @@
 extends RefCounted
-# Slice 3.23b: the hero's elective classes (docs/slice323-design.md 3). Pure functions over the flags: the number
-# taken is never saved. The events are data/events/elective_<id>.json and set ch01.elective_<id>.
+# Slice 3.28: the hero's elective classes. In each classroom of the free period the hero picks one spell of its
+# field. Pure functions over the flags and the hero's spells: the number taken is never saved. Each spell has its own
+# flag; the eight classes of the old fixed system keep their flag names, so old saves count without a migration.
 
-const LIMIT := 6
-# id -> the teacher who gives the class (and is therefore not in the lab while it is still to be taken)
-const TEACHERS := {"element": "npc.t02", "summon": "npc.t06", "barrier": "npc.t08", "alchemy": "npc.t10",
-	"potion": "npc.t12", "stars": "npc.t14", "illusion": "npc.t16", "craft": "npc.t18"}
+const LIMIT := 8
+# field -> [classroom, the teacher who gives it (away from the lab in the free period), name in the talk window, subject].
+# The lesson scripts are data/events/elective_<field>.json. Summoning (cls_03) has no spell to teach.
+const FIELDS := {
+	"element": ["cls_01", "npc.t02", "イリス先生", "元素魔法"],
+	"healing": ["cls_02", "npc.t04", "ポーラ先生", "治癒術"],
+	"barrier": ["cls_04", "npc.t08", "ダリア先生", "結界防護"],
+	"alchemy": ["cls_05", "npc.t10", "フェリクス先生", "変成錬金"],
+	"potion": ["cls_06", "npc.t12", "ハンナ先生", "魔法薬"],
+	"stars": ["cls_07", "npc.t14", "ノルン先生", "占星予知"],
+	"illusion": ["cls_08", "npc.t16", "エミール先生", "幻影精神"],
+	"craft": ["cls_09", "npc.t18", "ガンツ先生", "魔導具工学"]}
+# spell -> [field, flag set when taken as an elective, spell to know first ("" = none)]. Listed in menu order.
+# tools/validate.py reads the spell ids and flags from these lines.
+const SPELLS := {
+	"spell.fire_1": ["element", "ch01.elective_fire", ""],
+	"spell.aqua": ["element", "ch01.elective_element", ""],
+	"spell.ice_needle": ["element", "ch01.elective_ice", ""],
+	"spell.wind_bird": ["element", "ch01.elective_summon", ""],
+	"spell.thunder": ["element", "ch01.elective_thunder", ""],
+	"spell.heal": ["healing", "ch01.elective_heal", ""],
+	"spell.heal_circle": ["healing", "ch01.elective_heal_circle", "spell.heal"],
+	"spell.protect": ["barrier", "ch01.elective_protect", ""],
+	"spell.shield": ["barrier", "ch01.elective_barrier", "spell.protect"],
+	"spell.boost": ["craft", "ch01.elective_craft", ""],
+	"spell.multi_boost": ["craft", "ch01.elective_multi_boost", "spell.boost"],
+	"spell.mirage": ["illusion", "ch01.elective_illusion", ""],
+	"spell.slow": ["illusion", "ch01.elective_slow", ""],
+	"spell.power_down": ["illusion", "ch01.elective_power_down", ""],
+	"spell.soften": ["alchemy", "ch01.elective_alchemy", ""],
+	"spell.armor_break": ["alchemy", "ch01.elective_armor_break", ""],
+	"spell.mana_share": ["potion", "ch01.elective_potion", ""],
+	"spell.foresight": ["stars", "ch01.elective_stars", ""]}
+
+static func flag_of(spell: String) -> String:
+	return str(SPELLS[spell][1])
 
 static func count(flags: Dictionary) -> int:
-	return TEACHERS.keys().filter(func(id): return flags.get("ch01.elective_" + id, false)).size()
+	return SPELLS.keys().filter(func(id): return flags.get(flag_of(id), false)).size()
 
 static func free_period(flags: Dictionary) -> bool:
 	return bool(flags.get("ch01.free_started", false)) and not flags.get("ch01.exam_announced", false)
 
-static func offered(id: String, flags: Dictionary) -> bool:
-	return free_period(flags) and not flags.get("ch01.elective_" + id, false) and count(flags) < LIMIT
+# The spells of a field that can be picked now: not known, not taken, and what has to come first is known.
+# The limit is not looked at here. The flag is looked at too: before slice 3.27 a class taught a spell that has
+# since been replaced, and taking that flag again would not count.
+static func available(field: String, flags: Dictionary, known: Array) -> Array:
+	return SPELLS.keys().filter(func(id): return SPELLS[id][0] == field and not known.has(id) \
+		and not flags.get(flag_of(id), false) and (SPELLS[id][2] == "" or known.has(SPELLS[id][2])))
 
+# The teachers who are on classroom duty, not in their labs.
 static func away_teachers(flags: Dictionary) -> Array:
-	if not free_period(flags): return []
-	return TEACHERS.keys().filter(func(id): return not flags.get("ch01.elective_" + id, false)).map(func(id): return TEACHERS[id])
+	return FIELDS.values().map(func(f): return f[1]) if free_period(flags) else []
 
 # Text keys for the companion events that the class just taken has opened (design 6: the first after 1 class,
 # the second after 3 once the first is done).

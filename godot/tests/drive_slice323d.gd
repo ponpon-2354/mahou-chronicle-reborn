@@ -3,7 +3,6 @@ extends "res://tests/drive_slice323b.gd"
 # made at each point of the chapter (design 9), Mira's place, the goal screens, and the new report lines.
 # The whole chapter from a new game is played by tests/drive_chapter1.
 #   DISPLAY=:98 godot --path godot res://tests/drive_slice323d.tscn [-- --shots=/some/existing/dir]
-const FreePeriod = preload("res://scripts/core/free_period.gd")
 const Campus = preload("res://scripts/core/campus.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
 
@@ -82,16 +81,18 @@ func _tables() -> void:
 		var t: Dictionary = found[0]
 		var need: Array = ["ch01.free_started"] + ([e[4]] if e[4] != "" else [])
 		if t.area != e[2] or int(t.min_electives) != int(e[3]) or t.require_flags != need: bad.append([e, t])
-	for id in FreePeriod.CLASSES:
-		var t: Array = triggers.filter(func(x): return x.event == "elective_" + str(id))
-		var learned: Array = DataDB.files["events/elective_%s.json" % id][0].options[0].commands.filter(func(o): return o.op == "learn")
-		if t.size() != 1 or t[0].area != FreePeriod.CLASSES[id][0] or learned[0].spells != [FreePeriod.CLASSES[id][1]]: bad.append(id)
-	_check("goal tables agree with the triggers and the class events %s" % [bad], bad.is_empty() and FreePeriod.CLASSES.keys() == Electives.TEACHERS.keys())
-	var full := _taken(Electives.TEACHERS.keys().slice(0, 6))
+	for field in Electives.FIELDS:
+		var t: Array = triggers.filter(func(x): return x.event == "elective_" + str(field))
+		var ops: Array = DataDB.files["events/elective_%s.json" % field]
+		if t.size() != 1 or t[0].area != Electives.FIELDS[field][0] or ops.size() != 1 or ops[0].op != "elective_choice" or ops[0].field != field: bad.append(field)
+	_check("goal tables agree with the triggers and the class events %s" % [bad], bad.is_empty())
+	var full := _taken(OLD)
 	for f in EVENT_FLAGS: full[f] = true
 	var quests := _reported(DONE_QUESTS)
+	var seven := full.merged({"ch01.elective_craft": false}, true)
 	var short: Array = []
 	if not FreePeriod.ready(full, quests): short.append("all")
+	if FreePeriod.ready(seven, quests): short.append("seven classes")
 	for f in EVENT_FLAGS + ["ch01.elective_element", "ch01.free_started"]:
 		if FreePeriod.ready(full.merged({f: false}, true), quests): short.append(f)
 	if FreePeriod.ready(full, _reported(DONE_QUESTS.slice(0, 2))): short.append("two quests")
@@ -100,14 +101,14 @@ func _tables() -> void:
 	if FreePeriod.ready(full.merged({"ch01.exam_announced": true}), quests): short.append("announced")
 	_check("ready only with all four goals, quests counted when reported %s" % [short], short.is_empty())
 	var five := _reported(DONE_QUESTS + ["quest.ch01.sub06", "quest.ch01.sub07"])
-	_check("the count shown stops at 3/3", FreePeriod.summary(full, five) == "大きな目的：授業6/6・依頼3/3・仲間4/4")
+	_check("the count shown stops at 3/3", FreePeriod.summary(full, five) == "大きな目的：授業8/8・依頼3/3・仲間4/4")
 	# the next objective, row by row (design 7-4)
 	var party: Array = [{"name": "ア"}, {"name": "ボブ"}, {"name": "シー"}]
 	var goal := func(flags: Dictionary, q: Dictionary) -> Array:
 		var o := Campus.objective(flags, 2, q, party)
 		return [o.text, o.area]
-	var six := Electives.TEACHERS.keys().slice(0, 6)
-	var done := _taken(six)
+	var six := OLD.slice(0, 6)
+	var done := _taken(OLD)
 	for f in EVENT_FLAGS: done[f] = true
 	var rows := [
 		[goal.call({"ch01.tour_done": true, "ch01.lesson_done": true, "ch01.practical_briefed": true, "ch01.cave_done": true}, {}), ["教室（元素魔法）へ戻り、ミラ先生に実習の結果を聞く。", "cls_01"]],
@@ -117,6 +118,7 @@ func _tables() -> void:
 		[goal.call(_taken(six.slice(0, 3)).merged({"ch01.ben_ev1": true, "ch01.chloe_ev1": true}), {}), ["ボブが大浴場の休憩所で待っている。", "bath_lobby"]],
 		[goal.call(_taken(six.slice(0, 3)).merged({"ch01.ben_ev1": true, "ch01.ben_ev2": true, "ch01.chloe_ev1": true}), {}), ["シーが別館2Fの売店で待っている。", "an2_shop"]],
 		[goal.call(done, {}), ["掲示板の依頼を受けて、達成する。", "m1_lobby"]],
+		[goal.call(done.merged({"ch01.elective_craft": false, "ch01.elective_illusion": false}, true), {}), ["受けたい授業の教室へ行く。（コマンドの「目的」で一覧を見られる）", ""]],
 		[goal.call(done, {"quest.ch01.sub02": {"state": "active", "count": 0}}), ["掲示板の依頼を受けて、達成する。", "cave"]],
 		[goal.call(done, {"quest.ch01.sub02": {"state": "complete", "count": 3}}), ["大ロビーの掲示板で依頼を報告する。", "m1_lobby"]],
 		[goal.call(done, quests), ["講堂へ集まる。", "hall_main"]]]
@@ -166,21 +168,22 @@ func _assembled(label: String) -> void:
 
 # Each of the four goals as the last one, finished the way the player finishes it.
 func _last_goal() -> void:
-	var six: Array = ["summon", "barrier", "alchemy", "stars", "illusion", "craft"]
-	# 1. the sixth class
-	await _set_up(_almost(six.slice(0, 5), "", DONE_QUESTS), "m1_east", Vector2i(7, 2))
+	# eight classes, the last of them the craft one
+	var eight: Array = OLD
+	# 1. the eighth class
+	await _set_up(_almost(eight.slice(0, 7), "", DONE_QUESTS), "m1_east", Vector2i(7, 2))
 	await main._on_field_transition("cls_09", Vector2i(7, 11))
 	await _wait(0.5)
-	_check("last = class: not before the sixth class is taken", main.runner.current_event == "elective_craft")
-	await _pick("受ける")
+	_check("last = class: not before the eighth class is taken", main.runner.current_event == "elective_craft")
+	await _take("spell.boost")
 	await _play("last_class")
 	await _wait(0.5)
-	_check("last = class: nothing starts while standing still", Electives.count(GameState.data.flags) == 6 and not main.runner.active)
+	_check("last = class: nothing starts while standing still", Electives.count(GameState.data.flags) == 8 and not main.runner.active)
 	await _step_once()
 	await _assembled("last = class")
 	# 2. Ben's event, 3. Chloe's event
 	for c in [["ben", "ch01.ben_ev2", "out_dorm", "bath_lobby", Vector2i(10, 9)], ["chloe", "ch01.chloe_ev2", "an1_dining", "an2_shop", Vector2i(31, 17)]]:
-		await _set_up(_almost(six, c[1], DONE_QUESTS), c[2], Vector2i(-1, -1))
+		await _set_up(_almost(eight, c[1], DONE_QUESTS), c[2], Vector2i(-1, -1))
 		await main._on_field_transition(c[3], c[4])
 		await _wait(0.5)
 		_check("last = %s: the event comes first" % c[0], main.runner.active and str(main.runner.current_event).begins_with("ev_" + c[0]))
@@ -190,7 +193,7 @@ func _last_goal() -> void:
 		await _step_once()
 		await _assembled("last = " + c[0])
 	# 4. the third report, at the board
-	var state := _almost(six, "", DONE_QUESTS.slice(0, 2))
+	var state := _almost(eight, "", DONE_QUESTS.slice(0, 2))
 	state.quests["quest.ch01.sub04"] = {"state": "complete", "count": 2}
 	await _set_up(state, "m1_lobby", Vector2i(4, 22))
 	main.field_map.move_dir("up"); await _wait(0.3); main.field_map.interact(); await _wait(0.4)
@@ -204,13 +207,13 @@ func _last_goal() -> void:
 	await _step_once()
 	await _assembled("last = quest")
 	# entering an area starts it too
-	await _set_up(_almost(six, "", DONE_QUESTS), "out_front", Vector2i(20, 10))
+	await _set_up(_almost(eight, "", DONE_QUESTS), "out_front", Vector2i(20, 10))
 	await main._on_field_transition("m1_lobby", Vector2i(15, 23))
 	await _wait(0.4)
 	_check("entering an area starts it as well", main.runner.current_event == "assembly" and main.runner.active)
 	main.runner.cancel()
 	# it comes before a scene of the place, and holds off a random battle on the step
-	await _set_up(_almost(six, "", DONE_QUESTS), "cave", Vector2i(3, 26))
+	await _set_up(_almost(eight, "", DONE_QUESTS), "cave", Vector2i(3, 26))
 	main._on_field_encounter()
 	await _wait(0.3)
 	_check("no random battle on the step that calls the assembly", main.battle_core == null or not is_instance_valid(main.battle_stage))
@@ -227,15 +230,14 @@ func _announcement() -> void:
 	_check("free_start: all %d lines, flag, autosave" % count, count == _says_all(DataDB.files["events/free_start.json"]).size() and GameState.data.flags.get("ch01.free_started", false)
 		and SaveManager.core.load_game("save_auto").flags.get("ch01.free_started", false))
 	var banner = main.objective_banner
-	_check("free_start: the banner gives the next objective and the progress", is_instance_valid(banner) and banner.get_child(0).text.contains("受けたい授業") and banner.get_child(0).text.contains("授業0/6・依頼0/3・仲間0/4"))
+	_check("free_start: the banner gives the next objective and the progress", is_instance_valid(banner) and banner.get_child(0).text.contains("受けたい授業") and banner.get_child(0).text.contains("授業0/8・依頼0/3・仲間0/4"))
 	await _shot("banner_free_start")
 	await _step_once()
 	_check("free_start: the element class is not offered on the next step", not main.runner.active)
 
 # Every line of the assembly, with the people on screen above the window.
 func _assembly_stage() -> void:
-	var six: Array = ["summon", "barrier", "alchemy", "stars", "illusion", "craft"]
-	await _set_up(_almost(six, "", DONE_QUESTS), "m1_lobby", Vector2i(15, 20))
+	await _set_up(_almost(OLD, "", DONE_QUESTS), "m1_lobby", Vector2i(15, 20))
 	main.runner.run("assembly")
 	for i in range(100):
 		await _wait(0.1)
@@ -337,7 +339,7 @@ func _saves() -> void:
 	_check("save after cave_done: free_start begins on entering", main.runner.current_event == "free_start" and main.runner.active)
 	await _play("save_caved")
 	await _wait(0.5)
-	_check("save after cave_done: quests reported before count (3/3), Ben without Heal is let in", FreePeriod.summary(GameState.data.flags, GameState.data.quests) == "大きな目的：授業0/6・依頼3/3・仲間0/4" and not main.runner.active)
+	_check("save after cave_done: quests reported before count (3/3), Ben without Heal is let in", FreePeriod.summary(GameState.data.flags, GameState.data.quests) == "大きな目的：授業0/8・依頼3/3・仲間0/4" and not main.runner.active)
 	# the desk starts it too
 	await _load(caved, "school", {}, BEN_BASE)
 	main._clear(); main._setup_field_map("cls_01", Vector2i(7, 5))
@@ -427,19 +429,21 @@ func _screens() -> void:
 	main.show_menu()
 	await _wait(0.3)
 	var text := _all_text()
-	_check("command window: the next objective, the one-line summary and the goal button", text.contains("目的：ベンが大浴場の休憩所で待っている。") and text.contains("大きな目的：授業3/6・依頼1/3・仲間1/4") and _button(main.dialogue_box, "目的") != null)
+	_check("command window: the next objective, the one-line summary and the goal button", text.contains("目的：ベンが大浴場の休憩所で待っている。") and text.contains("大きな目的：授業3/8・依頼1/3・仲間1/4") and _button(main.dialogue_box, "目的") != null)
 	var buttons: Array = main.dialogue_box.find_children("*", "Button", true, false)
 	_check("command window: all nine buttons are on screen", buttons.size() == 9 and buttons.all(_on_screen))
 	await _shot("menu_free")
 	_button(main.dialogue_box, "目的").pressed.emit()
 	await _wait(0.4)
 	text = _all_text()
-	var want := ["【大きな目的】学期末試験にそなえる", "・授業を6つ選んで呪文を習得する（現在 3/6）", "・サブクエストを3つクリアする（現在 1/3）", "・ベンの呪文をそろえる（現在 4/6）", "・クロエの呪文をそろえる（現在 1/6）",
-		"ベンが大浴場の休憩所で待っている。", "クロエが温室で待っている。", "あと3つ選べる"]
+	var want := ["【大きな目的】学期末試験にそなえる", "・授業を8つ選んで呪文を習得する（現在 3/8）", "・サブクエストを3つクリアする（現在 1/3）", "・ベンの呪文をそろえる（現在 4/6）", "・クロエの呪文をそろえる（現在 1/6）",
+		"ベンが大浴場の休憩所で待っている。", "クロエが温室で待っている。", "あと5つ選べる"]
 	var missing: Array = want.filter(func(w): return not text.contains(w))
 	_check("goal screen: the four goals and who is waiting %s" % [missing], missing.is_empty())
-	var rooms: Array = FreePeriod.CLASSES.keys().filter(func(id): return not (text.contains(Campus.area_name(FreePeriod.CLASSES[id][0])) and text.contains(DataDB.get_record(FreePeriod.CLASSES[id][1]).name)))
-	_check("goal screen: all eight classes with room, spell and effect, three marked taken %s" % [rooms], rooms.is_empty() and text.count("【受講済】") == 3 and text.count("【未受講】") == 5)
+	var rooms: Array = Electives.FIELDS.values().filter(func(f): return not text.contains(Campus.area_name(f[0])))
+	_check("goal screen: all eight classrooms, the taken ones named, no locked spell %s" % [rooms], rooms.is_empty() and text.count("【受講済】") == 2
+		and text.contains("【受講済】アクア、ウィンド") and text.contains("【受講済】ヘイスト") and text.contains("アイス MP3") and not text.contains("アクア MP") and text.contains("マルチ・シールド MP6")
+		and not text.contains("マルチ・ブースト MP") and not text.contains("ヒールサークル MP") and not text.contains("　シールド MP"))
 	var back: Button = _button(main.dialogue_box, "もどる")
 	var scroll: ScrollContainer = main.dialogue_box.find_children("*", "ScrollContainer", true, false)[0]
 	_check("goal screen: back is on screen under the list, and holds the focus", _on_screen(back) and back.has_focus())
@@ -457,15 +461,15 @@ func _screens() -> void:
 	await _wait(0.4)
 	text = _all_text()
 	var panel: Control = main.dialogue_box
-	_check("map: the summary under the objective, and everything fits the screen", text.contains("大きな目的：授業3/6・依頼1/3・仲間1/4") and _on_screen(panel)
+	_check("map: the summary under the objective, and everything fits the screen", text.contains("大きな目的：授業3/8・依頼1/3・仲間1/4") and _on_screen(panel)
 		and panel.find_children("*", "Button", true, false).all(_on_screen))
 	await _shot("map_free")
 	main.field_command.close()
-	GameState.data.flags = _taken(["element", "summon", "barrier", "alchemy", "potion", "stars"])
+	GameState.data.flags = _taken(OLD)
 	main.field_command.show_goals()
 	await _wait(0.3)
 	text = _all_text()
-	_check("goal screen after six: closed, the two others marked", text.contains("受付終了") and text.count("【締切】") == 2 and text.count("【受講済】") == 6)
+	_check("goal screen after eight: closed, no class offered", text.contains("8つ受講した（受付終了）") and not text.contains(" MP") and text.count("【受講済】") == 7)
 	main.field_command.close()
 	# a progress step with the same next objective still shows the banner
 	await _set_up({"flags": FREE, "quests": {}}, "m1_lobby", Vector2i(15, 20))
@@ -475,5 +479,5 @@ func _screens() -> void:
 	GameState.data.flags["ch01.elective_stars"] = true; GameState.data.flags["ch01.ben_ev1"] = true; GameState.data.flags["ch01.chloe_ev1"] = true
 	main._on_event_finished("x")
 	await _wait(0.2)
-	_check("banner: progress is shown after a step forward", is_instance_valid(main.objective_banner) and main.objective_banner.visible and main.objective_banner.get_child(0).text.contains("授業1/6"))
+	_check("banner: progress is shown after a step forward", is_instance_valid(main.objective_banner) and main.objective_banner.visible and main.objective_banner.get_child(0).text.contains("授業1/8"))
 	await _shot("banner_progress")

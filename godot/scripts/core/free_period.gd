@@ -7,10 +7,6 @@ const Electives = preload("res://scripts/core/electives.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
 
 const QUESTS_NEEDED := 3
-# elective id -> [classroom, spell]
-const CLASSES := {"element": ["cls_01", "spell.aqua"], "summon": ["cls_03", "spell.wind_bird"], "barrier": ["cls_04", "spell.shield"],
-	"alchemy": ["cls_05", "spell.soften"], "potion": ["cls_06", "spell.mana_share"], "stars": ["cls_07", "spell.foresight"],
-	"illusion": ["cls_08", "spell.mirage"], "craft": ["cls_09", "spell.boost"]}
 # The companion events, with the same conditions as their triggers (tests/drive_slice323d checks that).
 # [notice key, flag, area, electives needed, flag needed first ("" = none)]
 const EVENTS := [
@@ -46,7 +42,7 @@ static func summary(flags: Dictionary, quests: Dictionary) -> String:
 
 static func goal_lines(flags: Dictionary, quests: Dictionary, party: Array) -> Array[String]:
 	var lines: Array[String] = ["【大きな目的】学期末試験にそなえる",
-		"・授業を6つ選んで呪文を習得する（現在 %d/%d）" % [_classes_shown(flags), Electives.LIMIT],
+		"・授業を%dつ選んで呪文を習得する（現在 %d/%d）" % [Electives.LIMIT, _classes_shown(flags), Electives.LIMIT],
 		"・サブクエストを3つクリアする（現在 %d/%d）" % [mini(reported(quests), QUESTS_NEEDED), QUESTS_NEEDED]]
 	for member in SPELLS_FULL:
 		var known: int = party[member].spells.size() if member < party.size() else 0
@@ -62,6 +58,6 @@ static func objective(flags: Dictionary, quests: Dictionary) -> Dictionary:
 		var states: Array = quests.values().map(func(q): return str(q.get("state", "")))
 		if states.has(QuestLog.COMPLETE): return {"text": "大ロビーの掲示板で依頼を報告する。", "area": "m1_lobby"}
 		return {"text": "掲示板の依頼を受けて、達成する。", "area": "cave" if states.has(QuestLog.ACTIVE) else "m1_lobby"}
-	# Everything is done (with six classes taken, an unseen companion event is always open above): the assembly starts
+	# Everything is done (with all the classes taken, an unseen companion event is always open above): the assembly starts
 	# with the next step.
 	return {"text": "講堂へ集まる。", "area": "hall_main"}

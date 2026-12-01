@@ -44,7 +44,7 @@ func _map_ready() -> bool:
 	return is_instance_valid(main.field_map) and is_instance_valid(main.field_map.leader) and not main.field_transitioning and not main.sleeping and not main.field_map.walking and not main.field_map.pending_transition
 
 # Clicks through dialogue, choices and battles until the player has control again.
-func _settle(choice := "") -> void:
+func _settle(choice: Variant = "") -> void: # a button prefix, or several (the first shown is pressed)
 	var quiet := 0
 	for i in range(3000):
 		await _wait(0.1)
@@ -67,8 +67,11 @@ func _settle(choice := "") -> void:
 				if lines.is_empty() or lines.back() != main.dialogue_full_text: lines.append(main.dialogue_full_text)
 				next.pressed.emit()
 			else:
-				var option := _button(main.dialogue_box, choice) if choice != "" else null
-				if option != null: option.pressed.emit()
+				for prefix in (choice if choice is Array else [choice]):
+					var option := _button(main.dialogue_box, prefix) if prefix != "" else null
+					if option != null:
+						option.pressed.emit()
+						break
 			continue
 		var resume := _button(main, "続ける") # victory screen of a random encounter
 		if resume != null:
@@ -240,7 +243,7 @@ func _exam_turn() -> void:
 
 # Into an area from its door, the way a player arrives (the long walks are covered by drive_audit), then whatever
 # starts by itself is read through. One step is taken for the triggers that only look at a step.
-func _visit(area: String, cell: Vector2i, choice := "") -> void:
+func _visit(area: String, cell: Vector2i, choice: Variant = "") -> void:
 	await main._on_field_transition(area, cell)
 	await _settle(choice)
 
@@ -264,7 +267,7 @@ func _free_period() -> void:
 	_check("free period: announced in the classroom, autosaved, no exam yet", _flag("ch01.free_started") and not _flag("ch01.exam_announced") and _all_lines_seen("free_start")
 		and SaveManager.core.load_game("save_auto").flags.get("ch01.free_started", false))
 	_check("free period: the element class is not offered on top of the announcement", not main.runner.active and main.dialogue_box == null)
-	_check("free period: nothing done yet (%s)" % summary.call(), summary.call() == "大きな目的：授業0/6・依頼0/3・仲間0/4" and Campus.objective(flags, 2).text.begins_with("受けたい授業の教室"))
+	_check("free period: nothing done yet (%s)" % summary.call(), summary.call() == "大きな目的：授業0/8・依頼0/3・仲間0/4" and Campus.objective(flags, 2).text.begins_with("受けたい授業の教室"))
 	# three quests of the cave, taken at the board
 	await _board()
 	for title in ["苔スライムの掃除", "温室の土集め", "工房の石材調べ"]:
@@ -273,11 +276,12 @@ func _free_period() -> void:
 		_check("board: %s is taken" % title, opened and taken)
 	await _press("やめる")
 	await _settle()
-	# six electives; after the first one the companions are waiting
-	var classes := ["cls_03", "cls_04", "cls_05", "cls_07", "cls_08", "cls_01"]
+	# eight classes, picked from the lists; after the first one the companions are waiting
+	var classes := [["cls_02", "spell.heal"], ["cls_04", "spell.protect"], ["cls_05", "spell.soften"], ["cls_07", "spell.foresight"],
+		["cls_08", "spell.mirage"], ["cls_01", "spell.ice_needle"], ["cls_02", "spell.heal_circle"], ["cls_04", "spell.shield"]]
 	for i in range(classes.size()):
-		await _visit(classes[i], Vector2i(7, 11), "受ける")
-		_check("elective %d of 6 (%s): taken through the question" % [i + 1, classes[i]], Electives.count(GameState.data.flags) == i + 1)
+		await _visit(classes[i][0], Vector2i(7, 11), [str(DataDB.get_record(classes[i][1]).name) + "　MP", "受ける"])
+		_check("elective %d of 8 (%s %s): picked from the list and taken" % [i + 1, classes[i][0], classes[i][1]], Electives.count(GameState.data.flags) == i + 1 and GameState.data.party[0].spells.has(classes[i][1]))
 		if i == 0:
 			_check("objective: Ben is waiting in the yard", Campus.objective(GameState.data.flags, 2, GameState.data.quests, GameState.data.party).text == "ベンが校庭で待っている。")
 			await _visit("out_yard", Vector2i(12, 13))
@@ -288,7 +292,7 @@ func _free_period() -> void:
 			await _visit("an2_shop", Vector2i(31, 17))
 	_check("the four companion events were played on the way", ["ben_ev1", "ben_ev2", "chloe_ev1", "chloe_ev2"].all(func(f): return _flag("ch01." + f)))
 	_check("Ben and Chloe know six spells each", GameState.data.party[1].spells.size() == 6 and GameState.data.party[2].spells.size() == 6)
-	_check("with classes and companions done, only the quests are left: no assembly yet (%s)" % summary.call(), summary.call() == "大きな目的：授業6/6・依頼0/3・仲間4/4" and not _flag("ch01.exam_announced") and not main.runner.active)
+	_check("with classes and companions done, only the quests are left: no assembly yet (%s)" % summary.call(), summary.call() == "大きな目的：授業8/8・依頼0/3・仲間4/4" and not _flag("ch01.exam_announced") and not main.runner.active)
 	# the kills, fought through the battle window in the cave
 	await _visit("cave", Vector2i(1, 26))
 	for enemy in ["enemy.moss_slime", "enemy.moss_slime", "enemy.moss_slime", "enemy.moss_slime", "enemy.rock_beetle", "enemy.rock_beetle", "enemy.rock_beetle"]:
@@ -302,7 +306,7 @@ func _free_period() -> void:
 		await _report_quest()
 	await _press("やめる")
 	await _settle()
-	_check("two quests reported: still no assembly (%s)" % summary.call(), summary.call() == "大きな目的：授業6/6・依頼2/3・仲間4/4" and not main.runner.active and not _flag("ch01.exam_announced"))
+	_check("two quests reported: still no assembly (%s)" % summary.call(), summary.call() == "大きな目的：授業8/8・依頼2/3・仲間4/4" and not main.runner.active and not _flag("ch01.exam_announced"))
 	await _board()
 	await _press("工房の石材調べ")
 	await _report_quest()
