@@ -108,5 +108,12 @@ func _run() -> void:
 		if t.has("rect") and t.rect.size() != 4: trigger_ok = false
 	_check("triggers: each names an existing event and registered flags; rects are [x, y, w, h]", trigger_ok and triggers.size() == 24)
 
+	# Slice 3.23d: the free period has one way in (the classroom) and one way out (the assembly, which has no place).
+	var starts := triggers.filter(func(t): return t.event == "free_start")
+	_check("triggers: free_start takes the place of exam_brief in the element classroom", starts.size() == 1 and starts[0].area == "cls_01" and starts[0].require_flags == ["ch01.cave_done"]
+		and starts[0].forbid_flags == ["ch01.exam_announced", "ch01.free_started"] and not triggers.any(func(t): return t.event in ["exam_brief", "assembly"]))
+	var sets := func(event: String) -> Array: return (_json("events/%s.json" % event) as Array).filter(func(o): return o.op == "flag").map(func(o): return o.id)
+	_check("events: free_start opens the free period, the assembly announces the exam", sets.call("free_start") == ["ch01.free_started"] and sets.call("assembly") == ["ch01.exam_announced"])
+
 	print("Story data checks: ", failures, " failure(s)")
 	quit(1 if failures > 0 else 0)

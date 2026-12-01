@@ -169,7 +169,7 @@ func _win_against(enemy_id: String) -> void:
 
 func _test_quests() -> void:
 	var quests: Array = main.FacilityMenu.all_quests()
-	_check("quests: chapter 1 has 5 bounty quests", quests.size() == 5 and quests.all(func(q): return q.type == "bounty"))
+	_check("quests: chapter 1 has 7 bounty quests", quests.size() == 7 and quests.all(func(q): return q.type == "bounty"))
 	await _open_map("m1_lobby", Vector2i(4, 22))
 	await _talk("up")
 	_check("board: nothing is offered before the cave and forest open", _window().contains("いま受けられる依頼はない"))
@@ -183,7 +183,13 @@ func _test_quests() -> void:
 	await _wait(0.2)
 	await _shot("hall_board")
 	await _talk("up")
-	_check("board: all 5 quests are offered once both places are open", quests.all(func(q): return _find_button(main.dialogue_box, q.name) != null))
+	var free_only := ["quest.ch01.sub06", "quest.ch01.sub07"]
+	_check("board: the 5 quests of both places are offered, the 2 of the free period are not (a save that went straight to the exam)", quests.all(func(q): return (_find_button(main.dialogue_box, q.name) != null) != (str(q.id) in free_only)))
+	_press("やめる")
+	GameState.data.flags["ch01.free_started"] = true
+	await _wait(0.2)
+	await _talk("up")
+	_check("board: all 7 quests are offered once the free period has begun too", quests.all(func(q): return _find_button(main.dialogue_box, q.name) != null))
 	await _shot("quest_list")
 	var wolf: Dictionary = DataDB.get_record("quest.ch01.sub01")
 	await _win_against("enemy.forest_wolf")

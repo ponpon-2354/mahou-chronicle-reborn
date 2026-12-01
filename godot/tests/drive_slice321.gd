@@ -291,7 +291,7 @@ func _story_beats() -> void:
 	await _step("up")
 	_check("briefing starts by itself in the classroom after the lesson", main.runner.active and main.runner.current_event == "practical_brief")
 	var caved := {"ch01.lesson_done": true, "ch01.practical_briefed": true, "ch01.cave_done": true, "ch01.cave_return_talked": true}
-	for c in [[caved, "exam_brief"], [caved.merged({"ch01.exam_announced": true, "ch01.exam.passed": true}), "report"]]:
+	for c in [[caved, "free_start"], [caved.merged({"ch01.exam_announced": true, "ch01.exam.passed": true}), "report"]]:
 		_new_game(3, c[0])
 		await _open("m1_west", Vector2i(7, 2))
 		await main._on_field_transition("cls_01", Vector2i(7, 11))
@@ -304,7 +304,7 @@ func _story_beats() -> void:
 	# every cell a gather sends someone to is open on its map, with its people on it
 	var bad: Array = []
 	var areas := {"m1_meet_dorm": "d1_2m", "m1_meet_dining": "an1_dining", "m1_meet_yard": "out_front", "m2_library": "lib_main", "practical_brief": "cls_01",
-		"exam_brief": "cls_01", "report": "cls_01", "cave_enter": "cave", "cave_calm": "cave_b2", "cave_panic": "cave_b3", "cave_done": "cave_b3", "cave_return": "out_front", "exam": "forest"}
+		"exam_brief": "cls_01", "free_start": "cls_01", "report": "cls_01", "cave_enter": "cave", "cave_calm": "cave_b2", "cave_panic": "cave_b3", "cave_done": "cave_b3", "cave_return": "out_front", "exam": "forest"}
 	for event in areas:
 		_new_game(3, {"ch01.practical_briefed": true})
 		await _open(areas[event], Vector2i(-1, -1))

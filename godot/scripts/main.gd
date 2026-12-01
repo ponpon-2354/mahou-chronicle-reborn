@@ -10,7 +10,8 @@ const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const Electives = preload("res://scripts/core/electives.gd")
-const BUILD_ID = "slice323c-events-20261201"
+const FreePeriod = preload("res://scripts/core/free_period.gd")
+const BUILD_ID = "slice323d-flow-20261201"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -215,13 +216,17 @@ var objective_banner: PanelContainer
 var objective_announced := ""
 func _announce_objective() -> void:
 	if route_test or not is_instance_valid(field_map): return
-	var text: String=Campus.objective(GameState.data.flags,int(GameState.data.day)).text
-	if text==objective_announced: return
-	objective_announced=text
+	var flags: Dictionary=GameState.data.flags
+	var text: String=Campus.objective(flags,int(GameState.data.day),GameState.data.quests,GameState.data.party).text
+	# In the free period the progress follows on a second line, so a step forward shows even when the next objective
+	# stays the same.
+	var progress: String="\n"+FreePeriod.summary(flags,GameState.data.quests) if FreePeriod.active(flags) else ""
+	if text+progress==objective_announced: return
+	objective_announced=text+progress
 	hide_banners()
 	objective_banner=DQWindow.box(ui_layer,Rect2(),0.9); objective_banner.name="ObjectiveBanner"; objective_banner.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	objective_banner.anchor_left=.02; objective_banner.anchor_right=.98; objective_banner.offset_top=30
-	var label:=Label.new(); label.text="次の目的：%s" % text; label.autowrap_mode=TextServer.AUTOWRAP_ARBITRARY; label.add_theme_font_size_override("font_size",11); label.mouse_filter=Control.MOUSE_FILTER_IGNORE; objective_banner.add_child(label)
+	var label:=Label.new(); label.text="次の目的：%s%s" % [text,progress]; label.autowrap_mode=TextServer.AUTOWRAP_ARBITRARY; label.add_theme_font_size_override("font_size",11); label.mouse_filter=Control.MOUSE_FILTER_IGNORE; objective_banner.add_child(label)
 	var tween:=objective_banner.create_tween(); tween.tween_interval(6.0); tween.tween_property(objective_banner,"modulate:a",0.0,0.4); tween.tween_callback(objective_banner.queue_free)
 
 # The top banners give way to any window.
@@ -362,7 +367,7 @@ func _mira_event() -> String:
 	if not flags.get("ch01.practical_briefed",false): return "practical_brief"
 	# In the free period the element classroom's desk offers its elective (even after it was turned down).
 	if Electives.free_period(flags): return "elective_element" if Electives.offered("element",flags) else ""
-	if flags.get("ch01.cave_done",false) and not flags.get("ch01.exam_announced",false): return "exam_brief"
+	if flags.get("ch01.cave_done",false) and not flags.get("ch01.exam_announced",false): return "free_start"
 	if flags.get("ch01.exam.passed",false) and not flags.get("ch01.report_done",false): return "report"
 	return ""
 
@@ -372,6 +377,7 @@ func _talk_mira() -> void:
 	if int(GameState.data.day)<2: _say_once("ミラ先生",DataDB.text("lesson.before"))
 	elif flags.get("ch01.report_done",false): _say_once("ミラ先生",DataDB.text("clear.mira"))
 	elif flags.get("ch01.exam_announced",false) and not flags.get("ch01.exam.passed",false): _say_once("ミラ先生",DataDB.text("exam.remind"))
+	elif FreePeriod.active(flags): _say_once("ミラ先生",DataDB.text("free.mira"))
 
 # Students: a scene they take part in comes first (window), otherwise the next personal line of their stage.
 func _talk_student(id: String) -> void:
@@ -409,6 +415,9 @@ func _due_trigger() -> String:
 	var flags: Dictionary=GameState.data.flags
 	var day:=int(GameState.data.day)
 	var here: Vector2i=field_map.cell
+	# The one scene with no place of its own (slice 3.23d): the call to the assembly, wherever the last goal of the
+	# free period was met. It comes before the triggers of the place.
+	if FreePeriod.ready(flags,GameState.data.quests): return "assembly"
 	for t in trigger_list:
 		if str(t.area)!=field_map.area_id: continue
 		if t.has("rect"):
@@ -1028,7 +1037,7 @@ func _enemy_texture_path(enemy_id: String) -> String:
 	match enemy_id:
 		"enemy.teacher_mira": return "res://assets/sprites/sfc/npc_teacher_mira_sfc.png"
 		"enemy.teacher_elena": return "res://assets/sprites/sfc/npc_elena_sfc.png"
-	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.forest_lord":"enemy_forest_lord.png","enemy.exam_construct":"enemy_exam_construct.png"}
+	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.forest_lord":"enemy_forest_lord.png","enemy.exam_construct":"enemy_exam_construct.png","enemy.exam_construct_term":"enemy_exam_construct.png"}
 	return BATTLE_ART_DIR+"enemies/"+images.get(enemy_id,"enemy_moss_slime.png")
 
 # Battle background by place. A mock battle is always in the arena; the exam construct fight
@@ -1036,7 +1045,7 @@ func _enemy_texture_path(enemy_id: String) -> String:
 func _battle_background_path(enemies: Array) -> String:
 	if not mock_return.is_empty(): return BATTLE_ART_DIR+"backgrounds/bg_arena.png"
 	for enemy in enemies:
-		if str(enemy.id)=="enemy.exam_construct": return BATTLE_ART_DIR+"backgrounds/bg_academy.png"
+		if str(enemy.id).begins_with("enemy.exam_construct"): return BATTLE_ART_DIR+"backgrounds/bg_academy.png"
 	var by_area={"forest":"bg_forest","cave":"bg_cave","cave_b2":"bg_cave","cave_b3":"bg_cave","out_front":"bg_courtyard","out_yard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
 	return BATTLE_ART_DIR+"backgrounds/%s.png" % by_area.get(battle_return_area,"bg_academy")
 
@@ -1235,7 +1244,18 @@ func _run_route_test() -> void:
 	runner.run("cave_return")
 	_fade_free_move("cls_01",Vector2i(7,11))
 	_on_field_interaction("classroom","lesson")
-	checks.append(["exam is announced",flag.call("ch01.exam_announced")])
+	checks.append(["free period begins in the classroom",flag.call("ch01.free_started") and not flag.call("ch01.exam_announced")])
+	for event in ["elective_element","elective_summon","elective_barrier","elective_alchemy","elective_potion","elective_stars","ev_ben_yard","ev_ben_bath","ev_chloe_green","ev_chloe_shop"]:
+		runner.run(event)
+	for quest in FacilityMenu.all_quests().filter(func(q): return str(q.id) in ["quest.ch01.sub02","quest.ch01.sub06","quest.ch01.sub07"]):
+		QuestLog.accept(GameState.data,quest)
+		var kills: Array=[]
+		for i in int(quest.target_count): kills.append({"id":quest.target_enemy,"hp":0})
+		QuestLog.record_victory(GameState.data,kills,[quest])
+		QuestLog.report(GameState.data,quest)
+	due=_due_trigger()
+	if due!="": runner.run(due)
+	checks.append(["all goals met -> assembly in the hall announces the exam",due=="assembly" and field_map.area_id=="hall_main" and flag.call("ch01.exam_announced")])
 	_fade_free_move("forest",Vector2i(24,19))
 	_on_field_interaction("boss","exam_construct")
 	checks.append(["exam battle won against the construct and autosaved",flag.call("ch01.exam.passed") and FileAccess.file_exists("user://save_auto.json")])

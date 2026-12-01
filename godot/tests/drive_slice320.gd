@@ -145,7 +145,8 @@ func _run() -> void:
 		await _wait(0.05)
 	# the flag: on the box that shows the objective's area
 	var goals := [[{}, 1, "d1_203", 3, "203"], [{}, 2, "cls_01", 1, "元素"], [{"ch01.lesson_done": true, "ch01.practical_briefed": true}, 2, "cls_02", 1, "治癒"], [{"ch01.lesson_done": true, "ch01.practical_briefed": true, "ch01.lesson2_done": true}, 2, "cave_b3", 0, "訓練洞窟"],
-		[{"ch01.cave_done": true, "ch01.exam_announced": true}, 2, "forest", 0, "学院の森"]]
+		[{"ch01.cave_done": true}, 2, "cls_01", 1, "元素"], [{"ch01.free_started": true, "ch01.elective_stars": true}, 2, "out_yard", 0, "校庭"],
+		[{"ch01.exam_announced": true}, 2, "forest", 0, "学院の森"]]
 	await _go("out_yard", Vector2i(30, 20))
 	for g in goals:
 		GameState.data.flags.merge(g[0], true); GameState.data.day = g[1]

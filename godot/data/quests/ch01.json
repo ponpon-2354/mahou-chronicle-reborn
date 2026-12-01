@@ -128,5 +128,59 @@
     },
     "draft": false,
     "placeholder": true
+  },
+  {
+    "id": "quest.ch01.sub06",
+    "name": "温室の土集め",
+    "type": "bounty",
+    "giver": "学院掲示板",
+    "description": "温室で使う土が足りない。洞窟の入口を苔スライムがふさいでいるので片づけてほしい。",
+    "requirements": {
+      "flags": [
+        "ch01.free_started"
+      ]
+    },
+    "target_enemy": "enemy.moss_slime",
+    "target_count": 4,
+    "location": "cave",
+    "rewards": {
+      "gold": 24,
+      "exp": 20,
+      "items": [
+        {
+          "id": "item.magic_water",
+          "count": 1
+        }
+      ]
+    },
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "quest.ch01.sub07",
+    "name": "工房の石材調べ",
+    "type": "bounty",
+    "giver": "学院掲示板",
+    "description": "工房が洞窟の石を調べたい。石をかじる岩甲虫を追い払ってほしい。",
+    "requirements": {
+      "flags": [
+        "ch01.free_started"
+      ]
+    },
+    "target_enemy": "enemy.rock_beetle",
+    "target_count": 3,
+    "location": "cave",
+    "rewards": {
+      "gold": 30,
+      "exp": 24,
+      "items": [
+        {
+          "id": "item.herb",
+          "count": 2
+        }
+      ]
+    },
+    "draft": false,
+    "placeholder": true
   }
 ]

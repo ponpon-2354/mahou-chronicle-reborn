@@ -1,0 +1,18 @@
+[
+  {"op": "stage", "id": "briefing"},
+  {"op": "gather", "hero": [8, 5], "party": [[7, 5], [6, 5]], "face": "up"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "free.pass"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "free.time"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "free.choose"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "free.board"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "free.forest"},
+  {"op": "say", "speaker": "{m1}", "text_key": "free.m1_heal"},
+  {"op": "say", "speaker": "{m2}", "text_key": "free.m2_plan"},
+  {"op": "say", "speaker": "{m0}", "text_key": "free.hero"},
+  {"op": "say", "speaker": "{m1}", "text_key": "free.m1_meet"},
+  {"op": "say", "speaker": "{m2}", "text_key": "free.m2_note"},
+  {"op": "flag", "id": "ch01.free_started", "value": true},
+  {"op": "autosave"},
+  {"op": "say", "speaker": "", "text_key": "free.goal"},
+  {"op": "say", "speaker": "", "text_key": "free.guide"}
+]

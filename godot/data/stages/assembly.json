@@ -1,0 +1,134 @@
+{
+ "camera_y": 170,
+ "hide_people": true,
+ "keep_party": true,
+ "hero": {
+  "face": "up"
+ },
+ "actors": [
+  {
+   "id": "elena",
+   "art": "elena",
+   "cell": [
+    13,
+    5
+   ],
+   "face": "down"
+  },
+  {
+   "id": "teacher_mira",
+   "art": "teacher_mira",
+   "cell": [
+    18,
+    5
+   ],
+   "face": "down"
+  },
+  {
+   "id": "roy",
+   "art": "student_m",
+   "cell": [
+    11,
+    10
+   ],
+   "face": "up",
+   "tint": [
+    1.0,
+    0.85,
+    0.7
+   ]
+  },
+  {
+   "id": "neri",
+   "art": "student_f2",
+   "cell": [
+    19,
+    10
+   ],
+   "face": "up"
+  },
+  {
+   "id": "s1",
+   "art": "student_f",
+   "cell": [
+    12,
+    10
+   ],
+   "face": "up",
+   "tint": [
+    1.0,
+    0.92,
+    0.85
+   ]
+  },
+  {
+   "id": "s2",
+   "art": "student_m2",
+   "cell": [
+    18,
+    10
+   ],
+   "face": "up",
+   "tint": [
+    0.85,
+    0.95,
+    0.85
+   ]
+  },
+  {
+   "id": "s3",
+   "art": "student_m2",
+   "cell": [
+    11,
+    8
+   ],
+   "face": "up"
+  },
+  {
+   "id": "s4",
+   "art": "student_f2",
+   "cell": [
+    13,
+    8
+   ],
+   "face": "up",
+   "tint": [
+    1.0,
+    0.9,
+    0.9
+   ]
+  },
+  {
+   "id": "s5",
+   "art": "student_m",
+   "cell": [
+    15,
+    8
+   ],
+   "face": "up",
+   "tint": [
+    0.9,
+    0.95,
+    1.0
+   ]
+  },
+  {
+   "id": "s6",
+   "art": "student_f",
+   "cell": [
+    17,
+    8
+   ],
+   "face": "up"
+  },
+  {
+   "id": "s7",
+   "art": "student_m",
+   "cell": [
+    19,
+    8
+   ],
+   "face": "up"
+  }
+ ]
+}

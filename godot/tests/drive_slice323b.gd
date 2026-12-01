@@ -97,7 +97,7 @@ func _rules() -> void:
 		var room := "cls_%02d" % CLASSES[id][0]
 		var event := "elective_" + str(id)
 		main._clear()
-		for c in [["free", FREE, event], ["not started", FREE.merged({"ch01.free_started": false}, true), "exam_brief" if id == "element" else ""],
+		for c in [["free", FREE, event], ["not started", FREE.merged({"ch01.free_started": false}, true), "free_start" if id == "element" else ""],
 			["announced", FREE.merged({"ch01.exam_announced": true}), ""], ["taken", _taken([id]), ""],
 			["five others", _taken(ids.filter(func(i): return i != id).slice(0, 5)), event],
 			["six others", _taken(ids.filter(func(i): return i != id).slice(0, 6)), ""]]:

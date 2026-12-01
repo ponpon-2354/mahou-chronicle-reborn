@@ -26,6 +26,7 @@ func close() -> void:
 	if main.dialogue_box: main.dialogue_box.queue_free()
 	main.dialogue_box = null
 	for control in main.field_controls: control.show()
+	main._announce_objective() # a quest taken or reported changes what to do next (nothing shows if not)
 
 # Returns [header box, scrolling list]. The header stays put while the list scrolls.
 func _open(lines: Array, columns := 1) -> Array:

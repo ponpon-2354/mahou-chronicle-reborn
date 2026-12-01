@@ -203,6 +203,7 @@ for rec in by_id.values():
     for n in rec['npcs']: person(f"maps {rec['id']} {n[0]}", rec['id'], n[1])
 # Where each event starts: its trigger's area, or the place it is started from in main.gd.
 EVENT_START = {'opening': 'hall_main', 'tour': 'hall_main', 'm1_meet_dorm': 'd1_2m', 'lesson': 'cls_01', 'practical_brief': 'cls_01', 'exam_brief': 'cls_01',
+               'assembly': 'hall_main', 'free_start': 'cls_01',
                'report': 'cls_01', 'cave_done': 'cave_b3', 'cave_return': 'out_front', 'exam': 'forest', 'sleep': 'd1_203'}
 for path in sorted((DATA/'triggers').glob('*.json')):
     for t in load(path) or []: EVENT_START[t['event']] = t['area']

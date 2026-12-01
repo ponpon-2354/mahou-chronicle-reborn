@@ -1,5 +1,7 @@
 extends Node
 const Campus = preload("res://scripts/core/campus.gd")
+const FreePeriod = preload("res://scripts/core/free_period.gd")
+const Electives = preload("res://scripts/core/electives.gd")
 # Plays chapter 1 through the real UI: walks the maps, presses the dialogue / choice /
 # battle buttons, and goes through the real fades. Random encounters are fought too.
 # Optional screenshots: pass `-- --shots=/some/dir`.
@@ -51,6 +53,9 @@ func _settle(choice := "") -> void:
 			if battles.is_empty() or battles.back() != str(main.battle_core.enemies[0].id) + "@" + str(main.battle_core.get_instance_id()):
 				battles.append(str(main.battle_core.enemies[0].id) + "@" + str(main.battle_core.get_instance_id()))
 				await _shot("battle_%d" % battles.size())
+			if main.battle_round_events.is_empty() and _in_battle() and str(main.battle_core.enemies[0].id) == "enemy.exam_construct_term":
+				await _exam_turn()
+				continue
 			if main.battle_round_events.is_empty() and _in_battle():
 				var attack := _button(main.mode_layer, "こうげき")
 				if attack != null: attack.pressed.emit()
@@ -184,6 +189,136 @@ func _shot(label: String) -> void:
 	if shot_dir == "": return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [shot_dir, label])
+
+# The term exam is fought with the spells the free period taught, picked in the command window: each takes the first
+# that is wanted and can be cast. Plain attacks alone are not meant to win it (tests/sim_golem.gd).
+var exam_casts := {}
+
+func _exam_turn() -> void:
+	if main.battle_changing or _button(main.mode_layer, "こうげき") == null:
+		return
+	var core = main.battle_core
+	var actor: Dictionary = main._battle_actor(main.battle_turn_actor)
+	var foe: Dictionary = core.enemies[0]
+	var hurt: Array = core.party.filter(func(p): return int(p.hp) > 0 and float(p.hp) / float(p.max_hp) < 0.55)
+	hurt.sort_custom(func(a, b): return int(a.hp) < int(b.hp))
+	var wanted: Array = []
+	if not hurt.is_empty(): wanted.append(["spell.heal_high", hurt[0]])
+	if not hurt.is_empty(): wanted.append(["spell.heal", hurt[0]])
+	var down: Dictionary = foe.get("mod_down", {})
+	if not down.has("defense"): wanted.append(["spell.armor_break", null])
+	if float(down.get("attack", 1.0)) > 0.7: wanted.append(["spell.power_down", null])
+	if not core.party[0].get("mod_up", {}).has("defense"): wanted.append(["spell.protect", null])
+	if float(down.get("attack", 1.0)) > 0.75: wanted.append(["spell.mirage", null])
+	for attack_spell in ["spell.ice_needle", "spell.wind_bird", "spell.aqua"]: wanted.append([attack_spell, null])
+	for pair in wanted:
+		if not actor.spells.has(pair[0]): continue
+		var record := DataDB.get_record(pair[0])
+		if int(actor.mp) < int(record.mp_cost): continue
+		_button(main.mode_layer, "じゅもん").pressed.emit()
+		await _wait(0.2)
+		var spell := _button(main.mode_layer, "%s MP%d" % [record.name, record.mp_cost])
+		if spell == null: return
+		spell.pressed.emit()
+		await _wait(0.2)
+		if pair[1] != null:
+			var target := _button(main.mode_layer, str(pair[1].name))
+			if target != null: target.pressed.emit()
+		exam_casts[pair[0]] = int(exam_casts.get(pair[0], 0)) + 1
+		return
+	_button(main.mode_layer, "こうげき").pressed.emit()
+
+# Into an area from its door, the way a player arrives (the long walks are covered by drive_audit), then whatever
+# starts by itself is read through. One step is taken for the triggers that only look at a step.
+func _visit(area: String, cell: Vector2i, choice := "") -> void:
+	await main._on_field_transition(area, cell)
+	await _settle(choice)
+
+func _press(text: String) -> bool:
+	var button := _button(main.dialogue_box, text) if main.dialogue_box != null else null
+	if button == null: return false
+	button.pressed.emit()
+	await _wait(0.3)
+	return true
+
+func _board() -> void:
+	await _visit("m1_lobby", Vector2i(4, 22))
+	main.field_map.move_dir("up")
+	await _wait(0.3)
+	main.field_map.interact()
+	await _wait(0.4)
+
+func _free_period() -> void:
+	var flags: Dictionary = GameState.data.flags
+	var summary := func() -> String: return FreePeriod.summary(GameState.data.flags, GameState.data.quests)
+	_check("free period: announced in the classroom, autosaved, no exam yet", _flag("ch01.free_started") and not _flag("ch01.exam_announced") and _all_lines_seen("free_start")
+		and SaveManager.core.load_game("save_auto").flags.get("ch01.free_started", false))
+	_check("free period: the element class is not offered on top of the announcement", not main.runner.active and main.dialogue_box == null)
+	_check("free period: nothing done yet (%s)" % summary.call(), summary.call() == "大きな目的：授業0/6・依頼0/3・仲間0/4" and Campus.objective(flags, 2).text.begins_with("受けたい授業の教室"))
+	# three quests of the cave, taken at the board
+	await _board()
+	for title in ["苔スライムの掃除", "温室の土集め", "工房の石材調べ"]:
+		var opened: bool = await _press(title)
+		var taken: bool = await _press("受注する")
+		_check("board: %s is taken" % title, opened and taken)
+	await _press("やめる")
+	await _settle()
+	# six electives; after the first one the companions are waiting
+	var classes := ["cls_03", "cls_04", "cls_05", "cls_07", "cls_08", "cls_01"]
+	for i in range(classes.size()):
+		await _visit(classes[i], Vector2i(7, 11), "受ける")
+		_check("elective %d of 6 (%s): taken through the question" % [i + 1, classes[i]], Electives.count(GameState.data.flags) == i + 1)
+		if i == 0:
+			_check("objective: Ben is waiting in the yard", Campus.objective(GameState.data.flags, 2, GameState.data.quests, GameState.data.party).text == "ベンが校庭で待っている。")
+			await _visit("out_yard", Vector2i(12, 13))
+			await _step_until("ch01.ben_ev1")
+			await _visit("greenhouse", Vector2i(10, 15))
+		if i == 2:
+			await _visit("bath_lobby", Vector2i(10, 9))
+			await _visit("an2_shop", Vector2i(31, 17))
+	_check("the four companion events were played on the way", ["ben_ev1", "ben_ev2", "chloe_ev1", "chloe_ev2"].all(func(f): return _flag("ch01." + f)))
+	_check("Ben knows six spells and Chloe five", GameState.data.party[1].spells.size() == 6 and GameState.data.party[2].spells.size() == 5)
+	_check("with classes and companions done, only the quests are left: no assembly yet (%s)" % summary.call(), summary.call() == "大きな目的：授業6/6・依頼0/3・仲間4/4" and not _flag("ch01.exam_announced") and not main.runner.active)
+	# the kills, fought through the battle window in the cave
+	await _visit("cave", Vector2i(1, 26))
+	for enemy in ["enemy.moss_slime", "enemy.moss_slime", "enemy.moss_slime", "enemy.moss_slime", "enemy.rock_beetle", "enemy.rock_beetle", "enemy.rock_beetle"]:
+		GameState.heal_party() # a rest between the fights; the walk to the infirmary is not what is tested here
+		main._enter_battle([enemy], {})
+		await _wait(1.5)
+		await _settle()
+	await _board()
+	for title in ["苔スライムの掃除", "温室の土集め"]:
+		await _press(title)
+		await _press("報告する")
+	await _press("やめる")
+	await _settle()
+	_check("two quests reported: still no assembly (%s)" % summary.call(), summary.call() == "大きな目的：授業6/6・依頼2/3・仲間4/4" and not main.runner.active and not _flag("ch01.exam_announced"))
+	await _board()
+	await _press("工房の石材調べ")
+	await _press("報告する")
+	await _shot("board_third")
+	_check("the assembly waits while the board is open", not main.runner.active)
+	await _press("やめる")
+	await _wait(0.3)
+	var banner = main.objective_banner
+	_check("after the third report: the progress is shown for a few seconds", is_instance_valid(banner) and banner.visible and banner.get_child(0).text.contains("依頼3/3"))
+	main.field_map.move_dir("down")
+	await _settle()
+	_check("one step after the last goal: the assembly in the hall announces the exam", _flag("ch01.exam_announced") and main.field_map.area_id == "hall_main" and _all_lines_seen("assembly"))
+	var auto = SaveManager.core.load_game("save_auto")
+	_check("assembly: autosaved with the exam announced", auto != null and auto.flags.get("ch01.exam_announced", false))
+	_check("assembly: the objective is the forest now", Campus.objective(GameState.data.flags, 2).area == "forest")
+	main.field_map.move_dir("down")
+	await _wait(0.5)
+	_check("assembly: it does not come again", not main.runner.active)
+
+# Walks a step to and fro until the flag is set (the yard's trigger looks at where the player walks).
+func _step_until(flag: String) -> void:
+	for d in ["left", "right", "left", "right"]:
+		if _flag(flag): return
+		main.field_map.move_dir(d)
+		await _wait(0.4)
+		await _settle()
 
 # Waits for Ben's turn (the others attack), then casts Heal on the hero. Returns the HP restored (0: never cast).
 func _heal_in_battle() -> int:
@@ -388,11 +523,15 @@ func _run() -> void:
 	await _climb(Vector2i(0, 26), "out_front")
 	_check("cave exit plays the three impressions and Chloe's bond once", _flag("ch01.cave_return_talked") and _flag("ch01.m2_bonded") and _all_lines_seen("cave_return"))
 
-	# --- exam announcement and exam
+	# --- the free period: it starts in the element classroom and ends with the assembly
 	await _go([[Vector2i(20, 6), "m1_lobby"], [Vector2i(0, 15), "m1_west"], [Vector2i(7, 1), "cls_01"]])
-	await _talk(Vector2i(7, 5), Vector2i(7, 4))
-	_check("exam announced", _flag("ch01.exam_announced") and _all_lines_seen("exam_brief"))
-	await _go([[Vector2i(7, 12), "m1_west"], [Vector2i(74, 6), "m1_lobby"], [Vector2i(15, 24), "out_front"], [Vector2i(40, 30), "out_east"], [Vector2i(40, 28), "forest"]])
+	await _settle()
+	await _free_period()
+
+	# --- the term exam
+	GameState.heal_party()
+	await _visit("m1_lobby", Vector2i(15, 23))
+	await _go([[Vector2i(15, 24), "out_front"], [Vector2i(40, 30), "out_east"], [Vector2i(40, 28), "forest"]])
 	await _walk(Vector2i(24, 20))
 	await _settle()
 	await _shot("forest_golem")
@@ -405,7 +544,9 @@ func _run() -> void:
 	await _walk(Vector2i(24, 19))
 	await _settle("挑む")
 	print("party before exam: ", hp_before, " after: ", GameState.data.party.map(func(p): return "Lv%d HP%d" % [p.level, p.hp]))
-	_check("exam: construct defeated through the battle UI", _flag("ch01.exam.passed") and battles.any(func(b): return b.begins_with("enemy.exam_construct")))
+	print("exam casts: ", exam_casts)
+	_check("exam: the stronger construct of the free period is the one fought", battles.any(func(b): return b.begins_with("enemy.exam_construct_term@")) and not battles.any(func(b): return b.begins_with("enemy.exam_construct@")))
+	_check("exam: construct defeated through the battle UI", _flag("ch01.exam.passed"))
 	_check("every exam line is shown", _all_lines_seen("exam"))
 	_check("exam: golem is gone afterwards", not main.field_map.places.has(Vector2i(24, 18)))
 
@@ -418,6 +559,8 @@ func _run() -> void:
 	await _shot("chapter_end")
 	var roam := _button(main, "学院を歩く")
 	_check("report: chapter 1 clear card is shown", _flag("ch01.report_done") and _all_lines_seen("report") and roam != null)
+	_check("report: Ben already knew Heal, so the other two are taught (and all three know it)", _saw("report.heal_known") and _saw("report.learned_known") and not _saw("report.heal") and not _saw("report.learned")
+		and GameState.data.party.all(func(p): return p.spells.count("spell.heal") == 1))
 	if roam != null:
 		roam.pressed.emit()
 		await _settle()

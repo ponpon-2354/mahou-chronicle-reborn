@@ -92,6 +92,8 @@ func _next() -> void:
 			"if":
 				var cond: Dictionary = cmd.get("condition", {})
 				var actual = GameState.data.flags.get(str(cond.get("flag", "")), false)
+				# {"member": i, "spell": id}: whether that member knows the spell.
+				if cond.has("spell"): actual = GameState.data.party[int(cond.get("member", 0))].spells.has(str(cond.spell))
 				var branch: Array = cmd.get("then", []) if actual == cond.get("equals", true) else cmd.get("else", [])
 				for j in range(branch.size()): commands.insert(cursor + j, branch[j])
 	active=false

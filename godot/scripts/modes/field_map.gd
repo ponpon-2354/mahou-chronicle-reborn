@@ -706,9 +706,9 @@ func _npcs_for(spec: Dictionary) -> Array:
 	# ended yet; the other classroom scenes stage her themselves. With no class due she is in the teachers' room.
 	var brief_pending := _flag("ch01.lesson_done") and not _flag("ch01.practical_briefed")
 	var away := brief_pending or (day>=2 and not _flag("ch01.lesson_done")) or (_flag("ch01.practical_briefed") and not _flag("ch01.cave_done")) \
-		or (_flag("ch01.cave_done") and not _flag("ch01.exam_announced")) or (_flag("ch01.exam.passed") and not _flag("ch01.report_done"))
+		or (_flag("ch01.cave_done") and not _flag("ch01.free_started") and not _flag("ch01.exam_announced")) or (_flag("ch01.exam.passed") and not _flag("ch01.report_done"))
 	var now := {"day1": day==1, "ceremony": not toured, "after_ceremony": toured, "mira_office": toured and not away, "mira_brief": brief_pending,
-		"before_lesson": day>=2 and not _flag("ch01.lesson_done"), "mira_cave": _flag("ch01.practical_briefed") and not _flag("ch01.exam_announced")}
+		"before_lesson": day>=2 and not _flag("ch01.lesson_done"), "mira_cave": _flag("ch01.practical_briefed") and not _flag("ch01.exam_announced") and not _flag("ch01.free_started")}
 	for p in scripted_people():
 		if str(p.area)!=area_id or not bool(now.get(str(p.when),false)): continue
 		# "face" is the ceremony line-up (toward the platform); afterwards the same people face front again.

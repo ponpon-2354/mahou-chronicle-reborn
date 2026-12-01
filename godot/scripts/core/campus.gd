@@ -2,6 +2,8 @@ extends RefCounted
 # Slice 3.18: names of the areas, the current objective of chapter 1, and the campus map data.
 # Read only: the objective is derived from the existing flags, nothing here is saved.
 
+const FreePeriod = preload("res://scripts/core/free_period.gd")
+
 const LEGACY_NAMES := {"tower": "星見の塔", "basement": "本館地下", "arena": "闘技場", "forest": "学院の森",
 	"cave": "訓練洞窟 地下1階", "cave_b2": "訓練洞窟 地下2階", "cave_b3": "訓練洞窟 地下3階"}
 const OWN_ROOM := "d1_203"
@@ -38,7 +40,8 @@ static func healing_lesson_due(flags: Dictionary) -> bool:
 	return not (flags.get("ch01.lesson2_done", false) or flags.get("ch01.cave_entered", false) or flags.get("ch01.cave_done", false))
 
 # First matching row wins: [done when this flag is set, text, area the marker points at].
-static func objective(flags: Dictionary, day: int) -> Dictionary:
+# quests and party are only read in the free period (slice 3.23d): its progress and the companions' names.
+static func objective(flags: Dictionary, day: int, quests: Dictionary = {}, party: Array = []) -> Dictionary:
 	if not flags.get("ch01.tour_done", false): return {"text": "入学式に出て、校内見学についていく。", "area": "hall_main"}
 	if not flags.get("ch01.lesson_done", false):
 		if day < 2: return {"text": "第1寮2Fの自分の部屋（203号室）で、黄色いベッドを調べて休む。", "area": OWN_ROOM}
@@ -47,12 +50,17 @@ static func objective(flags: Dictionary, day: int) -> Dictionary:
 	for row in [
 		["ch01.practical_briefed", "教室（元素魔法）で、ミラ先生から実習の説明を聞く。", "cls_01"],
 		["ch01.cave_done", "前庭の東にある訓練洞窟に入り、最奥で待つミラ先生のところへ行く。", "cave_b3"],
-		["ch01.exam_announced", "訓練洞窟を出て教室（元素魔法）へ戻り、ミラ先生から試験の説明を聞く。", "cls_01"],
+		["ch01.exam_announced", "教室（元素魔法）へ戻り、ミラ先生に実習の結果を聞く。", "cls_01"],
 		["ch01.exam.passed", "東庭の裏門から学院の森へ入り、試験用の魔物を倒す。", "forest"],
 		["ch01.report_done", "教室（元素魔法）へ戻り、ミラ先生に試験の結果を報告する。", "cls_01"]]:
 		if flags.get(row[0], false): continue
+		if row[0] == "ch01.exam_announced" and FreePeriod.active(flags): return _named(FreePeriod.objective(flags, quests), party)
 		return {"text": row[1], "area": row[2]}
 	return {"text": "第1章の実習は終わった。学院を自由に歩ける。", "area": ""}
+
+static func _named(goal: Dictionary, party: Array) -> Dictionary:
+	for i in range(party.size()): goal.text = goal.text.replace("{m%d}" % i, str(party[i].name))
+	return goal
 
 # Areas to walk through from `from` to `to`, both included (empty when unreachable). table: field_map's areas.
 static func route(table: Dictionary, from: String, to: String) -> Array:

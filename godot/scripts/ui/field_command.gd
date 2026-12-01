@@ -6,6 +6,8 @@ extends Node
 const Campus = preload("res://scripts/core/campus.gd")
 const Battle = preload("res://scripts/core/battle_core.gd")
 const State = preload("res://scripts/core/game_state.gd")
+const FreePeriod = preload("res://scripts/core/free_period.gd")
+const Electives = preload("res://scripts/core/electives.gd")
 const CampusMap = preload("res://scripts/ui/campus_map.gd")
 const DQWindow = preload("res://scripts/ui/dq_window.gd")
 # Equipment data is not in the game yet: these are the slots shown, all empty.
@@ -74,8 +76,12 @@ func _joined_indices() -> Array[int]:
 # ---- top level ----
 
 func show_root() -> void:
-	var list := _open(["所持金 %dG　　現在地：%s" % [GameState.data.gold, Campus.area_name(_area())], "目的：%s" % objective().text])
+	var lines := ["所持金 %dG　　現在地：%s" % [GameState.data.gold, Campus.area_name(_area())], "目的：%s" % objective().text]
+	var free := FreePeriod.active(GameState.data.flags)
+	if free: lines.append(FreePeriod.summary(GameState.data.flags, GameState.data.quests))
+	var list := _open(lines)
 	_button(list, "地図", show_map)
+	if free: _button(list, "目的", show_goals)
 	_button(list, "じゅもん", show_casters)
 	_button(list, "どうぐ", show_items)
 	_button(list, "つよさ", show_status)
@@ -85,13 +91,46 @@ func show_root() -> void:
 	_button(list, "戻る", close)
 	_focus_first(list)
 
+# ---- 目的 ----
+
+# The free period in full: the four goals, the companions who are waiting, and the eight classes to choose from, so
+# that nobody has to walk round eight rooms to choose.
+func show_goals() -> void:
+	var flags: Dictionary = GameState.data.flags
+	var list := _open([], 1)
+	for line in FreePeriod.goal_lines(flags, GameState.data.quests, GameState.data.party): _label(list, _named(line))
+	var open := FreePeriod.waiting(flags)
+	if not open.is_empty():
+		_label(list, "【待っている仲間】")
+		for event in open: _label(list, "・" + _named(DataDB.text("elective.notice." + str(event[0]))))
+	var left := Electives.LIMIT - Electives.count(flags)
+	_label(list, "【選択授業】%s" % ("あと%dつ選べる" % left if left > 0 else "6つ受講した（受付終了）"))
+	for id in FreePeriod.CLASSES:
+		var entry: Array = FreePeriod.CLASSES[id]
+		var spell := DataDB.get_record(str(entry[1]))
+		var mark := "【受講済】" if flags.get("ch01.elective_" + str(id), false) else "【未受講】" if left > 0 else "【締切】"
+		_label(list, "%s%s\n　%s MP%d：%s" % [mark, Campus.area_name(str(entry[0])), spell.name, int(spell.mp_cost), DataDB.text(str(spell.description_key))])
+	# Back stays under the list, in sight however far it is scrolled. Up and down scroll the list from it.
+	var scroll: ScrollContainer = list.get_parent()
+	var back := _button(scroll.get_parent(), "もどる", show_root)
+	back.gui_input.connect(func(event: InputEvent):
+		for pair in [["ui_up", -40], ["ui_down", 40]]:
+			if event.is_action_pressed(pair[0], true):
+				scroll.scroll_vertical += int(pair[1])
+				back.accept_event())
+	back.grab_focus()
+
+func _named(text: String) -> String:
+	for i in GameState.data.party.size(): text = text.replace("{m%d}" % i, str(GameState.data.party[i].name))
+	return text
+
 # ---- 地図 ----
 
 func _area() -> String:
 	return main.field_map.area_id if is_instance_valid(main.field_map) else ""
 
 func objective() -> Dictionary:
-	return Campus.objective(GameState.data.flags, int(GameState.data.day))
+	return Campus.objective(GameState.data.flags, int(GameState.data.day), GameState.data.quests, GameState.data.party)
 
 # page -1 opens the most detailed page that shows the player.
 func show_map(page := -1) -> void:
@@ -112,6 +151,7 @@ func show_map(page := -1) -> void:
 	main.dialogue_box = panel; _panel = panel
 	var column := VBoxContainer.new(); column.add_theme_constant_override("separation", 2); panel.add_child(column)
 	_label(column, "目的：%s" % goal.text)
+	if FreePeriod.active(GameState.data.flags): _label(column, FreePeriod.summary(GameState.data.flags, GameState.data.quests)).add_theme_font_size_override("font_size", 10)
 	var route: Array = Campus.route(main.field_map._table, here, str(goal.area)) if is_instance_valid(main.field_map) else []
 	var where := "現在地：%s" % Campus.area_name(here)
 	if route.size() > 1: where += "　→ 次は「%s」へ" % Campus.area_name(str(route[1]))

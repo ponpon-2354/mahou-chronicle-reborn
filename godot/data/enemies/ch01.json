@@ -205,5 +205,24 @@
     ],
     "draft": false,
     "placeholder": true
+  },
+  {
+    "id": "enemy.exam_construct_term",
+    "name": "試験用ゴーレム",
+    "hp": 240,
+    "mp": 0,
+    "attack": 22,
+    "defense": 6,
+    "mdef": 4,
+    "speed": 5,
+    "exp": 40,
+    "gold": 0,
+    "resistances": {},
+    "traits": [
+      "boss",
+      "construct"
+    ],
+    "draft": false,
+    "placeholder": true
   }
 ]

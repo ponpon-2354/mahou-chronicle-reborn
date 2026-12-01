@@ -112,7 +112,7 @@ func _run() -> void:
 		["cave_panic", "cave_b3", Vector2i(19, 19), briefed, 2, 3, "cave_panic"],
 		["cave_done", "cave_b3", Vector2i(22, 7), briefed, 2, 3, "cave_done"],
 		["cave_return", "out_front", Vector2i(39, 10), caved, 2, 3, "cave_return"],
-		["exam_brief", "cls_01", Vector2i(7, 11), caved, 2, 3, "exam_brief"],
+		["free_start", "cls_01", Vector2i(7, 11), caved, 2, 3, "free_start"],
 		["exam", "forest", Vector2i(24, 19), caved.merged({"ch01.exam_announced": true}), 2, 3, "exam"],
 		["report", "cls_01", Vector2i(7, 11), caved.merged({"ch01.exam_announced": true, "ch01.exam.passed": true}), 2, 3, "report"]]
 	if only == "" or only == "tour":

@@ -83,7 +83,7 @@ func _run() -> void:
 	await _shot("banner_lobby")
 	# objective for each step of chapter 1
 	var steps := [["day 1", {}, 1, "d1_203"], ["day 2", {}, 2, "cls_01"], ["lesson", {"ch01.lesson_done": true}, 2, "cls_01"], ["practical", {"ch01.practical_briefed": true}, 2, "cls_02"], ["healing", {"ch01.lesson2_done": true}, 2, "cave_b3"],
-		["cave done", {"ch01.cave_done": true}, 2, "cls_01"], ["exam", {"ch01.exam_announced": true}, 2, "forest"], ["passed", {"ch01.exam.passed": true}, 2, "cls_01"], ["report", {"ch01.report_done": true}, 2, ""]]
+		["cave done", {"ch01.cave_done": true}, 2, "cls_01"], ["free period", {"ch01.free_started": true}, 2, ""], ["exam", {"ch01.exam_announced": true}, 2, "forest"], ["passed", {"ch01.exam.passed": true}, 2, "cls_01"], ["report", {"ch01.report_done": true}, 2, ""]]
 	var seen_text := {}
 	for s in steps:
 		GameState.data.flags.merge(s[1], true); GameState.data.day = s[2]
