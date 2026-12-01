@@ -134,7 +134,7 @@ var fixed_facing := false # the scene sets every facing itself
 var last_speaker: Sprite2D
 var talk_partner: Sprite2D # the person the player is talking to outside events
 const SPEAKERS := {"金髪の少年": "companion_m", "茶色の髪の少女": "companion_f", "ミラ先生": "teacher_mira", "エレナ": "elena", "アルベルト": "headmaster",
-	"丸顔の新入生": "student_m", "丸顔の生徒": "student_m", "おしゃべりな新入生": "student_f", "負けん気の強い生徒": "roy", "小声の生徒": "neri"}
+	"丸顔の新入生": "student_m", "丸顔の生徒": "student_m", "店主": "shopkeeper", "すりむいた生徒": "student_m2", "おしゃべりな新入生": "student_f", "負けん気の強い生徒": "roy", "小声の生徒": "neri"}
 
 
 # Legacy MAPS plus every grid area in data/maps/honkan.json (slice 3.12), annex.json (3.13) and dorm.json (3.14).
@@ -1062,14 +1062,19 @@ func _seat(sprite: Sprite2D, at: Vector2i) -> void:
 # Chest height of a staged actor, or of the person of that kind on the map; effects start and end there.
 func point_of(id: String) -> Vector2:
 	if stage_points.has(id): return (stage_points[id] as Node2D).position + Vector2(0, -10)
+	if event_actors.has(id): return (event_actors[id].sprite as Sprite2D).position + Vector2(0, -10) # someone who walked in
 	for entry in npc_sprites:
 		if str(entry.kind)==id: return (entry.sprite as Sprite2D).position + Vector2(0, -10)
 	return (leader.position if is_instance_valid(leader) else _pos(cell)) + Vector2(0, -10)
 
+# `to_id` may name several targets joined by "+" (a spell on the whole party): one effect each, at the same time.
 func play_fx(effect: String, from_id: String, to_id: String, strength: float) -> Tween:
 	var start := point_of(from_id)
-	var goal := point_of(to_id) if not to_id.is_empty() else start + Vector2(0, -50)
-	return SpellFx.play(self, effect, start, goal, strength)
+	var tween: Tween
+	for target in to_id.split("+"):
+		var goal := point_of(target) if not target.is_empty() else start + Vector2(0, -50)
+		tween = SpellFx.play(self, effect, start, goal, strength)
+	return tween
 
 func _add_golem() -> void:
 	var golem:=Sprite2D.new(); golem.name="ExamGolem"; golem.texture=GOLEM

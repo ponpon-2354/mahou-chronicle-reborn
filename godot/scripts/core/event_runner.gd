@@ -65,6 +65,9 @@ func _next() -> void:
 			"elective_notice":
 				var keys: Array=Electives.notices(GameState.data.flags)
 				for j in range(keys.size()): commands.insert(cursor+j,{"op":"say","speaker":"","text_key":keys[j]})
+			"companion_notice":
+				var key: String=Electives.follow_up(str(cmd.get("who","")),GameState.data.flags)
+				if key!="": commands.insert(cursor,{"op":"say","speaker":"","text_key":key})
 			"goto_area":
 				var at: Array=cmd.get("spawn",[0,0])
 				waiting=true; goto_requested.emit(str(cmd.get("area","out_front")),Vector2i(int(at[0]),int(at[1]))); return

@@ -2,7 +2,11 @@ extends Node2D
 # Small spell effects drawn in code. They work in any canvas space: the field map (lesson, ceremony) and the
 # battle stage. Each one frees itself; the returned tween finishes with it.
 const SELF := "res://scripts/ui/spell_fx.gd"
-const SECONDS := {"fireball": 0.8, "iceball": 0.8, "windball": 0.8, "lights": 2.2, "smoke": 0.8, "heal": 1.2}
+const SECONDS := {"fireball": 0.8, "iceball": 0.8, "windball": 0.8, "lights": 2.2, "smoke": 0.8, "heal": 1.2, "aura": 1.1}
+# The aura of a stat change: raised is warm and rises, lowered is cool and sinks. A negative strength lowers.
+# Colours: glow, rings, lights.
+const AURA_UP := [Color(1.0, 0.62, 0.12), Color(1.0, 0.8, 0.3), Color(1.0, 0.95, 0.65)]
+const AURA_DOWN := [Color(0.25, 0.45, 1.0), Color(0.45, 0.7, 1.0), Color(0.82, 0.92, 1.0)]
 
 const IMPACT := 0.7 # share of the fireball's time at which the ball reaches its target
 # The flying spells share one shape; only the colours differ: trail, glow, body, core, burst, sparks.
@@ -37,6 +41,7 @@ func _draw() -> void:
 		"lights": _draw_lights()
 		"smoke": _draw_smoke()
 		"heal": _draw_heal()
+		"aura": _draw_aura()
 
 # The ball gathers at the caster, flies to the target (first 70%) and bursts there.
 func _draw_ball() -> void:
@@ -94,3 +99,25 @@ func _draw_heal() -> void:
 		var a := fade * (1.0 - t)
 		draw_circle(at, 2.6 * power, Color(0.4, 1.0, 0.55, 0.35 * a))
 		draw_circle(at, 1.2 * power, Color(0.9, 1.0, 0.85, a))
+
+# Aura on the target: a soft glow, three flat rings that travel along the body and small streaks going the same
+# way (up when raised, down when lowered).
+func _draw_aura() -> void:
+	var raised := power >= 0.0
+	var c: Array = AURA_UP if raised else AURA_DOWN
+	var size := absf(power)
+	var way := -1.0 if raised else 1.0
+	var fade := clampf(minf(progress / 0.15, (1.0 - progress) / 0.25), 0.0, 1.0)
+	draw_circle(to, 12.0 * size, Color(c[0], 0.22 * fade))
+	for i in range(3):
+		var t := fposmod(progress * 1.5 + i / 3.0, 1.0)
+		var a := fade * sin(t * PI)
+		draw_set_transform(to + Vector2(0, way * (24.0 * t - 12.0)) * size, 0.0, Vector2(1.0, 0.35))
+		draw_arc(Vector2.ZERO, 11.0 * size, 0.0, TAU, 24, Color(c[1], 0.9 * a), 2.0 * size)
+		draw_set_transform(Vector2.ZERO)
+	for i in range(10):
+		var t := fposmod(progress * 1.8 + i * 0.618, 1.0)
+		var at := to + Vector2((fposmod(i * 0.37, 1.0) - 0.5) * 24.0, way * (28.0 * t - 14.0)) * size
+		var a := fade * (1.0 - t)
+		draw_line(at, at - Vector2(0, way * 6.0) * size, Color(c[1], 0.6 * a), 1.0 * size)
+		draw_circle(at, 1.3 * size, Color(c[2], a))

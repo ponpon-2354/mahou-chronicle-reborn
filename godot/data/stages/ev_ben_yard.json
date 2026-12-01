@@ -1,0 +1,24 @@
+{
+ "hide_people": true,
+ "actors": [
+  {
+   "id": "companion_m",
+   "art": "companion_m",
+   "cell": [
+    9,
+    10
+   ],
+   "face": "right"
+  }
+ ],
+ "props": [
+  {
+   "id": "doll",
+   "art": "実技の的 人形",
+   "cell": [
+    10,
+    9
+   ]
+  }
+ ]
+}

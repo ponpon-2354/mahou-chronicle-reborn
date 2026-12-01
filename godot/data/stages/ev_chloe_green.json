@@ -1,0 +1,32 @@
+{
+ "hide_people": true,
+ "actors": [
+  {
+   "id": "companion_f",
+   "art": "companion_f",
+   "cell": [
+    10,
+    9
+   ],
+   "face": "left"
+  }
+ ],
+ "props": [
+  {
+   "id": "weed",
+   "art": "鉢植え 小 茂み",
+   "cell": [
+    9,
+    10
+   ]
+  },
+  {
+   "id": "vine",
+   "art": "鉢植え 小 葉",
+   "cell": [
+    8,
+    9
+   ]
+  }
+ ]
+}

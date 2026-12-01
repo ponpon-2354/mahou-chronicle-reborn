@@ -10,7 +10,7 @@ const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const Electives = preload("res://scripts/core/electives.gd")
-const BUILD_ID = "slice323b-electives-20261201"
+const BUILD_ID = "slice323c-events-20261201"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -39,6 +39,7 @@ var battle_held_hp: Dictionary = {}
 var battle_impact: Callable
 var battle_impact_left := 0.0
 const BATTLE_FIREBALL_SECONDS := 0.7
+const BATTLE_AURA_STRENGTH := 1.8
 var battle_names: Array[String] = []
 var battle_win := false
 var battle_flee_allowed := false
@@ -932,7 +933,7 @@ func _mod_line(event: Dictionary) -> String:
 	# The log shows one line: no "who cast it" here, or two stats on a long name would be cut off.
 	return "%sの %sが %s！" % [whose,stats,verb]
 
-# Raised: a warm flash and a rising ▲ on each target. Lowered: a cool flash and a falling ▼.
+# Raised: a warm aura and a rising ▲ on each target. Lowered: a cool aura and a falling ▼.
 func _show_mod(event: Dictionary) -> void:
 	if not bool(event.changed) or not is_instance_valid(battle_stage): return
 	var raised: bool = event.type=="buff"
@@ -940,9 +941,8 @@ func _show_mod(event: Dictionary) -> void:
 	for id in event.target_ids:
 		var node=_battle_actor_node(str(id))
 		if not is_instance_valid(node): continue
-		var flash=create_tween()
-		flash.tween_property(node,"self_modulate",color,0.12)
-		flash.tween_property(node,"self_modulate",Color.WHITE,0.4)
+		var middle: Vector2=node.position+node.size/2.0
+		SpellFx.play(battle_stage,"aura",middle,middle,BATTLE_AURA_STRENGTH if raised else -BATTLE_AURA_STRENGTH)
 		var pop=Label.new()
 		pop.name="ModPop"
 		pop.text="▲" if raised else "▼"

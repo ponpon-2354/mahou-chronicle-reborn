@@ -30,3 +30,9 @@ static func notices(flags: Dictionary) -> Array:
 		if taken == 1 and not first: out.append("elective.notice.%s1" % who)
 		elif taken == 3 and first and not flags.get("ch01.%s_ev2" % who, false): out.append("elective.notice.%s2" % who)
 	return out
+
+# The same for the end of a companion's first event: with 3 classes already taken the second one is open at once,
+# and no later class would announce it ("" = nothing to announce).
+static func follow_up(who: String, flags: Dictionary) -> String:
+	if count(flags) < 3 or not flags.get("ch01.%s_ev1" % who, false) or flags.get("ch01.%s_ev2" % who, false): return ""
+	return "elective.notice.%s2" % who

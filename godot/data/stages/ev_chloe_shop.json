@@ -1,0 +1,41 @@
+{
+ "hide_people": true,
+ "actors": [
+  {
+   "id": "companion_f",
+   "art": "companion_f",
+   "cell": [
+    14,
+    3
+   ],
+   "face": "right"
+  },
+  {
+   "id": "shopkeeper",
+   "art": "shopkeeper",
+   "cell": [
+    14,
+    1
+   ],
+   "face": "down"
+  }
+ ],
+ "props": [
+  {
+   "id": "notebooks",
+   "art": "開いた本",
+   "cell": [
+    15,
+    2
+   ]
+  },
+  {
+   "id": "doll",
+   "art": "実技の的 人形",
+   "cell": [
+    11,
+    4
+   ]
+  }
+ ]
+}
