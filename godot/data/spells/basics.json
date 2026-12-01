@@ -65,8 +65,8 @@
   },
   {
     "id": "spell.wind_bird",
-    "name": "かぜのことり",
-    "mp_cost": 5,
+    "name": "ウィンド",
+    "mp_cost": 3,
     "power": 11,
     "magic_base": 10,
     "magic_coef": 0.7,
@@ -93,7 +93,7 @@
   },
   {
     "id": "spell.soften",
-    "name": "もろくする",
+    "name": "ウィーク",
     "mp_cost": 4,
     "power": 0,
     "mods": {
@@ -118,7 +118,7 @@
   },
   {
     "id": "spell.foresight",
-    "name": "さきよみ",
+    "name": "ヘイスト",
     "mp_cost": 5,
     "power": 0,
     "mods": {
@@ -133,7 +133,7 @@
   },
   {
     "id": "spell.mirage",
-    "name": "まぼろし",
+    "name": "ヘイズ",
     "mp_cost": 5,
     "power": 0,
     "mods": {
@@ -161,7 +161,7 @@
   },
   {
     "id": "spell.protect",
-    "name": "プロテクト",
+    "name": "マルチ・シールド",
     "mp_cost": 6,
     "power": 0,
     "mods": {
@@ -203,8 +203,8 @@
   },
   {
     "id": "spell.ice_needle",
-    "name": "アイスニードル",
-    "mp_cost": 5,
+    "name": "アイス",
+    "mp_cost": 3,
     "power": 12,
     "magic_base": 10,
     "magic_coef": 0.7,
@@ -230,7 +230,7 @@
   },
   {
     "id": "spell.power_down",
-    "name": "パワーダウン",
+    "name": "ダウン",
     "mp_cost": 5,
     "power": 0,
     "mods": {
@@ -244,16 +244,56 @@
   },
   {
     "id": "spell.armor_break",
-    "name": "アーマーブレイク",
-    "mp_cost": 6,
+    "name": "レジストダウン",
+    "mp_cost": 4,
     "power": 0,
     "mods": {
-      "defense": -4,
-      "mdef": -2
+      "mdef": -3
     },
     "element": "debuff",
     "target": "single",
     "description_key": "spell.armor_break.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.thunder",
+    "name": "サンダー",
+    "mp_cost": 5,
+    "power": 12,
+    "magic_base": 10,
+    "magic_coef": 0.7,
+    "element": "thunder",
+    "target": "all",
+    "description_key": "spell.thunder.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.boost",
+    "name": "ブースト",
+    "mp_cost": 4,
+    "power": 0,
+    "mods": {
+      "magic": 8
+    },
+    "element": "buff",
+    "target": "ally",
+    "description_key": "spell.boost.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.multi_boost",
+    "name": "マルチ・ブースト",
+    "mp_cost": 4,
+    "power": 0,
+    "mods": {
+      "magic": 4
+    },
+    "element": "buff",
+    "target": "all_allies",
+    "description_key": "spell.multi_boost.description",
     "draft": false,
     "placeholder": true
   }

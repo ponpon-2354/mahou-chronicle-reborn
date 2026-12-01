@@ -12,7 +12,7 @@ const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const Electives = preload("res://scripts/core/electives.gd")
 const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
-const BUILD_ID = "slice326-fixes-20261201"
+const BUILD_ID = "slice327-spells-20261201"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -118,9 +118,9 @@ const BATTLE_LOG_RECT := Rect2(8,BATTLE_BOTTOM_Y,464,46)
 const BATTLE_SPELL_COLUMNS := 3
 const BATTLE_SPELL_ROWS := 3
 # Spells that fly to their target, and the screen tint of a blow by element (others: the water blue).
-const BATTLE_PROJECTILES := {"fire":"fireball","ice":"iceball","wind":"windball"}
-const BATTLE_TINTS := {"fire":Color(1.0,0.25,0.12,0.22),"ice":Color(0.65,0.92,1.0,0.26),"wind":Color(0.45,1.0,0.55,0.2)}
-const BATTLE_STAT_NAMES := {"attack":"こうげきりょく","defense":"しゅびりょく","mdef":"まほうぼうぎょ","speed":"すばやさ"}
+const BATTLE_PROJECTILES := {"fire":"fireball","ice":"iceball","wind":"windball","thunder":"thunder"}
+const BATTLE_TINTS := {"fire":Color(1.0,0.25,0.12,0.22),"ice":Color(0.65,0.92,1.0,0.26),"wind":Color(0.45,1.0,0.55,0.2),"thunder":Color(1.0,0.95,0.35,0.26)}
+const BATTLE_STAT_NAMES := {"attack":"こうげきりょく","defense":"しゅびりょく","mdef":"まほうぼうぎょ","speed":"すばやさ","magic":"まりょく"}
 const BATTLE_FLYING_ENEMIES := ["enemy.thorn_bird"]
 const BATTLE_ART_DIR := "res://assets/battle_sfc/"
 func _ready() -> void:

@@ -1,5 +1,5 @@
 [
-  {"op": "choice", "prompt": "占星予知の授業を受けますか？（残り{left}）\n覚える呪文：さきよみ　MP5\n味方全員の素早さと守りを高める", "options": [
+  {"op": "choice", "prompt": "占星予知の授業を受けますか？（残り{left}）\n覚える呪文：ヘイスト　MP5\n味方全員の素早さと守りを高める", "options": [
     {"text": "受ける", "commands": [
       {"op": "stage", "id": "elective", "actors": [{"id": "teacher", "art": "teacher_f"}], "props": [{"id": "basket", "art": "果物籠", "cell": [3, 5]}, {"id": "globe", "art": "天球儀", "cell": [6, 5]}]},
       {"op": "say", "speaker": "ノルン先生", "text_key": "elective.stars.intro"},

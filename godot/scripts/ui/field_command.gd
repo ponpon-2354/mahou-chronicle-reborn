@@ -182,6 +182,7 @@ func show_spells(caster: int) -> void:
 	var list := _open(header)
 	for sid in p.spells:
 		var record := DataDB.get_record(str(sid))
+		if record.is_empty(): continue
 		var cost := int(record.get("mp_cost", 0))
 		var usable := field_usable(record)
 		var text := "%s MP%d" % [str(record.get("name", sid)), cost]
@@ -285,7 +286,9 @@ func show_status() -> void:
 		_label(list, "攻撃 %d  防御 %d  魔法防御 %d  素早さ %d" % [int(p.get("attack", 0)), int(p.get("defense", 0)), int(p.get("mdef", 0)), int(p.get("speed", 0))])
 		_label(list, "魔力 %d" % State.magic_of(p))
 		var names: Array[String] = []
-		for sid in p.spells: names.append(str(DataDB.get_record(str(sid)).get("name", sid)))
+		for sid in p.spells:
+			var record := DataDB.get_record(str(sid))
+			if not record.is_empty(): names.append(str(record.name))
 		_label(list, "魔法: %s" % ("・".join(names) if not names.is_empty() else "なし"))
 	_button(list, "もどる", show_root)
 	_focus_first(list)

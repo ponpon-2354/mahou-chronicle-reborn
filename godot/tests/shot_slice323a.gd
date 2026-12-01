@@ -4,9 +4,9 @@ extends "res://tests/shot_slice321.gd"
 #   DISPLAY=:98 godot --path godot res://tests/shot_slice323a.tscn -- --shots=/some/existing/dir
 
 const HERO := ["spell.fire_1", "spell.aqua", "spell.wind_bird", "spell.shield", "spell.soften", "spell.mana_share", "spell.foresight", "spell.heal"]
-const BEN := ["spell.fire_1", "spell.heal", "spell.cheer", "spell.protect", "spell.heal_high", "spell.heal_circle"]
-const CHLOE := ["spell.fire_1", "spell.ice_needle", "spell.slow", "spell.power_down", "spell.armor_break"]
-const OTHER := ["spell.mirage", "spell.power_up", "spell.fire_2"]
+const BEN := ["spell.fire_1", "spell.heal", "spell.boost", "spell.protect", "spell.heal_circle", "spell.multi_boost"]
+const CHLOE := ["spell.fire_1", "spell.ice_needle", "spell.slow", "spell.power_down", "spell.armor_break", "spell.thunder"]
+const OTHER := ["spell.mirage", "spell.boost", "spell.thunder"]
 
 func _run() -> void:
 	main = load("res://scenes/Main.tscn").instantiate()
@@ -74,17 +74,17 @@ func _texts() -> Array:
 
 func _targets() -> void:
 	var all: Array = main.battle_core.party.map(func(p): return str(p.name))
-	for c in [[1, "ヒール MP4", all], [1, "エール MP4", all], [0, "シールド MP4", all], [1, "ハイヒール MP8", all], [0, "マナシェア MP8", all.slice(1)]]:
+	for c in [[1, "ヒール MP4", all], [1, "ブースト MP4", all], [0, "シールド MP4", all], [0, "マナシェア MP8", all.slice(1)]]:
 		_turn(c[0]); _press(c[1])
 		await _wait(0.2)
 		_check("%s asks for an ally: %s (got %s)" % [c[1], str(c[2]), str(_texts())], _texts() == c[2])
 		if c[1].begins_with("マナ"): await _shot("target_mana_share")
 	# With one foe there is nothing to pick: a spell on the foe goes straight to it.
-	_turn(2); _press("アーマーブレイク MP6")
+	_turn(2); _press("レジストダウン MP4")
 	_check("a debuff goes straight to the only foe", main.battle_round_events.size() > 0 and main.battle_round_events[0].type == "debuff" and main.battle_round_events[0].target_id == "enemy.exam_construct")
 	await _wait(0.25)
-	_check("armor break on the golem (the longest line) shows whole: '%s'" % main.battle_message_label.text, _log_fits())
-	await _shot("cast_armor_break")
+	_check("resist down on the golem shows whole: '%s'" % main.battle_message_label.text, _log_fits())
+	await _shot("cast_resist_down")
 	await _wait(1.5)
 	main.battle_core.party[2].hp = 0
 	_turn(0)
@@ -104,13 +104,15 @@ func _casts() -> void:
 	var cases := [
 		# [caster, button, ally to pick, event type, events, text in the log]
 		[0, "シールド MP4", 1, "buff", 1, "しゅびりょくと まほうぼうぎょが あがった"],
-		[0, "さきよみ MP5", -1, "buff", 1, "みんなの すばやさと しゅびりょくが あがった"],
-		[1, "プロテクト MP6", -1, "buff", 1, "みんなの しゅびりょくが あがった"],
-		[1, "プロテクト MP6", -1, "buff", 1, "しかし これいじょうは かわらない"],
-		[1, "エール MP4", 0, "buff", 1, "こうげきりょくが あがった"],
-		[0, "もろくする MP4", -1, "debuff", 1, "しかし これいじょうは かわらない"],
+		[0, "ヘイスト MP5", -1, "buff", 1, "みんなの すばやさと しゅびりょくが あがった"],
+		[1, "マルチ・シールド MP6", -1, "buff", 1, "みんなの しゅびりょくが あがった"],
+		[1, "マルチ・シールド MP6", -1, "buff", 1, "しかし これいじょうは かわらない"],
+		[1, "ブースト MP4", 0, "buff", 1, "まりょくが あがった"],
+		[1, "マルチ・ブースト MP4", -1, "buff", 1, "みんなの まりょくが あがった"],
+		[0, "ウィーク MP4", -1, "debuff", 1, "しゅびりょくが さがった"],
+		[2, "レジストダウン MP4", -1, "debuff", 1, "しかし これいじょうは かわらない"],
 		[2, "スロウ MP3", -1, "debuff", 1, "すばやさが さがった"],
-		[2, "パワーダウン MP5", -1, "debuff", 1, "こうげきりょくが さがった"],
+		[2, "ダウン MP5", -1, "debuff", 1, "こうげきりょくが さがった"],
 		[1, "ヒールサークル MP9", -1, "heal", 3, "かいふくした"],
 		[0, "マナシェア MP8", 2, "restore_mp", 1, "MPを かいふくした"]]
 	var index := 0
@@ -126,7 +128,7 @@ func _casts() -> void:
 		_check("%s: the whole line shows in the log" % c[1], _log_fits())
 		await _shot("cast_%02d" % index)
 		await _wait(1.2 * c[4])
-	for c in [[2, "アイスニードル MP5", "iceball"], [0, "かぜのことり MP5", "windball"], [0, "ファイア MP3", "fireball"]]:
+	for c in [[2, "アイス MP3", "iceball"], [0, "ウィンド MP3", "windball"], [0, "ファイア MP3", "fireball"], [2, "サンダー MP5", "thunder"]]:
 		_turn(c[0]); _press(c[1])
 		await _wait(0.3)
 		var fx: Array = main.battle_stage.get_children().filter(func(n): return n.get_script() == main.SpellFx)
@@ -148,7 +150,7 @@ func _field() -> void:
 	await _shot("field_spells")
 	var circle := _button(main.dialogue_box, "ヒールサークル MP9")
 	_check("field: heal circle can be chosen", circle != null and not circle.disabled)
-	_check("field: protect is battle only", _button(main.dialogue_box, "プロテクト MP6（戦闘中のみ）") != null)
+	_check("field: protect is battle only", _button(main.dialogue_box, "マルチ・シールド MP6（戦闘中のみ）") != null)
 	circle.pressed.emit()
 	await _wait(0.3)
 	await _shot("field_circle_target")

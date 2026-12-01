@@ -7,7 +7,7 @@ const Story = preload("res://scripts/core/story.gd")
 # id -> [classroom, corridor, spell]
 const CLASSES := {"element": [1, "m1_west", "spell.aqua"], "summon": [3, "m1_west", "spell.wind_bird"], "barrier": [4, "m1_west", "spell.shield"],
 	"alchemy": [5, "m1_west", "spell.soften"], "potion": [6, "m1_east", "spell.mana_share"], "stars": [7, "m1_east", "spell.foresight"],
-	"illusion": [8, "m1_east", "spell.mirage"], "craft": [9, "m1_east", "spell.power_up"]}
+	"illusion": [8, "m1_east", "spell.mirage"], "craft": [9, "m1_east", "spell.boost"]}
 const FREE := {"ch01.tour_done": true, "ch01.m1_met_dorm": true, "ch01.m1_met_dining": true, "ch01.m1_met_yard": true, "ch01.m2_seen_library": true,
 	"ch01.lesson_done": true, "ch01.practical_briefed": true, "ch01.cave_done": true, "ch01.cave_return_talked": true, "ch01.free_started": true}
 

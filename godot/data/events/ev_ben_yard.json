@@ -24,7 +24,7 @@
   {"op": "say", "speaker": "{m1}", "text_key": "ev.ben_yard.doll"},
   {"op": "fx", "kind": "aura", "from": "companion_m", "to": "companion_m+hero+doll", "power": 1.0},
   {"op": "say", "speaker": "", "text_key": "ev.ben_yard.n_protect"},
-  {"op": "learn", "member": 1, "spells": ["spell.cheer", "spell.protect"]},
+  {"op": "learn", "member": 1, "spells": ["spell.boost", "spell.protect"]},
   {"op": "say", "speaker": "", "text_key": "ev.ben_yard.learned"},
   {"op": "say", "speaker": "", "text_key": "ev.ben_yard.effect"},
   {"op": "say", "speaker": "{m1}", "text_key": "ev.ben_yard.reason"},

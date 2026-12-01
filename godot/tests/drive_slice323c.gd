@@ -4,10 +4,10 @@ extends "res://tests/drive_slice323b.gd"
 
 # event -> [area, area walked in from, arrival cell, member, spells, flag, electives needed, flag needed first]
 const EVENTS := {
-	"ev_ben_yard": ["out_yard", "out_west", Vector2i(1, 22), 1, ["spell.cheer", "spell.protect"], "ch01.ben_ev1", 1, ""],
-	"ev_ben_bath": ["bath_lobby", "out_dorm", Vector2i(10, 9), 1, ["spell.heal_high", "spell.heal_circle"], "ch01.ben_ev2", 3, "ch01.ben_ev1"],
+	"ev_ben_yard": ["out_yard", "out_west", Vector2i(1, 22), 1, ["spell.boost", "spell.protect"], "ch01.ben_ev1", 1, ""],
+	"ev_ben_bath": ["bath_lobby", "out_dorm", Vector2i(10, 9), 1, ["spell.heal_circle", "spell.multi_boost"], "ch01.ben_ev2", 3, "ch01.ben_ev1"],
 	"ev_chloe_green": ["greenhouse", "out_east", Vector2i(10, 15), 2, ["spell.ice_needle", "spell.slow"], "ch01.chloe_ev1", 1, ""],
-	"ev_chloe_shop": ["an2_shop", "an1_dining", Vector2i(31, 17), 2, ["spell.power_down", "spell.armor_break"], "ch01.chloe_ev2", 3, "ch01.chloe_ev1"]}
+	"ev_chloe_shop": ["an2_shop", "an1_dining", Vector2i(31, 17), 2, ["spell.power_down", "spell.armor_break", "spell.thunder"], "ch01.chloe_ev2", 3, "ch01.chloe_ev1"]}
 const YARD_CELL := Vector2i(40, 20) # any cell: the yard scene is due on entering the yard (slice 3.26)
 
 func _run() -> void:

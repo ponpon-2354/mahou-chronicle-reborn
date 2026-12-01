@@ -213,14 +213,14 @@ func _exam_turn() -> void:
 	var hurt: Array = core.party.filter(func(p): return int(p.hp) > 0 and float(p.hp) / float(p.max_hp) < 0.55)
 	hurt.sort_custom(func(a, b): return int(a.hp) < int(b.hp))
 	var wanted: Array = []
-	if not hurt.is_empty(): wanted.append(["spell.heal_high", hurt[0]])
+	if hurt.size() >= 2: wanted.append(["spell.heal_circle", null])
 	if not hurt.is_empty(): wanted.append(["spell.heal", hurt[0]])
 	var down: Dictionary = foe.get("mod_down", {})
-	if not down.has("defense"): wanted.append(["spell.armor_break", null])
+	if not down.has("mdef"): wanted.append(["spell.armor_break", null])
 	if float(down.get("attack", 1.0)) > 0.7: wanted.append(["spell.power_down", null])
 	if not core.party[0].get("mod_up", {}).has("defense"): wanted.append(["spell.protect", null])
 	if float(down.get("attack", 1.0)) > 0.75: wanted.append(["spell.mirage", null])
-	for attack_spell in ["spell.ice_needle", "spell.wind_bird", "spell.aqua"]: wanted.append([attack_spell, null])
+	for attack_spell in ["spell.ice_needle", "spell.thunder", "spell.wind_bird", "spell.aqua"]: wanted.append([attack_spell, null])
 	for pair in wanted:
 		if not actor.spells.has(pair[0]): continue
 		var record := DataDB.get_record(pair[0])
@@ -287,7 +287,7 @@ func _free_period() -> void:
 			await _visit("bath_lobby", Vector2i(10, 9))
 			await _visit("an2_shop", Vector2i(31, 17))
 	_check("the four companion events were played on the way", ["ben_ev1", "ben_ev2", "chloe_ev1", "chloe_ev2"].all(func(f): return _flag("ch01." + f)))
-	_check("Ben knows six spells and Chloe five", GameState.data.party[1].spells.size() == 6 and GameState.data.party[2].spells.size() == 5)
+	_check("Ben and Chloe know six spells each", GameState.data.party[1].spells.size() == 6 and GameState.data.party[2].spells.size() == 6)
 	_check("with classes and companions done, only the quests are left: no assembly yet (%s)" % summary.call(), summary.call() == "大きな目的：授業6/6・依頼0/3・仲間4/4" and not _flag("ch01.exam_announced") and not main.runner.active)
 	# the kills, fought through the battle window in the cave
 	await _visit("cave", Vector2i(1, 26))

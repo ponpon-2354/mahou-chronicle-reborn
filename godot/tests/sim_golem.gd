@@ -7,10 +7,10 @@ extends SceneTree
 #           "swing" plain attacks only, herbs when someone is low: no magic at all.
 const Battle = preload("res://scripts/core/battle_core.gd")
 const State = preload("res://scripts/core/game_state.gd")
-const ELECTIVES := ["spell.aqua", "spell.wind_bird", "spell.shield", "spell.soften", "spell.mana_share", "spell.foresight", "spell.mirage", "spell.power_up"]
+const ELECTIVES := ["spell.aqua", "spell.wind_bird", "spell.shield", "spell.soften", "spell.mana_share", "spell.foresight", "spell.mirage", "spell.boost"]
 const FIRE := "spell.fire_1"
-const BEN := [FIRE, "spell.heal", "spell.cheer", "spell.protect", "spell.heal_high", "spell.heal_circle"]
-const CHLOE := [FIRE, "spell.ice_needle", "spell.slow", "spell.power_down", "spell.armor_break"]
+const BEN := [FIRE, "spell.heal", "spell.boost", "spell.protect", "spell.heal_circle", "spell.multi_boost"]
+const CHLOE := [FIRE, "spell.ice_needle", "spell.slow", "spell.power_down", "spell.armor_break", "spell.thunder"]
 # Herbs carried: 3 at the start, 2 from the practical and a few from quest rewards or the shop. 0 and 12 are shown too.
 const HERBS := 5
 const TRIALS := 40 # for each of the 28 choices
@@ -152,7 +152,7 @@ func _adds(id: String, targets: Array) -> bool:
 func _expected(core, actor: Dictionary, foe: Dictionary, id: String) -> float:
 	var magic := id != ""
 	var power := float(actor.attack)
-	if magic: power = float(spells[id].power) + floorf(maxf(0.0, float(actor.magic) - 10.0) * float(spells[id].magic_coef))
+	if magic: power = float(spells[id].power) + floorf(maxf(0.0, Battle.stat_of(actor, "magic") - 10.0) * float(spells[id].magic_coef))
 	var element := str(spells[id].element) if magic else "physical"
 	var multiplier := 1.0 if magic else Battle.stat_of(actor, "attack") # as BattleCore (slice 3.26)
 	return maxf(1.0, roundf(power * multiplier) - Battle.stat_of(foe, "defense" if element == "physical" else "mdef"))
@@ -162,7 +162,7 @@ func _strike(core, actor: Dictionary, foe: Dictionary, with_magic: bool) -> Dict
 	var damage := _expected(core, actor, foe, "")
 	if with_magic:
 		for id in actor.spells:
-			if not str(spells[id].element) in ["fire", "water", "wind", "ice"] or not _can(actor, id): continue
+			if not str(spells[id].element) in ["fire", "water", "wind", "ice", "thunder"] or not _can(actor, id): continue
 			var d := _expected(core, actor, foe, id)
 			if d > damage: damage = d; best = id
 	if best == "": return {"type": "attack", "target_id": foe.id, "power": actor.attack, "element": "physical"}
@@ -178,14 +178,13 @@ func _choose(core, id: String, policy: String, herbs: int) -> Dictionary:
 	if not low.is_empty() and policy != "swing":
 		var hurt: Array = allies.filter(func(p): return int(p.max_hp) - int(p.hp) >= 12)
 		if policy == "plan" and hurt.size() >= 2 and _can(actor, "spell.heal_circle"): return _cast(actor, "spell.heal_circle")
-		if policy == "plan" and int(low[0].max_hp) - int(low[0].hp) >= 28 and _can(actor, "spell.heal_high"): return _cast(actor, "spell.heal_high", low[0].id)
 		if _can(actor, "spell.heal"): return _cast(actor, "spell.heal", low[0].id)
 	# a herb for someone close to falling (the next blow or two)
 	if herbs > 0 and not low.is_empty() and (float(low[0].hp) / float(low[0].max_hp) < 0.35 or falls.call(low[0])):
 		return {"type": "item", "target_id": low[0].id, "power": herb_power, "element": "heal"}
 	if policy == "plan":
 		# Ben and Chloe set up first; the hero adds what the others have not made stronger.
-		var order: Array = ["spell.armor_break", "spell.power_down", "spell.protect"] if id != "student.0" else ["spell.mirage", "spell.shield", "spell.soften", "spell.foresight", "spell.power_up"]
+		var order: Array = ["spell.armor_break", "spell.power_down", "spell.protect", "spell.multi_boost"] if id != "student.0" else ["spell.mirage", "spell.shield", "spell.soften", "spell.foresight", "spell.boost"]
 		for spell_id in order:
 			if not _can(actor, spell_id): continue
 			var spec: Dictionary = spells[spell_id]
@@ -193,7 +192,7 @@ func _choose(core, id: String, policy: String, herbs: int) -> Dictionary:
 			if _adds(spell_id, targets): return _cast(actor, spell_id, "" if spec.target in ["all_allies", "self"] else targets[0].id)
 		if id == "student.1":
 			for friend in [core.party[0], core.party[2]]:
-				if int(friend.hp) > 0 and _can(actor, "spell.cheer") and _adds("spell.cheer", [friend]) and int(actor.mp) >= 20: return _cast(actor, "spell.cheer", friend.id)
+				if int(friend.hp) > 0 and _can(actor, "spell.boost") and _adds("spell.boost", [friend]) and int(actor.mp) >= 20: return _cast(actor, "spell.boost", friend.id)
 			# Ben keeps his magic for healing
 			return _strike(core, actor, foe, int(actor.mp) >= 24)
 		if _can(actor, "spell.mana_share"):

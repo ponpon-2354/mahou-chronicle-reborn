@@ -2,7 +2,7 @@ extends Node2D
 # Small spell effects drawn in code. They work in any canvas space: the field map (lesson, ceremony) and the
 # battle stage. Each one frees itself; the returned tween finishes with it.
 const SELF := "res://scripts/ui/spell_fx.gd"
-const SECONDS := {"fireball": 0.8, "iceball": 0.8, "windball": 0.8, "lights": 2.2, "smoke": 0.8, "heal": 1.2, "aura": 1.1}
+const SECONDS := {"fireball": 0.8, "iceball": 0.8, "windball": 0.8, "lights": 2.2, "smoke": 0.8, "heal": 1.2, "aura": 1.1, "thunder": 0.8}
 # The aura of a stat change: raised is warm and rises, lowered is cool and sinks. A negative strength lowers.
 # Colours: glow, rings, lights.
 const AURA_UP := [Color(1.0, 0.62, 0.12), Color(1.0, 0.8, 0.3), Color(1.0, 0.95, 0.65)]
@@ -38,6 +38,7 @@ static func play(parent: Node, effect: String, start: Vector2, goal: Vector2, st
 func _draw() -> void:
 	match kind:
 		"fireball", "iceball", "windball": _draw_ball()
+		"thunder": _draw_thunder()
 		"lights": _draw_lights()
 		"smoke": _draw_smoke()
 		"heal": _draw_heal()
@@ -63,6 +64,31 @@ func _draw_ball() -> void:
 		for i in range(10):
 			var d := Vector2.from_angle(TAU * i / 10.0)
 			draw_circle(to + d * (4.0 + 18.0 * t) * power, 2.5 * fade * power, Color(c[5], fade))
+
+# A spark gathers at the caster; then a jagged bolt drops on the target and bursts there (same timing as a ball,
+# so the blow lands at IMPACT).
+func _draw_thunder() -> void:
+	if progress < IMPACT:
+		var gather := clampf(progress / 0.3, 0.2, 1.0) * clampf((IMPACT - progress) / 0.3, 0.0, 1.0)
+		draw_circle(from, 7.0 * gather * power, Color(1.0, 0.9, 0.2, 0.45))
+		draw_circle(from, 3.0 * gather * power, Color(1.0, 1.0, 0.85))
+	var strike := clampf((progress - 0.45) / (IMPACT - 0.45), 0.0, 1.0)
+	if strike <= 0.0: return
+	var fade := clampf((1.0 - progress) / (1.0 - IMPACT), 0.0, 1.0)
+	var top := to + Vector2(0, -70.0 * power)
+	var points := PackedVector2Array([top])
+	for i in range(1, 7):
+		var t := strike * i / 6.0
+		var side := 0.0 if i == 6 else (7.0 if i % 2 == 0 else -7.0) * power
+		points.append(top.lerp(to, t) + Vector2(side, 0))
+	draw_polyline(points, Color(1.0, 0.85, 0.15, 0.6 * fade), 5.0 * power)
+	draw_polyline(points, Color(1.0, 1.0, 0.85, fade), 2.0 * power)
+	if progress >= IMPACT:
+		var t := (progress - IMPACT) / (1.0 - IMPACT)
+		draw_circle(to, (5.0 + 9.0 * t) * power, Color(1.0, 0.92, 0.3, 0.5 * fade))
+		for i in range(8):
+			var d := Vector2.from_angle(TAU * i / 8.0 + 0.4)
+			draw_line(to + d * (5.0 + 12.0 * t) * power, to + d * (9.0 + 18.0 * t) * power, Color(1.0, 0.97, 0.6, fade), 1.5 * power)
 
 # A flame at `from` that breaks into lights, which drift up and spread toward `to`.
 func _draw_lights() -> void:

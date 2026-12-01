@@ -28,7 +28,7 @@ static func spell_command(record: Dictionary) -> Dictionary:
 		if record.has(key): command[key] = record[key]
 	return command
 
-# Who a command is aimed at: "single" (one foe), "ally", "all_allies" or "self". A spell says so itself
+# Who a command is aimed at: "single" (one foe), "all" (every foe), "ally", "all_allies" or "self". A spell says so itself
 # (`target`); attacks, items and bare commands follow from their type and element.
 static func aim_of(command: Dictionary) -> String:
 	var typ := str(command.get("type", "attack"))
@@ -46,6 +46,7 @@ static func stat_of(actor: Dictionary, stat: String) -> float:
 	if stat == "attack":
 		return float(up.get(stat, 1.0)) * float(down.get(stat, 1.0))
 	var base := float(actor.get("mdef", actor.get("defense", 0)) if stat == "mdef" else actor.get(stat, 0))
+	if stat == "magic": base = float(State.magic_of(actor)) # saves without "magic": it follows from the level
 	var value := base + float(up.get(stat, 0.0)) + float(down.get(stat, 0.0))
 	return value if stat == "speed" else maxf(0.0, value)
 
@@ -150,6 +151,10 @@ func _resolve_action(actor: Dictionary, command: Dictionary, events: Array) -> v
 		targets = [actor]
 	elif aim == "all_allies":
 		targets = _living(actor.get("is_enemy", false))
+	elif aim == "all":
+		targets = _living(not actor.get("is_enemy", false))
+		if targets.is_empty():
+			return
 	else:
 		var candidates = _living(actor.get("is_enemy", false) == is_friendly)
 		if shares_mp:
@@ -182,7 +187,7 @@ func _resolve_action(actor: Dictionary, command: Dictionary, events: Array) -> v
 			events.append({"type": "restore_mp", "actor_id": actor.id, "target_id": target.id, "amount": mp_amount})
 		elif is_friendly:
 			# every target gets its own roll
-			var rolled := heal_roll(command, State.magic_of(actor), rng)
+			var rolled := heal_roll(command, int(stat_of(actor, "magic")), rng)
 			var amount = maxi(0, mini(rolled, int(target.max_hp) - int(target.hp)))
 			target.hp += amount
 			events.append({"type": "heal", "actor_id": actor.id, "target_id": target.id, "amount": amount})
@@ -195,7 +200,7 @@ func _deal_damage(actor: Dictionary, target: Dictionary, command: Dictionary, ev
 	var power := float(command.get("power", actor.get("attack", 1)))
 	# A spell with a magic coefficient grows with the caster's magic, by the same rule as healing.
 	if typ == "spell" and command.has("magic_coef"):
-		power = float(heal_roll(command, State.magic_of(actor), rng))
+		power = float(heal_roll(command, int(stat_of(actor, "magic")), rng))
 	var defense = int(stat_of(target, "mdef" if element != "physical" else "defense"))
 	# A spell is its power (with the magic bonus) minus magic defense: the attack multiplier is for blows (slice 3.26).
 	var multiplier := 1.0 if typ == "spell" else stat_of(actor, "attack")

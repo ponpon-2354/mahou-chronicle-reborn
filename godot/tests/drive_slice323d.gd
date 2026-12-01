@@ -423,7 +423,7 @@ func _all_text() -> String:
 func _screens() -> void:
 	var state := {"flags": _taken(["element", "summon", "stars"]).merged({"ch01.ben_ev1": true}), "quests": _reported(["quest.ch01.sub02"])}
 	await _set_up(state, "m1_lobby", Vector2i(15, 20))
-	GameState.data.party[1].spells = ["spell.fire_1", "spell.heal", "spell.cheer", "spell.protect"]
+	GameState.data.party[1].spells = ["spell.fire_1", "spell.heal", "spell.boost", "spell.protect"]
 	main.show_menu()
 	await _wait(0.3)
 	var text := _all_text()
@@ -434,7 +434,7 @@ func _screens() -> void:
 	_button(main.dialogue_box, "目的").pressed.emit()
 	await _wait(0.4)
 	text = _all_text()
-	var want := ["【大きな目的】学期末試験にそなえる", "・授業を6つ選んで呪文を習得する（現在 3/6）", "・サブクエストを3つクリアする（現在 1/3）", "・ベンの呪文をそろえる（現在 4/6）", "・クロエの呪文をそろえる（現在 1/5）",
+	var want := ["【大きな目的】学期末試験にそなえる", "・授業を6つ選んで呪文を習得する（現在 3/6）", "・サブクエストを3つクリアする（現在 1/3）", "・ベンの呪文をそろえる（現在 4/6）", "・クロエの呪文をそろえる（現在 1/6）",
 		"ベンが大浴場の休憩所で待っている。", "クロエが温室で待っている。", "あと3つ選べる"]
 	var missing: Array = want.filter(func(w): return not text.contains(w))
 	_check("goal screen: the four goals and who is waiting %s" % [missing], missing.is_empty())

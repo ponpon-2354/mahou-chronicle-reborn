@@ -48,6 +48,9 @@
         },
         "speed": {
           "type": "number"
+        },
+        "magic": {
+          "type": "number"
         }
       }
     },

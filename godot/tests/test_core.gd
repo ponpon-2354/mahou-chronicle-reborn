@@ -187,14 +187,15 @@ func _stat(actor: Dictionary, stat: String) -> float:
 func _spell_checks() -> void:
 	for record in _records("res://data/spells/basics.json"): _spells[record.id] = record
 	var texts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text/ja.json"))
-	_check("spells: 19 records, each with a description text", _spells.size() == 19 and _spells.values().all(func(r): return texts.has(r.description_key)))
+	_check("spells: 22 records, each with a description text", _spells.size() == 22 and _spells.values().all(func(r): return texts.has(r.description_key)))
 	# the table of design section 4: [mp, element, target, mods]
 	var table := {
-		"spell.wind_bird":[5,"wind","single",{}], "spell.shield":[4,"buff","ally",{"defense":3,"mdef":3}], "spell.soften":[4,"debuff","single",{"defense":-3}],
+		"spell.wind_bird":[3,"wind","single",{}], "spell.shield":[4,"buff","ally",{"defense":3,"mdef":3}], "spell.soften":[4,"debuff","single",{"defense":-3}],
 		"spell.mana_share":[8,"restore_mp","ally",{}], "spell.foresight":[5,"buff","all_allies",{"speed":4,"defense":1}], "spell.mirage":[5,"debuff","single",{"attack":0.75}],
 		"spell.cheer":[4,"buff","ally",{"attack":1.3}], "spell.protect":[6,"buff","all_allies",{"defense":2}], "spell.heal_high":[8,"heal","ally",{}],
-		"spell.heal_circle":[9,"heal","all_allies",{}], "spell.ice_needle":[5,"ice","single",{}], "spell.slow":[3,"debuff","single",{"speed":-4}],
-		"spell.power_down":[5,"debuff","single",{"attack":0.7}], "spell.armor_break":[6,"debuff","single",{"defense":-4,"mdef":-2}]}
+		"spell.heal_circle":[9,"heal","all_allies",{}], "spell.ice_needle":[3,"ice","single",{}], "spell.slow":[3,"debuff","single",{"speed":-4}],
+		"spell.power_down":[5,"debuff","single",{"attack":0.7}], "spell.armor_break":[4,"debuff","single",{"mdef":-3}],
+		"spell.thunder":[5,"thunder","all",{}], "spell.boost":[4,"buff","ally",{"magic":8}], "spell.multi_boost":[4,"buff","all_allies",{"magic":4}]}
 	for id in table:
 		var row: Array = table[id]
 		var r: Dictionary = _spells.get(id, {})
@@ -278,14 +279,14 @@ func _spell_checks() -> void:
 	_cast(core, "p0", "spell.soften", "e1")
 	_check("soften: defense never goes below 0", _stat(core.enemies[0], "defense") == 0 and _hit(core, "p0", {"type":"attack","target_id":"e1","power":16}) == 16)
 	_cast(core, "p2", "spell.armor_break", "e1")
-	_check("armor break: magic defense never below 0 either", _stat(core.enemies[0], "mdef") == 0 and _spell_hit(core, "spell.fire_1") == 10)
+	_check("resist down: magic defense never below 0 either", _stat(core.enemies[0], "mdef") == 0 and _spell_hit(core, "spell.fire_1") == 10)
 	core = _battle(golem)
 	_cast(core, "p2", "spell.armor_break", "e1")
 	_cast(core, "p0", "spell.soften", "e1")
 	var broken := [_hit(core, "p0", {"type":"attack","target_id":"e1","power":16}), _spell_hit(core, "spell.ice_needle")]
-	_check("armor break + soften: only the stronger -4 (attack 15, ice 13; got %s)" % str(broken), broken == [15, 13])
+	_check("resist down lowers magic defense only, weak the defense only (attack 14, ice 14; got %s)" % str(broken), broken == [14, 14] and _stat(core.enemies[0], "defense") == 2 and _stat(core.enemies[0], "mdef") == 0)
 	core.enemies[0].mod_up = {"defense":3.0}
-	_check("raised and lowered are kept apart and both apply (5 + 3 - 4 = 4)", _stat(core.enemies[0], "defense") == 4)
+	_check("raised and lowered are kept apart and both apply (5 + 3 - 3 = 5)", _stat(core.enemies[0], "defense") == 5)
 	core = _battle({"speed":11})
 	var first: Array = core.turn_order.duplicate()
 	_cast(core, "p0", "spell.slow", "e1")
@@ -320,7 +321,59 @@ func _spell_checks() -> void:
 	item_core.act("p0", {"type":"item","target_id":"p0","power":12,"element":"restore_mp"})
 	_check("an MP item still works on its user", item_core.party[0].mp == 12)
 
+	_boost_checks()
+	_thunder_checks()
+	_old_save_checks()
+
 	var field = load(FieldCommandPath)
 	var usable: Array = _spells.keys().filter(func(id): return field.field_usable(_spells[id]))
 	usable.sort()
 	_check("field: exactly the three healing spells are usable", usable == ["spell.heal", "spell.heal_circle", "spell.heal_high"])
+
+# ---- slice 3.27: boost, thunder, old saves ----
+
+func _boost_checks() -> void:
+	var core = _battle()
+	var before := _spell_hit(core, "spell.fire_1")
+	var events := _cast(core, "p1", "spell.boost", "p0")
+	var after := _spell_hit(core, "spell.fire_1")
+	_check("boost: one ally's magic 14 -> 22", events[0].type == "buff" and events[0].stats == ["magic"] and _stat(core.party[0], "magic") == 22 and _stat(core.party[1], "magic") == 14 and core.party[1].mp == 48)
+	_check("boost raises spell damage (fire %d -> %d, want 7 -> 13)" % [before, after], [before, after] == [7, 13])
+	_check("boost leaves plain attacks and the stored magic alone", _hit(core, "p0", {"type":"attack","target_id":"e1","power":16}) == 11 and core.party[0].magic == 14)
+	_cast(core, "p1", "spell.multi_boost")
+	_check("multi boost: everyone +4, the stronger +8 stays", _stat(core.party[0], "magic") == 22 and _stat(core.party[1], "magic") == 18 and _stat(core.party[2], "magic") == 18)
+	var low := 999; var high := 0
+	core.party[0].mp = 5000
+	for i in 600:
+		core.party[1].hp = 1
+		var healed: int = _cast(core, "p0", "spell.heal", "p1")[0].amount
+		low = mini(low, healed); high = maxi(high, healed)
+	_check("boosted magic also raises healing in battle (27..37; got %d..%d)" % [low, high], [low, high] == [27, 37])
+	var again = BattleCoreScript.new()
+	again.setup(core.party, [core.enemies[0]], 1)
+	_check("boost ends with the battle", _stat(again.party[0], "magic") == 14)
+	core = _battle()
+	core.party[0].erase("magic") # a save from before slice 3.22: magic follows from the level
+	_cast(core, "p1", "spell.boost", "p0")
+	_check("boost on a member without a magic field adds to the level value", _stat(core.party[0], "magic") == 22)
+
+func _thunder_checks() -> void:
+	var command: Dictionary = BattleCoreScript.spell_command(_spells["spell.thunder"])
+	_check("thunder: aimed at all foes", BattleCoreScript.aim_of(command) == "all")
+	var core = BattleCoreScript.new()
+	var foes: Array = []
+	for i in 3: foes.append({"id":"e%d" % i, "hp":500 if i < 2 else 0, "max_hp":500, "attack":1, "defense":0, "mdef":i, "speed":1, "is_enemy":true})
+	core.setup([{"id":"p0", "level":5, "magic":14, "hp":50, "max_hp":50, "mp":20, "attack":1, "defense":0, "speed":9, "is_enemy":false}], foes, 1)
+	var events: Array = core.act("p0", command)
+	var hit: Array = events.filter(func(e): return e.type == "damage")
+	_check("thunder: every living foe is hit once, the party is not, 5 MP once", hit.map(func(e): return e.target_id) == ["e0", "e1"]
+		and hit.map(func(e): return e.amount) == [14, 13] and core.party[0].hp == 50 and core.party[0].mp == 15)
+	for foe in core.enemies: foe.hp = mini(foe.hp, 3)
+	events = core.act("p0", command)
+	_check("thunder can fell every foe at once: one victory", events.filter(func(e): return e.type == "defeat").size() == 2 and events.filter(func(e): return e.type == "victory").size() == 1)
+
+func _old_save_checks() -> void:
+	var state = GameStateScript.new()
+	state.party = [{"id":"student.one", "level":3, "exp":0, "hp":10, "mp":9, "spells":["spell.cheer", "spell.heal_high", "spell.no_such_spell"]}]
+	var loaded = GameStateScript.new()
+	_check("a save with dropped or unknown spell ids loads and keeps them", loaded.from_dict(JSON.parse_string(JSON.stringify(state.to_dict()))) and loaded.party[0].spells == state.party[0].spells)
