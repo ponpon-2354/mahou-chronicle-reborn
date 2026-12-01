@@ -3,6 +3,10 @@ class_name BattleCore
 
 const State = preload("res://scripts/core/game_state.gd")
 
+# Mages are weak with a staff (slice 3.29): what a party member's plain attack gets past the defense is scaled so that
+# it does about 0.7 of Fire on a plain early enemy. Enemy blows and spells are not scaled (tests/sim_slice326.gd).
+const PARTY_ATTACK_SCALE := 0.37
+
 var party: Array = []
 var enemies: Array = []
 var rng := RandomNumberGenerator.new()
@@ -26,6 +30,7 @@ static func spell_command(record: Dictionary) -> Dictionary:
 	var command := {"type": "spell", "target_id": "", "power": record.get("power", 12), "element": str(record.get("element", "fire")), "mp_cost": int(record.get("mp_cost", 0))}
 	for key in ["target", "mods", "power_max", "magic_base", "magic_coef"]:
 		if record.has(key): command[key] = record[key]
+	command["spell_id"] = str(record.get("id", "")) # the screen picks the look of the cast by it
 	return command
 
 # Who a command is aimed at: "single" (one foe), "all" (every foe), "ally", "all_allies" or "self". A spell says so itself
@@ -184,13 +189,13 @@ func _resolve_action(actor: Dictionary, command: Dictionary, events: Array) -> v
 		if element == "restore_mp":
 			var mp_amount = maxi(0, mini(int(command.get("power", 10)), int(target.get("max_mp", target.get("mp", 0))) - int(target.get("mp", 0))))
 			target.mp += mp_amount
-			events.append({"type": "restore_mp", "actor_id": actor.id, "target_id": target.id, "amount": mp_amount})
+			events.append({"type": "restore_mp", "actor_id": actor.id, "target_id": target.id, "amount": mp_amount, "action": typ})
 		elif is_friendly:
 			# every target gets its own roll
 			var rolled := heal_roll(command, int(stat_of(actor, "magic")), rng)
 			var amount = maxi(0, mini(rolled, int(target.max_hp) - int(target.hp)))
 			target.hp += amount
-			events.append({"type": "heal", "actor_id": actor.id, "target_id": target.id, "amount": amount})
+			events.append({"type": "heal", "actor_id": actor.id, "target_id": target.id, "amount": amount, "action": typ})
 		else:
 			_deal_damage(actor, target, command, events)
 
@@ -206,7 +211,8 @@ func _deal_damage(actor: Dictionary, target: Dictionary, command: Dictionary, ev
 	var multiplier := 1.0 if typ == "spell" else stat_of(actor, "attack")
 	var raw = roundi(power * multiplier) - defense
 	var resistance = float(target.get("resistances", {}).get(element, 1.0))
-	var amount = max(1, roundi(max(0, raw) * resistance * (1.0 - float(target.get("guard_rate", 0.0)))))
+	var scale := PARTY_ATTACK_SCALE if typ == "attack" and element == "physical" and not actor.get("is_enemy", false) else 1.0
+	var amount = max(1, roundi(max(0, raw) * scale * resistance * (1.0 - float(target.get("guard_rate", 0.0)))))
 	target.hp = max(0, int(target.hp) - amount)
 	events.append({"type": "damage", "actor_id": actor.id, "target_id": target.id, "amount": amount, "element": element, "action": typ})
 	if target.hp == 0:
@@ -231,7 +237,8 @@ func _apply_mods(actor: Dictionary, targets: Array, command: Dictionary, aim: St
 			table[stat] = strongest
 			target[side] = table
 	events.append({"type": "debuff" if element == "debuff" else "buff", "actor_id": actor.id, "target_id": targets[0].id,
-		"target_ids": targets.map(func(t): return str(t.id)), "stats": mods.keys(), "aim": aim, "changed": changed})
+		"target_ids": targets.map(func(t): return str(t.id)), "stats": mods.keys(), "aim": aim, "changed": changed,
+		"spell_id": str(command.get("spell_id", ""))})
 
 func _find(actor_id: String) -> Dictionary:
 	for actor in _combatants:

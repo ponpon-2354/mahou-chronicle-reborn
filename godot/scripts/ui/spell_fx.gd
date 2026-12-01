@@ -2,32 +2,47 @@ extends Node2D
 # Small spell effects drawn in code. They work in any canvas space: the field map (lesson, ceremony) and the
 # battle stage. Each one frees itself; the returned tween finishes with it.
 const SELF := "res://scripts/ui/spell_fx.gd"
-const SECONDS := {"fireball": 0.8, "iceball": 0.8, "windball": 0.8, "lights": 2.2, "smoke": 0.8, "heal": 1.2, "aura": 1.1, "thunder": 0.8}
+const SECONDS := {"fireball": 0.8, "iceball": 0.8, "windblade": 0.8, "waterball": 0.8, "mana": 0.8, "lights": 2.2, "smoke": 0.8, "heal": 1.2, "aura": 1.1, "thunder": 0.8}
 # The aura of a stat change: raised is warm and rises, lowered is cool and sinks. A negative strength lowers.
 # Colours: glow, rings, lights.
 const AURA_UP := [Color(1.0, 0.62, 0.12), Color(1.0, 0.8, 0.3), Color(1.0, 0.95, 0.65)]
 const AURA_DOWN := [Color(0.25, 0.45, 1.0), Color(0.45, 0.7, 1.0), Color(0.82, 0.92, 1.0)]
+# The stat spells of the battle share the aura; each has its own colours (glow, rings, lights). A raising one still
+# rises and a lowering one sinks. "ward" adds a barrier around the target; every lowering spell dims it first.
+const SPELL_AURAS := {
+	"spell.boost": {"colors": [Color(0.75, 0.3, 1.0), Color(0.85, 0.5, 1.0), Color(1.0, 0.88, 1.0)]},
+	"spell.multi_boost": {"colors": [Color(1.0, 0.3, 0.65), Color(1.0, 0.55, 0.8), Color(1.0, 0.9, 0.95)]},
+	"spell.shield": {"colors": [Color(0.2, 0.8, 0.95), Color(0.45, 0.95, 1.0), Color(0.9, 1.0, 1.0)], "ward": true},
+	"spell.foresight": {"colors": [Color(0.55, 1.0, 0.2), Color(0.75, 1.0, 0.4), Color(0.96, 1.0, 0.82)]},
+	"spell.protect": {"colors": [Color(1.0, 0.62, 0.12), Color(1.0, 0.8, 0.3), Color(1.0, 0.95, 0.65)], "ward": true},
+	"spell.soften": {"colors": [Color(0.75, 0.15, 0.2), Color(1.0, 0.38, 0.35), Color(1.0, 0.75, 0.7)]},
+	"spell.mirage": {"colors": [Color(0.5, 0.5, 0.65), Color(0.74, 0.72, 0.9), Color(0.93, 0.92, 1.0)]},
+	"spell.slow": {"colors": [Color(0.2, 0.35, 0.9), Color(0.4, 0.62, 1.0), Color(0.8, 0.9, 1.0)]},
+	"spell.power_down": {"colors": [Color(0.55, 0.1, 0.6), Color(0.84, 0.3, 0.9), Color(0.96, 0.76, 1.0)]},
+	"spell.armor_break": {"colors": [Color(0.05, 0.52, 0.45), Color(0.2, 0.82, 0.68), Color(0.74, 1.0, 0.92)]}}
 
 const IMPACT := 0.7 # share of the fireball's time at which the ball reaches its target
-# The flying spells share one shape; only the colours differ: trail, glow, body, core, burst, sparks.
+# The thrown spells share one shape; only the colours differ: trail, glow, body, core, burst, sparks.
 const BALLS := {
 	"fireball": [Color(1.0, 0.45, 0.1), Color(1.0, 0.35, 0.05), Color(1.0, 0.6, 0.1), Color(1.0, 0.95, 0.6), Color(1.0, 0.55, 0.1), Color(1.0, 0.8, 0.25)],
 	"iceball": [Color(0.45, 0.75, 1.0), Color(0.35, 0.65, 1.0), Color(0.65, 0.9, 1.0), Color(0.95, 1.0, 1.0), Color(0.55, 0.82, 1.0), Color(0.82, 0.96, 1.0)],
-	"windball": [Color(0.35, 0.85, 0.5), Color(0.25, 0.75, 0.4), Color(0.6, 0.95, 0.65), Color(0.95, 1.0, 0.9), Color(0.45, 0.9, 0.55), Color(0.78, 1.0, 0.75)]}
+	"waterball": [Color(0.15, 0.4, 0.95), Color(0.1, 0.3, 0.9), Color(0.2, 0.55, 1.0), Color(0.75, 0.92, 1.0), Color(0.2, 0.5, 1.0), Color(0.5, 0.78, 1.0)]}
 
 var kind := "fireball"
 var from := Vector2.ZERO
 var to := Vector2.ZERO
 var power := 1.0
+var look: Dictionary = {} # an entry of SPELL_AURAS; empty: the plain aura
 var progress := 0.0:
 	set(value):
 		progress = value
 		queue_redraw()
 
-static func play(parent: Node, effect: String, start: Vector2, goal: Vector2, strength := 1.0, seconds := -1.0) -> Tween:
+static func play(parent: Node, effect: String, start: Vector2, goal: Vector2, strength := 1.0, seconds := -1.0, spell := "") -> Tween:
 	var fx: Node2D = load(SELF).new()
 	fx.name = "SpellFx"
 	fx.kind = effect; fx.from = start; fx.to = goal; fx.power = strength
+	fx.look = SPELL_AURAS.get(spell, {})
 	fx.z_index = 20
 	parent.add_child(fx)
 	var tween := fx.create_tween()
@@ -37,7 +52,9 @@ static func play(parent: Node, effect: String, start: Vector2, goal: Vector2, st
 
 func _draw() -> void:
 	match kind:
-		"fireball", "iceball", "windball": _draw_ball()
+		"fireball", "iceball", "waterball": _draw_ball()
+		"windblade": _draw_wind()
+		"mana": _draw_mana()
 		"thunder": _draw_thunder()
 		"lights": _draw_lights()
 		"smoke": _draw_smoke()
@@ -63,7 +80,61 @@ func _draw_ball() -> void:
 		draw_circle(to, (5.0 + 8.0 * t) * power, Color(c[4], 0.5 * fade))
 		for i in range(10):
 			var d := Vector2.from_angle(TAU * i / 10.0)
-			draw_circle(to + d * (4.0 + 18.0 * t) * power, 2.5 * fade * power, Color(c[5], fade))
+			var fall := Vector2(0, 16.0 * t * t * power) if kind == "waterball" else Vector2.ZERO # drops splash and fall
+			draw_circle(to + d * (4.0 + 18.0 * t) * power + fall, 2.5 * fade * power, Color(c[5], fade))
+		if kind == "waterball": # a crown of water and a ripple spreading under it
+			for i in range(7):
+				var way := (i - 3) / 3.0
+				var drop := to + Vector2(way * 20.0 * t, -(26.0 - 10.0 * absf(way)) * sin(t * PI * 0.9) + 6.0) * power
+				draw_line(to + Vector2(way * 5.0, 6.0) * power, drop, Color(c[2], 0.8 * fade), 2.6 * power)
+				draw_circle(drop, 2.8 * power, Color(c[3], fade))
+			draw_set_transform(to + Vector2(0, 8.0) * power, 0.0, Vector2(1.0, 0.35))
+			draw_arc(Vector2.ZERO, (6.0 + 16.0 * t) * power, 0.0, TAU, 28, Color(c[5], fade), 2.0 * power)
+			draw_set_transform(Vector2.ZERO)
+
+# Wind: three crescent blades spin from the caster to the target; there a whirlwind rises and two cuts cross.
+func _draw_wind() -> void:
+	var pale := Color(0.9, 1.0, 0.95)
+	var green := Color(0.4, 0.95, 0.65)
+	if progress < IMPACT:
+		var side := (to - from).orthogonal().normalized()
+		for i in range(3):
+			var t := clampf((progress - 0.1 - 0.07 * i) / (IMPACT - 0.24), 0.0, 1.0)
+			if t <= 0.0: continue
+			var at := from.lerp(to, t) + side * (i - 1) * 14.0 * sin(t * PI) * power
+			var turn := progress * 38.0 + i * 2.1
+			draw_arc(at, 7.0 * power, turn, turn + 3.4, 14, Color(green, 0.7), 3.5 * power)
+			draw_arc(at, 7.6 * power, turn + 0.4, turn + 3.0, 14, pale, 1.2 * power)
+	else:
+		var t := (progress - IMPACT) / (1.0 - IMPACT)
+		var fade := clampf((1.0 - t) * 1.6, 0.0, 1.0)
+		draw_circle(to, (12.0 + 8.0 * t) * power, Color(green, 0.35 * fade))
+		for i in range(5): # a funnel: narrow at the feet, wide at the top
+			var turn := t * 14.0 + i * 1.7
+			draw_set_transform(to + Vector2(sin(turn) * 2.0, 12.0 - 7.0 * i) * power, 0.0, Vector2(1.0, 0.45))
+			draw_arc(Vector2.ZERO, (6.0 + 3.5 * i) * power, turn, turn + 4.4, 22, Color(0.05, 0.5, 0.3, 0.85 * fade), 5.0 * power)
+			draw_arc(Vector2.ZERO, (6.0 + 3.5 * i) * power, turn, turn + 4.4, 22, Color(pale if i % 2 == 0 else green, fade), 2.8 * power)
+			draw_set_transform(Vector2.ZERO)
+		var cut := clampf(t * 2.5, 0.0, 1.0)
+		for way in [-1.0, 1.0]:
+			var head := Vector2(-16.0 * way, -14.0) * power
+			draw_line(to + head, to + head.lerp(-head, cut), Color(pale, fade), 2.6 * power)
+
+# Mana share: blue lights leave the caster in an arc and gather in the companion, where they arrive at IMPACT.
+func _draw_mana() -> void:
+	for i in range(14):
+		var t := clampf((progress - 0.015 * i) / (IMPACT - 0.2), 0.0, 1.0)
+		if t <= 0.0 or t >= 1.0: continue
+		var lift := Vector2(0, -(26.0 + 14.0 * sin(i * 2.3)) * sin(t * PI)) * power * 0.7
+		var at := from.lerp(to, t) + lift
+		draw_circle(at, 3.0 * power, Color(0.25, 0.5, 1.0, 0.4))
+		draw_circle(at, 1.4 * power, Color(0.82, 0.95, 1.0))
+	var leaving := clampf((0.35 - progress) / 0.2, 0.0, 1.0)
+	if leaving > 0.0: draw_circle(from, 9.0 * power, Color(0.3, 0.55, 1.0, 0.4 * leaving))
+	if progress >= IMPACT - 0.15:
+		var t := clampf((progress - IMPACT + 0.15) / (1.15 - IMPACT), 0.0, 1.0)
+		draw_circle(to, 12.0 * power, Color(0.25, 0.5, 1.0, 0.4 * (1.0 - t)))
+		draw_arc(to, (16.0 - 10.0 * t) * power, 0.0, TAU, 28, Color(0.7, 0.88, 1.0, 1.0 - t), 1.5 * power)
 
 # A spark gathers at the caster; then a jagged bolt drops on the target and bursts there (same timing as a ball,
 # so the blow lands at IMPACT).
@@ -130,11 +201,17 @@ func _draw_heal() -> void:
 # way (up when raised, down when lowered).
 func _draw_aura() -> void:
 	var raised := power >= 0.0
-	var c: Array = AURA_UP if raised else AURA_DOWN
+	var c: Array = look.get("colors", AURA_UP if raised else AURA_DOWN)
 	var size := absf(power)
 	var way := -1.0 if raised else 1.0
 	var fade := clampf(minf(progress / 0.15, (1.0 - progress) / 0.25), 0.0, 1.0)
+	if not look.is_empty() and not raised: draw_circle(to, 16.0 * size, Color(0.03, 0.0, 0.08, 0.55 * fade))
 	draw_circle(to, 12.0 * size, Color(c[0], 0.22 * fade))
+	if look.get("ward", false):
+		var hexagon := PackedVector2Array()
+		for i in range(7): hexagon.append(to + Vector2.from_angle(TAU * i / 6.0 - PI / 2.0) * (16.0 + 5.0 * clampf(1.0 - progress / 0.25, 0.0, 1.0)) * size)
+		draw_colored_polygon(hexagon.slice(0, 6), Color(c[0], 0.18 * fade))
+		draw_polyline(hexagon, Color(c[2], 0.95 * fade), 1.5 * size)
 	for i in range(3):
 		var t := fposmod(progress * 1.5 + i / 3.0, 1.0)
 		var a := fade * sin(t * PI)

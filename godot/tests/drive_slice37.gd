@@ -103,7 +103,7 @@ func _run() -> void:
 	var equipment := _find_button(main.dialogue_box, "そうび")
 	if equipment != null: equipment.pressed.emit()
 	await _wait()
-	_check("equipment shows explicit empty weapon and armor slots", _text(main.dialogue_box).contains("武器：なし") and _text(main.dialogue_box).contains("防具：なし"))
+	_check("equipment shows the student staff and robe", _text(main.dialogue_box).contains("武器：学生の杖") and _text(main.dialogue_box).contains("防具：学生のローブ"))
 	main.field_command.show_root()
 	await _wait()
 	var items := _find_button(main.dialogue_box, "どうぐ")

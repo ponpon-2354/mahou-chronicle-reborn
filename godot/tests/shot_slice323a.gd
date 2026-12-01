@@ -123,12 +123,12 @@ func _casts() -> void:
 			await _wait(0.15)
 			_press(str(main.battle_core.party[c[2]].name))
 		var events: Array = main.battle_round_events.duplicate()
-		await _wait(0.3)
+		await _wait(0.6 if c[3] == "restore_mp" else 0.3) # shared MP is told when its lights arrive (slice 3.29)
 		_check("%s: %d %s event(s), log '%s'" % [c[1], c[4], c[3], main.battle_message_label.text], events.size() == c[4] and events.all(func(e): return e.type == c[3]) and main.battle_message_label.text.contains(c[5]))
 		_check("%s: the whole line shows in the log" % c[1], _log_fits())
 		await _shot("cast_%02d" % index)
 		await _wait(1.2 * c[4])
-	for c in [[2, "アイス MP3", "iceball"], [0, "ウィンド MP3", "windball"], [0, "ファイア MP3", "fireball"], [2, "サンダー MP5", "thunder"]]:
+	for c in [[2, "アイス MP3", "iceball"], [0, "ウィンド MP3", "windblade"], [0, "ファイア MP3", "fireball"], [2, "サンダー MP5", "thunder"]]:
 		_turn(c[0]); _press(c[1])
 		await _wait(0.3)
 		var fx: Array = main.battle_stage.get_children().filter(func(n): return n.get_script() == main.SpellFx)

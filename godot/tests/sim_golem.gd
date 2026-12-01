@@ -47,6 +47,7 @@ func _initialize() -> void:
 	print("-- for comparison: a save from before the free period against the old golem (Fire, Ben's Heal)")
 	var old: Dictionary = enemies["enemy.exam_construct"]
 	for level in [4, 5]: _row("Lv%d old golem" % level, _measure(old, level, "blunt", false, HERBS))
+	for level in [4, 5, 6, 7]: _row("Lv%d old golem, swing" % level, _measure(old, level, "swing", false, HERBS))
 	if custom.is_empty():
 		_check("a planned fight is won nearly always at Lv4 to Lv7", [4, 5, 6, 7].all(func(l): return results["plan%d" % l].win >= 0.97))
 		_check("it stays winnable without a single herb at Lv5", results.plan5_0.win >= 0.9)
@@ -66,7 +67,7 @@ func _json(path: String) -> Variant:
 	return JSON.parse_string(FileAccess.get_file_as_string("res://data/" + path))
 
 func _row(label: String, r: Dictionary) -> void:
-	print("%-20s win %5.1f%%  rounds %4.1f  fallen %.2f  a hit %4.1f  herbs used %4.1f" % [label, r.win * 100.0, r.rounds, r.down, r.hit, r.herbs])
+	print("%-20s win %5.1f%%  wiped %5.1f%%  rounds %4.1f  fallen %.2f  a hit %4.1f  herbs used %4.1f" % [label, r.win * 100.0, r.wipe * 100.0, r.rounds, r.down, r.hit, r.herbs])
 
 # The party at a level, grown by the rules of GameState.grant_exp.
 func _party(level: int, hero: Array, free: bool) -> Array:
@@ -98,7 +99,7 @@ func _choices() -> Array:
 	return out
 
 func _measure(golem: Dictionary, level: int, policy: String, free: bool, herbs: int) -> Dictionary:
-	var total := {"win": 0.0, "rounds": 0.0, "down": 0.0, "hit": 0.0, "herbs": 0.0}
+	var total := {"win": 0.0, "wipe": 0.0, "rounds": 0.0, "down": 0.0, "hit": 0.0, "herbs": 0.0}
 	var hits := 0
 	var battles := 0
 	for choice in _choices():
@@ -127,10 +128,11 @@ func _measure(golem: Dictionary, level: int, policy: String, free: bool, herbs: 
 					elif e.type in ["unavailable", "no_target"]: push_error("policy chose a command that does nothing: %s %s" % [id, command])
 			battles += 1
 			total.win += 1.0 if done == "win" else 0.0
+			total.wipe += 1.0 if done == "lose" else 0.0
 			total.rounds += rounds
 			total.down += core.party.filter(func(p): return int(p.hp) <= 0).size()
 			total.herbs += herbs - stock
-	for key in ["win", "rounds", "down", "herbs"]: total[key] /= battles
+	for key in ["win", "wipe", "rounds", "down", "herbs"]: total[key] /= battles
 	total.hit /= maxi(1, hits)
 	return total
 
@@ -162,7 +164,8 @@ func _expected(core, actor: Dictionary, foe: Dictionary, id: String) -> float:
 	if magic: power = float(spells[id].power) + floorf(maxf(0.0, Battle.stat_of(actor, "magic") - 10.0) * float(spells[id].magic_coef))
 	var element := str(spells[id].element) if magic else "physical"
 	var multiplier := 1.0 if magic else Battle.stat_of(actor, "attack") # as BattleCore (slice 3.26)
-	return maxf(1.0, roundf(power * multiplier) - Battle.stat_of(foe, "defense" if element == "physical" else "mdef"))
+	var through := roundf(power * multiplier) - Battle.stat_of(foe, "defense" if element == "physical" else "mdef")
+	return maxf(1.0, through if magic else roundf(through * Battle.PARTY_ATTACK_SCALE)) # as BattleCore (slice 3.29)
 
 func _strike(core, actor: Dictionary, foe: Dictionary, with_magic: bool) -> Dictionary:
 	var best := ""

@@ -95,7 +95,7 @@ func _action_resolves_immediately() -> bool:
 	core.setup([{"id":"p1", "hp":30, "max_hp":30, "attack":10, "speed":8, "is_enemy":false}],
 		[{"id":"e1", "hp":30, "max_hp":30, "defense":0, "speed":1, "is_enemy":true}], 12345)
 	var events = core.act("p1", {"type":"attack", "target_id":"e1", "power":10})
-	return core.enemies[0].hp == 20 and events.size() == 1 and events[0].type == "damage"
+	return core.enemies[0].hp == 26 and events.size() == 1 and events[0].type == "damage"
 
 func _defend_reduces_damage() -> bool:
 	var party = [{"id":"p1", "hp":30, "max_hp":30, "mp":4, "mdef":4, "attack":1, "defense":0, "speed":2, "is_enemy":false}]
@@ -206,11 +206,15 @@ func _spell_checks() -> void:
 	var golem := {"defense":5, "mdef":3}
 	var core = _battle(golem)
 	var lv5 := [_hit(core, "p0", {"type":"attack","target_id":"e1","power":16}), _spell_hit(core, "spell.fire_1"), _spell_hit(core, "spell.aqua"), _spell_hit(core, "spell.wind_bird"), _spell_hit(core, "spell.ice_needle")]
-	_check("Lv5 against the golem: attack 11, fire 7, aqua 8, wind 10, ice 11 (got %s)" % str(lv5), lv5 == [11, 7, 8, 10, 11])
+	_check("Lv5 against the golem: attack 4, fire 7, aqua 8, wind 10, ice 11 (got %s)" % str(lv5), lv5 == [4, 7, 8, 10, 11])
 	core.party[0].magic = 10
 	_check("fire at magic 10 is its bare 8 power (8 - mdef 3 = 5)", _spell_hit(core, "spell.fire_1") == 5)
 	core.party[0].magic = 5
 	_check("magic below the base does not weaken an attack spell", _spell_hit(core, "spell.fire_1") == 5)
+
+	core = _battle(golem)
+	var blow := {"type":"attack","target_id":"p0","power":16,"element":"physical"}
+	_check("only the party's plain attacks are scaled: an enemy blow of 16 against defense 5 is 11", _enemy_hit(core, blow) == 11)
 
 	# enemy spells are written in enemy_command, without magic keys: unchanged by Q4
 	var teacher := {"traits":["teacher"], "spells":["spell.fire_1","spell.fire_2"], "magic":99, "level":50, "defense":0}
@@ -277,14 +281,14 @@ func _spell_checks() -> void:
 	_check("attack multiplier leaves attack spells alone (10 - 3 = 7)", _hit(core, "p2", BattleCoreScript.spell_command(_spells["spell.fire_1"])) == 7)
 	core = _battle({"defense":2, "mdef":1})
 	_cast(core, "p0", "spell.soften", "e1")
-	_check("soften: defense never goes below 0", _stat(core.enemies[0], "defense") == 0 and _hit(core, "p0", {"type":"attack","target_id":"e1","power":16}) == 16)
+	_check("soften: defense never goes below 0", _stat(core.enemies[0], "defense") == 0 and _hit(core, "p0", {"type":"attack","target_id":"e1","power":16}) == 6)
 	_cast(core, "p2", "spell.armor_break", "e1")
 	_check("resist down: magic defense never below 0 either", _stat(core.enemies[0], "mdef") == 0 and _spell_hit(core, "spell.fire_1") == 10)
 	core = _battle(golem)
 	_cast(core, "p2", "spell.armor_break", "e1")
 	_cast(core, "p0", "spell.soften", "e1")
 	var broken := [_hit(core, "p0", {"type":"attack","target_id":"e1","power":16}), _spell_hit(core, "spell.ice_needle")]
-	_check("resist down lowers magic defense only, weak the defense only (attack 14, ice 14; got %s)" % str(broken), broken == [14, 14] and _stat(core.enemies[0], "defense") == 2 and _stat(core.enemies[0], "mdef") == 0)
+	_check("resist down lowers magic defense only, weak the defense only (attack 5, ice 14; got %s)" % str(broken), broken == [5, 14] and _stat(core.enemies[0], "defense") == 2 and _stat(core.enemies[0], "mdef") == 0)
 	core.enemies[0].mod_up = {"defense":3.0}
 	_check("raised and lowered are kept apart and both apply (5 + 3 - 3 = 5)", _stat(core.enemies[0], "defense") == 5)
 	core = _battle({"speed":11})
@@ -339,7 +343,7 @@ func _boost_checks() -> void:
 	var after := _spell_hit(core, "spell.fire_1")
 	_check("boost: one ally's magic 14 -> 22", events[0].type == "buff" and events[0].stats == ["magic"] and _stat(core.party[0], "magic") == 22 and _stat(core.party[1], "magic") == 14 and core.party[1].mp == 48)
 	_check("boost raises spell damage (fire %d -> %d, want 7 -> 13)" % [before, after], [before, after] == [7, 13])
-	_check("boost leaves plain attacks and the stored magic alone", _hit(core, "p0", {"type":"attack","target_id":"e1","power":16}) == 11 and core.party[0].magic == 14)
+	_check("boost leaves plain attacks and the stored magic alone", _hit(core, "p0", {"type":"attack","target_id":"e1","power":16}) == 4 and core.party[0].magic == 14)
 	_cast(core, "p1", "spell.multi_boost")
 	_check("multi boost: everyone +4, the stronger +8 stays", _stat(core.party[0], "magic") == 22 and _stat(core.party[1], "magic") == 18 and _stat(core.party[2], "magic") == 18)
 	var low := 999; var high := 0

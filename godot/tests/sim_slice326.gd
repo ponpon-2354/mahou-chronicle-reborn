@@ -13,6 +13,9 @@ const TRIALS := 500
 var spells := {}
 var enemies := {}
 var failures := 0
+# How the party fights (slice 3.29): "mixed" the strongest of a swing and a spell, "magic" attack spells while the MP
+# lasts, "swing" plain attacks only (no spell at all, no Heal either).
+var policy := "mixed"
 
 func _initialize() -> void:
 	for e in _json("res://data/enemies/ch01.json"): enemies[e.id] = e
@@ -91,14 +94,15 @@ func _targets() -> void:
 
 # The strongest of a swing and the attack spells the member can pay for; Heal for someone under half HP.
 func _choose(core, actor: Dictionary, foe: Dictionary) -> Dictionary:
-	if actor.spells.has(HEAL) and int(actor.mp) >= int(spells[HEAL].mp_cost):
+	if policy != "swing" and actor.spells.has(HEAL) and int(actor.mp) >= int(spells[HEAL].mp_cost):
 		var low: Array = core.party.filter(func(p): return int(p.hp) > 0 and float(p.hp) / float(p.max_hp) < 0.5)
 		if not low.is_empty():
 			var heal := Battle.spell_command(spells[HEAL]); heal.target_id = low[0].id
 			return heal
 	var best := {"type": "attack", "target_id": foe.id, "power": actor.attack, "element": "physical"}
-	var damage := (float(actor.attack) - Battle.stat_of(foe, "defense")) * float(foe.get("resistances", {}).get("physical", 1.0))
-	for id in actor.spells:
+	var damage := (float(actor.attack) - Battle.stat_of(foe, "defense")) * Battle.PARTY_ATTACK_SCALE * float(foe.get("resistances", {}).get("physical", 1.0))
+	if policy == "magic": damage = -1.0
+	for id in (actor.spells if policy != "swing" else []):
 		if not id in ATTACKS or int(actor.mp) < int(spells[id].mp_cost): continue
 		var s: Dictionary = spells[id]
 		var value := (float(s.power) + floorf((float(actor.magic) - 10.0) * float(s.magic_coef)) - Battle.stat_of(foe, "mdef")) * float(foe.get("resistances", {}).get(s.element, 1.0))
@@ -109,7 +113,7 @@ func _choose(core, actor: Dictionary, foe: Dictionary) -> Dictionary:
 
 # One enemy, no items. Returns {win, rounds, lost (share of the party's HP)}.
 func _fight(count: int, level: int, known: Array, enemy: String, condition: Dictionary = {}) -> Dictionary:
-	var total := {"win": 0.0, "rounds": 0.0, "lost": 0.0}
+	var total := {"win": 0.0, "wipe": 0.0, "rounds": 0.0, "lost": 0.0, "mp": 0.0}
 	for t in range(TRIALS):
 		var party: Array = []
 		for i in range(count): party.append(_member(i, level, known[i]))
@@ -126,7 +130,9 @@ func _fight(count: int, level: int, known: Array, enemy: String, condition: Dict
 				if e.type == "victory": done = "win"
 				elif e.type == "defeat_party": done = "lose"
 		total.win += 1.0 if done == "win" else 0.0
+		total.wipe += 1.0 if done == "lose" else 0.0
 		total.rounds += rounds
+		for p in core.party: total.mp += float(p.max_mp - p.mp) / count
 		var hp := 0.0
 		var full := 0.0
 		for p in core.party: hp += float(p.hp); full += float(p.max_hp)
@@ -135,7 +141,7 @@ func _fight(count: int, level: int, known: Array, enemy: String, condition: Dict
 	return total
 
 func _line(label: String, r: Dictionary) -> void:
-	print("%s | 勝率 %.1f%% | %.1f ラウンド | 失ったHP %.0f%%" % [label, r.win * 100.0, r.rounds, r.lost * 100.0])
+	print("%s | 勝率 %.1f%% | 全滅率 %.1f%% | %.1f ラウンド | 失ったHP %.0f%% | 使ったMP %.1f" % [label, r.win * 100.0, r.wipe * 100.0, r.rounds, r.lost * 100.0, r.mp])
 
 func _balance() -> Dictionary:
 	var worst := {"cave": 1.0, "solo": 1.0}

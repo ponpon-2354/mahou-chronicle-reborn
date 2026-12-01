@@ -12,6 +12,8 @@ const CampusMap = preload("res://scripts/ui/campus_map.gd")
 const DQWindow = preload("res://scripts/ui/dq_window.gd")
 # Equipment data is not in the game yet: these are the slots shown, all empty.
 const EQUIP_SLOTS := ["武器", "防具"]
+# What every student carries (slice 3.29). Names only: they add nothing to attack or defense.
+const STARTING_EQUIPMENT := {"武器": "学生の杖", "防具": "学生のローブ"}
 
 var main
 var _panel: Control
@@ -302,12 +304,12 @@ func show_status() -> void:
 # ---- そうび ----
 
 func show_equipment() -> void:
-	var list := _open(["そうび", "装備データは未整備のため、現在は全員「なし」です。変更はまだできません。"], 1)
+	var list := _open(["そうび　（装備の変更はまだできません）"], 1) # one line: three members and もどる must fit
 	for index in _joined_indices():
 		var p = GameState.data.party[index]
 		var equipment: Dictionary = p.get("equipment", {})
 		_label(list, str(p.name))
-		for slot in EQUIP_SLOTS: _label(list, "  %s：%s" % [slot, str(equipment.get(slot, "なし"))])
+		for slot in EQUIP_SLOTS: _label(list, "  %s：%s" % [slot, str(equipment.get(slot, STARTING_EQUIPMENT[slot]))])
 	_button(list, "もどる", show_root)
 	_focus_first(list)
 

@@ -57,8 +57,7 @@ func _settle(choice: Variant = "") -> void: # a button prefix, or several (the f
 				await _exam_turn()
 				continue
 			if main.battle_round_events.is_empty() and _in_battle():
-				var attack := _button(main.mode_layer, "こうげき")
-				if attack != null: attack.pressed.emit()
+				await _plain_turn()
 			continue
 		if main.dialogue_box != null:
 			quiet = 0
@@ -202,6 +201,27 @@ func _shot(label: String) -> void:
 	if shot_dir == "": return
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [shot_dir, label])
+
+# Any other fight, as a player would: Heal for someone who is hurt, else Fire, and a swing only without the MP for
+# either. Swinging alone wipes the party on the way through the cave since slice 3.29.
+func _plain_turn() -> void:
+	if main.battle_changing or _button(main.mode_layer, "こうげき") == null: return
+	var core = main.battle_core
+	var actor: Dictionary = main._battle_actor(main.battle_turn_actor)
+	var hurt: Array = core.party.filter(func(p): return int(p.hp) > 0 and float(p.hp) / float(p.max_hp) < 0.5)
+	for pair in ([["spell.heal", hurt[0]]] if not hurt.is_empty() else []) + [["spell.fire_1", core.enemies[0]]]:
+		var record := DataDB.get_record(pair[0])
+		if not actor.spells.has(pair[0]) or int(actor.mp) < int(record.mp_cost): continue
+		_button(main.mode_layer, "じゅもん").pressed.emit()
+		await _wait(0.2)
+		var spell := _button(main.mode_layer, "%s MP%d" % [record.name, record.mp_cost])
+		if spell == null: return
+		spell.pressed.emit()
+		await _wait(0.2)
+		var target := _button(main.mode_layer, str(pair[1].name)) # no button when there is only one to aim at
+		if target != null: target.pressed.emit()
+		return
+	_button(main.mode_layer, "こうげき").pressed.emit()
 
 # The term exam is fought with the spells the free period taught, picked in the command window: each takes the first
 # that is wanted and can be cast. Plain attacks alone are not meant to win it (tests/sim_golem.gd).
