@@ -66,6 +66,9 @@ func _next() -> void:
 				if cmd.has("exp"):
 					var reports: Array=GameState.grant_exp(int(cmd.exp))
 					if not reports.is_empty(): waiting=true; level_up_requested.emit(reports); return
+			"rejoin":
+				var reports: Array=GameState.raise_companions(int(cmd.level))
+				if not reports.is_empty(): waiting=true; level_up_requested.emit(reports); return
 			"join":
 				var index:=int(cmd.get("member",0))
 				if index>0 and index<GameState.data.party.size():

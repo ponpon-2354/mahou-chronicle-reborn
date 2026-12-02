@@ -7,6 +7,7 @@
   {"op": "stage", "id": "assembly"},
   {"op": "gather", "hero": [15, 10], "party": [[14, 10], [16, 10]], "face": "up"},
   {"op": "fade", "to": "clear", "seconds": 0.6},
+  {"op": "rejoin", "level": 6},
   {"op": "say", "speaker": "エレナ", "text_key": "assembly.elena01"},
   {"op": "say", "speaker": "エレナ", "text_key": "assembly.elena02"},
   {"op": "say", "speaker": "エレナ", "text_key": "assembly.elena03"},
