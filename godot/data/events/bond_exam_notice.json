@@ -1,0 +1,8 @@
+[
+  {"op": "goto_area", "area": "hall_main", "spawn": [15, 14]},
+  {"op": "stage", "id": "assembly"},
+  {"op": "gather", "hero": [15, 14], "party": [[14, 14], [16, 14]], "face": "up"},
+  {"op": "say", "speaker": "", "text_key": "bond.notice_gather"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "bond.notice_date"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "bond.notice_wait"}
+]

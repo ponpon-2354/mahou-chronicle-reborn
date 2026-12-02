@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice347-tournament-20261202"
+const BUILD_ID = "slice348-bond-20261202"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
@@ -222,6 +222,9 @@ func _on_event_finished(event_id: String) -> void:
 	if event_id.begins_with("tournament_round") and GameState.data.flags.get("ch01.tournament_done",false):
 		await _fade_to("out_front",Vector2i(20,7))
 		_announce_objective()
+		return
+	if event_id=="bond_three":
+		runner.run("bond_exam_notice")
 		return
 	# After an elective event, whatever came of it, the room is quiet. The free-period announcement (in the element
 	# classroom) counts the same way, so the element class is not offered right on top of it.
