@@ -389,7 +389,8 @@ static func _dorm(cv: Canvas, reserved: Dictionary, solids: Dictionary) -> void:
 	_meadow(cv, [paved, beds], reserved, solids)
 
 # ---- 飛空艇港 (slice 3.44) ----
-# A stone apron on a cliff above the forest. The large airship floats north of it at the gangway; the three small
+# A stone apron on a cliff above the forest. The large airship floats north of it at the gangway, far too big for the
+# screen (slice 3.50: its propellers under the keel hang down to the rail); the three small
 # ones lie east of their piers to the south. The large one is named so that the departure can fly it away.
 static func _port(cv: Canvas) -> void:
 	_sky(cv)
@@ -408,27 +409,29 @@ static func _port(cv: Canvas) -> void:
 	cv.rect(39 * 16, 13 * 16, 2, 6 * 16, OUTLINE)
 	# gangway and piers
 	_planks(cv, _R(19,11,3,2))
+	cv.rect(19 * 16, 10 * 16, 3 * 16, 16, Color("a97442")) # up to the boarding door, which the moored hull covers down to y 162
 	for x in [4, 17, 30]: _planks(cv, _R(x,19,2,7))
 	# rails along the open edges, broken at the gangway and the piers
 	for span in [[0, 19], [22, 39]]: cv.run("木柵 横", span[0] * 16, span[1] * 16, 13 * 16 - 16, 20, false, cv.deco)
 	for span in [[0, 4], [6, 17], [19, 30], [32, 39]]: cv.run("木柵 横", span[0] * 16, span[1] * 16, 19 * 16 - 6, 20, false, cv.deco)
 	for x in [2, 3, 36, 37, 38]: cv.put("木箱", x * 16 + 8, 14 * 16 - 1, 14)
 	for x in [18, 22]: cv.put("石の門柱", x * 16 + 8, 13 * 16 + 4, 16)
-	_ship(cv, "AirshipLarge", AirshipArt.frames(400, 150, 3), 20 * 16 + 8, 11 * 16)
+	_ship(cv, "AirshipLarge", AirshipArt.large_frames(640, 392), 20 * 16 + 8, 11 * 16, 16)
 	for i in range(3):
 		var left: int = [6, 19, 32][i] * 16 + 4
 		_ship(cv, "AirshipSmall%d" % (i + 1), AirshipArt.frames(128, 76, 2), left + 64, 25 * 16 + i % 2 * 6)
 		# mooring rope from the pier
 		cv.rect(left - 5, 23 * 16, 14, 2, Color("c8b48a"), cv.deco)
 
-static func _ship(cv: Canvas, node_name: String, textures: Array, cx: int, bottom: int) -> void:
+# `bottom` is where the ship sorts against people; `hang` pixels of the picture reach below it.
+static func _ship(cv: Canvas, node_name: String, textures: Array, cx: int, bottom: int, hang := 0) -> void:
 	var size: Vector2 = textures[0].get_size()
 	var ship := Sprite2D.new()
 	ship.name = node_name
 	ship.texture = textures[0]
 	ship.centered = false
 	ship.position = Vector2(cx - int(size.x) / 2, bottom)
-	ship.offset = Vector2(0, -size.y)
+	ship.offset = Vector2(0, hang - size.y)
 	cv.map.add_child(ship)
 	cv.animator.entries.append([ship, textures])
 

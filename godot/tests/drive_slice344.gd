@@ -106,7 +106,7 @@ func _run() -> void:
 			if main.dialogue_full_text.contains(DataDB.text("departure.fly")): await _shot("departed")
 			if main.dialogue_full_text.contains(DataDB.text("departure.back")): await _shot("second_term_room")
 			main._dialogue_tap()
-		elif not flying_shot and ship != null and ship.position.x > 150: # moored at x 128: just under way
+		elif not flying_shot and ship != null and ship.position.x > 30: # moored at x 8: just under way
 			flying_shot = true
 			await _shot("flying")
 		elif not main.runner.active:
