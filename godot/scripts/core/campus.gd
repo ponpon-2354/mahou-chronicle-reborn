@@ -56,7 +56,10 @@ static func objective(flags: Dictionary, day: int, quests: Dictionary = {}, part
 		if flags.get(row[0], false): continue
 		if row[0] == "ch01.exam_announced" and FreePeriod.active(flags): return _named(FreePeriod.objective(flags, quests), party)
 		return {"text": row[1], "area": row[2]}
-	return {"text": "第1章の実習は終わった。学院を自由に歩ける。", "area": ""}
+	# Slice 3.43: the end of the first term. The port has no area yet (slice 3.44), so no marker for it.
+	if flags.get("ch01.term1_done", false): return {"text": "飛空艇乗り場へ行こう", "area": ""}
+	if flags.get("ch01.term_rested", false): return {"text": "ホールの集会に参加しよう", "area": "hall_main"}
+	return {"text": "寮で休もう", "area": OWN_ROOM}
 
 static func _named(goal: Dictionary, party: Array) -> Dictionary:
 	for i in range(party.size()): goal.text = goal.text.replace("{m%d}" % i, str(party[i].name))

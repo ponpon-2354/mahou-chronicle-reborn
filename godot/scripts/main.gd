@@ -14,7 +14,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice342-battlefx-20261202"
+const BUILD_ID = "slice343-termend-20261202"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
@@ -1357,7 +1357,7 @@ func show_chapter_end() -> void:
 	var area: String = field_map.area_id if is_instance_valid(field_map) else "out_front"
 	var cell: Vector2i = field_map.cell if is_instance_valid(field_map) else Vector2i(-1,-1)
 	_clear(); _label(DataDB.text("chapter1.title"),30); _label(DataDB.text("chapter1.subtitle"),14); _label("プレイ時間 %.1f 分" % (GameState.data.playtime/60.0),12)
-	_button("学院を歩く",func(): _clear(); _setup_field_map(area,cell); GameState.data.location=_location_for(area))
+	_button("学院を歩く",func(): _clear(); _setup_field_map(area,cell); GameState.data.location=_location_for(area); _announce_objective())
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
 		if field_command.is_open(): field_command.close()

@@ -392,7 +392,7 @@ func _saves() -> void:
 	await _load(passed.merged({"ch01.report_done": true}), "school", {}, BEN_BASE)
 	await _enter("m1_west", "cls_01", Vector2i(7, 11))
 	await _step_once()
-	_check("save after the chapter: nothing changes", not main.runner.active and _objective().area == "" and not _menu_text().contains("大きな目的"))
+	_check("save after the chapter: nothing changes", not main.runner.active and _objective().text == "寮で休もう" and not _menu_text().contains("大きな目的"))
 
 func _here(area: String) -> bool:
 	main._clear(); main._setup_field_map(area, Vector2i(-1, -1))

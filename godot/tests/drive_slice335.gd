@@ -28,14 +28,14 @@ func _sleep(day: int, flags: Dictionary) -> String:
 func _run() -> void:
 	_check("event file loaded", DataDB.files.has("events/sleep.json"))
 	var a: String = await _sleep(2, {"ch01.tour_done": true})
-	_check("before lesson 1, day 2: common lesson day (%s)" % a, a.contains("2日目") and a.contains("共通授業の日"))
+	_check("before lesson 1, day 2: common lesson day (%s)" % a, not a.contains("日目") and a.contains("共通授業の日"))
 	var b: String = await _sleep(3, {"ch01.tour_done": true})
-	_check("before lesson 1, day 3: the day number follows (%s)" % b, b.contains("3日目") and b.contains("共通授業の日"))
+	_check("before lesson 1, day 3: no day number (%s)" % b, not b.contains("日目") and b.contains("共通授業の日"))
 	var c: String = await _sleep(4, {"ch01.tour_done": true, "ch01.lesson_done": true, "ch01.practical_briefed": true})
-	_check("after lesson 1: no 共通授業 (%s)" % c, c.contains("4日目") and not c.contains("共通授業の日") and not c.contains("{"))
+	_check("after lesson 1: no 共通授業 (%s)" % c, not c.contains("日目") and not c.contains("共通授業の日") and not c.contains("{"))
 	var goal: String = Campus.objective(GameState.data.flags, 4, {}, []).text
 	_check("after lesson 1: says the current goal", c.contains(goal))
 	var d: String = await _sleep(9, {"ch01.tour_done": true, "ch01.lesson_done": true, "ch01.cave_done": true, "ch01.exam.passed": true, "ch01.report_done": true, "ch01.practical_briefed": true, "ch01.lesson2_done": true})
-	_check("after the exam: no 共通授業, no raw braces (%s)" % d, d.contains("9日目") and not d.contains("共通授業の日") and not d.contains("{"))
+	_check("after the exam: no 共通授業, no raw braces (%s)" % d, not d.contains("日目") and not d.contains("共通授業の日") and not d.contains("{"))
 	print("FAILURES: %d" % failures)
 	get_tree().quit(1 if failures else 0)

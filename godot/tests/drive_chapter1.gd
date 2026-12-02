@@ -458,7 +458,7 @@ func _run() -> void:
 	_check("bed: staying up keeps day 1", GameState.data.day == 1)
 	await _talk(Vector2i(2, 3), Vector2i(1, 3), "寝る")
 	var auto = SaveManager.core.load_game("save_auto")
-	_check("bed: sleeping gives day 2, morning line and autosave", GameState.data.day == 2 and lines.any(func(l): return l.contains("――朝になった。2日目。今日は共通授業の日だ。")) and auto != null and auto.day == 2)
+	_check("bed: sleeping gives day 2, morning line and autosave", GameState.data.day == 2 and lines.any(func(l): return l.contains("――朝になった。今日は共通授業の日だ。")) and auto != null and auto.day == 2)
 
 	# --- common lesson
 	await main._on_field_transition("out_front", Vector2i(20, 10))
