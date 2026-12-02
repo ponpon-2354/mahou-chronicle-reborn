@@ -38,7 +38,7 @@ func begin() -> void:
 	for node in main.battle_party_nodes:
 		var middle: Vector2 = node.position + node.size / 2.0
 		SpellFx.play(stage, "claw", middle, middle, 1.3)
-	_shake(stage)
+	SpellFx.shake(stage, 5.0, 8)
 	AudioManager.sfx("hit")
 	for event in core.crush_party(str(core.enemies[0].id)):
 		main._show_blow(event, DataDB.text("rescue.crushed"))
@@ -84,7 +84,7 @@ func _arrival() -> void:
 	await _wait(HELLFIRE_SECONDS * SpellFx.IMPACT)
 	if _gone(stage, token): return
 	AudioManager.sfx("hit")
-	_shake(stage, 9.0, 14)
+	SpellFx.shake(stage, 9.0, 14)
 	for event in events:
 		if event.type == "damage": main._show_blow(event, "エレナの ヘルファイア！ %sに %dの ダメージ！！" % [wolf.name, event.amount])
 	await _wait(HELLFIRE_SECONDS * (1.0 - SpellFx.IMPACT) + 0.2)
@@ -129,11 +129,6 @@ func _keep() -> void:
 	for fighter in main.battle_core.party:
 		for member in GameState.data.party:
 			if str(member.id) == str(fighter.id): member.hp = fighter.hp; member.mp = fighter.mp
-
-func _shake(stage: Control, strength := 5.0, count := 8) -> void:
-	var tween := stage.create_tween()
-	for i in range(count): tween.tween_property(stage, "position", Vector2(randf_range(-1.0, 1.0), randf_range(-0.7, 0.7)) * strength * (1.0 - float(i) / count), 0.04)
-	tween.tween_property(stage, "position", Vector2.ZERO, 0.04)
 
 # A line in the conversation window, tapped through; returns when it has been read.
 func _say(speaker: String, key: String) -> void:

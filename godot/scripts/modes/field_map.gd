@@ -1165,9 +1165,9 @@ func play_fx(effect: String, from_id: String, to_id: String, strength: float) ->
 	# Slice 3.33: a lesson names several parts ("fireball+burst:fire"), each "effect" or "effect:look". The lesson
 	# parts are bigger and slower than the battle ones; thunder with a look strikes its targets one after another.
 	var targets := to_id.split("+")
-	for part in effect.split("+"):
-		var kind := part.get_slice(":", 0)
-		var look := part.get_slice(":", 1) if part.contains(":") else ""
+	for part in SpellFx.parts(effect):
+		var kind: String = part[0]
+		var look: String = part[1]
 		var lesson := effect.contains("+") or not look.is_empty()
 		var seconds := -1.0
 		if lesson: seconds = 1.3 if kind in ["fireball", "iceball", "waterball", "windblade", "burst", "thunder", "mana"] else float(SpellFx.SECONDS.get(kind, 0.8)) * 1.15

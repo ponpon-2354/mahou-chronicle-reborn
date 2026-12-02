@@ -3,15 +3,26 @@ extends "res://tests/drive_slice327.gd"
 #   xvfb-run -a godot --path godot res://tests/drive_slice329.tscn [-- --shots=/some/existing/dir]
 
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
-# [spell, effect kind, effect nodes, caster]
+# [spell, effect parts (slice 3.42: as in the lessons), targets seen at once, caster]
 const CASTS := [
-	["spell.fire_1", "fireball", 1, 0], ["spell.aqua", "waterball", 1, 0], ["spell.ice_needle", "iceball", 1, 0],
-	["spell.wind_bird", "windblade", 1, 0], ["spell.thunder", "thunder", 2, 0],
-	["spell.heal", "heal", 1, 1], ["spell.heal_circle", "heal", 1, 1], ["spell.mana_share", "mana", 1, 0],
-	["spell.boost", "aura", 1, 1], ["spell.multi_boost", "aura", 3, 1], ["spell.shield", "aura", 1, 0],
-	["spell.foresight", "aura", 3, 0], ["spell.protect", "aura", 3, 1],
-	["spell.soften", "aura", 1, 0], ["spell.mirage", "aura", 1, 0], ["spell.slow", "aura", 1, 2],
-	["spell.power_down", "aura", 1, 2], ["spell.armor_break", "aura", 1, 2]]
+	["spell.fire_1", "fireball+burst", 1, 0],
+	["spell.aqua", "waterball+burst", 1, 0],
+	["spell.ice_needle", "iceball+burst", 1, 0],
+	["spell.wind_bird", "windblade+burst", 1, 0],
+	["spell.thunder", "thunder", 1, 0],
+	["spell.heal", "heal", 1, 1],
+	["spell.heal_circle", "ring", 1, 1],
+	["spell.mana_share", "mana", 1, 0],
+	["spell.boost", "aura+shape", 1, 1],
+	["spell.multi_boost", "aura+shape", 3, 1],
+	["spell.shield", "aura+shape", 1, 0],
+	["spell.foresight", "aura+shape", 3, 0],
+	["spell.protect", "aura+shape", 3, 1],
+	["spell.soften", "aura+shape", 1, 0],
+	["spell.mirage", "aura+shape", 1, 0],
+	["spell.slow", "aura+shape", 1, 2],
+	["spell.power_down", "aura+shape", 1, 2],
+	["spell.armor_break", "aura+shape", 1, 2]]
 
 func _run() -> void:
 	main = load("res://scenes/Main.tscn").instantiate()
@@ -65,12 +76,13 @@ func _all_casts() -> void:
 		# a clean battle, so every stat spell changes something and no earlier effect is left over
 		await _fresh_battle()
 		_give(c[3], c[0])
-		var seconds: float = SpellFx.SECONDS[c[1]] if c[1] not in ["fireball", "waterball", "iceball", "windblade", "thunder", "mana"] else main.BATTLE_FIREBALL_SECONDS
+		var wanted: PackedStringArray = c[1].split("+")
+		var seconds: float = SpellFx.SECONDS[wanted[0]] if wanted[0] not in ["fireball", "waterball", "iceball", "windblade", "thunder", "mana"] else main.BATTLE_FIREBALL_SECONDS
 		await _wait(seconds * 0.42)
 		var fx := _fx()
 		var made: Array = fx.map(func(n): return n.kind)
-		_check("%s: %d x %s %s" % [c[0], c[2], c[1], made], made.size() >= 1 and made.all(func(k): return k == c[1]) and (made.size() == c[2] or c[0] == "spell.thunder"))
-		if c[1] == "aura" and not fx.is_empty():
+		_check("%s: %d x %s %s" % [c[0], c[2], c[1], made], made.size() == c[2] * wanted.size() and Array(wanted).all(func(k): return made.count(k) == c[2]))
+		if wanted[0] == "aura" and not fx.is_empty():
 			var lowers: bool = DataDB.get_record(c[0]).element == "debuff"
 			_check("%s: its own colours, %s" % [c[0], "sinking" if lowers else "rising"], fx[0].look == SpellFx.SPELL_AURAS.get(c[0]) and (fx[0].power < 0.0) == lowers)
 			looks[str(fx[0].look)] = true
@@ -82,7 +94,8 @@ func _all_casts() -> void:
 		# the cast is over before the next line of the round (1.2 s each)
 		await _wait(1.2 - seconds * 0.42)
 	_check("the ten stat spells look different from each other", looks.size() == 10)
-	_check("no effect outlasts a line of the round", SpellFx.SECONDS.keys().filter(func(k): return k != "lights").all(func(k): return SpellFx.SECONDS[k] <= 1.2))
+	var longest: float = [SpellFx.SECONDS.aura, SpellFx.SECONDS.heal, main.BATTLE_SHAPE_SECONDS, main.BATTLE_FIREBALL_SECONDS * SpellFx.IMPACT + main.BATTLE_BLOW_TAIL].max()
+	_check("no effect outlasts a line of the round (%.2f s)" % longest, longest <= 1.2)
 
 func _no_change_and_items() -> void:
 	await _fresh_battle()
@@ -91,7 +104,7 @@ func _no_change_and_items() -> void:
 	_give(1, "spell.protect")
 	await _wait(0.3)
 	var pops: Array = main.battle_stage.get_children().filter(func(n): return str(n.name).contains("ModPop") and not n.is_queued_for_deletion())
-	_check("a cast that changes nothing is still seen, without arrows", _fx().size() == 3 and pops.is_empty())
+	_check("a cast that changes nothing is still seen, without arrows", _fx().size() == 6 and pops.is_empty())
 	await _wait(1.5)
 	main.battle_round_events.clear()
 	main.battle_turn_actor = "student.0"

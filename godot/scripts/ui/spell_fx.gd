@@ -1,6 +1,6 @@
 extends Node2D
 # Small spell effects drawn in code. They work in any canvas space: the field map (lesson, ceremony) and the
-# battle stage. Each one frees itself; the returned tween finishes with it.
+# battle stage, which draw a spell with the same functions here. Each one frees itself; the returned tween finishes with it.
 const SELF := "res://scripts/ui/spell_fx.gd"
 const SECONDS := {"fireball": 0.8, "iceball": 0.8, "windblade": 0.8, "waterball": 0.8, "mana": 0.8, "lights": 2.2, "smoke": 0.8, "heal": 1.2, "aura": 1.1, "thunder": 0.8,
 	"claw": 0.5,
@@ -23,8 +23,7 @@ const SPELL_AURAS := {
 	"spell.power_down": {"colors": [Color(0.55, 0.1, 0.6), Color(0.84, 0.3, 0.9), Color(0.96, 0.76, 1.0)]},
 	"spell.armor_break": {"colors": [Color(0.05, 0.52, 0.45), Color(0.2, 0.82, 0.68), Color(0.74, 1.0, 0.92)]}}
 
-# Slice 3.33: the looks of the elective lessons. They only exist when a lesson names them ("effect:look"), so the
-# battle effects above are untouched. burst: ring, debris, flash colours and the mark the blow leaves on the target.
+# Slice 3.33: the looks of the elective lessons, named as "effect:look"; since slice 3.42 the battle uses them too. burst: ring, debris, flash colours and the mark the blow leaves on the target.
 const LESSON := {
 	"fire": {"colors": [Color(1.0, 0.5, 0.12), Color(1.0, 0.78, 0.25), Color(1.0, 0.97, 0.75)], "mark": "scorch"},
 	"aqua": {"colors": [Color(0.2, 0.55, 1.0), Color(0.55, 0.82, 1.0), Color(0.9, 0.98, 1.0)], "mark": "puddle"},
@@ -32,6 +31,31 @@ const LESSON := {
 	"wind": {"colors": [Color(0.4, 0.95, 0.65), Color(0.85, 1.0, 0.92), Color(1.0, 1.0, 1.0)], "mark": "cut"},
 	"thunder": {"colors": [Color(1.0, 0.9, 0.25), Color(0.7, 0.85, 1.0), Color(1.0, 1.0, 0.9)], "afterglow": true},
 	"heal_circle": {"colors": [Color(0.3, 0.95, 0.5), Color(0.7, 1.0, 0.75), Color(0.95, 1.0, 0.9)]}}
+
+# Slice 3.42: what each spell looks like, in "effect" / "effect:look" parts joined by "+". The lessons name the same
+# parts in data/events/elective_*.json (tests/drive_slice342.gd keeps the two alike); the battle looks them up here.
+# A stat spell not listed has its aura, and its shape when it has colours of its own (SPELL_AURAS).
+const CASTS := {
+	"spell.fire_1": "fireball+burst:fire", "spell.fire_2": "fireball+burst:fire", "spell.aqua": "waterball+burst:aqua",
+	"spell.ice_needle": "iceball+burst:ice", "spell.wind_bird": "windblade+burst:wind", "spell.thunder": "thunder:thunder",
+	"spell.heal": "heal", "spell.heal_high": "heal", "spell.heal_circle": "ring:heal_circle", "spell.mana_share": "mana"}
+# A cast with no spell id (an enemy's fire) looks like the first spell of its element.
+const ELEMENT_SPELLS := {"fire": "spell.fire_1", "water": "spell.aqua", "ice": "spell.ice_needle", "wind": "spell.wind_bird", "thunder": "spell.thunder"}
+
+static func cast_of(spell: String, element := "") -> String:
+	if CASTS.has(spell): return CASTS[spell]
+	if SPELL_AURAS.has(spell): return "aura:%s+shape:%s" % [spell, spell]
+	return CASTS.get(ELEMENT_SPELLS.get(element, ""), "")
+
+# "fireball+burst:fire" -> [["fireball", ""], ["burst", "fire"]]
+static func parts(effect: String) -> Array:
+	return Array(effect.split("+", false)).map(func(p): return [p.get_slice(":", 0), p.get_slice(":", 1) if p.contains(":") else ""])
+
+# The jolt of a blow on a screen without a camera (the battle stage).
+static func shake(node: Control, strength := 4.0, count := 6) -> void:
+	var tween := node.create_tween()
+	for i in range(count): tween.tween_property(node, "position", Vector2(randf_range(-1.0, 1.0), randf_range(-0.7, 0.7)) * strength * (1.0 - float(i) / count), 0.04)
+	tween.tween_property(node, "position", Vector2.ZERO, 0.04)
 
 const IMPACT := 0.7 # share of the fireball's time at which the ball reaches its target
 # The thrown spells share one shape; only the colours differ: trail, glow, body, core, burst, sparks.
@@ -51,7 +75,7 @@ var progress := 0.0:
 		progress = value
 		queue_redraw()
 
-static func play(parent: Node, effect: String, start: Vector2, goal: Vector2, strength := 1.0, seconds := -1.0, spell := "", lag := 0.0) -> Tween:
+static func play(parent: Node, effect: String, start: Vector2, goal: Vector2, strength := 1.0, seconds := -1.0, spell := "", lag := 0.0, tail := -1.0) -> Tween:
 	var fx: Node2D = load(SELF).new()
 	fx.name = "SpellFx"
 	fx.kind = effect; fx.from = start; fx.to = goal; fx.power = strength
@@ -64,7 +88,12 @@ static func play(parent: Node, effect: String, start: Vector2, goal: Vector2, st
 		fx.visible = false
 		tween.tween_interval(lag)
 		tween.tween_callback(fx.set_visible.bind(true))
-	tween.tween_property(fx, "progress", 1.0, seconds if seconds > 0.0 else float(SECONDS.get(effect, 0.8)))
+	var length := seconds if seconds > 0.0 else float(SECONDS.get(effect, 0.8))
+	if tail > 0.0: # the blow lands when it would anyway; what follows it takes `tail` seconds
+		tween.tween_property(fx, "progress", IMPACT, length * IMPACT)
+		tween.tween_property(fx, "progress", 1.0, tail)
+	else:
+		tween.tween_property(fx, "progress", 1.0, length)
 	tween.tween_callback(fx.queue_free)
 	return tween
 

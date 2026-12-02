@@ -14,7 +14,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice341-return-20261202"
+const BUILD_ID = "slice342-battlefx-20261202"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
@@ -44,9 +44,13 @@ var _transition_token := 0
 var battle_held_hp: Dictionary = {}
 var battle_impact: Callable
 var battle_impact_left := 0.0
+var battle_cast_spell := "" # the spell of the action being shown ("" for blows, items and enemies)
 const BATTLE_FIREBALL_SECONDS := 0.7
 const BATTLE_AURA_STRENGTH := 1.8
 const BATTLE_HEAL_STRENGTH := 1.8
+const BATTLE_CAST_STRENGTH := 1.6
+const BATTLE_BLOW_TAIL := 0.5 # how long the burst and the afterglow stay once the blow has landed
+const BATTLE_SHAPE_SECONDS := 1.1 # shorter than in a lesson: over before the next line of the round
 var battle_names: Array[String] = []
 var battle_win := false
 var battle_flee_allowed := false
@@ -123,8 +127,7 @@ const BATTLE_LOG_RECT := Rect2(8,BATTLE_BOTTOM_Y,464,46)
 # The spell list alone grows upward from the command window: three columns, up to this many rows in sight.
 const BATTLE_SPELL_COLUMNS := 3
 const BATTLE_SPELL_ROWS := 3
-# Spells that fly to their target, and the screen tint of a blow by element (others: the water blue).
-const BATTLE_PROJECTILES := {"fire":"fireball","water":"waterball","ice":"iceball","wind":"windblade","thunder":"thunder"}
+# The screen tint of a blow by element (others: the water blue).
 const BATTLE_TINTS := {"fire":Color(1.0,0.25,0.12,0.22),"water":Color(0.2,0.5,1.0,0.22),"ice":Color(0.65,0.92,1.0,0.26),"wind":Color(0.45,1.0,0.55,0.2),"thunder":Color(1.0,0.95,0.35,0.26)}
 const BATTLE_STAT_NAMES := {"attack":"こうげきりょく","defense":"しゅびりょく","mdef":"まほうぼうぎょ","speed":"すばやさ","magic":"まりょく"}
 const BATTLE_FLYING_ENEMIES := ["enemy.thorn_bird"]
@@ -890,6 +893,7 @@ func _submit_battle_command(cmd: Dictionary) -> void:
 func _play_action(actor_id: String, command: Dictionary) -> void:
 	var before:={}
 	for fighter in battle_core.party+battle_core.enemies: before[str(fighter.id)]=int(fighter.hp)
+	battle_cast_spell=str(command.get("spell_id",""))
 	battle_round_events=battle_core.act(actor_id,command)
 	battle_held_hp.clear()
 	for event in battle_round_events:
@@ -1022,16 +1026,20 @@ func _play_next_battle_event() -> void:
 		var blow:=_show_blow.bind(event,line)
 		var from_node=_battle_actor_node(str(event.get("actor_id","")))
 		var to_node=_battle_actor_node(str(event.get("target_id","")))
-		var projectile:=str(BATTLE_PROJECTILES.get(str(event.get("element","")),""))
-		if event.type=="restore_mp": projectile="mana"
 		var cast: bool=event.get("action","")=="spell" and is_instance_valid(from_node) and is_instance_valid(to_node) and is_instance_valid(battle_stage)
+		var effect:=""
+		if cast:
+			effect=SpellFx.cast_of(battle_cast_spell,str(event.get("element","")))
+			if event.type=="restore_mp": effect="mana"
+			elif event.type=="heal" and effect=="": effect="heal"
+		if effect!="": _battle_cast_fx(effect,from_node.position+from_node.size/2.0,to_node.position+to_node.size/2.0)
 		# Healing shows on the target at once, with its number; what travels (attacks, shared MP) lands when it arrives.
-		if cast and event.type=="heal":
-			var middle: Vector2=to_node.position+to_node.size/2.0
-			SpellFx.play(battle_stage,"heal",middle,middle,BATTLE_HEAL_STRENGTH)
-		if cast and event.type!="heal" and projectile!="":
-			SpellFx.play(battle_stage,projectile,from_node.position+from_node.size/2.0,to_node.position+to_node.size/2.0,1.6,BATTLE_FIREBALL_SECONDS)
+		if effect!="" and event.type!="heal":
 			battle_impact=blow
+			if event.type=="damage" and (effect.contains("burst") or effect.begins_with("thunder")):
+				battle_impact=func():
+					blow.call()
+					_battle_hit_feel()
 			battle_impact_left=BATTLE_FIREBALL_SECONDS*SpellFx.IMPACT
 			_battle_message("%sの じゅもん！" % actor.get("name",""))
 		else:
@@ -1039,6 +1047,22 @@ func _play_next_battle_event() -> void:
 	elif not line.is_empty():
 		_battle_message(line)
 	battle_event_timer=0
+
+# The parts of a spell on one target, drawn by the same functions as in the lessons (SpellFx.cast_of).
+func _battle_cast_fx(effect: String, from: Vector2, to: Vector2) -> void:
+	for part in SpellFx.parts(effect):
+		var kind: String=part[0]
+		var look: String=part[1]
+		match kind:
+			"heal": SpellFx.play(battle_stage,kind,to,to,BATTLE_HEAL_STRENGTH)
+			"ring": SpellFx.play(battle_stage,kind,from,to,BATTLE_HEAL_STRENGTH,BATTLE_SHAPE_SECONDS,look)
+			"burst", "thunder": SpellFx.play(battle_stage,kind,from,to,BATTLE_CAST_STRENGTH,BATTLE_FIREBALL_SECONDS,look,0.0,BATTLE_BLOW_TAIL)
+			_: SpellFx.play(battle_stage,kind,from,to,BATTLE_CAST_STRENGTH,BATTLE_FIREBALL_SECONDS,look)
+
+# The hand-feel of an attack spell, with its number: a sound and a jolt of the picture.
+func _battle_hit_feel() -> void:
+	AudioManager.sfx("hit")
+	if is_instance_valid(battle_stage): SpellFx.shake(battle_stage)
 
 # "who's what went up / down". A spell on the whole party says "みんな".
 func _mod_line(event: Dictionary) -> String:
@@ -1059,7 +1083,10 @@ func _show_mod(event: Dictionary) -> void:
 		var node=_battle_actor_node(str(id))
 		if not is_instance_valid(node): continue
 		var middle: Vector2=node.position+node.size/2.0
-		SpellFx.play(battle_stage,"aura",middle,middle,BATTLE_AURA_STRENGTH if raised else -BATTLE_AURA_STRENGTH,-1.0,str(event.get("spell_id","")))
+		var effect:=SpellFx.cast_of(str(event.get("spell_id","")))
+		for part in SpellFx.parts(effect if effect!="" else "aura"):
+			var seconds:=BATTLE_SHAPE_SECONDS if part[0]=="shape" else -1.0
+			SpellFx.play(battle_stage,part[0],middle,middle,BATTLE_AURA_STRENGTH if raised else -BATTLE_AURA_STRENGTH,seconds,part[1])
 		if not bool(event.changed): continue # the cast is still seen; the ▲▼ only when something changed
 		var pop=Label.new()
 		pop.name="ModPop"
