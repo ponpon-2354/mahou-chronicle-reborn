@@ -11,6 +11,7 @@ const FOREST = preload("res://assets/tiles_forest_sfc.png") # arena backdrop onl
 const INTERIOR = preload("res://assets/tiles_interior_sfc.png")
 # Slice 3.15: outdoor areas, the forest and the cave are painted from the exterior atlases. Only the
 # drawing differs: solids, doors, places and NPCs are still computed here.
+const FlightScene = preload("res://scripts/modes/flight_scene.gd")
 const ExteriorAreas = preload("res://scripts/modes/exterior_areas.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
 # Interior areas are *drawn* from the slice 3.9 atlases (res://assets/interior39, parts looked up by
@@ -1176,6 +1177,7 @@ func point_of(id: String) -> Vector2:
 # `to_id` may name several targets joined by "+" (a spell on the whole party): one effect each, at the same time.
 func play_fx(effect: String, from_id: String, to_id: String, strength: float) -> Tween:
 	if effect == "airship_depart": return _depart_airship()
+	if effect == "airship_flight": return _fly_airship()
 	var start := point_of(from_id)
 	var tween: Tween
 	var longest := 0.0
@@ -1198,7 +1200,8 @@ func play_fx(effect: String, from_id: String, to_id: String, strength: float) ->
 	return tween
 
 # Slice 3.44: the party is aboard (hidden), the view turns to the large airship at the 飛空艇港, and it rises and
-# flies off to the east. The map is rebuilt afterwards (the event goes on to the dorm), which puts everything back.
+# sails off to the east (slice 3.50: too big to shrink away). The map is rebuilt afterwards (the event goes on to
+# the dorm), which puts everything back.
 func _depart_airship() -> Tween:
 	var ship := get_node_or_null("AirshipLarge") as Sprite2D
 	var tween := create_tween()
@@ -1212,9 +1215,21 @@ func _depart_airship() -> Tween:
 	tween.tween_callback(AudioManager.sfx.bind("airship"))
 	tween.tween_property(ship, "position:y", ship.position.y - 34.0, 1.2).set_trans(Tween.TRANS_SINE)
 	tween.tween_callback(AudioManager.sfx.bind("airship"))
-	tween.tween_property(ship, "position", ship.position + Vector2(420, -70), 2.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.parallel().tween_property(ship, "scale", Vector2(0.55, 0.55), 2.4)
-	tween.parallel().tween_property(ship, "modulate:a", 0.0, 0.8).set_delay(1.6)
+	tween.tween_property(ship, "position", ship.position + Vector2(660, -80), 2.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(ship, "modulate:a", 0.0, 0.6).set_delay(2.2)
+	return tween
+
+# Slice 3.50: the port is left behind; the ship crosses the land for a few seconds. The picture stays (and keeps
+# moving) under the next line and the fade, until the map is rebuilt.
+func _fly_airship() -> Tween:
+	var scene: Node2D = FlightScene.new()
+	add_child(scene)
+	if camera != null:
+		camera.force_update_scroll()
+		scene.global_position = (camera.get_screen_center_position() - Vector2(FlightScene.VIEW) / 2.0).round()
+	AudioManager.sfx("airship")
+	var tween := create_tween()
+	tween.tween_interval(4.0)
 	return tween
 
 # The hand-feel of a lesson blow: the picture jolts when it lands, and a sound goes with it.

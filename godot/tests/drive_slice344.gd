@@ -1,5 +1,5 @@
 extends "res://tests/drive_slice326.gd"
-# Slice 3.44: the 飛空艇港 and the way home: walk to the port -> board the airship -> "1ヶ月後" -> the second term.
+# Slice 3.44: the 飛空艇港 and the way home: walk to the port -> board the airship -> flight over the land -> "1ヶ月後" -> the second term.
 #   xvfb-run -a godot --path godot res://tests/drive_slice344.tscn [-- --shots=/some/existing/dir]
 
 const Campus = preload("res://scripts/core/campus.gd")
@@ -87,6 +87,10 @@ func _run() -> void:
 	var flew := false
 	var talk_shot := false
 	var flying_shot := false
+	var scene_time := 0.0
+	var scene_clock := 0.0
+	var scene_before_dark := false
+	var flight_shot := false
 	for i in range(1200):
 		await _wait(0.05)
 		var label = main.fade_curtain.get_node_or_null("Caption") if is_instance_valid(main.fade_curtain) else null
@@ -94,6 +98,14 @@ func _run() -> void:
 			caption = label.text
 			caption_dark = main.fade_curtain.modulate.a > 0.99 and int(GameState.data.day) == day
 			await _shot("month_later")
+		var scene = main.field_map.get_node_or_null("FlightScene")
+		if scene != null:
+			if caption == "": scene_before_dark = true
+			scene_clock = scene.clock
+			if main.dialogue_box == null and not is_instance_valid(main.fade_curtain): scene_time = scene.clock
+			if not flight_shot and scene.clock > 2.0:
+				flight_shot = true
+				await _shot("flight")
 		var ship = main.field_map.get_node_or_null("AirshipLarge")
 		if not flew and ship != null and ship.modulate.a < 0.9:
 			flew = true
@@ -114,11 +126,13 @@ func _run() -> void:
 	var wanted: Array = ["mi01", "m1", "m2", "mi02", "aboard", "fly", "back"].map(func(k): return DataDB.text("departure." + k))
 	_check("departure: the lines in order (%d)" % said.size(), said.size() == wanted.size() and said[0] == wanted[0] and said[3] == wanted[3] and said[-1] == wanted[-1])
 	_check("departure: the ship flies away", flew)
+	_check("departure: the flight over the land, a few seconds (%.1f, %.1f in all)" % [scene_time, scene_clock], scene_before_dark and scene_time > 3.0)
 	_check("departure: '%s' on the dark screen, before the days pass" % caption, caption == "―― 1ヶ月後 ――" and caption_dark)
 	await _wait(0.6)
 	_check("after: second term, 30 days later (%d -> %d)" % [day, GameState.data.day], GameState.data.flags.get("ch01.second_term", false) and int(GameState.data.day) == day + 30)
 	_check("after: in the hero's own room (%s %s)" % [main.field_map.area_id, main.field_map.cell], main.field_map.area_id == "d1_203" and main.field_map.cell == Vector2i(3, 4))
 	_check("after: the goal (%s) and its banner" % _goal(), _goal() == "大会に向けて、呪文を2つ受講しよう" and is_instance_valid(main.objective_banner) and main.objective_banner.get_child(0).text.contains(_goal()))
+	_check("after: the flight picture is gone", main.field_map.get_node_or_null("FlightScene") == null)
 	_check("after: the curtain is gone and the controls are back", not is_instance_valid(main.fade_curtain) and not main.runner.active and main.field_controls[0].visible)
 	var saved = SaveManager.core.load_game("save_auto")
 	_check("after: the autosave has the second term, the day and the room", saved != null and saved.flags.get("ch01.second_term", false) and int(saved.day) == day + 30 and saved.area == "d1_203")

@@ -9,6 +9,7 @@
   {"op": "gather", "hero": [20, 11], "party": [[19, 11], [21, 11]], "face": "up"},
   {"op": "say", "speaker": "", "text_key": "departure.aboard"},
   {"op": "fx", "kind": "airship_depart"},
+  {"op": "fx", "kind": "airship_flight"},
   {"op": "say", "speaker": "", "text_key": "departure.fly"},
   {"op": "fade", "to": "black", "seconds": 1.0},
   {"op": "caption", "text_key": "departure.month", "seconds": 3.0},
