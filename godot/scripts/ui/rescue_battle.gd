@@ -83,7 +83,7 @@ func _arrival() -> void:
 	SpellFx.play(stage, "hellfire", hand, wolf_node.position + wolf_node.size / 2.0, 1.0, HELLFIRE_SECONDS)
 	await _wait(HELLFIRE_SECONDS * SpellFx.IMPACT)
 	if _gone(stage, token): return
-	AudioManager.sfx("hit")
+	AudioManager.play_spell_hit(SpellFx.hit_se_of("spell.hellfire")) # slice 3.51: the fire of Hellfire
 	SpellFx.shake(stage, 9.0, 14)
 	for event in events:
 		if event.type == "damage": main._show_blow(event, "エレナの ヘルファイア！ %sに %dの ダメージ！！" % [wolf.name, event.amount])

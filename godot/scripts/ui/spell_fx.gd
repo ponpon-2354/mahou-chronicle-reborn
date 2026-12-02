@@ -42,6 +42,15 @@ const CASTS := {
 # A cast with no spell id (an enemy's fire) looks like the first spell of its element.
 const ELEMENT_SPELLS := {"fire": "spell.fire_1", "water": "spell.aqua", "ice": "spell.ice_needle", "wind": "spell.wind_bird", "thunder": "spell.thunder"}
 
+# Slice 3.51: the sound of an attack spell's blow, by element (AudioManager.SPELL_HIT). Keys are spell ids, the same as
+# CASTS. A cast with no spell id uses its element's spell, as cast_of does. Healing and stat spells have no entry.
+const SPELL_HIT_SE := {"spell.fire_1": "fire", "spell.fire_2": "fire", "spell.hellfire": "fire", "spell.aqua": "aqua",
+	"spell.ice_needle": "ice", "spell.wind_bird": "wind", "spell.thunder": "thunder"}
+
+static func hit_se_of(spell: String, element := "") -> String:
+	if spell != "": return SPELL_HIT_SE.get(spell, "")
+	return SPELL_HIT_SE.get(ELEMENT_SPELLS.get(element, ""), "")
+
 static func cast_of(spell: String, element := "") -> String:
 	if CASTS.has(spell): return CASTS[spell]
 	if SPELL_AURAS.has(spell): return "aura:%s+shape:%s" % [spell, spell]

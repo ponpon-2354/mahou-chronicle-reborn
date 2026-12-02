@@ -1125,9 +1125,10 @@ func _play_next_battle_event() -> void:
 		if effect!="" and event.type!="heal":
 			battle_impact=blow
 			if event.type=="damage" and (effect.contains("burst") or effect.begins_with("thunder")):
+				var hit_se:=SpellFx.hit_se_of(battle_cast_spell,str(event.get("element","")))
 				battle_impact=func():
 					blow.call()
-					_battle_hit_feel()
+					_battle_hit_feel(hit_se)
 			battle_impact_left=BATTLE_FIREBALL_SECONDS*SpellFx.IMPACT
 			_battle_message("%sの じゅもん！" % actor.get("name",""))
 		else:
@@ -1147,9 +1148,11 @@ func _battle_cast_fx(effect: String, from: Vector2, to: Vector2) -> void:
 			"burst", "thunder": SpellFx.play(battle_stage,kind,from,to,BATTLE_CAST_STRENGTH,BATTLE_FIREBALL_SECONDS,look,0.0,BATTLE_BLOW_TAIL)
 			_: SpellFx.play(battle_stage,kind,from,to,BATTLE_CAST_STRENGTH,BATTLE_FIREBALL_SECONDS,look)
 
-# The hand-feel of an attack spell, with its number: a sound and a jolt of the picture.
-func _battle_hit_feel() -> void:
-	AudioManager.sfx("hit")
+# The hand-feel of an attack spell, with its number: a sound and a jolt of the picture. A spell with its own
+# sound (SpellFx.hit_se_of) plays that instead of the common hit.
+func _battle_hit_feel(hit_se := "") -> void:
+	if hit_se != "": AudioManager.play_spell_hit(hit_se)
+	else: AudioManager.sfx("hit")
 	if is_instance_valid(battle_stage): SpellFx.shake(battle_stage)
 
 # "who's what went up / down". A spell on the whole party says "みんな".
