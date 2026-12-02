@@ -71,8 +71,8 @@ func _run() -> void:
 	main._start_battle(["enemy.exam_construct"], {})
 	await get_tree().process_frame
 	await get_tree().create_timer(0.3).timeout
-	_check_background(main, "bg_academy", "exam construct fight uses the academy background")
-	_check_enemy(main, 0, 128, 128, 148, "exam construct (128x128) native size, feet on y=148")
+	_check_background(main, "bg_forest", "exam construct fight uses the forest background")
+	_check_enemy(main, 0, 96, 96, 148, "exam construct (96x96) native size, feet on y=148")
 	await _shot("exam")
 	main._clear()
 

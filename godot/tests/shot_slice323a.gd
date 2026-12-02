@@ -19,6 +19,9 @@ func _run() -> void:
 	main._start_battle(["enemy.exam_construct"], {})
 	await _wait(0.5)
 	main.battle_core.enemies[0].hp = 150
+	# This checks the spells, not the golem: it hits as lightly and as seldom as before slice 3.39, so that nobody at
+	# 10 HP falls and its lines do not cover the cast being checked.
+	main.battle_core.enemies[0].merge({"attack": 11, "attack_max": 11, "group_attack": {}, "even_round_actions": 1}, true)
 	await _menus()
 	await _targets()
 	await _casts()

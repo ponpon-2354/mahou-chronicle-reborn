@@ -138,7 +138,7 @@ func _measure(golem: Dictionary, level: int, policy: String, free: bool, herbs: 
 	return total
 
 func _incoming(foe: Dictionary, target: Dictionary) -> int:
-	return maxi(1, roundi(float(foe.attack) * Battle.stat_of(foe, "attack")) - int(Battle.stat_of(target, "defense")))
+	return maxi(1, roundi(float(foe.get("attack_max", foe.attack)) * Battle.stat_of(foe, "attack")) - int(Battle.stat_of(target, "defense")))
 
 func _cast(actor: Dictionary, id: String, target := "") -> Dictionary:
 	var command := Battle.spell_command(spells[id])

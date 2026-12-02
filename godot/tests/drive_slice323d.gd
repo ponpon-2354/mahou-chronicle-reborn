@@ -363,10 +363,10 @@ func _saves() -> void:
 	_check("save with the exam announced: the free period's two quests are not offered", ["quest.ch01.sub06", "quest.ch01.sub07"].all(func(id): return not QuestLog.can_accept(GameState.data, DataDB.get_record(id)))
 		and ["quest.ch01.sub01", "quest.ch01.sub05"].all(func(id): return QuestLog.can_accept(GameState.data, DataDB.get_record(id))))
 	var foe := await _battle_exam()
-	_check("save with the exam announced: the old golem (%s)" % foe, foe == "enemy.exam_construct 150/11")
+	_check("save with the exam announced: the old golem (%s)" % foe, foe == "enemy.exam_construct 150/21")
 	await _load(announced.merged({"ch01.free_started": true}), "school", {}, BEN_BASE)
 	foe = await _battle_exam()
-	_check("after the free period: the stronger golem (%s)" % foe, foe == "enemy.exam_construct_term 240/22")
+	_check("after the free period: the stronger golem (%s)" % foe, foe == "enemy.exam_construct_term 240/21")
 	# 4. passed, not reported. Slice 3.30: the report teaches nothing, whatever the save knew before loading.
 	var passed := announced.merged({"ch01.exam.passed": true})
 	for c in [["after the lesson", passed.merged({"ch01.lesson2_done": true}), BEN_BASE],

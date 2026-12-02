@@ -193,7 +193,15 @@
     "name": "試験用ゴーレム",
     "hp": 150,
     "mp": 0,
-    "attack": 11,
+    "attack": 21,
+    "attack_max": 26,
+    "group_attack": {
+      "name": "じならし",
+      "power": 18,
+      "power_max": 22,
+      "every": 3
+    },
+    "even_round_actions": 2,
     "defense": 5,
     "mdef": 3,
     "speed": 5,
@@ -212,7 +220,15 @@
     "name": "試験用ゴーレム",
     "hp": 240,
     "mp": 0,
-    "attack": 22,
+    "attack": 21,
+    "attack_max": 26,
+    "group_attack": {
+      "name": "じならし",
+      "power": 18,
+      "power_max": 22,
+      "every": 3
+    },
+    "even_round_actions": 2,
     "defense": 6,
     "mdef": 4,
     "speed": 5,

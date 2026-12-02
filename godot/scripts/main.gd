@@ -12,7 +12,7 @@ const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const Electives = preload("res://scripts/core/electives.gd")
 const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
-const BUILD_ID = "slice338-rejoinline-20261202"
+const BUILD_ID = "slice339-golem-20261202"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -980,6 +980,7 @@ func _play_next_battle_event() -> void:
 	match event.type:
 		"damage":
 			var action="じゅもん" if event.get("action","")=="spell" else "こうげき"
+			if str(event.get("move",""))!="": action=str(event.move)
 			line="%sの %s！ %sに %dの ダメージ！！" % [actor.get("name",""),action,target.get("name",""),event.amount]
 		"heal": line="%sは %sを かいふくした！" % [actor.get("name",""),target.get("name","")]
 		"restore_mp": line="%sは %sの MPを かいふくした！" % [actor.get("name",""),target.get("name","")]
@@ -1126,11 +1127,11 @@ func _enemy_texture_path(enemy_id: String) -> String:
 	return BATTLE_ART_DIR+"enemies/"+images.get(enemy_id,"enemy_moss_slime.png")
 
 # Battle background by place. A mock battle is always in the arena; the exam construct fight
-# (in the forest boss zone) is set in the academy; everything else follows the return area.
+# (in the forest boss zone) is set in the forest; everything else follows the return area.
 func _battle_background_path(enemies: Array) -> String:
 	if not mock_return.is_empty(): return BATTLE_ART_DIR+"backgrounds/bg_arena.png"
 	for enemy in enemies:
-		if str(enemy.id).begins_with("enemy.exam_construct"): return BATTLE_ART_DIR+"backgrounds/bg_academy.png"
+		if str(enemy.id).begins_with("enemy.exam_construct"): return BATTLE_ART_DIR+"backgrounds/bg_forest.png"
 	var by_area={"forest":"bg_forest","cave":"bg_cave","cave_b2":"bg_cave","cave_b3":"bg_cave","out_front":"bg_courtyard","out_yard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
 	return BATTLE_ART_DIR+"backgrounds/%s.png" % by_area.get(battle_return_area,"bg_academy")
 

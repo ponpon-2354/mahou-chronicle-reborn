@@ -14,6 +14,7 @@ var win_condition: Dictionary = {}
 var _combatants: Array = []
 var turn_order: Array[String] = []
 var turn_cursor := 0
+var round_number := 0
 var _victory_emitted := false
 var _defeat_emitted := false
 
@@ -38,7 +39,7 @@ static func spell_command(record: Dictionary) -> Dictionary:
 static func aim_of(command: Dictionary) -> String:
 	var typ := str(command.get("type", "attack"))
 	var element := str(command.get("element", ""))
-	if typ == "spell" and command.has("target"): return str(command.target)
+	if typ in ["spell", "attack"] and command.has("target"): return str(command.target)
 	if typ == "heal" or (typ in ["spell", "item"] and element in ["heal", "restore_mp"]): return "ally"
 	if element == "buff_attack": return "self"
 	return "single"
@@ -60,6 +61,7 @@ func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: D
 	enemies = p_enemies.duplicate(true)
 	_combatants = party + enemies
 	rng.seed = seed_value
+	round_number = 0
 	win_condition = p_win_condition.duplicate(true)
 	_victory_emitted = false
 	_defeat_emitted = false
@@ -74,6 +76,7 @@ func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: D
 	start_round()
 
 func start_round() -> void:
+	round_number += 1
 	turn_order.clear()
 	for actor in _combatants:
 		if int(actor.hp) > 0:
@@ -84,6 +87,12 @@ func start_round() -> void:
 			if int(enemy.hp) <= 0 or not enemy.get("traits", []).has("teacher"):
 				continue
 			if float(enemy.hp) / maxf(1.0, float(enemy.max_hp)) <= 0.5 and rng.randf() < 0.5:
+				turn_order.append(str(enemy.id))
+	# An enemy with `even_round_actions` takes that many turns in rounds 2, 4, 6, ... (slice 3.39, the exam golem).
+	if round_number % 2 == 0:
+		for enemy in enemies:
+			if int(enemy.hp) <= 0: continue
+			for i in range(int(enemy.get("even_round_actions", 1)) - 1):
 				turn_order.append(str(enemy.id))
 	turn_order.sort_custom(func(a, b): return _speed(a) > _speed(b))
 	turn_cursor = 0
@@ -119,7 +128,18 @@ func enemy_command(actor: Dictionary) -> Dictionary:
 		return {"type": "spell", "target_id": target_id, "power": 20, "element": "fire", "mp_cost": 6}
 	if not spells.is_empty() and int(actor.get("mp", 0)) >= 3:
 		return {"type": "spell", "target_id": target_id, "power": 12, "element": "fire", "mp_cost": 3}
-	return {"type": "attack", "target_id": target_id, "power": int(actor.get("attack", 1)), "element": "physical"}
+	# `group_attack`: every `every`-th action of this enemy hits the whole party instead (slice 3.39).
+	var group: Dictionary = actor.get("group_attack", {})
+	if not group.is_empty():
+		actor["actions_taken"] = int(actor.get("actions_taken", 0)) + 1
+		if int(actor.actions_taken) % int(group.every) == 0:
+			return {"type": "attack", "target": "all", "power": _roll(group, "power", "power_max"), "element": "physical", "move": str(group.name)}
+	return {"type": "attack", "target_id": target_id, "power": _roll(actor, "attack", "attack_max"), "element": "physical"}
+
+# A number from record[low]..record[high], rolled once per action; without `high` it is simply record[low].
+func _roll(record: Dictionary, low: String, high: String) -> int:
+	var value := int(record.get(low, 1))
+	return rng.randi_range(value, int(record[high])) if record.has(high) else value
 
 func _resolve_action(actor: Dictionary, command: Dictionary, events: Array) -> void:
 	var typ = str(command.get("type", "attack"))
@@ -214,7 +234,7 @@ func _deal_damage(actor: Dictionary, target: Dictionary, command: Dictionary, ev
 	var scale := PARTY_ATTACK_SCALE if typ == "attack" and element == "physical" and not actor.get("is_enemy", false) else 1.0
 	var amount = max(1, roundi(max(0, raw) * scale * resistance * (1.0 - float(target.get("guard_rate", 0.0)))))
 	target.hp = max(0, int(target.hp) - amount)
-	events.append({"type": "damage", "actor_id": actor.id, "target_id": target.id, "amount": amount, "element": element, "action": typ})
+	events.append({"type": "damage", "actor_id": actor.id, "target_id": target.id, "amount": amount, "element": element, "action": typ, "move": str(command.get("move", ""))})
 	if target.hp == 0:
 		events.append({"type": "defeat", "actor_id": actor.id, "target_id": target.id})
 

@@ -64,6 +64,25 @@
       "type": "number",
       "minimum": 0
     },
+    "attack_max": {
+      "type": "number",
+      "minimum": 0
+    },
+    "group_attack": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "power": {"type": "number", "minimum": 0},
+        "power_max": {"type": "number", "minimum": 0},
+        "every": {"type": "number", "minimum": 1}
+      },
+      "required": ["name", "power", "every"]
+    },
+    "even_round_actions": {
+      "type": "number",
+      "minimum": 1
+    },
     "spells": {
       "type": "array",
       "items": {
