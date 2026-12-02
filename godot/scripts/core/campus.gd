@@ -42,6 +42,7 @@ static func healing_lesson_due(flags: Dictionary) -> bool:
 # First matching row wins: [done when this flag is set, text, area the marker points at].
 # quests and party are only read in the free period (slice 3.23d): its progress and the companions' names.
 static func objective(flags: Dictionary, day: int, quests: Dictionary = {}, party: Array = []) -> Dictionary:
+	if flags.get("ch01.year1_done", false): return {"text": "", "area": ""}
 	if not flags.get("ch01.tour_done", false): return {"text": "入学式に出て、校内見学についていく。", "area": "hall_main"}
 	if not flags.get("ch01.lesson_done", false):
 		if day < 2: return {"text": "第1寮2Fの自分の部屋（203号室）で、黄色いベッドを調べて休む。", "area": OWN_ROOM}

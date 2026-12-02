@@ -1,0 +1,30 @@
+[
+  {
+    "op": "choice",
+    "prompt": "学年末試験を始めますか？",
+    "options": [
+      {
+        "text": "試験を受ける",
+        "commands": [
+          {"op": "say", "speaker": "ミラ先生", "text_key": "exam349.open"},
+          {"op": "flag", "id": "ch01.year_end_exam_lost", "value": false},
+          {"op": "heal_party"},
+          {"op": "battle", "enemies": ["enemy.teacher_mira"], "win_condition": {"type": "enemy_hp_ratio", "ratio": 0.2, "year_end_exam": true, "no_escape": true}},
+          {"op": "if", "condition": {"flag": "ch01.year_end_exam_lost"}, "then": [
+            {"op": "heal_party"},
+            {"op": "goto_area", "area": "infirmary"},
+            {"op": "say", "speaker": "", "text_key": "exam349.wake"},
+            {"op": "say", "speaker": "ミラ先生", "text_key": "exam349.fail"},
+            {"op": "goto_area", "area": "arena"},
+            {"op": "flag", "id": "ch01.year_end_exam_lost", "value": false}
+          ], "else": [
+            {"op": "say", "speaker": "ミラ先生", "text_key": "exam349.pass"},
+            {"op": "say", "speaker": "", "text_key": "exam349.crowd"},
+            {"op": "flag", "id": "ch01.year_end_exam_passed", "value": true}
+          ]}
+        ]
+      },
+      {"text": "まだ準備する", "commands": []}
+    ]
+  }
+]

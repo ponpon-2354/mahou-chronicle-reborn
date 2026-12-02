@@ -1,0 +1,13 @@
+[
+  {"op": "together"},
+  {"op": "fade", "to": "black", "seconds": 0.6},
+  {"op": "goto_area", "area": "hall_main", "spawn": [15, 10]},
+  {"op": "stage", "id": "term_end"},
+  {"op": "gather", "hero": [15, 10], "party": [[14, 10], [16, 10]], "face": "up"},
+  {"op": "fade", "to": "clear", "seconds": 0.6},
+  {"op": "say", "speaker": "アルベルト", "text_key": "year1.headmaster"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "year1.mira"},
+  {"op": "flag", "id": "ch01.year1_done", "value": true},
+  {"op": "autosave"},
+  {"op": "move", "target": "chapter1_end"}
+]
