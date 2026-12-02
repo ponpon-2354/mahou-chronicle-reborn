@@ -3,6 +3,7 @@ extends Node
 # plus save and title. It is a DQ window held in main.dialogue_box, so the field stays
 # where it is underneath, and movement and talking stay locked while it is open.
 
+const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
 const Campus = preload("res://scripts/core/campus.gd")
 const Battle = preload("res://scripts/core/battle_core.gd")
 const State = preload("res://scripts/core/game_state.gd")
@@ -160,10 +161,12 @@ func show_map(page := -1) -> void:
 	var column := VBoxContainer.new(); column.add_theme_constant_override("separation", 2); panel.add_child(column)
 	_label(column, "目的：%s" % goal.text)
 	if FreePeriod.active(GameState.data.flags): _label(column, FreePeriod.summary(GameState.data.flags, GameState.data.quests)).add_theme_font_size_override("font_size", 10)
-	var route: Array = Campus.route(main.field_map._table, here, str(goal.area)) if is_instance_valid(main.field_map) else []
+	# inside the forest the way to the goal leads on to the golem, not back to the entrance area (slice 3.40)
+	var aim := "forest_heart" if str(goal.area) == "forest" and ForestLayout.is_forest(here) else str(goal.area)
+	var route: Array = Campus.route(main.field_map._table, here, aim) if is_instance_valid(main.field_map) else []
 	var where := "現在地：%s" % Campus.area_name(here)
 	if route.size() > 1: where += "　→ 次は「%s」へ" % Campus.area_name(str(route[1]))
-	elif str(goal.area) == here: where += "（目的地）"
+	elif aim == here: where += "（目的地）"
 	_label(column, where).add_theme_font_size_override("font_size", 10)
 	var view := CampusMap.new(); view.name = "CampusMap"; view.page = page; view.here = here; view.target = str(goal.area)
 	view.size_flags_vertical = Control.SIZE_EXPAND_FILL; column.add_child(view)
@@ -276,7 +279,7 @@ func _use_item(id: String) -> void:
 
 func _use_return_feather() -> void:
 	var area: String = main.field_map.area_id if is_instance_valid(main.field_map) else ""
-	if area != "forest":
+	if not ForestLayout.is_forest(area):
 		main._toast("森の中でだけ使えます"); return
 	GameState.data.inventory["item.return_feather"] = int(GameState.data.inventory["item.return_feather"]) - 1
 	close()

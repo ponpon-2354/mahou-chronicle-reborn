@@ -6,7 +6,8 @@ extends RefCounted
 const Canvas = preload("res://scripts/modes/exterior_canvas.gd")
 const Art = preload("res://scripts/core/exterior_art.gd")
 const CaveLayout = preload("res://scripts/modes/cave_layout.gd")
-const AREAS := ["out_front", "out_gate", "out_yard", "out_west", "out_east", "out_dorm", "forest", "cave", "cave_b2", "cave_b3"]
+const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
+const AREAS := ["out_front", "out_gate", "out_yard", "out_west", "out_east", "out_dorm", "forest", "forest_deep", "forest_heart", "cave", "cave_b2", "cave_b3"]
 
 const PAVE_EDGE := "境 石畳 縁石"
 const PAVE := "石畳 中庭の角石"
@@ -31,7 +32,7 @@ static func paint(map: Node2D, area: String, spec: Dictionary, size: Vector2i, s
 		"out_west": _west(cv, reserved, solids)
 		"out_east": _east(cv, reserved, solids)
 		"out_dorm": _dorm(cv, reserved, solids)
-		"forest": _forest(cv, reserved, solids)
+		"forest", "forest_deep", "forest_heart": _forest(cv, area, spec, reserved, solids)
 		"cave", "cave_b2", "cave_b3": _cave(cv, area, spec, solids)
 	cv.finish()
 
@@ -384,88 +385,65 @@ static func _dorm(cv: Canvas, reserved: Dictionary, solids: Dictionary) -> void:
 	for p in [[27, 43], [37, 43], [27, 49], [37, 49]]: cv.decal("花むら 白", p[0] * 16 + 8, p[1] * 16 + 14)
 	_meadow(cv, [paved, beds], reserved, solids)
 
-# ---- 演習林 ----
-static func _forest(cv: Canvas, reserved: Dictionary, solids: Dictionary) -> void:
+# ---- 学院の森 (slice 3.40: three areas, forest_layout.gd) ----
+static func _forest(cv: Canvas, area: String, spec: Dictionary, reserved: Dictionary, solids: Dictionary) -> void:
+	var data: Dictionary = ForestLayout.FLOORS[area]
+	var water := Canvas.rects(data.water)
+	var open := Canvas.rects(data.floor)
+	for c in spec.transitions: open[c] = true
+	var woods := {}
+	for c: Vector2i in cv.everywhere():
+		if not open.has(c) and not water.has(c): woods[c] = true
 	cv.fill("森の草", cv.everywhere())
-	cv.fill("森の草 落ち葉", Canvas.rects([_R(1,1,9,7), _R(35,2,12,6), _R(2,29,8,5), _R(38,30,9,5), _R(28,26,6,4)]))
-	var light := Canvas.rects([_R(15,13,19,10), _R(18,12,12,12), _R(13,15,3,5), _R(34,17,3,4), _R(5,16,6,4), _R(6,15,3,6), _R(28,5,8,4), _R(30,4,4,6),
-		_R(13,4,6,3), _R(40,19,5,5), _R(18,28,5,4), _R(26,31,6,3), _R(3,8,4,4), _R(30,27,2,3)])
-	cv.terrain("境 草", light, "草 基本")
-	# the path is exactly the old path cells (one wide, widening into the clearing)
-	var path := {}
-	for y in range(cv.rows):
-		for x in range(cv.cols):
-			if (x == 24 and y >= 18) or Vector2(x - 24, y - 18).length() <= 3.0: path[Vector2i(x, y)] = true
-	cv.terrain("境 土の道", path, "土")
-	cv.water("水辺 土の岸", "水面 池", Canvas.rects([_R(8,24,3,2)]))
-	for p in [["がまの穂", 7.5, 26.3], ["水際の葦", 11.5, 25.0], ["がまの穂", 11.4, 26.6]]: cv.decal(p[0], int(p[1] * 16), int(p[2] * 16))
-	cv.decal("蓮の葉 二枚", 9 * 16 + 4, 25 * 16 + 10)
-	cv.decal("蓮の花", 10 * 16 + 2, 26 * 16 - 4)
+	cv.fill("森の草 落ち葉", Canvas.rects(data.leaves))
+	cv.terrain("境 草", Canvas.rects(data.light), "草 基本")
+	cv.fill("森の草 暗", woods)
+	cv.terrain("境 森の草", woods)
+	cv.terrain("境 土の道", _walked_path(spec, solids, cv, Vector2i(spec.spawn), data.path_to), "土")
+	if not water.is_empty():
+		cv.water("水辺 土の岸", "水面 池", water)
+		var pool: Rect2i = data.water[0]
+		cv.decal("蓮の葉 二枚", pool.position.x * 16 + 14, pool.position.y * 16 + 22)
+		cv.decal("蓮の花", pool.end.x * 16 - 12, pool.end.y * 16 - 4)
 	# walkable ground clutter (all low and flat)
 	var clutter := ["草むら 短", "草むら 短", "草むら 短", "草むら 長", "シダ", "シダ 深緑", "花むら 白", "花むら 黄", "花むら 桃", "花むら 青", "小石", "小石 茶"]
-	for y in range(1, cv.rows - 1):
-		for x in range(1, cv.cols - 1):
+	for y in range(cv.rows):
+		for x in range(cv.cols):
 			var c := Vector2i(x, y)
-			if solids.has(c) or path.has(c) or reserved.has(c) or _hash(x, y, 5) % 100 >= 14: continue
+			if not open.has(c) or solids.has(c) or reserved.has(c) or _hash(x, y, 5) % 100 >= 12: continue
 			cv.decal(clutter[_hash(x, y, 6) % clutter.size()], x * 16 + 8 + _hash(x, y, 7) % 5 - 2, y * 16 + 15)
-	# groves (3x3 solid): two tall trees at the back, undergrowth in front
-	var groves := [_R(8,8,3,3), _R(36,11,3,3), _R(10,27,3,3), _R(37,26,3,3)]
-	var in_grove := func(c: Vector2i) -> bool: return groves.any(func(r: Rect2i): return r.has_point(c))
-	for g: Rect2i in groves:
-		var px := g.position.x * 16
-		var py := g.position.y * 16
-		cv.fill("森の草 暗", Canvas.rects([g]))
-		cv.terrain("境 森の草", Canvas.rects([g]))
-		# the south-west grove stands just below the pond: only low trees there, or they would hide the water
-		if g.position == Vector2i(10,27):
-			cv.put("針葉樹 小", px + 10, py + 28, 24)
-			cv.put("針葉樹 小", px + 36, py + 28, 24)
-			cv.put("広葉樹 緑", px + 24, py + 48, 36)
-		else:
-			cv.put("針葉樹", px + 10, py + 26, 30)
-			cv.put("広葉樹 深緑", px + 36, py + 24, 36)
-			cv.put("大樹 緑" if g.position.x > 20 else "大樹 深緑", px + 24, py + 42, 60)
-		cv.put("茂み 深緑", px + 12, py + 48, 24)
-		cv.put("茂み 丸", px + 36, py + 48, 24)
-	# single solid cells: the old tile index decides what stands there
-	var rocks := [Vector2i(21,17), Vector2i(27,19), Vector2i(22,21), Vector2i(26,16)]
-	for c: Vector2i in solids:
-		if c.x <= 0 or c.y <= 0 or c.x >= cv.cols - 1 or c.y >= cv.rows - 1: continue
-		if in_grove.call(c) or Rect2i(8,24,3,2).has_point(c) or reserved.has(c): continue
-		var cx := c.x * 16 + 8
-		var by := c.y * 16 + 16
-		if rocks.has(c): cv.put("苔岩 中" if (c.x + c.y) % 2 == 0 else "岩 中", cx, by, 24)
-		elif (c.x * 7 + c.y * 11) % 53 == 0:
-			cv.put(["針葉樹 小", "広葉樹 緑", "白樺", "針葉樹 明"][_hash(c.x, c.y, 8) % 4], cx, by, 28)
-		elif (c.x * 13 + c.y * 5) % 47 == 0:
-			cv.put(["茂み 丸", "花の茂み 白", "苔の切り株", "実の茂み 赤"][_hash(c.x, c.y, 9) % 4], cx, by, 22)
-	_forest_edge(cv, solids)
-	# a few landmarks on the border cells
-	for p in [["紋様の立石 光", 33 * 16, 26], ["苔岩 大", 15 * 16, 18], ["苔岩 大", 40 * 16, 20]]: cv.put(p[0], p[1], p[2], 30)
+	var marked := {}
+	for p in data.landmarks:
+		var at: Vector2i = p[1]
+		cv.put(p[0], at.x * 16 + 8, at.y * 16 + 16, 30)
+		for dx in [-1, 0, 1]: marked[at + Vector2i(dx, 0)] = true
+	_woods(cv, woods, open, water, marked)
 
-# The solid ring around the forest: dark ground, undergrowth on every cell, canopy trees every other cell.
-static func _forest_edge(cv: Canvas, solids: Dictionary) -> void:
-	var w := cv.cols
-	var h := cv.rows
-	var ring := {}
-	for c: Vector2i in solids:
-		if c.x == 0 or c.y == 0 or c.x == w - 1 or c.y == h - 1: ring[c] = true
-	cv.fill("森の草 暗", ring)
-	var trees := ["広葉樹 緑", "針葉樹", "広葉樹 深緑", "針葉樹 明", "広葉樹 緑 別形", "大樹 深緑", "広葉樹 若葉", "針葉樹"]
-	for c: Vector2i in ring:
-		var k := _hash(c.x, c.y, 11)
-		var along := c.x if c.y == 0 or c.y == h - 1 else c.y
-		var cx := c.x * 16 + 8
-		var by := c.y * 16 + 16
-		if c.x == 0: cx -= 4
-		elif c.x == w - 1: cx += 4
-		# on the north row the undergrowth stands in front of the trunks
-		cv.put("茂み 深緑" if k % 2 == 0 else "茂み 丸", cx, by + (6 if c.y == h - 1 else 28 + k % 5 if c.y == 0 else 2), 0, 46 if c.y == 0 else -1)
-		if along % 2 != 0: continue
-		# the bottom row is pushed below the map so its crowns cover as little walkable ground as possible
-		if c.y == h - 1: by = h * 16 + 34
-		elif c.y == 0: by = 34 + k % 8
-		cv.put(trees[k % trees.size()], cx, by + k % 3)
+# The trees around the trails. Rows run north to south, so a nearer tree covers a farther one. Only what stands just
+# south of open ground is a y-sorted sprite (low, so it hides little of whoever walks there); everything else is
+# painted into the ground image, which keeps the node count small on a phone.
+static func _woods(cv: Canvas, woods: Dictionary, open: Dictionary, water: Dictionary, marked: Dictionary) -> void:
+	var trees := ["広葉樹 緑", "針葉樹", "広葉樹 深緑", "針葉樹 明", "広葉樹 緑 別形", "大樹 深緑", "白樺", "針葉樹"]
+	var bushes := ["茂み 深緑", "茂み 丸", "茂み 深緑", "茂み 丸", "花の茂み 白", "苔の切り株", "実の茂み 赤", "苔岩 中"]
+	var clear := func(x: int, y: int) -> bool: return not open.has(Vector2i(x, y)) and not water.has(Vector2i(x, y))
+	for y in range(cv.rows):
+		for x in range(cv.cols):
+			var c := Vector2i(x, y)
+			if not woods.has(c) or marked.has(c): continue
+			var k := _hash(x, y, 11)
+			var cx := x * 16 + 8
+			var by := y * 16 + 16
+			var bush: String = bushes[k % 4] if k % 13 != 0 else bushes[4 + (k / 13) % 4]
+			if open.has(c + Vector2i.UP) or water.has(c + Vector2i.UP):
+				cv.put(bush, cx, by + 2)
+				continue
+			# a tall tree only where its crown covers no open ground
+			var room := (x + y / 2) % 2 == 0 and y % 2 == 0
+			for dy in [-3, -2, -1]:
+				for dx in [-1, 0, 1]:
+					if room and not clear.call(x + dx, y + dy): room = false
+			cv.decal(bush, cx, by + 1, cv.ground)
+			if room: cv.decal(trees[(k / 7) % trees.size()], cx + k % 5 - 2, by + k % 3, cv.ground)
 
 # ---- 訓練洞窟 ----
 static func _cave(cv: Canvas, area: String, spec: Dictionary, solids: Dictionary) -> void:

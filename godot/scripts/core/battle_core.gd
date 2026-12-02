@@ -59,6 +59,7 @@ static func stat_of(actor: Dictionary, stat: String) -> float:
 func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: Dictionary = {}) -> void:
 	party = p_party.duplicate(true)
 	enemies = p_enemies.duplicate(true)
+	_number_twins()
 	_combatants = party + enemies
 	rng.seed = seed_value
 	round_number = 0
@@ -74,6 +75,26 @@ func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: D
 		actor["mod_up"] = {}
 		actor["mod_down"] = {}
 	start_round()
+
+# Slice 3.40: two enemies of one kind need ids of their own (turns, targets and blows go by the id). The first
+# keeps the record id; the others get "id#2", ... "kind" is the record id of every one, and the names get A, B, ...
+func _number_twins() -> void:
+	var total := {}
+	for enemy in enemies:
+		var id := str(enemy.get("id", ""))
+		total[id] = int(total.get(id, 0)) + 1
+	var seen := {}
+	for enemy in enemies:
+		var id := str(enemy.get("id", ""))
+		if int(total[id]) < 2: continue
+		seen[id] = int(seen.get(id, 0)) + 1
+		enemy["kind"] = id
+		if int(seen[id]) > 1: enemy["id"] = "%s#%d" % [id, seen[id]]
+		enemy["name"] = "%s %s" % [enemy.get("name", id), char(64 + int(seen[id]))]
+
+# The record id of a combatant.
+static func kind_of(actor: Dictionary) -> String:
+	return str(actor.get("kind", actor.get("id", "")))
 
 func start_round() -> void:
 	round_number += 1

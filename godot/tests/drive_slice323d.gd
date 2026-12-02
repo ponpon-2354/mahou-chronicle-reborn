@@ -301,7 +301,8 @@ func _menu_text() -> String:
 
 func _battle_exam() -> String:
 	await _enter("out_east", "forest", Vector2i(24, 22))
-	main.field_map.cell = Vector2i(24, 19)
+	main._fade_free_move("forest_heart", Vector2i(15, 12))
+	main.field_map.cell = Vector2i(15, 9)
 	main.runner.run("exam")
 	for i in range(400):
 		await _wait(0.1)

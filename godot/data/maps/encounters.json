@@ -7,6 +7,19 @@
     "enemy.mushroomling",
     "enemy.rock_beetle"
   ],
+  "forest_deep": [
+    "enemy.forest_wolf",
+    "enemy.thorn_bird",
+    "enemy.root_sprite",
+    "enemy.mushroomling",
+    "enemy.rock_beetle"
+  ],
+  "forest_heart": [
+    "enemy.forest_wolf",
+    "enemy.thorn_bird",
+    "enemy.root_sprite",
+    "enemy.rock_beetle"
+  ],
   "cave": [
     "enemy.rock_beetle",
     "enemy.mushroomling",

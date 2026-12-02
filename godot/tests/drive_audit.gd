@@ -1,6 +1,7 @@
 extends Node
 
 const CaveLayout = preload("res://scripts/modes/cave_layout.gd")
+const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
 var failures := 0
 
 func _ready() -> void:
@@ -32,7 +33,7 @@ func _run() -> void:
 	for path in ["res://data/maps/honkan.json", "res://data/maps/annex.json", "res://data/maps/dorm.json"]:
 		for rec in JSON.parse_string(FileAccess.get_file_as_string(path)):
 			honkan_ids.append(str(rec.id))
-	var all_areas: Array = ["out_front", "tower", "basement", "forest"] + CaveLayout.AREAS + honkan_ids
+	var all_areas: Array = ["out_front", "tower", "basement"] + ForestLayout.AREAS + CaveLayout.AREAS + honkan_ids
 	for area in all_areas:
 		fm.setup(area)
 		await get_tree().process_frame
@@ -58,7 +59,7 @@ func _run() -> void:
 			if not reached.has(t): transitions_ok = false
 		# Main-building areas must have every walkable cell connected; the legacy outdoor maps keep the
 		# original rule (their decorative flower-bed pockets were never walkable-connected).
-		var connected: bool = unreached.is_empty() or not (honkan_ids.has(area) or CaveLayout.is_cave(area))
+		var connected: bool = unreached.is_empty() or not (honkan_ids.has(area) or CaveLayout.is_cave(area) or ForestLayout.is_forest(area))
 		_check("audit %s: all transition cells reachable and walkable cells connected" % area, transitions_ok and connected)
 	# Area graph: starting from the lobby, every grid area and the front must be reachable through the doors.
 	var graph_seen := {"m1_lobby": true}
@@ -75,6 +76,7 @@ func _run() -> void:
 	for area in honkan_ids:
 		if not graph_seen.has(area): missing.append(area)
 	_check("audit grid areas: every area is reachable from the lobby (missing: %s)" % str(missing), missing.is_empty() and graph_seen.has("out_front"))
+	_audit_forest(fm)
 	_audit_cave(main, fm)
 	await _audit_people(main, fm)
 	_audit_standing(fm)
@@ -129,6 +131,41 @@ func _run() -> void:
 	await _old_cave_saves(main)
 	print("Audit drive done: ", failures, " failure(s)")
 	get_tree().quit(failures)
+
+# Slice 3.40: the three forest areas. About the size of the cave's floor, linked in a row both ways (the way back from
+# the golem is the way in), the golem's cell open in the last one. Prints the shortest way, which sim_slice340 uses.
+func _audit_forest(fm) -> void:
+	var walkable := 0
+	var steps := 0
+	var ok := true
+	var at := Vector2i(24, 34)
+	for i in range(ForestLayout.AREAS.size()):
+		var area: String = ForestLayout.AREAS[i]
+		fm.with_people = false
+		fm.setup(area, at)
+		for y in range(fm.map_size.y):
+			for x in range(fm.map_size.x):
+				if not fm.solids.has(Vector2i(x, y)): walkable += 1
+		var goal: Vector2i = fm.GOLEM_CELL + Vector2i.DOWN
+		for t in fm.transitions:
+			var link: Array = fm.transitions[t]
+			if i + 1 < ForestLayout.AREAS.size() and str(link[0]) == ForestLayout.AREAS[i + 1]:
+				goal = t; at = link[1]
+		var distance := {fm.cell: 0}
+		var queue: Array[Vector2i] = [fm.cell]
+		while not queue.is_empty():
+			var c: Vector2i = queue.pop_front()
+			for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+				var n: Vector2i = c + d
+				if n.x < 0 or n.y < 0 or n.x >= fm.map_size.x or n.y >= fm.map_size.y or fm.solids.has(n) or distance.has(n): continue
+				distance[n] = distance[c] + 1
+				queue.append(n)
+		ok = ok and distance.has(goal)
+		steps += int(distance.get(goal, 0))
+		print("  forest %s: shortest way %d steps" % [area, int(distance.get(goal, 0))])
+		if i > 0: ok = ok and fm.transitions.values().any(func(l): return str(l[0]) == ForestLayout.AREAS[i - 1])
+	fm.with_people = true
+	_check("forest: %d walkable cells (about 900), %d steps from the 裏門 to the golem, linked both ways" % [walkable, steps], ok and walkable >= 800 and walkable <= 1000)
 
 # Slice 3.19: the three cave floors. Size, the stairs, and that every story step lies on the only way through.
 func _audit_cave(main, fm) -> void:

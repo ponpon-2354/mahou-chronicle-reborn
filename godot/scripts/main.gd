@@ -12,7 +12,9 @@ const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const Electives = preload("res://scripts/core/electives.gd")
 const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
-const BUILD_ID = "slice339-golem-20261202"
+const Encounter = preload("res://scripts/core/encounter.gd")
+const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
+const BUILD_ID = "slice340-forest-20261202"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -243,7 +245,7 @@ func hide_banners() -> void:
 # Every cave floor is saved as "cave" (loading starts at the B1 entrance), so the save format is unchanged.
 func _location_for(area: String) -> String:
 	if area.begins_with("cave"): return "cave"
-	return area if area=="forest" else "school"
+	return "forest" if ForestLayout.is_forest(area) else "school"
 
 func _on_field_transition(area: String, spawn: Vector2i) -> void:
 	if field_transitioning: return
@@ -506,7 +508,12 @@ func _on_field_encounter() -> void:
 	# trigger cell would be left behind unchecked (the cave events must happen in order).
 	if not _due_trigger().is_empty(): return
 	var list=DataDB.files.get("maps/encounters.json",{}).get(field_map.area_id,[])
-	if not list.is_empty(): _enter_battle([list.pick_random()],{})
+	var rng:=RandomNumberGenerator.new(); rng.randomize()
+	var ids: Array=Encounter.roll(list,_encounter_group(field_map.area_id),rng)
+	if not ids.is_empty(): _enter_battle(ids,{})
+
+func _encounter_group(area: String) -> Dictionary:
+	return DataDB.files.get("maps/encounter_groups.json",{}).get(area,{})
 
 func _label(text: String, size := 16) -> Label:
 	var l=Label.new(); l.text=text; l.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; l.add_theme_font_size_override("font_size",size); root_box.add_child(l); return l
@@ -770,6 +777,9 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 			continue
 		var actor=record.duplicate(true)
 		actor.id=str(id)
+		# the enemies of an area's encounter list are as strong as that place makes them (slice 3.40)
+		if condition.is_empty() and str(id) in DataDB.files.get("maps/encounters.json",{}).get(battle_return_area,[]):
+			Encounter.strengthen(actor,_encounter_group(battle_return_area))
 		actor.max_hp=actor.hp
 		actor.is_enemy=true
 		enemies.append(actor)
@@ -883,20 +893,11 @@ func _show_target_menu(targets: Array) -> void:
 	var list=_battle_menu_grid(2)
 	for index in range(targets.size()):
 		var target=targets[index]
-		var suffix=" %s" % char(65+index) if candidates_same_name(targets) else ""
-		var button=_battle_button("%s%s" % [target.get("name",target.id),suffix],func():
+		var button=_battle_button(str(target.get("name",target.id)),func():
 			battle_pending_command["target_id"]=str(target.id)
 			_submit_battle_command(battle_pending_command)
 		)
 		list.add_child(button)
-
-func candidates_same_name(targets: Array) -> bool:
-	if targets.size()<2:
-		return false
-	for target in targets:
-		if target.name!=targets[0].name:
-			return false
-	return true
 
 func _show_spell_menu() -> void:
 	_clear_battle_menu()
@@ -1132,7 +1133,7 @@ func _battle_background_path(enemies: Array) -> String:
 	if not mock_return.is_empty(): return BATTLE_ART_DIR+"backgrounds/bg_arena.png"
 	for enemy in enemies:
 		if str(enemy.id).begins_with("enemy.exam_construct"): return BATTLE_ART_DIR+"backgrounds/bg_forest.png"
-	var by_area={"forest":"bg_forest","cave":"bg_cave","cave_b2":"bg_cave","cave_b3":"bg_cave","out_front":"bg_courtyard","out_yard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
+	var by_area={"forest":"bg_forest","forest_deep":"bg_forest","forest_heart":"bg_forest","cave":"bg_cave","cave_b2":"bg_cave","cave_b3":"bg_cave","out_front":"bg_courtyard","out_yard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
 	return BATTLE_ART_DIR+"backgrounds/%s.png" % by_area.get(battle_return_area,"bg_academy")
 
 # Teacher mock opponents are the 24x36 front pictures; they are shown at a whole 2x so the pixels stay crisp.
@@ -1164,7 +1165,7 @@ func _add_battle_display(enemies: Array) -> void:
 		var marker=Label.new(); marker.name="ActiveMarker%d" % i; battle_markers.append(marker); marker.text="▼"; marker.position=Vector2(center_x-6,BATTLE_PARTY_TOP-14); marker.add_theme_color_override("font_color",Color.YELLOW); marker.visible=i==battle_actor_cursor; marker.z_index=1; stage.add_child(marker) # over the enemy art: with the taller backs it sits inside a big enemy
 	# Enemies: centred as a group, native size, feet on the ground line (flying ones hover above it).
 	for i in range(enemies.size()):
-		var enemy=enemies[i]; var enemy_id=str(enemy.id)
+		var enemy=enemies[i]; var enemy_id:=Battle.kind_of(enemy)
 		var art:Texture2D=load(_enemy_texture_path(enemy_id)); var scale_factor=_battle_enemy_scale(enemy_id)
 		var art_size:Vector2=art.get_size()*scale_factor
 		var center_x=BATTLE_ENEMY_CENTER_X+(i-(enemies.size()-1)/2.0)*BATTLE_ENEMY_SPACING
@@ -1172,7 +1173,7 @@ func _add_battle_display(enemies: Array) -> void:
 		var shadow:=ColorRect.new(); shadow.position=Vector2(center_x-art_size.x*0.35,BATTLE_GROUND_Y-2); shadow.size=Vector2(art_size.x*0.7,4); shadow.color=Color(0,0,0,0.3); shadow.mouse_filter=Control.MOUSE_FILTER_IGNORE; stage.add_child(shadow); battle_enemy_shadows.append(shadow)
 		var texture=TextureRect.new(); texture.texture=art; texture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; texture.stretch_mode=TextureRect.STRETCH_SCALE; texture.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 		texture.position=Vector2(center_x-art_size.x/2.0,feet_y-art_size.y); texture.size=art_size; stage.add_child(texture); battle_enemy_nodes.append(texture)
-		var name_label=Label.new(); name_label.position=Vector2(center_x-60,BATTLE_NAME_Y); name_label.size=Vector2(120,16); name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; name_label.text=str(enemy.name)+(" %s" % char(65+i) if candidates_same_name(enemies) else ""); name_label.add_theme_color_override("font_color",Color.YELLOW); name_label.add_theme_color_override("font_outline_color",Color.BLACK); name_label.add_theme_constant_override("outline_size",3); stage.add_child(name_label)
+		var name_label=Label.new(); name_label.position=Vector2(center_x-60,BATTLE_NAME_Y); name_label.size=Vector2(120,16); name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; name_label.text=str(enemy.name); name_label.add_theme_color_override("font_color",Color.YELLOW); name_label.add_theme_color_override("font_outline_color",Color.BLACK); name_label.add_theme_constant_override("outline_size",3); stage.add_child(name_label)
 	# Status: a row of three half-transparent windows across the top.
 	for i in range(battle_core.party.size()):
 		var p=battle_core.party[i]
@@ -1362,7 +1363,7 @@ func _run_route_test() -> void:
 	due=_due_trigger()
 	if due!="": runner.run(due)
 	checks.append(["all goals met -> assembly in the hall announces the exam",due=="assembly" and field_map.area_id=="hall_main" and flag.call("ch01.exam_announced")])
-	_fade_free_move("forest",Vector2i(24,19))
+	_fade_free_move("forest_heart",Vector2i(15,9))
 	_on_field_interaction("boss","exam_construct")
 	checks.append(["exam battle won against the construct and autosaved",flag.call("ch01.exam.passed") and FileAccess.file_exists("user://save_auto.json")])
 	_fade_free_move("cls_01",Vector2i(7,11))

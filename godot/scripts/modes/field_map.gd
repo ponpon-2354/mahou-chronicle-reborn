@@ -12,6 +12,7 @@ const INTERIOR = preload("res://assets/tiles_interior_sfc.png")
 # Slice 3.15: outdoor areas, the forest and the cave are painted from the exterior atlases. Only the
 # drawing differs: solids, doors, places and NPCs are still computed here.
 const ExteriorAreas = preload("res://scripts/modes/exterior_areas.gd")
+const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
 # Interior areas are *drawn* from the slice 3.9 atlases (res://assets/interior39, parts looked up by
 # name through InteriorArt). Collision still comes from the castle tile index computed in _build_map,
 # and furniture solids keep the footprint of the old object PNGs, so changing the look never changes
@@ -58,13 +59,16 @@ const NPC_CELL := {"headmaster": Vector2i(30,42)} # all other characters are CHA
 const CHEST := Vector2(0, -15) # from the feet; spell effects start and end here
 const OBJECTS = {"desk": preload("res://assets/objects/desk.png"), "counter": preload("res://assets/objects/counter.png"), "pillar": preload("res://assets/objects/pillar.png"), "candelabra": preload("res://assets/objects/candelabra.png"), "banner": preload("res://assets/objects/banner.png"), "blackboard": preload("res://assets/objects/blackboard.png"), "bed_dq": preload("res://assets/objects/bed_dq.png"), "dresser": preload("res://assets/objects/dresser.png"), "mirror_stand": preload("res://assets/objects/mirror_stand.png"), "bookshelf_tall": preload("res://assets/objects/bookshelf_tall.png"), "chair": preload("res://assets/objects/chair.png"), "sink": preload("res://assets/objects/sink.png"), "jar": preload("res://assets/objects/jar.png"), "barrel": preload("res://assets/objects/barrel.png"), "crate": preload("res://assets/objects/crate.png"), "plant_pot": preload("res://assets/objects/plant_pot.png"), "table_set": preload("res://assets/objects/table_set.png"), "stove": preload("res://assets/objects/stove.png"), "lectern": preload("res://assets/objects/lectern.png"), "chest": preload("res://assets/objects/chest.png"), "rock": preload("res://assets/objects/rock.png"), "quest_board": preload("res://assets/objects/quest_board.png"), "mock_device": preload("res://assets/objects/mock_device.png")}
 const GOLEM = preload("res://assets/sprites/ai/enemy_exam_construct_field.png") # the battle art, made small (slice 3.39)
-const GOLEM_CELL := Vector2i(24,18)
+const GOLEM_CELL := Vector2i(15,8) # in forest_heart (slice 3.40)
 # Training cave (slice 3.19): three floors, laid out in cave_layout.gd.
 const CaveLayout = preload("res://scripts/modes/cave_layout.gd")
 const TILE := 16
 # Chance of a battle every 6th step in the cave. 0.15 until slice 3.21: the three-floor cave of 3.19 made the
 # round trip about 7.4 random battles, 0.10 makes it about 5.
 const CAVE_ENCOUNTER_RATE := 0.10
+# Slice 3.40: the forest is a long walk to the golem now (it was one open field at 0.25). 0.10 makes it about 2.5
+# random battles on the way in, and the golem is still won after them (tests/sim_slice340.gd).
+const FOREST_ENCOUNTER_RATE := 0.10
 const FACE_ROWS := {"down":0, "left":1, "right":2, "up":3}
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 # Doors between the grid maps (honkan.json, annex.json) and the legacy areas, written in both directions.
@@ -87,7 +91,9 @@ const MAPS := {
 	"tower": {"size":Vector2i(16,13),"floor":19,"spawn":Vector2i(2,10),"transitions":{Vector2i(6,12):["out_front",Vector2i(33,19)]},"objects":[["chest",Vector2i(12,8),"chest","tower_chest"],["bookshelf_tall",Vector2i(3,1)]]},
 	"basement": {"size":Vector2i(20,13),"floor":11,"spawn":Vector2i(2,2),"transitions":{Vector2i(0,2):["m1_north",Vector2i(15,9)]},"objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(14,4)],["banner",Vector2i(9,-1)],["crate",Vector2i(4,1)],["crate",Vector2i(5,1)],["barrel",Vector2i(7,1)],["jar",Vector2i(12,1)],["barrel",Vector2i(1,11)],["crate",Vector2i(2,11)],["jar",Vector2i(17,11)],["crate",Vector2i(18,11)]]},
 	"arena": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(14,11),"transitions":{},"objects":[]},
-	"forest": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,34),"transitions":{Vector2i(24,35):["out_east",Vector2i(39,28)]},"objects":[]},
+	"forest": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,34),"transitions":{Vector2i(24,35):["out_east",Vector2i(39,28)],Vector2i(24,0):["forest_deep",Vector2i(20,28)]},"objects":[]},
+	"forest_deep": {"size":Vector2i(40,30),"floor":0,"spawn":Vector2i(20,28),"transitions":{Vector2i(20,29):["forest",Vector2i(24,1)],Vector2i(20,0):["forest_heart",Vector2i(15,22)]},"objects":[]},
+	"forest_heart": {"size":Vector2i(30,24),"floor":0,"spawn":Vector2i(15,22),"transitions":{Vector2i(15,23):["forest_deep",Vector2i(20,1)]},"objects":[]},
 	"cave": {"size":Vector2i(48,32),"floor":1,"spawn":Vector2i(1,26),"transitions":{Vector2i(0,26):["out_front",Vector2i(39,10)],Vector2i(41,2):["cave_b2",Vector2i(7,21)]},"objects":[["rock",Vector2i(12,23)],["rock",Vector2i(5,12)],["rock",Vector2i(8,5)],["rock",Vector2i(23,9)],["rock",Vector2i(28,13)],["rock",Vector2i(24,26)],["rock",Vector2i(29,23)],["rock",Vector2i(38,7)],["rock",Vector2i(43,6)],["rock",Vector2i(37,22)]]},
 	"cave_b2": {"size":Vector2i(42,28),"floor":1,"spawn":Vector2i(7,21),"transitions":{Vector2i(5,20):["cave",Vector2i(43,3)],Vector2i(36,4):["cave_b3",Vector2i(6,19)]},"objects":[["rock",Vector2i(4,10)],["rock",Vector2i(17,15)],["rock",Vector2i(27,8)],["rock",Vector2i(23,24)],["rock",Vector2i(19,22)],["rock",Vector2i(37,8)],["rock",Vector2i(36,22)]]},
 	"cave_b3": {"size":Vector2i(34,24),"floor":1,"spawn":Vector2i(6,19),"transitions":{Vector2i(4,18):["cave_b2",Vector2i(34,5)]},"objects":[["rock",Vector2i(11,10)],["rock",Vector2i(19,19)],["rock",Vector2i(24,15)],["rock",Vector2i(20,6)],["rock",Vector2i(28,6)]]}
@@ -167,7 +173,7 @@ func setup(area: Variant = "out_front", spawn: Vector2i = Vector2i(-1,-1)) -> vo
 	if area is bool: area_id = "forest" if area else "out_front"
 	else: area_id = str(area)
 	if not _table.has(area_id): area_id = "out_front"
-	forest = area_id == "forest"
+	forest = ForestLayout.is_forest(area_id)
 	var spec: Dictionary = _table[area_id]
 	look_id = str(spec.get("look", area_id))
 	map_size = spec.size
@@ -305,16 +311,11 @@ func _build_map() -> void:
 		for x in range(map_size.x):
 			var c:=Vector2i(x,y); var tile_index=int(spec.floor)
 			if forest:
-				var hash=(x*17+y*31+x*y*7)%13
-				tile_index=0 if hash<8 else 1 if hash<11 else 20
-				var on_path=(x==24 and y>=18) or Vector2(x-24,y-18).length()<=3.0
-				if on_path: tile_index=4
-				if x==0 or y==0 or x==map_size.x-1 or y==map_size.y-1: tile_index=6 if (x+y)%2==0 else 7
-				var grove = (x in range(8,11) and y in range(8,11)) or (x in range(36,39) and y in range(11,14)) or (x in range(10,13) and y in range(27,30)) or (x in range(37,40) and y in range(26,29))
-				if not on_path and (grove or (x*7+y*11)%53==0): tile_index=6 if (x+y)%2==0 else 7
-				if not on_path and not grove and (x*13+y*5)%47==0: tile_index=8
-				if x in range(8,11) and y in range(24,26): tile_index=12
-				if Vector2i(x,y) in [Vector2i(21,17),Vector2i(27,19),Vector2i(22,21),Vector2i(26,16)]: tile_index=10 if (x+y)%2==0 else 22
+				tile_index=6
+				for rect in ForestLayout.FLOORS[area_id].floor:
+					if rect.has_point(c): tile_index=0
+				for rect in ForestLayout.FLOORS[area_id].water:
+					if rect.has_point(c): tile_index=12
 			elif x==0 or y==0 or x==map_size.x-1 or y==map_size.y-1: tile_index=2
 			if area_id=="basement" and Vector2i(x,y)==Vector2i(0,2): tile_index=6
 			if CaveLayout.is_cave(area_id):
@@ -341,7 +342,7 @@ func _build_map() -> void:
 					_arena_tile(c)
 				else:
 					_add_tile(CASTLE,tile_index,c)
-			var blocked=tile_index in [6,7,8,10,12,22] if forest else tile_index in [2,3,4,13,15,16,20,21]
+			var blocked=tile_index in [6,12] if forest else tile_index in [2,3,4,13,15,16,20,21]
 			if blocked and not (spec.transitions as Dictionary).has(c): solids[c]=true
 	_art_rects.clear()
 	if INTERIORS.has(look_id): _build_north_wall()
@@ -375,12 +376,9 @@ func _build_map() -> void:
 		if entry.size()>2:
 			for oy in range(footprint.y):
 				for ox in range(footprint.x): places[at+Vector2i(ox,oy)]=[str(entry[2]),str(entry[3])]
-	var forest_rocks := [Vector2i(21,17),Vector2i(27,19),Vector2i(22,21),Vector2i(26,16)]
-	if forest:
-		for rock in forest_rocks: solids[rock]=true
 	if exterior: ExteriorAreas.paint(self, area_id, spec, map_size, solids)
 	for entry in _npcs_for(spec): _add_npc(str(entry[0]),entry[1],str(entry[2]) if entry.size()>2 else "",entry[3] if entry.size()>3 else Color.WHITE,str(entry[4]) if entry.size()>4 else "")
-	if forest:
+	if area_id=="forest_heart":
 		if not _flag("ch01.exam.passed"): _add_golem()
 	if area_id=="basement":
 		places[Vector2i(17,0)]=["npc","sealed_door"]
@@ -1230,7 +1228,7 @@ func move_dir(direction: String) -> void:
 	if transitions.has(cell):
 		pending_transition=true; transition_requested.emit(str(transitions[cell][0]),transitions[cell][1]); return
 	var entered_boss_zone: bool = forest and places.has(GOLEM_CELL) and _flag("ch01.exam_announced") and _in_boss_zone(cell) and not _in_boss_zone(cell-facing)
-	var encounter_rate: float = 0.25 if forest else CAVE_ENCOUNTER_RATE if CaveLayout.is_cave(area_id) else 0.0
+	var encounter_rate: float = FOREST_ENCOUNTER_RATE if forest else CAVE_ENCOUNTER_RATE if CaveLayout.is_cave(area_id) else 0.0
 	if not entered_boss_zone and encounter_rate>0.0 and steps%6==0 and randf()<encounter_rate: encounter.emit()
 	reset_spacing(); talk_partner=null
 	for i in range(followers.size()):

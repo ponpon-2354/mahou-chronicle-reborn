@@ -11,11 +11,13 @@ func _run() -> void:
 	GameState.grant_exp(560) # Lv8
 	GameState.heal_party()
 	await _enter("out_east", "forest", Vector2i(24, 21))
+	main._setup_field_map("forest_heart", Vector2i(15, 11))
+	await _wait(0.5)
 	var golem: Sprite2D = main.field_map.get_node("ExamGolem")
 	_check("field: the golem has the battle's design", golem.texture.resource_path.ends_with("enemy_exam_construct_field.png"))
 	await _wait(4.0) # the area name goes away
 	await _shot("field_golem")
-	main.field_map.cell = Vector2i(24, 19)
+	main.field_map.cell = Vector2i(15, 9)
 	main.runner.run("exam")
 	for i in range(400):
 		await _wait(0.1)

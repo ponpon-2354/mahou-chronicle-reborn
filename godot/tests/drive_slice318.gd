@@ -66,7 +66,7 @@ func _run() -> void:
 		for page in range(Campus.PAGES.size()):
 			if CampusMap.box_of(Campus.boxes(page), area) >= 0: found = true
 		if not found or CampusMap.box_of(Campus.boxes(0), area) < 0: unmapped.append(area)
-	_check("names: all %d areas have their own name %s" % [table.size(), unnamed], unnamed.is_empty() and table.size() == 131)
+	_check("names: all %d areas have their own name %s" % [table.size(), unnamed], unnamed.is_empty() and table.size() == 133)
 	_check("map: every area is on the campus page %s" % [unmapped], unmapped.is_empty())
 	_check("names: lab and dorm room are specific", Campus.area_name("lab_05") == "研究室（T05 オズワルド）" and Campus.area_name("d1_210") == "第1寮 210号室")
 	# band and corner label

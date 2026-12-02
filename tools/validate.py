@@ -131,7 +131,7 @@ ANNEX_PATH = DATA / 'maps' / 'annex.json'  # slice 3.13/3.14: outdoor, annex, ch
 DORM_PATH = DATA / 'maps' / 'dorm.json'  # slice 3.14: 寮エリア and the six dorms (tools/gen_dorm.py)
 WALKABLE = set('.:=C@')
 SOLID = set('#TBSPWMHabc')  # H bed, a b c small items (slice 3.14)
-LEGACY_TARGETS = {'basement', 'tower', 'cave', 'cave_b2', 'cave_b3', 'forest'}  # legacy areas (field_map.gd MAPS)
+LEGACY_TARGETS = {'basement', 'tower', 'cave', 'cave_b2', 'cave_b3', 'forest', 'forest_deep', 'forest_heart'}  # legacy areas (field_map.gd MAPS)
 LEGACY_DOORS = {('m1_lobby', 14, 24), ('m1_lobby', 15, 24), ('m1_lobby', 16, 24), ('m1_north', 15, 10),
                 ('m1_north', 14, 1), ('m1_north', 15, 1), ('m1_north', 16, 1),  # 裏大扉 to out_yard
                 ('out_front', 19, 6), ('out_front', 20, 6), ('out_front', 21, 6),  # 大扉 to the lobby
@@ -210,7 +210,7 @@ for rec in by_id.values():
 # Where each event starts: its trigger's area, or the place it is started from in main.gd.
 EVENT_START = {'opening': 'hall_main', 'tour': 'hall_main', 'm1_meet_dorm': 'd1_2m', 'lesson': 'cls_01', 'practical_brief': 'cls_01', 'exam_brief': 'cls_01',
                'assembly': 'hall_main', 'free_start': 'cls_01',
-               'report': 'cls_01', 'cave_done': 'cave_b3', 'cave_return': 'out_front', 'exam': 'forest', 'sleep': 'd1_203'}
+               'report': 'cls_01', 'cave_done': 'cave_b3', 'cave_return': 'out_front', 'exam': 'forest_heart', 'sleep': 'd1_203'}
 for path in sorted((DATA/'triggers').glob('*.json')):
     for t in load(path) or []: EVENT_START[t['event']] = t['area']
 def walk_event(name, ops, area):

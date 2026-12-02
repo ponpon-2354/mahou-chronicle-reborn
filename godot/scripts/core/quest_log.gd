@@ -28,7 +28,7 @@ static func record_victory(state: CoreGameState, enemies: Array, quests: Array) 
 	for quest in quests:
 		var id := str(quest.id)
 		if state_of(state, id) != ACTIVE: continue
-		var killed := enemies.filter(func(e): return str(e.id) == str(quest.target_enemy) and int(e.hp) <= 0).size()
+		var killed := enemies.filter(func(e): return str(e.get("kind", e.id)) == str(quest.target_enemy) and int(e.hp) <= 0).size()
 		if killed == 0: continue
 		var need := int(quest.target_count)
 		var count := mini(need, count_of(state, id) + killed)

@@ -83,6 +83,9 @@ func _run() -> void:
 	_check("forest: pond water animates %s" % str(anim), anim.get("water", 0) == 3)
 	await _shot(main, "forest", Vector2i(24, 33), "forest_entrance")
 	await _shot(main, "forest", Vector2i(9, 7), "forest_northwest")
+	await _shot(main, "forest_deep", Vector2i(20, 26), "forest_deep_entrance")
+	await _shot(main, "forest_deep", Vector2i(20, 10), "forest_deep_meeting")
+	await _shot(main, "forest_heart", Vector2i(15, 12), "forest_heart_golem")
 	GameState.data.flags["ch01.practical_briefed"] = true # Mira waits in the deepest hall
 	await _shot(main, "cave", Vector2i(3, 26), "cave_entrance")
 	await _shot(main, "cave", Vector2i(26, 12), "cave_b1_hall")

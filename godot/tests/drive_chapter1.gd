@@ -222,6 +222,12 @@ func _plain_turn() -> void:
 		if target != null: target.pressed.emit()
 		return
 	_button(main.mode_layer, "こうげき").pressed.emit()
+	await _wait(0.2)
+	# two enemies (cave floors 2 and 3, the forest): the target menu is up; go for the weaker one
+	var living: Array = core.enemies.filter(func(e): return int(e.hp) > 0)
+	living.sort_custom(func(a, b): return int(a.hp) < int(b.hp))
+	var aim := _button(main.mode_layer, str(living[0].name)) if living.size() > 1 else null
+	if aim != null: aim.pressed.emit()
 
 # The term exam is fought with the spells the free period taught, picked in the command window: each takes the first
 # that is wanted and can be cast. Plain attacks alone are not meant to win it (tests/sim_golem.gd).
@@ -567,27 +573,33 @@ func _run() -> void:
 	GameState.heal_party()
 	await _visit("m1_lobby", Vector2i(15, 23))
 	await _go([[Vector2i(15, 24), "out_front"], [Vector2i(40, 30), "out_east"], [Vector2i(40, 28), "forest"]])
-	await _walk(Vector2i(24, 20))
+	await _climb(Vector2i(24, 0), "forest_deep")
+	await _climb(Vector2i(20, 0), "forest_heart")
+	await _walk(Vector2i(15, 10))
 	await _settle()
 	await _shot("forest_golem")
-	await _walk(Vector2i(24, 19))
+	await _walk(Vector2i(15, 9))
 	await _settle("まだ準備する")
 	_check("plaza: stepping in asks for confirmation; declining starts no battle", _saw("exam.confirm") and not _flag("ch01.exam.passed") and not battles.any(func(b): return b.begins_with("enemy.exam_construct")))
 	var hp_before: Array = GameState.data.party.map(func(p): return "Lv%d HP%d" % [p.level, p.hp])
-	await _walk(Vector2i(24, 20))
+	await _walk(Vector2i(15, 10))
 	await _settle()
-	await _walk(Vector2i(24, 19))
+	await _walk(Vector2i(15, 9))
 	await _settle("挑む")
 	print("party before exam: ", hp_before, " after: ", GameState.data.party.map(func(p): return "Lv%d HP%d" % [p.level, p.hp]))
 	print("exam casts: ", exam_casts)
 	_check("exam: the stronger construct of the free period is the one fought", battles.any(func(b): return b.begins_with("enemy.exam_construct_term@")) and not battles.any(func(b): return b.begins_with("enemy.exam_construct@")))
 	_check("exam: construct defeated through the battle UI", _flag("ch01.exam.passed"))
 	_check("every exam line is shown", _all_lines_seen("exam"))
-	_check("exam: golem is gone afterwards", not main.field_map.places.has(Vector2i(24, 18)))
+	_check("exam: golem is gone afterwards", not main.field_map.places.has(Vector2i(15, 8)))
 
 	# --- report -> chapter clear -> free roam
 	# the report starts by itself on entering the classroom (slice 3.21); _go reads it through to the clear card
-	await _go([[Vector2i(24, 35), "out_east"], [Vector2i(20, 40), "out_front"], [Vector2i(20, 6), "m1_lobby"], [Vector2i(0, 15), "m1_west"]])
+	# the way back from the golem is the way in, southwards
+	await _climb(Vector2i(15, 23), "forest_deep")
+	await _climb(Vector2i(20, 29), "forest")
+	await _climb(Vector2i(24, 35), "out_east")
+	await _go([[Vector2i(20, 40), "out_front"], [Vector2i(20, 6), "m1_lobby"], [Vector2i(0, 15), "m1_west"]])
 	await _walk(Vector2i(7, 1))
 	await _settle()
 	await _wait(0.3)
