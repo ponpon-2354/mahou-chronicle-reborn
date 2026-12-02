@@ -1,0 +1,16 @@
+[
+  {"op": "say", "speaker": "ミラ先生", "text_key": "tournament.r5"},
+  {"op": "heal_party"},
+  {"op": "battle", "enemies": ["enemy.tm_sera"], "win_condition": {"type": "tournament"}},
+  {"op": "if", "condition": {"flag": "ch01.tm_lost"}, "then": [
+    {"op": "say", "speaker": "", "text_key": "tournament.eliminated"},
+    {"op": "caption", "text_key": "tournament.final_caption", "seconds": 2.2},
+    {"op": "say", "speaker": "", "text_key": "tournament.final_scene"},
+    {"op": "say", "speaker": "ミラ先生", "text_key": "tournament.final_winner"},
+    {"op": "heal_party"},
+    {"op": "flag", "id": "ch01.tournament_done", "value": true}
+  ], "else": [
+    {"op": "flag", "id": "ch01.tm_round5_done", "value": true},
+    {"op": "say", "speaker": "ミラ先生", "text_key": "tournament.r5_win"}
+  ]}
+]

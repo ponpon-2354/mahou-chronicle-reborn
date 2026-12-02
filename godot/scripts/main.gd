@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice346-term2base-20261202"
+const BUILD_ID = "slice347-tournament-20261202"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
@@ -55,6 +55,8 @@ const BATTLE_SHAPE_SECONDS := 1.1 # shorter than in a lesson: over before the ne
 var battle_names: Array[String] = []
 var battle_win := false
 var battle_flee_allowed := false
+# Slice 3.47: the fight of the tournament (win condition type "tournament"): a loss is not game over, it ends the match.
+var battle_tournament := false
 var battle_actor_cursor := 0
 var forest_steps := 0
 var sleeping := false
@@ -216,6 +218,10 @@ func _on_event_finished(event_id: String) -> void:
 	if event_id=="tour":
 		if is_instance_valid(field_map): field_map.setup(field_map.area_id,field_map.cell) # the guide has left
 		runner.run("m1_meet_dorm")
+		return
+	if event_id.begins_with("tournament_round") and GameState.data.flags.get("ch01.tournament_done",false):
+		await _fade_to("out_front",Vector2i(20,7))
+		_announce_objective()
 		return
 	# After an elective event, whatever came of it, the room is quiet. The free-period announcement (in the element
 	# classroom) counts the same way, so the element class is not offered right on top of it.
@@ -426,7 +432,10 @@ func _on_field_interaction(kind: String, id: String) -> void:
 			elif not flags.get("ch01.exam_announced",false): _say_once("",DataDB.text("exam.sleeping"))
 			else: runner.run("exam")
 		"board": facility.show_quest_board()
-		"lab": facility.show_mock_menu()
+		# Slice 3.47: the device in the second-floor hall starts the tournament once the second term is ready.
+		"lab":
+			if tournament_waiting(): runner.run("tournament_select")
+			else: facility.show_mock_menu()
 		"shop": facility.show_shop()
 		"npc":
 			var names={"freshman_m":"新入生","freshman_f":"新入生"}
@@ -448,9 +457,22 @@ func _mira_event() -> String:
 	if flags.get("ch01.exam.passed",false) and not flags.get("ch01.report_done",false): return "report"
 	return ""
 
-func _talk_mira() -> void:
-	if ambient.talk_to("teacher_mira"): return
+# Slice 3.47: the tournament is announced when the second term is ready and it has not begun.
+func tournament_waiting() -> bool:
 	var flags: Dictionary=GameState.data.flags
+	return flags.get("ch01.term2_ready",false) and not flags.get("ch01.tm_selected",false) and not flags.get("ch01.tournament_done",false)
+
+func _talk_mira() -> void:
+	# Slice 3.47: in the arena the judge runs the matches.
+	var flags: Dictionary=GameState.data.flags
+	if flags.get("ch01.tm_selected",false) and not flags.get("ch01.tournament_done",false) and is_instance_valid(field_map) and field_map.area_id=="arena":
+		for round_number in range(1,7):
+			var round_flag := "ch01.tm_round%d_done" % round_number
+			if not flags.get(round_flag,false):
+				runner.run("tournament_round%d" % round_number)
+				return
+		return
+	if ambient.talk_to("teacher_mira"): return
 	if int(GameState.data.day)<2: _say_once("ミラ先生",DataDB.text("lesson.before"))
 	elif flags.get("ch01.second_term",false): _say_once("ミラ先生",DataDB.text("term2.mira"))
 	elif flags.get("ch01.report_done",false): _say_once("ミラ先生",DataDB.text("clear.mira"))
@@ -783,6 +805,27 @@ func _leave_battle(switch: Callable) -> void:
 	switch.call()
 	_restore_controls()
 
+# Slice 3.47: a tournament opponent who is one of the party (Ben, Chloe) fights as that person is now: the same status,
+# equipment and spells, at full strength. `hp_bonus` is the one-on-one tuning of the record.
+func _member_enemy(record: Dictionary) -> Dictionary:
+	var index:=int(record.member)
+	var actor: Dictionary = GameState.data.party[index].duplicate(true) if index>=0 and index<GameState.data.party.size() else record.duplicate(true)
+	actor.erase("joined")
+	actor.max_hp=int(actor.max_hp)+int(record.get("hp_bonus",0))
+	actor.hp=actor.max_hp
+	actor.mp=actor.max_mp
+	actor["traits"]=record.get("traits",[])
+	actor["smart"]=true
+	actor["spells"]=actor.get("spells",[])
+	return actor
+
+func _spell_records(ids: Array) -> Array:
+	var out: Array=[]
+	for spell_id in ids:
+		var record: Dictionary=DataDB.get_record(str(spell_id))
+		if not record.is_empty(): out.append(record.duplicate(true))
+	return out
+
 func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 	battle_return_area=field_map.area_id if is_instance_valid(field_map) else (GameState.data.location if GameState.data.location in ["forest","cave"] else "out_front")
 	battle_return_cell=field_map.cell if is_instance_valid(field_map) else Vector2i(24,34) if battle_return_area=="forest" else Vector2i(20,20)
@@ -792,6 +835,7 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 	battle_win=false
 	battle_fled=false
 	battle_flee_allowed=condition.is_empty()
+	battle_tournament=str(condition.get("type",""))=="tournament"
 	rescue.active=false
 	battle_actor_cursor=0
 	battle_turn_actor=""
@@ -816,13 +860,16 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 		var record=DataDB.get_record(str(id))
 		if record.is_empty():
 			continue
-		var actor=record.duplicate(true)
+		var actor=_member_enemy(record) if record.has("member") else record.duplicate(true)
 		actor.id=str(id)
 		# the enemies of an area's encounter list are as strong as that place makes them (slice 3.40)
-		if condition.is_empty() and str(id) in DataDB.files.get("maps/encounters.json",{}).get(battle_return_area,[]):
+		if condition.is_empty() and not record.has("member") and str(id) in DataDB.files.get("maps/encounters.json",{}).get(battle_return_area,[]):
 			Encounter.strengthen(actor,_encounter_group(battle_return_area))
 		actor.max_hp=actor.hp
 		actor.is_enemy=true
+		# Slice 3.47: a smart enemy casts from the spells it knows, by what is useful (battle_core `_smart_command`).
+		if bool(actor.get("smart",false)):
+			actor["book"]=_spell_records(actor.get("spells",[]))
 		enemies.append(actor)
 	if enemies.is_empty():
 		push_error("Battle requested without any valid enemies.")
@@ -1207,7 +1254,11 @@ func _request_battle_turn() -> void:
 		if battle_names[i]==battle_turn_actor: battle_actor_cursor=i
 	_show_battle_commands()
 
+# Slice 3.47: tournament opponents. Ben and Chloe are their own front pictures; the students use the student pictures.
+const TOURNAMENT_ART := {"enemy.tm_rikka": "npc_student_f_sfc.png", "enemy.tm_toma": "npc_student_m_sfc.png", "enemy.tm_ben": "companion_m_front_sfc.png", "enemy.tm_chloe": "companion_f_front_sfc.png", "enemy.tm_sera": "npc_student_f2_sfc.png", "enemy.tm_gareth": "npc_student_m2_sfc.png"}
+
 func _enemy_texture_path(enemy_id: String) -> String:
+	if TOURNAMENT_ART.has(enemy_id): return "res://assets/sprites/sfc/"+TOURNAMENT_ART[enemy_id]
 	match enemy_id:
 		"enemy.teacher_mira": return "res://assets/sprites/sfc/npc_teacher_mira_sfc.png"
 		"enemy.teacher_elena": return "res://assets/sprites/sfc/npc_elena_sfc.png"
@@ -1218,7 +1269,7 @@ func _enemy_texture_path(enemy_id: String) -> String:
 # Battle background by place. A mock battle is always in the arena; the exam construct fight
 # (in the forest boss zone) is set in the forest; everything else follows the return area.
 func _battle_background_path(enemies: Array) -> String:
-	if not mock_return.is_empty(): return BATTLE_ART_DIR+"backgrounds/bg_arena.png"
+	if not mock_return.is_empty() or battle_return_area=="arena": return BATTLE_ART_DIR+"backgrounds/bg_arena.png"
 	for enemy in enemies:
 		if str(enemy.id).begins_with("enemy.exam_construct"): return BATTLE_ART_DIR+"backgrounds/bg_forest.png"
 	var by_area={"forest":"bg_forest","forest_deep":"bg_forest","forest_heart":"bg_forest","cave":"bg_cave","cave_b2":"bg_cave","cave_b3":"bg_cave","out_front":"bg_courtyard","out_yard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
@@ -1226,7 +1277,7 @@ func _battle_background_path(enemies: Array) -> String:
 
 # Teacher mock opponents are the 24x36 front pictures; they are shown at a whole 2x so the pixels stay crisp.
 func _battle_enemy_scale(enemy_id: String) -> float:
-	return 2.0 if enemy_id in FacilityMenu.MOCK_TEACHERS else 1.0
+	return 2.0 if enemy_id in FacilityMenu.MOCK_TEACHERS or TOURNAMENT_ART.has(enemy_id) else 1.0
 
 func _add_battle_display(enemies: Array) -> void:
 	_clear(); battle_party_nodes.clear(); battle_enemy_nodes.clear(); battle_enemy_shadows.clear(); battle_status_labels.clear(); battle_hp_bars.clear(); battle_mp_bars.clear()
@@ -1323,6 +1374,10 @@ func _battle_victory() -> void:
 	if not mock_return.is_empty():
 		_end_mock_battle(true)
 		return
+	# Slice 3.47: a tournament fight gives no experience and no quest kill; the event goes on.
+	if battle_tournament:
+		_after_victory(0,[])
+		return
 	var xp:=_battle_exp(); var reports:=GameState.grant_exp(xp)
 	var quest_lines:=_record_quest_kills()
 	_battle_level_ups(reports,_after_victory.bind(xp,quest_lines))
@@ -1382,6 +1437,11 @@ func _show_mock_result(won: bool, xp: int) -> void:
 
 func _party_wiped() -> void:
 	battle_round_events.clear(); battle_event_index=0
+	# Slice 3.47: losing a tournament match is not game over. The event learns of it by the flag and goes on.
+	if battle_tournament:
+		GameState.data.flags["ch01.tm_lost"]=true
+		_leave_battle(_back_to_story)
+		return
 	if mock_return.is_empty(): _leave_battle(_game_over)
 	else: _end_mock_battle(false)
 

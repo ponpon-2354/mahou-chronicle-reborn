@@ -1,0 +1,145 @@
+[
+  {
+    "id": "enemy.tm_rikka",
+    "name": "リッカ",
+    "hp": 36,
+    "mp": 32,
+    "attack": 14,
+    "defense": 5,
+    "mdef": 5,
+    "speed": 9,
+    "exp": 0,
+    "gold": 0,
+    "magic": 13,
+    "resistances": {},
+    "traits": [
+      "student"
+    ],
+    "draft": false,
+    "placeholder": false,
+    "smart": true,
+    "spells": [
+      "spell.fire_1",
+      "spell.ice_needle"
+    ]
+  },
+  {
+    "id": "enemy.tm_toma",
+    "name": "トマ",
+    "hp": 42,
+    "mp": 40,
+    "attack": 15,
+    "defense": 6,
+    "mdef": 6,
+    "speed": 10,
+    "exp": 0,
+    "gold": 0,
+    "magic": 14,
+    "resistances": {},
+    "traits": [
+      "student"
+    ],
+    "draft": false,
+    "placeholder": false,
+    "smart": true,
+    "spells": [
+      "spell.fire_1",
+      "spell.aqua"
+    ]
+  },
+  {
+    "id": "enemy.tm_ben",
+    "name": "ベン",
+    "hp": 38,
+    "mp": 52,
+    "attack": 16,
+    "defense": 5,
+    "speed": 9,
+    "exp": 0,
+    "gold": 0,
+    "resistances": {},
+    "traits": [
+      "student"
+    ],
+    "draft": false,
+    "placeholder": false,
+    "smart": true,
+    "member": 1,
+    "hp_bonus": -8,
+    "mdef": 6,
+    "magic": 14
+  },
+  {
+    "id": "enemy.tm_chloe",
+    "name": "クロエ",
+    "hp": 33,
+    "mp": 52,
+    "attack": 16,
+    "defense": 5,
+    "speed": 8,
+    "exp": 0,
+    "gold": 0,
+    "resistances": {},
+    "traits": [
+      "student"
+    ],
+    "draft": false,
+    "placeholder": false,
+    "smart": true,
+    "member": 2,
+    "hp_bonus": 0,
+    "mdef": 6,
+    "magic": 14
+  },
+  {
+    "id": "enemy.tm_sera",
+    "name": "セラ",
+    "hp": 54,
+    "mp": 44,
+    "attack": 16,
+    "defense": 7,
+    "mdef": 7,
+    "speed": 11,
+    "exp": 0,
+    "gold": 0,
+    "magic": 16,
+    "resistances": {},
+    "traits": [
+      "student"
+    ],
+    "draft": false,
+    "placeholder": false,
+    "smart": true,
+    "spells": [
+      "spell.fire_2",
+      "spell.aqua",
+      "spell.wind_bird"
+    ]
+  },
+  {
+    "id": "enemy.tm_gareth",
+    "name": "ガレス",
+    "hp": 68,
+    "mp": 45,
+    "attack": 17,
+    "defense": 8,
+    "mdef": 8,
+    "speed": 10,
+    "exp": 0,
+    "gold": 0,
+    "magic": 18,
+    "resistances": {},
+    "traits": [
+      "student",
+      "boss"
+    ],
+    "draft": false,
+    "placeholder": false,
+    "smart": true,
+    "spells": [
+      "spell.fire_2",
+      "spell.aqua",
+      "spell.shield"
+    ]
+  }
+]

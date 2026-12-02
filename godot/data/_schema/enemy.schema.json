@@ -64,6 +64,10 @@
       "type": "number",
       "minimum": 0
     },
+    "magic": {
+      "type": "number",
+      "minimum": 0
+    },
     "attack_max": {
       "type": "number",
       "minimum": 0
@@ -88,6 +92,16 @@
       "items": {
         "type": "string"
       }
+    },
+    "smart": {
+      "type": "boolean"
+    },
+    "member": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "hp_bonus": {
+      "type": "number"
     }
   },
   "required": [

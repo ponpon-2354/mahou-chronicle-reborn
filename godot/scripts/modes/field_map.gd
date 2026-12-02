@@ -790,6 +790,16 @@ func _npcs_for(spec: Dictionary) -> Array:
 	var list: Array = spec.get("npcs",[]).duplicate()
 	if npc_provider.is_valid(): list.append_array(npc_provider.call(area_id))
 	var gs=_game_state()
+	if area_id=="arena" and _flag("ch01.tm_selected") and not _flag("ch01.tournament_done"):
+		list.append_array([
+			["teacher_mira", Vector2i(14,5), "teacher_mira"],
+			["npc.mob_a", Vector2i(12,1), "student_m2"], ["npc.mob_b", Vector2i(16,1), "student_f"],
+			["npc.mob_a", Vector2i(19,2), "student_m"], ["npc.mob_b", Vector2i(8,3), "student_f2"],
+			["npc.mob_a", Vector2i(5,7), "student_m2"], ["npc.mob_b", Vector2i(6,11), "student_f"],
+			["npc.mob_a", Vector2i(24,7), "student_m"], ["npc.mob_b", Vector2i(23,11), "student_f2"],
+			["npc.mob_a", Vector2i(10,14), "student_m2"], ["npc.mob_b", Vector2i(14,15), "student_f"],
+			["npc.mob_a", Vector2i(19,14), "student_m"]
+		])
 	var day: int = 1 if gs==null else int(gs.data.day)
 	var toured := _flag("ch01.tour_done")
 	# Slice 3.21: Mira is in a classroom only for a class. Between the lesson and the briefing the class has not

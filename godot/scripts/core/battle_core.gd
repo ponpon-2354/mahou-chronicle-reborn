@@ -175,6 +175,10 @@ func enemy_command(actor: Dictionary) -> Dictionary:
 	if targets.is_empty():
 		return {"type": "attack"}
 	var target_id = str(targets[rng.randi_range(0, targets.size() - 1)].id)
+	if bool(actor.get("smart", false)):
+		var chosen := _smart_command(actor)
+		if not chosen.is_empty(): return chosen
+		return {"type": "attack", "target_id": target_id, "power": _roll(actor, "attack", "attack_max"), "element": "physical"}
 	var spells: Array = actor.get("spells", [])
 	var hp_ratio = float(actor.hp) / maxf(1.0, float(actor.get("max_hp", 1)))
 	if spells.size() > 1 and hp_ratio <= 0.5 and int(actor.get("mp", 0)) >= 6:
@@ -188,6 +192,69 @@ func enemy_command(actor: Dictionary) -> Dictionary:
 		if int(actor.actions_taken) % int(group.every) == 0:
 			return {"type": "attack", "target": "all", "power": _roll(group, "power", "power_max"), "element": "physical", "move": str(group.name)}
 	return {"type": "attack", "target_id": target_id, "power": _roll(actor, "attack", "attack_max"), "element": "physical"}
+
+# Slice 3.47: a smart enemy (a tournament opponent) casts from its own book (`book`: the spell records it knows) by
+# what is useful now, in this order: a heal for an ally who is below 60%, a stat change the target does not have yet,
+# a stat drop on the hero who does not have it yet, then any attack spell. Nothing usable: a blow.
+const SMART_HEAL_BELOW := 0.6
+const SMART_SELF_HEAL_BELOW := 0.3
+const SMART_SELF_HEAL_LIMIT := 1
+static func smart_category(spell: Dictionary) -> String:
+	var element := str(spell.get("element", ""))
+	if element == "heal": return "heal"
+	if element in ["buff", "buff_attack"]: return "buff"
+	if element == "debuff": return "debuff"
+	return "damage"
+
+func _smart_command(actor: Dictionary) -> Dictionary:
+	for category in ["heal", "buff", "debuff", "damage"]:
+		for spell in actor.get("book", []):
+			if smart_category(spell) != category or int(actor.get("mp", 0)) < int(spell.get("mp_cost", 0)): continue
+			var target_id := _smart_target(actor, spell, category)
+			if target_id.is_empty(): continue
+			if category == "heal" and target_id == str(actor.id):
+				actor["self_heals_used"] = int(actor.get("self_heals_used", 0)) + 1
+			var command := spell_command(spell)
+			command["target_id"] = target_id
+			return command
+	return {}
+
+# The id of who the spell is for, or "" when it would do nothing now.
+func _smart_target(actor: Dictionary, spell: Dictionary, category: String) -> String:
+	var aim := aim_of(spell_command(spell))
+	if category == "heal":
+		var allies := _living(true)
+		var one_on_one := bool(actor.get("is_enemy", false)) and allies.size() == 1
+		var threshold := SMART_SELF_HEAL_BELOW if one_on_one else SMART_HEAL_BELOW
+		if one_on_one and int(actor.get("self_heals_used", 0)) >= SMART_SELF_HEAL_LIMIT: return ""
+		var hurt: Array = allies.filter(func(ally): return float(ally.hp) / maxf(1.0, float(ally.get("max_hp", 1))) < threshold)
+		if hurt.is_empty(): return ""
+		hurt.sort_custom(func(a, b): return float(a.hp) / maxf(1.0, float(a.get("max_hp", 1))) < float(b.hp) / maxf(1.0, float(b.get("max_hp", 1))))
+		return str(hurt[0].id)
+	if category == "buff":
+		var mods := _mods_of(spell)
+		if aim == "self":
+			return str(actor.id) if _lacks(actor, "mod_up", mods) else ""
+		for ally in _living(true):
+			if _lacks(ally, "mod_up", mods): return str(ally.id)
+		return ""
+	if category == "debuff":
+		for foe in _living(false):
+			if _lacks(foe, "mod_down", _mods_of(spell)): return str(foe.id)
+		return ""
+	var foes := _living(false)
+	return str(foes[0].id) if not foes.is_empty() else ""
+
+func _mods_of(spell: Dictionary) -> Dictionary:
+	if str(spell.get("element", "")) == "buff_attack": return {"attack": spell.get("power", 1.5)}
+	return spell.get("mods", {})
+
+# True when the target has no change yet in one of the stats the spell changes.
+func _lacks(target: Dictionary, table_key: String, mods: Dictionary) -> bool:
+	var table: Dictionary = target.get(table_key, {})
+	for stat in mods:
+		if not table.has(stat): return true
+	return false
 
 # A number from record[low]..record[high], rolled once per action; without `high` it is simply record[low].
 func _roll(record: Dictionary, low: String, high: String) -> int:

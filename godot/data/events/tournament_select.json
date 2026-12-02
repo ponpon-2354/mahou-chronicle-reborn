@@ -1,0 +1,7 @@
+[
+  {"op": "say", "speaker": "ミラ先生", "text_key": "tournament.select"},
+  {"op": "flag", "id": "ch01.tm_selected", "value": true},
+  {"op": "say", "speaker": "", "text_key": "tournament.selected"},
+  {"op": "goto_area", "area": "arena", "spawn": [14, 11]},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "tournament.arena"}
+]

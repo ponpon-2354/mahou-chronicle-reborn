@@ -71,6 +71,7 @@ for spell, flag, first in re.findall(r'"(spell\.\w+)": \["\w+", "([\w.]+)", "([\
 # Slice 3.46: flags that only the code sets or reads.
 used_flags.update(re.findall(r'"(ch\d\d\.[\w.]+)"', re.search(r'const TERM2_FLAGS.*\nconst READY_FLAG.*', ELECTIVES.read_text(encoding='utf-8')).group(0)))
 used_flags.add('ch01.tournament_done')
+used_flags.add('ch01.tm_lost')
 # Slice 3.11: triggers, ambient scenes and student NPC lines (design R1, R3, R4; ambient.md 4-1).
 for path in sorted((DATA/'ambient').glob('*.json')):
     for rec in load(path) or []:
