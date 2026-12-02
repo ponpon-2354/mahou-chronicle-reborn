@@ -10,10 +10,18 @@ const TRACKS := {
 }
 # Level-up jingle (slice 3.25, tools/gen_levelup_jingle.py). It has its own player and plays over the BGM.
 const LEVEL_UP_JINGLE := preload("res://assets/sfx/sfx_levelup.ogg")
+# Slice 3.51: the hit sound of each attack element (tools/gen_spell_se.py). The key is the element name, see SpellFx.SPELL_HIT_SE.
+const SPELL_HIT := {
+	"fire": preload("res://assets/sfx/se_spell_fire.ogg"), "aqua": preload("res://assets/sfx/se_spell_aqua.ogg"),
+	"ice": preload("res://assets/sfx/se_spell_ice.ogg"), "wind": preload("res://assets/sfx/se_spell_wind.ogg"),
+	"thunder": preload("res://assets/sfx/se_spell_thunder.ogg")}
 var player: AudioStreamPlayer
 var jingle_player: AudioStreamPlayer
 # Times the jingle was asked for. Counted even when no player exists (headless).
 var jingle_count := 0
+# The last spell hit sound asked for and how many were asked for. Kept even when no player exists (headless).
+var last_spell_hit := ""
+var spell_hit_count := 0
 # Name of the track that was last requested. Kept even when no player exists (headless), so the choice can be checked.
 var current_track := ""
 
@@ -43,6 +51,15 @@ func wake_to(track: String) -> void:
 func play_level_up() -> void:
 	jingle_count += 1
 	if jingle_player != null: jingle_player.play()
+
+# The blow of an attack spell lands with its element's sound (slice 3.51). Plays over the BGM, like the jingle.
+func play_spell_hit(kind: String) -> void:
+	assert(SPELL_HIT.has(kind), "unknown spell hit sound: %s" % kind)
+	last_spell_hit = kind
+	spell_hit_count += 1
+	if DisplayServer.get_name()=="headless": return
+	var one_shot := AudioStreamPlayer.new(); one_shot.stream = SPELL_HIT[kind]; one_shot.volume_db = -6
+	add_child(one_shot); one_shot.finished.connect(one_shot.queue_free); one_shot.play()
 
 func stop_bgm() -> void:
 	current_track = ""
