@@ -16,6 +16,8 @@ var guests: Array = []
 var no_escape := false
 # Slice 3.46: 0 or more replaces the chance of a double cast of whoever has one at all (tests fix it).
 var double_chance_override := -1.0
+# Tests can pin the chance of a teacher's extra action without changing battle behavior.
+var teacher_extra_action_chance_override := -1.0
 var _finished := false
 var rng := RandomNumberGenerator.new()
 var win_condition: Dictionary = {}
@@ -139,8 +141,9 @@ func start_round() -> void:
 		for enemy in enemies:
 			if int(enemy.hp) <= 0 or not enemy.get("traits", []).has("teacher"):
 				continue
-			if float(enemy.hp) / maxf(1.0, float(enemy.max_hp)) <= 0.5 and rng.randf() < 0.5:
-				turn_order.append(str(enemy.id))
+			if float(enemy.hp) / maxf(1.0, float(enemy.max_hp)) <= 0.5:
+				var chance := 0.5 if teacher_extra_action_chance_override < 0.0 else teacher_extra_action_chance_override
+				if rng.randf() < chance: turn_order.append(str(enemy.id))
 	# An enemy with `even_round_actions` takes that many turns in rounds 2, 4, 6, ... (slice 3.39, the exam golem).
 	if round_number % 2 == 0:
 		for enemy in enemies:
