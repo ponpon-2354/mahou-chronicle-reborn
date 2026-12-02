@@ -9,6 +9,10 @@ const PARTY_ATTACK_SCALE := 0.37
 
 var party: Array = []
 var enemies: Array = []
+# Slice 3.41: people who fight beside the party for one battle. Not in `party`: they are never written back to the save.
+var guests: Array = []
+# {"no_escape": true} in the win condition: no running away, and no escape spell or item.
+var no_escape := false
 var rng := RandomNumberGenerator.new()
 var win_condition: Dictionary = {}
 var _combatants: Array = []
@@ -59,6 +63,8 @@ static func stat_of(actor: Dictionary, stat: String) -> float:
 func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: Dictionary = {}) -> void:
 	party = p_party.duplicate(true)
 	enemies = p_enemies.duplicate(true)
+	guests = []
+	no_escape = bool(p_win_condition.get("no_escape", false))
 	_number_twins()
 	_combatants = party + enemies
 	rng.seed = seed_value
@@ -75,6 +81,26 @@ func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: D
 		actor["mod_up"] = {}
 		actor["mod_down"] = {}
 	start_round()
+
+func add_guest(record: Dictionary) -> void:
+	var guest := record.duplicate(true)
+	guest.merge({"is_enemy": false, "max_hp": guest.get("hp", 1), "mdef": guest.get("defense", 0), "guard_rate": 0.0, "mod_up": {}, "mod_down": {}})
+	guests.append(guest)
+	_combatants.append(guest)
+
+# The preemptive blow of the story fight (slice 3.41): every member of the party is left with exactly 1 HP,
+# whatever they had. It cannot defeat anyone. One damage event for each.
+func crush_party(attacker_id: String) -> Array:
+	var events: Array = []
+	for member in party:
+		var amount := maxi(0, int(member.hp) - 1)
+		member.hp = 1
+		member.guard_rate = 0.0
+		events.append({"type": "damage", "actor_id": attacker_id, "target_id": member.id, "amount": amount, "element": "physical"})
+	return events
+
+static func is_escape(command: Dictionary) -> bool:
+	return str(command.get("type", "")) == "flee" or str(command.get("element", "")) == "escape"
 
 # Slice 3.40: two enemies of one kind need ids of their own (turns, targets and blows go by the id). The first
 # keeps the record id; the others get "id#2", ... "kind" is the record id of every one, and the names get A, B, ...
@@ -174,6 +200,9 @@ func _resolve_action(actor: Dictionary, command: Dictionary, events: Array) -> v
 		events.append({"type": "defend", "actor_id": actor.id})
 		return
 	actor["guard_rate"] = 0.0
+	if no_escape and is_escape(command):
+		events.append({"type": "flee_failed", "actor_id": actor.id})
+		return
 	if typ == "flee":
 		var allies = _living(false)
 		var foes = _living(true)

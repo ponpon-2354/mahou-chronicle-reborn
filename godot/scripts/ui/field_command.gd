@@ -281,6 +281,8 @@ func _use_return_feather() -> void:
 	var area: String = main.field_map.area_id if is_instance_valid(main.field_map) else ""
 	if not ForestLayout.is_forest(area):
 		main._toast("森の中でだけ使えます"); return
+	if main._rescue_due(): # slice 3.41: the way back from the golem is walked
+		main._toast("羽が 反応しない……。歩いて戻ろう。"); return
 	GameState.data.inventory["item.return_feather"] = int(GameState.data.inventory["item.return_feather"]) - 1
 	close()
 	main._clear(); main._setup_field_map("out_front", Vector2i(20, 20)); GameState.data.location = "school"

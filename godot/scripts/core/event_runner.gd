@@ -76,6 +76,7 @@ func _next() -> void:
 					_learn(index,cmd.get("spells",[]))
 			"learn": _learn(int(cmd.get("member",0)),cmd.get("spells",[]))
 			"autosave": SaveManager.save_slot("save_auto")
+			"heal_party": GameState.heal_party()
 			"elective_choice":
 				var steps: Array=_elective_steps(cmd)
 				for j in range(steps.size()): commands.insert(cursor+j,steps[j])

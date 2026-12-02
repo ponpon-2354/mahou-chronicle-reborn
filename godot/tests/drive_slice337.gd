@@ -52,7 +52,8 @@ func _assemble(label: String, prepare: Callable) -> Array:
 	_check("%s: the assembly ends, three together" % label, not main.runner.active and GameState.data.flags.get("ch01.exam_announced", false))
 	_counts(label + ", after", 3)
 	_check("%s: the hero is unchanged" % label, GameState.data.party[0] == before[0])
-	_check("%s: the companions keep their spells" % label, GameState.data.party[1].spells == BEN_SPELLS and GameState.data.party[2].spells == CHLOE_SPELLS)
+	# Slice 3.41: Ben also comes back knowing Wind.
+	_check("%s: the companions keep their spells, Ben with Wind %s" % [label, GameState.data.party[1].spells], GameState.data.party[1].spells == BEN_SPELLS + ["spell.wind_bird"] and GameState.data.party[2].spells == CHLOE_SPELLS)
 	return before
 
 func _full(p: Dictionary) -> bool:
@@ -71,6 +72,13 @@ func _behind() -> void:
 		_check("behind: %s is fully restored" % party[i].name, _full(party[i]))
 	_check("behind: both level ups are told %s" % [told], told.size() == 2 and told[0].contains("ベンは レベル6に あがった！") and told[1].contains("クロエは レベル6に あがった！"))
 	var saved = SaveManager.core.load_game("save_auto")
+	_check("behind: the autosave has Ben with Wind", saved != null and saved.party[1].spells.has("spell.wind_bird"))
+	# a save from past the assembly, made before 3.41, gets it on loading
+	var old: Dictionary = GameState.data.to_dict()
+	old.party[1].spells = BEN_SPELLS.duplicate()
+	var loaded = GameState.State.new()
+	loaded.from_dict(old)
+	_check("behind: an older save past the assembly gets Wind, once", loaded.party[1].spells == BEN_SPELLS + ["spell.wind_bird"])
 	_check("behind: the autosave has them at level 6", saved != null and int(saved.party[1].level) == 6 and int(saved.party[2].level) == 6)
 
 # A member of a new game, grown by ordinary experience to `level` with `rest` over.

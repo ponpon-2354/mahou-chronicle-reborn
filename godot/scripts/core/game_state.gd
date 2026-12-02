@@ -55,6 +55,10 @@ func from_dict(d: Dictionary) -> bool:
 	if ["ch01.lesson2_done", "ch01.cave_entered", "ch01.cave_done"].any(func(f): return flags.get(f, false)):
 		for member in party:
 			if not member.get("spells", []).has("spell.heal"): member["spells"] = member.get("spells", []) + ["spell.heal"]
+	# Slice 3.41: Ben comes back at the assembly knowing Wind. A save already past that assembly gets it here.
+	if flags.get("ch01.free_started", false) and flags.get("ch01.exam_announced", false) and party.size() > 1:
+		var spells: Array = party[1].get("spells", [])
+		if not spells.has("spell.wind_bird"): party[1]["spells"] = spells + ["spell.wind_bird"]
 	location = str(d.location)
 	year = int(d.year)
 	day = int(d.day)

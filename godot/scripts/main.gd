@@ -14,7 +14,8 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice340-forest-20261202"
+const BUILD_ID = "slice341-return-20261202"
+const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -34,6 +35,7 @@ const DIALOGUE_TOP := .58
 const DIALOGUE_TEXT_WIDTH := 418.0
 const DIALOGUE_TEXT_HEIGHT := 72.0
 var battle_core
+var rescue: Node # the story fight on the way back from the golem (slice 3.41)
 # True while the screen is closing into a battle or changing out of one (slice 3.21).
 var battle_changing := false
 var battle_transition: CanvasLayer
@@ -145,6 +147,7 @@ func _ready() -> void:
 	facility=FacilityMenu.new(); facility.main=self; add_child(facility)
 	field_command=FieldCommand.new(); field_command.main=self; add_child(field_command)
 	battle_transition=BattleTransition.new(); add_child(battle_transition)
+	rescue=RescueBattle.new(); rescue.main=self; add_child(rescue)
 	show_title()
 	route_test=OS.get_cmdline_user_args().has("--route-test")
 	runner.instant=route_test
@@ -260,6 +263,10 @@ func _on_field_transition(area: String, spawn: Vector2i) -> void:
 	if guard_key!="":
 		field_map.cell-=field_map.facing; field_map.history.pop_front(); field_map.complete_transition(); _say_once("",DataDB.text(guard_key)); return
 	var from_area: String = field_map.area_id
+	# Slice 3.41: the forest cannot be left before the story on the way back has happened (a save loaded at the
+	# entrance is one step from the edge, short of the trigger).
+	if from_area=="forest" and area=="out_east" and _rescue_due():
+		field_map.cell-=field_map.facing; field_map.history.pop_front(); field_map.complete_transition(); runner.run("forest_return"); return
 	await _fade_to(area,spawn)
 	if from_area=="cave" and area=="out_front" and GameState.data.flags.get("ch01.cave_done",false) and not GameState.data.flags.get("ch01.cave_return_talked",false):
 		runner.run("cave_return")
@@ -454,6 +461,11 @@ func show_level_ups(reports: Array, on_done: Callable) -> void:
 	AudioManager.play_level_up()
 	start_talk(reports.map(func(r): return {"speaker":"","text":LevelUp.message(r)}),on_done)
 
+# The same conditions as the trigger "forest_return" in data/triggers/ch01.json.
+func _rescue_due() -> bool:
+	var flags: Dictionary=GameState.data.flags
+	return bool(flags.get("ch01.exam.passed",false)) and not flags.get("ch01.forest_resolved",false) and not flags.get("ch01.report_done",false)
+
 # Chapter 1 triggers (R1): checked after a step or an area entry. Not while an event or a window is open.
 func _check_triggers() -> void:
 	if route_test or not is_instance_valid(field_map) or runner.active or dialogue_box != null or sleeping or battle_changing or field_transitioning or not mock_return.is_empty(): return
@@ -527,7 +539,7 @@ func _on_mode(mode: String, _payload: Dictionary) -> void:
 	elif mode == "cave": show_cave()
 	elif mode == "chapter1_end": show_chapter_end()
 func show_title() -> void:
-	runner.cancel(); sleeping=false; mock_return={}; place_shown=""; objective_announced=""
+	runner.cancel(); rescue.active=false; talk_queue.clear(); talk_done=Callable(); sleeping=false; mock_return={}; place_shown=""; objective_announced=""
 	_transition_token+=1; battle_changing=false
 	if is_instance_valid(battle_transition): battle_transition.cancel()
 	if dialogue_box: dialogue_box.queue_free(); dialogue_box=null
@@ -752,6 +764,7 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 	battle_win=false
 	battle_fled=false
 	battle_flee_allowed=condition.is_empty()
+	rescue.active=false
 	battle_actor_cursor=0
 	battle_turn_actor=""
 	battle_round_events.clear()
@@ -794,6 +807,12 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 	AudioManager.play_track(AudioManager.battle_track(enemy_traits))
 	battle_core=Battle.new()
 	battle_core.setup(party,enemies,Time.get_ticks_msec(),condition)
+	var story_fight:=str(condition.get("type",""))=="rescue"
+	if route_test and story_fight:
+		rescue.resolve_at_once()
+		_restore_battle_field()
+		runner.battle_done()
+		return
 	if route_test:
 		var won=false
 		for _action_index in range(120):
@@ -825,7 +844,8 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 		runner.battle_done()
 		return
 	_add_battle_display(enemies)
-	_request_battle_turn()
+	if story_fight: rescue.begin()
+	else: _request_battle_turn()
 
 func _battle_action(kind: String) -> void:
 	if battle_core==null or battle_turn_actor.is_empty():
@@ -910,7 +930,7 @@ func _show_spell_menu() -> void:
 	var list=_battle_menu_grid(BATTLE_SPELL_COLUMNS,rect,0.94 if rows>1 else BATTLE_WINDOW_ALPHA)
 	for spell_id in member.get("spells",[]):
 		var spell=DataDB.get_record(str(spell_id))
-		if spell.is_empty():
+		if spell.is_empty() or (battle_core.no_escape and Battle.is_escape({"element":spell.element})):
 			continue
 		var cost=int(spell.get("mp_cost",0))
 		var command:=Battle.spell_command(spell)
@@ -939,6 +959,8 @@ func _show_item_menu() -> void:
 		var hp_amount=int(effect.get("heal_hp",0))
 		var mp_amount=int(effect.get("heal_mp",0))
 		if hp_amount<=0 and mp_amount<=0:
+			continue
+		if battle_core.no_escape and effect.has("return_school"):
 			continue
 		var button=_battle_button("%s ×%d" % [record.get("name",item_id),count],func():
 			GameState.data.inventory[item_id]-=1
@@ -1085,7 +1107,7 @@ func _show_blow(event: Dictionary, line: String) -> void:
 		flash_tween.tween_callback(overlay.queue_free)
 
 func _battle_actor(id: String) -> Dictionary:
-	for actor in battle_core.party+battle_core.enemies:
+	for actor in battle_core.party+battle_core.enemies+battle_core.guests:
 		if str(actor.id)==id: return actor
 	return {}
 
@@ -1109,6 +1131,7 @@ func _finish_battle_action() -> void:
 	_request_battle_turn()
 
 func _request_battle_turn() -> void:
+	if rescue.active: rescue.next_turn(); return # the enemy gets no turn of its own there
 	battle_turn_actor=battle_core.next_actor_id()
 	if battle_turn_actor.is_empty():
 		battle_core.start_round()
@@ -1124,6 +1147,7 @@ func _enemy_texture_path(enemy_id: String) -> String:
 	match enemy_id:
 		"enemy.teacher_mira": return "res://assets/sprites/sfc/npc_teacher_mira_sfc.png"
 		"enemy.teacher_elena": return "res://assets/sprites/sfc/npc_elena_sfc.png"
+		"enemy.black_fang": return BATTLE_ART_DIR+"enemies/enemy_black_fang.png"
 	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.forest_lord":"enemy_forest_lord.png","enemy.exam_construct":"enemy_exam_construct.png","enemy.exam_construct_term":"enemy_exam_construct.png"}
 	return BATTLE_ART_DIR+"enemies/"+images.get(enemy_id,"enemy_moss_slime.png")
 
@@ -1366,6 +1390,10 @@ func _run_route_test() -> void:
 	_fade_free_move("forest_heart",Vector2i(15,9))
 	_on_field_interaction("boss","exam_construct")
 	checks.append(["exam battle won against the construct and autosaved",flag.call("ch01.exam.passed") and FileAccess.file_exists("user://save_auto.json")])
+	_fade_free_move("forest",Vector2i(24,25))
+	due=_due_trigger()
+	if due!="": runner.run(due)
+	checks.append(["way back: the rescue event resolves the forest",due=="forest_return" and flag.call("ch01.forest_resolved")])
 	_fade_free_move("cls_01",Vector2i(7,11))
 	_on_field_interaction("classroom","lesson")
 	checks.append(["report -> chapter 1 clear card",flag.call("ch01.report_done") and SceneRouter.current_mode=="chapter1_end" and _has_label(root_box,DataDB.text("chapter1.title"))])

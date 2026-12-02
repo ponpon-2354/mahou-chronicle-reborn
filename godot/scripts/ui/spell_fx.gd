@@ -3,6 +3,7 @@ extends Node2D
 # battle stage. Each one frees itself; the returned tween finishes with it.
 const SELF := "res://scripts/ui/spell_fx.gd"
 const SECONDS := {"fireball": 0.8, "iceball": 0.8, "windblade": 0.8, "waterball": 0.8, "mana": 0.8, "lights": 2.2, "smoke": 0.8, "heal": 1.2, "aura": 1.1, "thunder": 0.8,
+	"claw": 0.5,
 	"burst": 0.8, "shape": 1.3, "ring": 1.4}
 # The aura of a stat change: raised is warm and rises, lowered is cool and sinks. A negative strength lowers.
 # Colours: glow, rings, lights.
@@ -73,6 +74,8 @@ func _draw() -> void:
 		"windblade": _draw_wind()
 		"mana": _draw_mana()
 		"thunder": _draw_thunder()
+		"hellfire": _draw_hellfire()
+		"claw": _draw_claw()
 		"lights": _draw_lights()
 		"smoke": _draw_smoke()
 		"heal": _draw_heal()
@@ -155,6 +158,68 @@ func _draw_mana() -> void:
 		var t := clampf((progress - IMPACT + 0.15) / (1.15 - IMPACT), 0.0, 1.0)
 		draw_circle(to, 12.0 * power, Color(0.25, 0.5, 1.0, 0.4 * (1.0 - t)))
 		draw_arc(to, (16.0 - 10.0 * t) * power, 0.0, TAU, 28, Color(0.7, 0.88, 1.0, 1.0 - t), 1.5 * power)
+
+# Slice 3.41, Hellfire: the top of the fire spells, many times the size of Fire. A sun swells over the caster's hand
+# (to HELL_CHARGE), comes down on the target (IMPACT) and bursts over the whole screen.
+const HELL_CHARGE := 0.45
+const HELL_RADIUS := 52.0
+func _draw_hellfire() -> void:
+	var held := from + Vector2(0, -44.0) * power
+	if progress < IMPACT:
+		var grow := clampf(progress / HELL_CHARGE, 0.05, 1.0)
+		var t := clampf((progress - HELL_CHARGE) / (IMPACT - HELL_CHARGE), 0.0, 1.0)
+		var at := held.lerp(to, t * t)
+		var radius := HELL_RADIUS * grow * (1.0 + 0.25 * t) * power
+		draw_rect(Rect2(0, 0, 480, 270), Color(0.12, 0.0, 0.0, 0.5 * grow)) # the world dims around it
+		for i in range(8, 0, -1): # the tail
+			var back := held.lerp(to, pow(maxf(0.0, t - 0.06 * i), 2.0))
+			if t > 0.0: draw_circle(back, radius * (1.0 - i * 0.09), Color(1.0, 0.3, 0.02, 0.28))
+		for i in range(18): # tongues of flame around the ball
+			var turn := TAU * i / 18.0 + progress * 14.0
+			var reach := radius * (1.22 + 0.22 * sin(progress * 70.0 + i * 2.3))
+			draw_colored_polygon(PackedVector2Array([at + Vector2.from_angle(turn - 0.2) * radius * 0.9, at + Vector2.from_angle(turn + 0.5) * reach, at + Vector2.from_angle(turn + 0.2) * radius * 0.9]), Color(1.0, 0.35, 0.03, 0.9))
+		draw_circle(at, radius * 1.18, Color(1.0, 0.18, 0.0, 0.4))
+		draw_circle(at, radius, Color(0.95, 0.3, 0.02))
+		draw_circle(at, radius * 0.76, Color(1.0, 0.58, 0.05))
+		draw_circle(at, radius * 0.5, Color(1.0, 0.84, 0.22))
+		draw_circle(at, radius * 0.26, Color(1.0, 0.98, 0.85))
+		if t == 0.0: # sparks drawn in while it swells
+			for i in range(24):
+				var in_t := fposmod(progress * 5.0 + i * 0.618, 1.0)
+				draw_circle(at + Vector2.from_angle(i * 2.4) * (radius + 46.0 * (1.0 - in_t)), 2.2, Color(1.0, 0.8, 0.3, in_t))
+		return
+	var t := (progress - IMPACT) / (1.0 - IMPACT)
+	var fade := clampf((1.0 - t) * 1.6, 0.0, 1.0)
+	var open := 1.0 - pow(1.0 - clampf(t * 2.2, 0.0, 1.0), 2.0)
+	draw_rect(Rect2(0, 0, 480, 270), Color(1.0, 0.45, 0.05, 0.4 * fade))
+	for i in range(9): # a wall of fire standing up from the ground
+		var x := to.x + (i - 4) * 22.0 * open
+		var tall := (130.0 - 18.0 * absf(i - 4)) * open * (0.85 + 0.15 * sin(t * 30.0 + i)) * power
+		var base := Vector2(x, to.y + 46.0)
+		draw_colored_polygon(PackedVector2Array([base + Vector2(-16, 0), base + Vector2(0, -tall), base + Vector2(16, 0)]), Color(1.0, 0.3, 0.02, 0.75 * fade))
+		draw_colored_polygon(PackedVector2Array([base + Vector2(-8, 0), base + Vector2(0, -tall * 0.65), base + Vector2(8, 0)]), Color(1.0, 0.75, 0.15, 0.85 * fade))
+	var radius := (50.0 + 80.0 * open) * power
+	draw_circle(to, radius, Color(1.0, 0.22, 0.0, 0.45 * fade))
+	draw_circle(to, radius * 0.7, Color(1.0, 0.55, 0.05, 0.65 * fade))
+	draw_circle(to, radius * 0.42 * (1.0 - t * 0.5), Color(1.0, 0.9, 0.4, 0.85 * fade))
+	for k in range(3):
+		var spread := clampf(t * 1.8 - 0.22 * k, 0.0, 1.0)
+		if spread > 0.0: draw_arc(to, 40.0 + 220.0 * spread, 0.0, TAU, 64, Color(1.0, 0.85, 0.4, 1.0 - spread), 6.0 * (1.0 - spread) + 1.0)
+	for i in range(40):
+		var way := Vector2.from_angle(i * 2.4)
+		var at := to + way * (40.0 + 170.0 * fposmod(i * 0.37, 1.0)) * t + Vector2(0, 70.0 * t * t)
+		draw_circle(at, 4.5 * fade, Color(1.0, 0.7 if i % 2 == 0 else 0.4, 0.1, fade))
+	if t < 0.18: draw_rect(Rect2(0, 0, 480, 270), Color(1.0, 0.98, 0.9, 1.0 - t / 0.18)) # the flash of the blast
+
+# Slice 3.41: three red claw marks torn across the target.
+func _draw_claw() -> void:
+	var cut := clampf(progress * 3.0, 0.0, 1.0)
+	var fade := clampf((1.0 - progress) * 2.0, 0.0, 1.0)
+	for i in range(3):
+		var start := to + Vector2(-8.0 + 12.0 * i, -22.0) * power
+		var end := start + Vector2(-18.0, 40.0) * cut * power
+		draw_line(start, end, Color(0.9, 0.05, 0.1, fade), 4.0 * power)
+		draw_line(start, end, Color(1.0, 0.9, 0.85, fade), 1.4 * power)
 
 # A spark gathers at the caster; then a jagged bolt drops on the target and bursts there (same timing as a ball,
 # so the blow lands at IMPACT).

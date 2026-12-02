@@ -52,6 +52,8 @@ flagsdoc=load(DATA/'flags.json')
 registered=set(flagsdoc.get('flags',[])) if isinstance(flagsdoc,dict) and isinstance(flagsdoc.get('flags'),list) else set()
 if not isinstance(flagsdoc,dict) or not matches(flagsdoc,load(DATA/'_schema/flags.schema.json')): err('data/flags.json','does not match flags schema')
 text=load(DATA/'text'/'ja.json') or {}
+for key in text:
+    if key.startswith('resolved.') and key[len('resolved.'):] not in text: err('data/text/ja.json', f'{key} replaces no line')
 def scan_event(v,where):
     if isinstance(v,dict):
         if v.get('op')=='flag': used_flags.add(v.get('id'))
@@ -210,7 +212,7 @@ for rec in by_id.values():
 # Where each event starts: its trigger's area, or the place it is started from in main.gd.
 EVENT_START = {'opening': 'hall_main', 'tour': 'hall_main', 'm1_meet_dorm': 'd1_2m', 'lesson': 'cls_01', 'practical_brief': 'cls_01', 'exam_brief': 'cls_01',
                'assembly': 'hall_main', 'free_start': 'cls_01',
-               'report': 'cls_01', 'cave_done': 'cave_b3', 'cave_return': 'out_front', 'exam': 'forest_heart', 'sleep': 'd1_203'}
+               'report': 'cls_01', 'forest_return': 'forest', 'cave_done': 'cave_b3', 'cave_return': 'out_front', 'exam': 'forest_heart', 'sleep': 'd1_203'}
 for path in sorted((DATA/'triggers').glob('*.json')):
     for t in load(path) or []: EVENT_START[t['event']] = t['area']
 def walk_event(name, ops, area):

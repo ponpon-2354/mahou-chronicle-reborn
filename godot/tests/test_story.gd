@@ -106,7 +106,7 @@ func _run() -> void:
 		for f in t.get("require_flags", []) + t.get("forbid_flags", []):
 			if not flag_list.has(f): trigger_ok = false
 		if t.has("rect") and t.rect.size() != 4: trigger_ok = false
-	_check("triggers: each names an existing event and registered flags; rects are [x, y, w, h]", trigger_ok and triggers.size() == 24)
+	_check("triggers: each names an existing event and registered flags; rects are [x, y, w, h]", trigger_ok and triggers.size() == 25)
 
 	# Slice 3.23d: the free period has one way in (the classroom) and one way out (the assembly, which has no place).
 	var starts := triggers.filter(func(t): return t.event == "free_start")

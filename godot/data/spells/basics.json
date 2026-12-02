@@ -296,5 +296,18 @@
     "description_key": "spell.multi_boost.description",
     "draft": false,
     "placeholder": true
+  },
+  {
+    "id": "spell.hellfire",
+    "name": "ヘルファイア",
+    "mp_cost": 30,
+    "power": 999,
+    "magic_base": 10,
+    "magic_coef": 3.0,
+    "element": "fire",
+    "target": "single",
+    "description_key": "spell.hellfire.description",
+    "draft": false,
+    "placeholder": false
   }
 ]

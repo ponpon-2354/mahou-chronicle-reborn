@@ -22,4 +22,9 @@ func _scan(path: String) -> void:
 		entry = dir.get_next()
 	dir.list_dir_end()
 func get_record(id: String) -> Dictionary: return records.get(id, {})
-func text(key: String) -> String: return str(files.get("text/ja.json", {}).get(key, key))
+# Slice 3.41: once the forest is quiet again, a line with a "resolved." twin in ja.json is told that way instead.
+func text(key: String) -> String:
+	var table: Dictionary = files.get("text/ja.json", {})
+	var state := get_node_or_null("/root/GameState")
+	if state != null and state.data.flags.get("ch01.forest_resolved", false) and table.has("resolved." + key): key = "resolved." + key
+	return str(table.get(key, key))

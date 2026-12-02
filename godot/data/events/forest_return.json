@@ -1,0 +1,15 @@
+[
+  {"op": "gather", "hero": [24, 29], "party": [[23, 29], [25, 29]], "face": "up"},
+  {"op": "battle", "enemies": ["enemy.black_fang"], "win_condition": {"type": "rescue", "no_escape": true}},
+  {"op": "gather", "hero": [24, 29], "party": [[23, 29], [25, 29]], "face": "down"},
+  {"op": "actor_enter", "actor": "elena", "from": [24, 32], "to": [24, 31], "face": "up"},
+  {"op": "say", "speaker": "エレナ", "text_key": "rescue.elena_after"},
+  {"op": "fx", "kind": "heal", "from": "hero", "to": "hero", "power": 1.8},
+  {"op": "heal_party"},
+  {"op": "say", "speaker": "", "text_key": "rescue.healed"},
+  {"op": "say", "speaker": "", "text_key": "rescue.omen"},
+  {"op": "say", "speaker": "", "text_key": "rescue.payoff"},
+  {"op": "actor_enter", "actor": "elena", "from": [24, 31], "to": [24, 34], "exit": true},
+  {"op": "flag", "id": "ch01.forest_resolved", "value": true},
+  {"op": "autosave"}
+]

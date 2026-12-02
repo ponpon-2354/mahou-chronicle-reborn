@@ -22,5 +22,6 @@
   {"id": "trigger.ev_ben_bath", "event": "ev_ben_bath", "area": "bath_lobby", "min_electives": 3, "require_flags": ["ch01.free_started", "ch01.ben_ev1"], "forbid_flags": ["ch01.ben_ev2", "ch01.exam_announced"]},
   {"id": "trigger.ev_chloe_green", "event": "ev_chloe_green", "area": "greenhouse", "min_electives": 1, "require_flags": ["ch01.free_started"], "forbid_flags": ["ch01.chloe_ev1", "ch01.exam_announced"]},
   {"id": "trigger.ev_chloe_shop", "event": "ev_chloe_shop", "area": "an2_shop", "min_electives": 3, "require_flags": ["ch01.free_started", "ch01.chloe_ev1"], "forbid_flags": ["ch01.chloe_ev2", "ch01.exam_announced"]},
-  {"id": "trigger.report", "event": "report", "area": "cls_01", "require_flags": ["ch01.exam.passed"], "forbid_flags": ["ch01.report_done"]}
+  {"id": "trigger.report", "event": "report", "area": "cls_01", "require_flags": ["ch01.exam.passed"], "forbid_flags": ["ch01.report_done"]},
+  {"id": "forest_return", "area": "forest", "rect": [20, 25, 10, 10], "require_flags": ["ch01.exam.passed"], "forbid_flags": ["ch01.forest_resolved", "ch01.report_done"], "event": "forest_return"}
 ]

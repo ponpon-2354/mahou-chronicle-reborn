@@ -241,5 +241,24 @@
     ],
     "draft": false,
     "placeholder": true
+  },
+  {
+    "id": "enemy.black_fang",
+    "name": "黒牙の大狼",
+    "hp": 999,
+    "mp": 0,
+    "attack": 60,
+    "defense": 20,
+    "mdef": 10,
+    "speed": 20,
+    "exp": 0,
+    "gold": 0,
+    "resistances": {},
+    "traits": [
+      "boss",
+      "beast"
+    ],
+    "draft": false,
+    "placeholder": false
   }
 ]
