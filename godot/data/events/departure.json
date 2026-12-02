@@ -1,4 +1,5 @@
 [
+  {"op": "together"},
   {"op": "stage", "id": "departure"},
   {"op": "gather", "hero": [20, 12], "party": [[19, 12], [21, 12]], "face": "down"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "departure.mi01"},

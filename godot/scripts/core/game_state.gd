@@ -2,6 +2,7 @@ extends RefCounted
 class_name CoreGameState
 
 const Electives = preload("res://scripts/core/electives.gd")
+const Gear = preload("res://scripts/core/gear.gd")
 
 # Magic power (slice 3.22): starts at START_MAGIC and gains 1 a level. Saves made before it have no "magic";
 # for them it follows from the level.
@@ -15,6 +16,10 @@ var flags: Dictionary = {}
 var inventory: Dictionary = {}
 var gold: int = 0
 var party: Array = []
+# Slice 3.46: pieces of equipment the party owns {id: how many}; what is worn is in each member's "equipment".
+var gear: Dictionary = {}
+# Slice 3.46: true while a scripted scene brings the companions along although the hero goes alone. Never saved.
+var scene_together := false
 var location: String = ""
 var year: int = 1
 var day: int = 1
@@ -28,14 +33,15 @@ var facing: String = "down"
 var saved_at: String = ""
 
 # Who is with the hero now: on the field, in battle and in the command window (slice 3.26). The hero goes alone in the
-# free period (from the end of free_start until the exam is announced). It follows from the flags, so "joined" is not
+# free period (from the end of free_start until the exam is announced) and again from the report of the exam to the
+# end of the tournament (slice 3.46), except in the scenes that bring everyone together. It follows from the flags, so "joined" is not
 # touched and a loaded save is right without a new field.
 func is_present(index: int) -> bool:
 	if index < 0 or index >= party.size() or not bool(party[index].get("joined", index == 0)): return false
-	return index == 0 or not Electives.free_period(flags)
+	return index == 0 or scene_together or not (Electives.free_period(flags) or Electives.solo_term(flags))
 
 func to_dict() -> Dictionary:
-	return {"save_version":save_version, "playtime":playtime, "flags":flags.duplicate(true), "inventory":inventory.duplicate(true), "gold":gold, "party":party.duplicate(true), "location":location, "year":year, "day":day, "difficulty":difficulty, "quests":quests.duplicate(true), "area":area, "cell":cell.duplicate(), "facing":facing, "saved_at":saved_at}
+	return {"save_version":save_version, "playtime":playtime, "flags":flags.duplicate(true), "inventory":inventory.duplicate(true), "gold":gold, "party":party.duplicate(true), "gear":gear.duplicate(true), "location":location, "year":year, "day":day, "difficulty":difficulty, "quests":quests.duplicate(true), "area":area, "cell":cell.duplicate(), "facing":facing, "saved_at":saved_at}
 
 func from_dict(d: Dictionary) -> bool:
 	if not validate_dict(d): return false
@@ -50,6 +56,9 @@ func from_dict(d: Dictionary) -> bool:
 	for member in party:
 		for field in ["level", "exp", "hp", "mp"]:
 			member[field] = int(member[field])
+		Gear.fit(member) # saves from before slice 3.46: the student staff and robe
+	gear = d.get("gear", {}).duplicate(true)
+	for gear_id in gear: gear[gear_id] = int(gear[gear_id])
 	# Slice 3.30: all three learn Heal in the healing lesson and the report no longer teaches it. A save already past
 	# that lesson (or in the cave without it, from before there was one) gets it here.
 	if ["ch01.lesson2_done", "ch01.cave_entered", "ch01.cave_done"].any(func(f): return flags.get(f, false)):
@@ -85,6 +94,11 @@ static func validate_dict(d: Dictionary) -> bool:
 	for member in d.party:
 		if not (member is Dictionary and _is_integer_number(member.get("level", -1)) and _is_integer_number(member.get("exp", -1)) and _is_integer_number(member.get("hp", -1)) and _is_integer_number(member.get("mp", -1)) and member.get("spells", []) is Array): return false
 	if not d.get("quests", {}) is Dictionary: return false
+	if not d.get("gear", {}) is Dictionary: return false
+	for key in d.get("gear", {}):
+		if not (key is String and _is_integer_number(d.gear[key]) and d.gear[key] >= 0): return false
+	for member in d.party:
+		if member is Dictionary and not member.get("equipment", {}) is Dictionary: return false
 	if not (d.get("area", "") is String and d.get("saved_at", "") is String and d.get("facing", "down") is String): return false
 	var c = d.get("cell", [0, 0])
 	if not (c is Array and c.size() == 2 and _is_integer_number(c[0]) and _is_integer_number(c[1])): return false

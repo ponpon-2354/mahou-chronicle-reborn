@@ -56,8 +56,10 @@ static func objective(flags: Dictionary, day: int, quests: Dictionary = {}, part
 		if flags.get(row[0], false): continue
 		if row[0] == "ch01.exam_announced" and FreePeriod.active(flags): return _named(FreePeriod.objective(flags, quests), party)
 		return {"text": row[1], "area": row[2]}
-	# Slice 3.43 / 3.44: the end of the first term, the airship home, and the second term (its story is not made yet).
-	if flags.get("ch01.second_term", false): return {"text": "新しい学期が始まった", "area": ""}
+	# Slice 3.43 / 3.44: the end of the first term and the airship home. Slice 3.46: the second term, where two classes
+	# come before the tournament (made in slice 3.47).
+	if flags.get("ch01.second_term", false):
+		return {"text": "魔法闘技大会の日を待とう" if flags.get("ch01.term2_ready", false) else "大会に向けて、呪文を2つ受講しよう", "area": ""}
 	if flags.get("ch01.term1_done", false): return {"text": "飛空艇乗り場へ行こう", "area": "out_port"}
 	if flags.get("ch01.term_rested", false): return {"text": "ホールの集会に参加しよう", "area": "hall_main"}
 	return {"text": "寮で休もう", "area": OWN_ROOM}

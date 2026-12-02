@@ -81,7 +81,11 @@ func _tables() -> void:
 		var need: Array = ["ch01.free_started"] + ([e[4]] if e[4] != "" else [])
 		if t.area != e[2] or int(t.min_electives) != int(e[3]) or t.require_flags != need: bad.append([e, t])
 	for field in Electives.FIELDS:
-		var t: Array = triggers.filter(func(x): return x.event == "elective_" + str(field))
+		var all: Array = triggers.filter(func(x): return x.event == "elective_" + str(field))
+		# slice 3.46: each classroom has a second trigger of its own for the second term
+		var t: Array = all.filter(func(x): return x.require_flags == ["ch01.free_started"])
+		var later: Array = all.filter(func(x): return x.require_flags == ["ch01.second_term"])
+		if all.size() != 2 or later.size() != 1 or later[0].area != Electives.FIELDS[field][0] or later[0].forbid_flags != [Electives.READY_FLAG]: bad.append([field, "second term"])
 		var ops: Array = DataDB.files["events/elective_%s.json" % field]
 		if t.size() != 1 or t[0].area != Electives.FIELDS[field][0] or ops.size() != 1 or ops[0].op != "elective_choice" or ops[0].field != field: bad.append(field)
 	_check("goal tables agree with the triggers and the class events %s" % [bad], bad.is_empty())

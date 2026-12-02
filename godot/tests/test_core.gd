@@ -25,7 +25,8 @@ func _run() -> void:
 	state.playtime = 42.5
 	state.flags = {"quest.ch01.sub01.done": true}
 	state.inventory = {"item.herb": 3}
-	state.party = [{"id":"student.one", "level":2, "exp":15, "hp":18, "mp":7, "spells":["spell.fire_1"]}]
+	state.party = [{"id":"student.one", "level":2, "exp":15, "hp":18, "mp":7, "spells":["spell.fire_1"],
+		"equipment":{"staff":"equip.staff_student", "robe":"equip.robe_student", "accessory":""}}] # every member has these since slice 3.46
 	state.location = "ch01.forest"
 	state.year = 1
 	state.difficulty = "normal"

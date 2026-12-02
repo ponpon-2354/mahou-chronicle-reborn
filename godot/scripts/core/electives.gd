@@ -6,6 +6,10 @@ extends RefCounted
 # spell, and that class no longer counts toward the limit.
 
 const LIMIT := 8
+# Slice 3.46: the second term has two places of its own, counted by these flags and not by the spells' flags, so that
+# the first term's count stays as it was. With both taken, READY_FLAG is set.
+const TERM2_FLAGS := ["ch01.term2_class1", "ch01.term2_class2"]
+const READY_FLAG := "ch01.term2_ready"
 # field -> [classroom, the teacher who gives it (away from the lab in the free period), name in the talk window, subject].
 # The lesson scripts are data/events/elective_<field>.json. Summoning (cls_03) has no spell to teach.
 const FIELDS := {
@@ -47,22 +51,44 @@ static func count(flags: Dictionary) -> int:
 static func free_period(flags: Dictionary) -> bool:
 	return bool(flags.get("ch01.free_started", false)) and not flags.get("ch01.exam_announced", false)
 
+static func term2(flags: Dictionary) -> bool:
+	return bool(flags.get("ch01.second_term", false)) and not flags.get(READY_FLAG, false)
+
+# Classrooms hold electives: the free period of the first term, or the second term until both places are taken.
+static func open(flags: Dictionary) -> bool:
+	return term2(flags) or free_period(flags)
+
+static func limit(flags: Dictionary) -> int:
+	return TERM2_FLAGS.size() if flags.get("ch01.second_term", false) else LIMIT
+
+# How many places of the current term are taken.
+static func taken(flags: Dictionary) -> int:
+	return TERM2_FLAGS.filter(func(f): return flags.get(f, false)).size() if flags.get("ch01.second_term", false) else count(flags)
+
+# Slice 3.46: from the report of the golem exam until the tournament is over (slice 3.47 sets its flag) the hero
+# goes alone again.
+static func solo_term(flags: Dictionary) -> bool:
+	return bool(flags.get("ch01.report_done", false)) and not flags.get("ch01.tournament_done", false)
+
 # The spells of a field that can be picked now: not known, not taken, and what has to come first is known.
 # The limit is not looked at here. The flag is looked at too: before slice 3.27 a class taught a spell that has
 # since been replaced, and taking that flag again would not count.
 static func available(field: String, flags: Dictionary, known: Array) -> Array:
+	# In the second term only what the hero does not know matters (an old class flag does not close a spell).
+	var later := bool(flags.get("ch01.second_term", false))
 	return SPELLS.keys().filter(func(id): return SPELLS[id][0] == field and not known.has(id) \
-		and not flags.get(flag_of(id), false) and (SPELLS[id][2] == "" or known.has(SPELLS[id][2])))
+		and (later or not flags.get(flag_of(id), false)) and (SPELLS[id][2] == "" or known.has(SPELLS[id][2])))
 
 # The teachers who are on classroom duty, not in their labs.
 static func away_teachers(flags: Dictionary) -> Array:
-	return FIELDS.values().map(func(f): return f[1]) if free_period(flags) else []
+	return FIELDS.values().map(func(f): return f[1]) if open(flags) else []
 
 # Text keys for the companion events that the class just taken has opened (design 6: the first after 1 class,
 # the second after 3 once the first is done).
 static func notices(flags: Dictionary) -> Array:
-	var taken := count(flags)
 	var out: Array = []
+	if flags.get("ch01.second_term", false): return out # the companion events belong to the first term
+	var taken := count(flags)
 	for who in ["ben", "chloe"]:
 		var first: bool = flags.get("ch01.%s_ev1" % who, false)
 		if taken == 1 and not first: out.append("elective.notice.%s1" % who)

@@ -23,6 +23,11 @@
     "effect": {
       "type": "object"
     },
+    "unlock": {
+      "type": "object",
+      "required": ["year", "term"],
+      "properties": {"year": {"type": "number", "minimum": 1}, "term": {"type": "number", "minimum": 1}}
+    },
     "draft": {
       "type": "boolean"
     },

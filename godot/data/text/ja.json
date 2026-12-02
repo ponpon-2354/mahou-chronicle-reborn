@@ -1305,6 +1305,8 @@
   "elective.craft.empty": "今、教えられることはもうねえ。\n道具の手入れを忘れるなよ。",
   "elective.craft.full": "授業は八つまでだ。\n手を広げる前に、手入れを覚えろ。",
   "elective.count": "授業を受けた。（選択授業 {electives}/8）",
+  "elective.count_term2": "授業を受けた。（後期の選択授業 {electives}/2）",
+  "term2.mira": "大会に向けて、新しい呪文を二つ身につけておきましょう。",
   "elective.notice.ben1": "{m1}が校庭で待っている。",
   "elective.notice.ben2": "{m1}が大浴場の休憩所で待っている。",
   "elective.notice.chloe1": "{m2}が温室で待っている。",

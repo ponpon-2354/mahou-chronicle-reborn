@@ -10,11 +10,12 @@ const Story = preload("res://scripts/core/story.gd")
 const AmbientTalk = preload("res://scripts/ui/ambient_talk.gd")
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const Electives = preload("res://scripts/core/electives.gd")
+const Gear = preload("res://scripts/core/gear.gd")
 const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice345-card-20261202"
+const BUILD_ID = "slice346-term2base-20261202"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
@@ -143,6 +144,7 @@ func _ready() -> void:
 	SceneRouter.mode_requested.connect(_on_mode); runner=Runner.new(); add_child(runner); runner.say.connect(_show_say); runner.choice_requested.connect(_show_choice); runner.battle_requested.connect(_enter_battle); runner.finished.connect(_on_event_finished)
 	runner.goto_requested.connect(_on_goto_requested); runner.sleep_requested.connect(_on_sleep_requested); runner.actor_enter_requested.connect(_on_actor_enter_requested)
 	runner.gather_requested.connect(_on_gather_requested)
+	runner.together_requested.connect(func(): if is_instance_valid(field_map): field_map.rebuild_party())
 	runner.caption_requested.connect(_on_caption_requested); runner.days_requested.connect(_on_days_requested)
 	runner.fade_requested.connect(_on_fade_requested); runner.bgm_requested.connect(_on_bgm_requested)
 	runner.stage_requested.connect(_on_stage_requested); runner.fx_requested.connect(_on_fx_requested)
@@ -441,7 +443,7 @@ func _mira_event() -> String:
 	if not flags.get("ch01.lesson_done",false): return "lesson"
 	if not flags.get("ch01.practical_briefed",false): return "practical_brief"
 	# In the free period the element classroom's desk offers its elective (even after it was turned down).
-	if Electives.free_period(flags): return "" if elective_attended=="cls_01" else "elective_element"
+	if Electives.open(flags): return "" if elective_attended=="cls_01" else "elective_element"
 	if flags.get("ch01.cave_done",false) and not flags.get("ch01.exam_announced",false): return "free_start"
 	if flags.get("ch01.exam.passed",false) and not flags.get("ch01.report_done",false): return "report"
 	return ""
@@ -450,6 +452,7 @@ func _talk_mira() -> void:
 	if ambient.talk_to("teacher_mira"): return
 	var flags: Dictionary=GameState.data.flags
 	if int(GameState.data.day)<2: _say_once("ミラ先生",DataDB.text("lesson.before"))
+	elif flags.get("ch01.second_term",false): _say_once("ミラ先生",DataDB.text("term2.mira"))
 	elif flags.get("ch01.report_done",false): _say_once("ミラ先生",DataDB.text("clear.mira"))
 	elif flags.get("ch01.exam_announced",false) and not flags.get("ch01.exam.passed",false): _say_once("ミラ先生",DataDB.text("exam.remind"))
 	elif FreePeriod.active(flags): _say_once("ミラ先生",DataDB.text("free.mira"))
@@ -857,6 +860,7 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 					break
 			if won or battle_core.party.all(func(member): return member.hp<=0):
 				break
+		if won: battle_core.finish()
 		for i in range(battle_core.party.size()):
 			GameState.data.party[i].hp=battle_core.party[i].hp
 			GameState.data.party[i].mp=battle_core.party[i].mp
@@ -958,7 +962,7 @@ func _show_spell_menu() -> void:
 		var spell=DataDB.get_record(str(spell_id))
 		if spell.is_empty() or (battle_core.no_escape and Battle.is_escape({"element":spell.element})):
 			continue
-		var cost=int(spell.get("mp_cost",0))
+		var cost:=Gear.mp_cost(member,int(spell.get("mp_cost",0)))
 		var command:=Battle.spell_command(spell)
 		var button=_battle_button("%s MP%d" % [spell.name,cost],func(): _submit_battle_command(command.duplicate(true)))
 		# Mana share needs a companion to give to.
@@ -1041,6 +1045,7 @@ func _play_next_battle_event() -> void:
 		"flee": battle_fled=true; line="%sは にげだした！" % actor.get("name","")
 		"flee_failed": line="%sは にげられなかった！" % actor.get("name","")
 		"unavailable": line="MPが たりない！"
+		"double": line="じゅもんが もういちど はつどうした！"
 		"victory": battle_win=true; line="まものを たおした！"
 		"defeat_party": _party_wiped(); return
 		"defeat": line="%sを たおした！" % target.get("name","")
@@ -1127,6 +1132,7 @@ func _show_mod(event: Dictionary) -> void:
 # What the player sees of a blow: the number, the flash, the HP and the line, all at the same moment.
 func _show_blow(event: Dictionary, line: String) -> void:
 	battle_held_hp.erase(str(event.target_id))
+	_hold_for_later_blows(str(event.target_id))
 	_battle_message(line)
 	var target_node=_battle_actor_node(str(event.get("target_id","")))
 	if not is_instance_valid(target_node) or not is_instance_valid(battle_stage): return
@@ -1155,6 +1161,14 @@ func _show_blow(event: Dictionary, line: String) -> void:
 		flash_tween.tween_property(overlay,"modulate:a",0.0,0.3)
 		flash_tween.tween_callback(overlay.queue_free)
 
+# A double cast reaches the same target twice: until the second blow lands it shows the HP between the two.
+func _hold_for_later_blows(id: String) -> void:
+	var later:=battle_round_events.slice(battle_event_index+1).filter(func(e): return e.type in ["damage","heal"] and str(e.target_id)==id)
+	if later.is_empty(): return
+	var hp:=int(_battle_actor(id).get("hp",0))
+	for e in later: hp+=int(e.amount) if e.type=="damage" else -int(e.amount)
+	battle_held_hp[id]=hp
+
 func _battle_actor(id: String) -> Dictionary:
 	for actor in battle_core.party+battle_core.enemies+battle_core.guests:
 		if str(actor.id)==id: return actor
@@ -1169,6 +1183,7 @@ func _battle_actor_node(id: String) -> Control:
 
 func _finish_battle_action() -> void:
 	battle_round_events.clear(); battle_event_index=0; battle_held_hp.clear()
+	if battle_win or battle_fled: battle_core.finish()
 	for i in range(battle_core.party.size()):
 		GameState.data.party[i].hp=battle_core.party[i].hp
 		GameState.data.party[i].mp=battle_core.party[i].mp

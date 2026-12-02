@@ -1,4 +1,5 @@
 [
+  {"op": "together"},
   {"op": "fade", "to": "black", "seconds": 0.6},
   {"op": "goto_area", "area": "hall_main", "spawn": [15, 10]},
   {"op": "stage", "id": "term_end"},

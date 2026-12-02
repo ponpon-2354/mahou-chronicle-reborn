@@ -269,6 +269,10 @@ func play_transfer_fx(at: Vector2i, going_out: bool) -> Tween:
 	tween.chain().tween_callback(fx.queue_free)
 	return tween
 
+# Slice 3.46: who walks along has changed on this map (a scene brings the companions in).
+func rebuild_party() -> void:
+	_build_party_sprites()
+
 func _build_party_sprites() -> void:
 	for s in party_sprites: if is_instance_valid(s): s.free()
 	party_sprites.clear(); followers.clear(); history.clear(); leader=null

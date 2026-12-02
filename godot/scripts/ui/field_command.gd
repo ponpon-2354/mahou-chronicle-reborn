@@ -9,13 +9,9 @@ const Battle = preload("res://scripts/core/battle_core.gd")
 const State = preload("res://scripts/core/game_state.gd")
 const FreePeriod = preload("res://scripts/core/free_period.gd")
 const Electives = preload("res://scripts/core/electives.gd")
+const Gear = preload("res://scripts/core/gear.gd")
 const CampusMap = preload("res://scripts/ui/campus_map.gd")
 const DQWindow = preload("res://scripts/ui/dq_window.gd")
-# Equipment data is not in the game yet: these are the slots shown, all empty.
-const EQUIP_SLOTS := ["武器", "防具"]
-# What every student carries (slice 3.29). Names only: they add nothing to attack or defense.
-const STARTING_EQUIPMENT := {"武器": "学生の杖", "防具": "学生のローブ"}
-
 var main
 var _panel: Control
 
@@ -194,7 +190,7 @@ func show_spells(caster: int) -> void:
 	for sid in p.spells:
 		var record := DataDB.get_record(str(sid))
 		if record.is_empty(): continue
-		var cost := int(record.get("mp_cost", 0))
+		var cost := Gear.mp_cost(p, int(record.get("mp_cost", 0)))
 		var usable := field_usable(record)
 		var text := "%s MP%d" % [str(record.get("name", sid)), cost]
 		if not usable: text += "（戦闘中のみ）"
@@ -206,7 +202,7 @@ func show_spells(caster: int) -> void:
 func show_targets(caster: int, spell_id: String) -> void:
 	var record := DataDB.get_record(spell_id)
 	var everyone := str(record.get("target", "")) == "all_allies"
-	var list := _open(["だれに使う？", "%s  MP%d" % [str(record.get("name", spell_id)), int(record.get("mp_cost", 0))]], 1 if everyone else 2)
+	var list := _open(["だれに使う？", "%s  MP%d" % [str(record.get("name", spell_id)), Gear.mp_cost(GameState.data.party[caster], int(record.get("mp_cost", 0)))]], 1 if everyone else 2)
 	if everyone: _button(list, "味方全員", _cast.bind(caster, spell_id, -1))
 	for index in _joined_indices():
 		var t = GameState.data.party[index]
@@ -220,8 +216,8 @@ func show_targets(caster: int, spell_id: String) -> void:
 # target -1: the whole party (those still standing).
 func _cast(caster: int, spell_id: String, target: int) -> void:
 	var record := DataDB.get_record(spell_id)
-	var cost := int(record.get("mp_cost", 0))
 	var c = GameState.data.party[caster]
+	var cost := Gear.mp_cost(c, int(record.get("mp_cost", 0)))
 	if int(c.mp) < cost:
 		main._toast("MPが足りません"); show_spells(caster); return
 	var targets: Array = []
@@ -236,7 +232,7 @@ func _cast(caster: int, spell_id: String, target: int) -> void:
 	c.mp = int(c.mp) - cost
 	var lines: Array[String] = ["%sは%sを唱えた！" % [c.name, str(record.get("name", spell_id))]]
 	for t in targets:
-		var amount := mini(Battle.heal_roll(record, State.magic_of(c), roller), int(t.max_hp) - int(t.hp))
+		var amount := mini(Battle.heal_roll(record, int(Battle.stat_of(c, "magic")), roller), int(t.max_hp) - int(t.hp))
 		t.hp = int(t.hp) + amount
 		lines.append("%sのHPが%d回復した" % [t.name, amount])
 	main._toast("\n".join(lines))
@@ -296,8 +292,9 @@ func show_status() -> void:
 		var p = GameState.data.party[index]
 		_label(list, "%s  Lv%d  EXP %d" % [p.name, p.level, p.exp])
 		_label(list, "HP %d/%d  MP %d/%d" % [p.hp, p.max_hp, p.mp, p.max_mp])
-		_label(list, "攻撃 %d  防御 %d  魔法防御 %d  素早さ %d" % [int(p.get("attack", 0)), int(p.get("defense", 0)), int(p.get("mdef", 0)), int(p.get("speed", 0))])
-		_label(list, "魔力 %d" % State.magic_of(p))
+		# with the equipment (slice 3.46), as the battle counts them
+		_label(list, "攻撃 %d  防御 %d  魔法防御 %d  素早さ %d" % [int(p.get("attack", 0)), int(Battle.stat_of(p, "defense")), int(Battle.stat_of(p, "mdef")), int(p.get("speed", 0))])
+		_label(list, "魔力 %d" % int(Battle.stat_of(p, "magic")))
 		var names: Array[String] = []
 		for sid in p.spells:
 			var record := DataDB.get_record(str(sid))
@@ -309,13 +306,34 @@ func show_status() -> void:
 # ---- そうび ----
 
 func show_equipment() -> void:
-	var list := _open(["そうび　（装備の変更はまだできません）"], 1) # one line: three members and もどる must fit
+	var list := _open(["そうび"], 1)
 	for index in _joined_indices():
 		var p = GameState.data.party[index]
-		var equipment: Dictionary = p.get("equipment", {})
-		_label(list, str(p.name))
-		for slot in EQUIP_SLOTS: _label(list, "  %s：%s" % [slot, str(equipment.get(slot, STARTING_EQUIPMENT[slot]))])
+		_button(list, "%sの そうびを かえる" % p.name, show_slots.bind(index))
+		for slot in Gear.SLOTS: _label(list, "  %s：%s" % [Gear.SLOT_NAMES[slot], Gear.name_of(Gear.worn(p, slot))])
 	_button(list, "もどる", show_root)
+	_focus_first(list)
+
+func show_slots(index: int) -> void:
+	var p = GameState.data.party[index]
+	var list := _open(["%sの そうび" % p.name, "魔力 %d　防御 %d　魔法防御 %d" % [int(Battle.stat_of(p, "magic")), int(Battle.stat_of(p, "defense")), int(Battle.stat_of(p, "mdef"))]], 1)
+	for slot in Gear.SLOTS:
+		_button(list, "%s：%s" % [Gear.SLOT_NAMES[slot], Gear.name_of(Gear.worn(p, slot))], show_gear.bind(index, slot))
+	_button(list, "もどる", show_equipment)
+	_focus_first(list)
+
+# What can go into one slot: the pieces nobody else wears.
+func show_gear(index: int, slot: String) -> void:
+	var p = GameState.data.party[index]
+	var now := Gear.worn(p, slot)
+	var list := _open(["%sの %s　（いま：%s）" % [p.name, Gear.SLOT_NAMES[slot], Gear.name_of(now)]], 1)
+	for id in Gear.choices(GameState.data, index, slot):
+		var text := "はずす" if id == "" else "%s　%s" % [Gear.name_of(id), Gear.effect_text(id)]
+		if id == now: text = "● " + ("なし" if id == "" else text)
+		_button(list, text, func():
+			Gear.equip(GameState.data, index, slot, id)
+			show_slots(index))
+	_button(list, "もどる", show_slots.bind(index))
 	_focus_first(list)
 
 # ---- セーブ ----

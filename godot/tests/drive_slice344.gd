@@ -118,7 +118,7 @@ func _run() -> void:
 	await _wait(0.6)
 	_check("after: second term, 30 days later (%d -> %d)" % [day, GameState.data.day], GameState.data.flags.get("ch01.second_term", false) and int(GameState.data.day) == day + 30)
 	_check("after: in the hero's own room (%s %s)" % [main.field_map.area_id, main.field_map.cell], main.field_map.area_id == "d1_203" and main.field_map.cell == Vector2i(3, 4))
-	_check("after: the goal (%s) and its banner" % _goal(), _goal() == "新しい学期が始まった" and is_instance_valid(main.objective_banner) and main.objective_banner.get_child(0).text.contains(_goal()))
+	_check("after: the goal (%s) and its banner" % _goal(), _goal() == "大会に向けて、呪文を2つ受講しよう" and is_instance_valid(main.objective_banner) and main.objective_banner.get_child(0).text.contains(_goal()))
 	_check("after: the curtain is gone and the controls are back", not is_instance_valid(main.fade_curtain) and not main.runner.active and main.field_controls[0].visible)
 	var saved = SaveManager.core.load_game("save_auto")
 	_check("after: the autosave has the second term, the day and the room", saved != null and saved.flags.get("ch01.second_term", false) and int(saved.day) == day + 30 and saved.area == "d1_203")

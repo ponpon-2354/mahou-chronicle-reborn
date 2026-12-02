@@ -1,0 +1,21 @@
+[
+  {"id": "equip.staff_student", "name": "学生の杖", "kind": "staff", "price": 0, "effect": {"magic": 0}, "draft": false},
+  {"id": "equip.staff_middle", "name": "中級魔杖", "kind": "staff", "price": 400, "effect": {"magic": 2}, "unlock": {"year": 1, "term": 2}, "draft": false},
+  {"id": "equip.staff_magician", "name": "魔術師の杖", "kind": "staff", "price": 0, "effect": {"magic": 4}, "unlock": {"year": 2, "term": 1}, "draft": false},
+  {"id": "equip.staff_arcane", "name": "秘術の杖", "kind": "staff", "price": 0, "effect": {"magic": 7}, "unlock": {"year": 3, "term": 1}, "draft": false},
+  {"id": "equip.staff_silver", "name": "白銀の杖", "kind": "staff", "price": 0, "effect": {"magic": 10}, "unlock": {"year": 4, "term": 1}, "draft": false},
+  {"id": "equip.staff_archmage", "name": "大魔術師の杖", "kind": "staff", "price": 0, "effect": {"magic": 14}, "unlock": {"year": 5, "term": 1}, "draft": false},
+  {"id": "equip.staff_sage", "name": "聖賢の杖", "kind": "staff", "price": 0, "effect": {"magic": 18}, "unlock": {"year": 6, "term": 1}, "draft": false},
+  {"id": "equip.robe_student", "name": "学生のローブ", "kind": "robe", "price": 0, "effect": {"defense": 0, "mdef": 0}, "draft": false},
+  {"id": "equip.robe_middle", "name": "中級魔導の衣", "kind": "robe", "price": 350, "effect": {"defense": 2, "mdef": 2}, "unlock": {"year": 1, "term": 2}, "draft": false},
+  {"id": "equip.robe_magician", "name": "魔術師の法衣", "kind": "robe", "price": 0, "effect": {"defense": 4, "mdef": 4}, "unlock": {"year": 2, "term": 1}, "draft": false},
+  {"id": "equip.robe_arcane", "name": "秘術の法衣", "kind": "robe", "price": 0, "effect": {"defense": 6, "mdef": 6}, "unlock": {"year": 3, "term": 1}, "draft": false},
+  {"id": "equip.robe_silver", "name": "白銀の法衣", "kind": "robe", "price": 0, "effect": {"defense": 9, "mdef": 9}, "unlock": {"year": 4, "term": 1}, "draft": false},
+  {"id": "equip.robe_archmage", "name": "大魔術師の法衣", "kind": "robe", "price": 0, "effect": {"defense": 12, "mdef": 12}, "unlock": {"year": 5, "term": 1}, "draft": false},
+  {"id": "equip.robe_sage", "name": "聖賢の聖衣", "kind": "robe", "price": 0, "effect": {"defense": 16, "mdef": 16}, "unlock": {"year": 6, "term": 1}, "draft": false},
+  {"id": "equip.necklace_magic", "name": "魔導の首飾り", "kind": "accessory", "price": 800, "effect": {"mp_two_thirds": true}, "unlock": {"year": 2, "term": 2}, "draft": false},
+  {"id": "equip.ring_magic", "name": "魔導の指輪", "kind": "accessory", "price": 1200, "effect": {"double_chance": 0.15}, "unlock": {"year": 3, "term": 2}, "draft": false},
+  {"id": "equip.necklace_silver", "name": "白銀の首飾り", "kind": "accessory", "price": 1500, "effect": {"regen": 10}, "unlock": {"year": 4, "term": 2}, "draft": false},
+  {"id": "equip.ring_silver", "name": "白銀の指輪", "kind": "accessory", "price": 2500, "effect": {"double_chance": 0.3}, "unlock": {"year": 5, "term": 2}, "draft": false},
+  {"id": "equip.bracelet_sage", "name": "聖賢の腕輪", "kind": "accessory", "price": 5000, "effect": {"double_chance": 0.5, "mp_two_thirds": true}, "unlock": {"year": 6, "term": 1}, "draft": false}
+]

@@ -2,6 +2,7 @@ extends RefCounted
 class_name BattleCore
 
 const State = preload("res://scripts/core/game_state.gd")
+const Gear = preload("res://scripts/core/gear.gd")
 
 # Mages are weak with a staff (slice 3.29): what a party member's plain attack gets past the defense is scaled so that
 # it does about 0.7 of Fire on a plain early enemy. Enemy blows and spells are not scaled (tests/sim_slice326.gd).
@@ -13,6 +14,9 @@ var enemies: Array = []
 var guests: Array = []
 # {"no_escape": true} in the win condition: no running away, and no escape spell or item.
 var no_escape := false
+# Slice 3.46: 0 or more replaces the chance of a double cast of whoever has one at all (tests fix it).
+var double_chance_override := -1.0
+var _finished := false
 var rng := RandomNumberGenerator.new()
 var win_condition: Dictionary = {}
 var _combatants: Array = []
@@ -57,7 +61,8 @@ static func stat_of(actor: Dictionary, stat: String) -> float:
 		return float(up.get(stat, 1.0)) * float(down.get(stat, 1.0))
 	var base := float(actor.get("mdef", actor.get("defense", 0)) if stat == "mdef" else actor.get(stat, 0))
 	if stat == "magic": base = float(State.magic_of(actor)) # saves without "magic": it follows from the level
-	var value := base + float(up.get(stat, 0.0)) + float(down.get(stat, 0.0))
+	# equipment (slice 3.46): the staff adds to magic, the robe to defense and magic defense
+	var value := base + Gear.bonus(actor, stat) + float(up.get(stat, 0.0)) + float(down.get(stat, 0.0))
 	return value if stat == "speed" else maxf(0.0, value)
 
 func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: Dictionary = {}) -> void:
@@ -72,6 +77,7 @@ func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: D
 	win_condition = p_win_condition.duplicate(true)
 	_victory_emitted = false
 	_defeat_emitted = false
+	_finished = false
 	for actor in _combatants:
 		if not actor.has("max_hp"):
 			actor["max_hp"] = actor.get("hp", 1)
@@ -219,39 +225,55 @@ func _resolve_action(actor: Dictionary, command: Dictionary, events: Array) -> v
 
 	var element = str(command.get("element", ""))
 	var aim := aim_of(command)
-	var is_friendly := aim in ["ally", "all_allies", "self"]
 	var shares_mp: bool = typ == "spell" and element == "restore_mp" # mana share: never on the caster
-	var targets: Array = []
-	if aim == "self":
-		targets = [actor]
-	elif aim == "all_allies":
-		targets = _living(actor.get("is_enemy", false))
-	elif aim == "all":
-		targets = _living(not actor.get("is_enemy", false))
-		if targets.is_empty():
-			return
-	else:
-		var candidates = _living(actor.get("is_enemy", false) == is_friendly)
-		if shares_mp:
-			candidates = candidates.filter(func(other): return str(other.id) != str(actor.id))
-		var target = _find(str(command.get("target_id", "")))
-		if target.is_empty() or int(target.get("hp", 0)) <= 0 or (shares_mp and str(target.id) == str(actor.id)):
-			if candidates.is_empty():
-				if shares_mp:
-					events.append({"type": "no_target", "actor_id": actor.id})
-					return
-				candidates = _living(actor.get("is_enemy", false))
-			if candidates.is_empty():
-				return
-			target = candidates[0]
-		targets = [target]
+	var targets := _targets_of(actor, command, aim, shares_mp)
+	if targets.is_empty():
+		if shares_mp: events.append({"type": "no_target", "actor_id": actor.id})
+		return
 
 	if typ == "spell":
-		var cost = int(command.get("mp_cost", 0))
+		var cost := Gear.mp_cost(actor, int(command.get("mp_cost", 0)))
 		if int(actor.get("mp", 0)) < cost:
 			events.append({"type": "unavailable", "actor_id": actor.id})
 			return
 		actor.mp -= cost
+	_apply_action(actor, targets, command, aim, events)
+	if typ == "spell" and _casts_twice(actor):
+		# No second cost. The targets are picked again, by the same rule: whoever fell to the first cast is replaced.
+		if aim in ["single", "all"] and _living(not actor.get("is_enemy", false)).is_empty(): return
+		var again := _targets_of(actor, command, aim, shares_mp)
+		if again.is_empty(): return
+		events.append({"type": "double", "actor_id": actor.id})
+		_apply_action(actor, again, command, aim, events)
+
+# Only the party casts twice (slice 3.46). No die is thrown for someone who cannot.
+func _casts_twice(actor: Dictionary) -> bool:
+	var chance := 0.0 if actor.get("is_enemy", false) else Gear.bonus(actor, "double_chance")
+	if chance <= 0.0: return false
+	if double_chance_override >= 0.0: chance = double_chance_override
+	return rng.randf() < chance
+
+# Who an action reaches now (empty: nobody it could be used on).
+func _targets_of(actor: Dictionary, command: Dictionary, aim: String, shares_mp: bool) -> Array:
+	var is_friendly := aim in ["ally", "all_allies", "self"]
+	if aim == "self": return [actor]
+	if aim == "all_allies": return _living(actor.get("is_enemy", false))
+	if aim == "all": return _living(not actor.get("is_enemy", false))
+	var candidates = _living(actor.get("is_enemy", false) == is_friendly)
+	if shares_mp:
+		candidates = candidates.filter(func(other): return str(other.id) != str(actor.id))
+	var target = _find(str(command.get("target_id", "")))
+	if target.is_empty() or int(target.get("hp", 0)) <= 0 or (shares_mp and str(target.id) == str(actor.id)):
+		if candidates.is_empty():
+			if shares_mp: return []
+			candidates = _living(actor.get("is_enemy", false))
+		if candidates.is_empty(): return []
+		target = candidates[0]
+	return [target]
+
+func _apply_action(actor: Dictionary, targets: Array, command: Dictionary, aim: String, events: Array) -> void:
+	var typ = str(command.get("type", "attack"))
+	var element = str(command.get("element", ""))
 	if element in ["buff", "debuff", "buff_attack"]:
 		_apply_mods(actor, targets, command, aim, events)
 		return
@@ -260,7 +282,7 @@ func _resolve_action(actor: Dictionary, command: Dictionary, events: Array) -> v
 			var mp_amount = maxi(0, mini(int(command.get("power", 10)), int(target.get("max_mp", target.get("mp", 0))) - int(target.get("mp", 0))))
 			target.mp += mp_amount
 			events.append({"type": "restore_mp", "actor_id": actor.id, "target_id": target.id, "amount": mp_amount, "action": typ})
-		elif is_friendly:
+		elif aim in ["ally", "all_allies", "self"]:
 			# every target gets its own roll
 			var rolled := heal_roll(command, int(stat_of(actor, "magic")), rng)
 			var amount = maxi(0, mini(rolled, int(target.max_hp) - int(target.hp)))
@@ -268,6 +290,17 @@ func _resolve_action(actor: Dictionary, command: Dictionary, events: Array) -> v
 			events.append({"type": "heal", "actor_id": actor.id, "target_id": target.id, "amount": amount, "action": typ})
 		else:
 			_deal_damage(actor, target, command, events)
+
+# The end of a battle that was not lost (slice 3.46): whoever wears a regenerating accessory and still stands gets
+# HP and MP back. Once a battle.
+func finish() -> void:
+	if _finished: return
+	_finished = true
+	for member in party:
+		var amount := int(Gear.bonus(member, "regen"))
+		if amount <= 0 or int(member.hp) <= 0: continue
+		member.hp = mini(int(member.max_hp), int(member.hp) + amount)
+		member.mp = mini(int(member.get("max_mp", member.get("mp", 0))), int(member.get("mp", 0)) + amount)
 
 func _deal_damage(actor: Dictionary, target: Dictionary, command: Dictionary, events: Array) -> void:
 	var typ = str(command.get("type", "attack"))

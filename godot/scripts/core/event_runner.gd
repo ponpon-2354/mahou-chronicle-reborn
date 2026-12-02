@@ -8,6 +8,7 @@ signal finished(event_id: String)
 signal level_up_requested(reports: Array)
 signal goto_requested(area: String, spawn: Vector2i)
 signal sleep_requested
+signal together_requested
 signal caption_requested(text: String, seconds: float)
 signal days_requested(days: int)
 signal fade_requested(to: String, seconds: float)
@@ -28,13 +29,16 @@ var elective_learned := false
 var instant := false
 func run(event_id: String) -> void:
 	var raw = DataDB.files.get("events/%s.json" % event_id, [])
+	GameState.data.scene_together=false
 	commands = raw.duplicate(true) if raw is Array else []; cursor=0; current_event=event_id; elective_spell=""; elective_learned=false; waiting=false; active=true; EventBus.event_started.emit(event_id); _next()
 func advance() -> void:
 	if waiting: waiting=false; _next()
 func battle_done() -> void: waiting=false; _next()
 # goto_area / sleep / actor_enter / gather: main calls this when its animation has finished.
 func async_done() -> void: waiting=false; _next()
-func cancel() -> void: commands=[]; cursor=0; waiting=false; active=false
+func cancel() -> void:
+	commands=[]; cursor=0; waiting=false; active=false
+	if GameState.data!=null: GameState.data.scene_together=false
 func choose(index: int) -> void:
 	if not waiting: return
 	var command: Dictionary = commands[cursor-1]
@@ -48,14 +52,17 @@ func _next() -> void:
 		var cmd: Dictionary = commands[cursor]; cursor+=1
 		match str(cmd.get("op", "")):
 			"say":
-				var line=DataDB.text(str(cmd.get("text_key","")))
+				var key:=str(cmd.get("text_key",""))
+				# Slice 3.46: the second term counts its own two classes.
+				if key=="elective.count" and GameState.data.flags.get("ch01.second_term",false): key="elective.count_term2"
+				var line=DataDB.text(key)
 				var speaker=str(cmd.get("speaker",""))
 				for i in range(GameState.data.party.size()):
 					var placeholder="{m%d}" % i
 					line=line.replace(placeholder,str(GameState.data.party[i].name))
 					speaker=speaker.replace(placeholder,str(GameState.data.party[i].name))
 				line=line.replace("{day}",str(GameState.data.day)).replace("{goal}",str(Campus.objective(GameState.data.flags,int(GameState.data.day),GameState.data.quests,GameState.data.party).text))
-				line=line.replace("{electives}",str(Electives.count(GameState.data.flags)))
+				line=line.replace("{electives}",str(Electives.taken(GameState.data.flags)))
 				if elective_spell!="":
 					var record: Dictionary=DataDB.get_record(elective_spell)
 					line=line.replace("{spell}",str(record.name)).replace("{spell_desc}",DataDB.text(str(record.description_key)))
@@ -85,8 +92,11 @@ func _next() -> void:
 			"elective_pick": elective_spell=str(cmd.spell)
 			"elective_learn":
 				_learn(0,[elective_spell])
-				var flag: String=Electives.flag_of(elective_spell)
-				GameState.data.flags[flag]=true; elective_learned=true; EventBus.flag_changed.emit(flag,true)
+				elective_learned=true
+				if GameState.data.flags.get("ch01.second_term",false):
+					_set_flag(Electives.TERM2_FLAGS[mini(Electives.taken(GameState.data.flags),Electives.TERM2_FLAGS.size()-1)])
+					if Electives.taken(GameState.data.flags)>=Electives.TERM2_FLAGS.size(): _set_flag(Electives.READY_FLAG)
+				else: _set_flag(Electives.flag_of(elective_spell))
 			"elective_notice":
 				var keys: Array=Electives.notices(GameState.data.flags)
 				for j in range(keys.size()): commands.insert(cursor+j,{"op":"say","speaker":"","text_key":keys[j]})
@@ -97,6 +107,8 @@ func _next() -> void:
 				var at: Array=cmd.get("spawn",[0,0])
 				waiting=true; goto_requested.emit(str(cmd.get("area","out_front")),Vector2i(int(at[0]),int(at[1]))); return
 			"sleep": waiting=true; sleep_requested.emit(); return
+			# Slice 3.46: the companions are part of this scene even while the hero goes alone (until the event ends).
+			"together": GameState.data.scene_together=true; together_requested.emit()
 			# Slice 3.44: a card on the dark screen, and time passing (several days at once).
 			"caption": waiting=true; caption_requested.emit(DataDB.text(str(cmd.get("text_key",""))),float(cmd.get("seconds",2.5))); return
 			"advance_days": waiting=true; days_requested.emit(int(cmd.get("days",1))); return
@@ -116,7 +128,7 @@ func _next() -> void:
 			"bgm": bgm_requested.emit(str(cmd.get("track","")))
 			"choice":
 				var options: Array = cmd.get("options", [])
-				waiting=true; choice_requested.emit(str(cmd.get("prompt", "どうしますか？")).replace("{m0}",str(GameState.data.party[0].name)).replace("{left}",str(Electives.LIMIT-Electives.count(GameState.data.flags))),options); return
+				waiting=true; choice_requested.emit(str(cmd.get("prompt", "どうしますか？")).replace("{m0}",str(GameState.data.party[0].name)).replace("{left}",str(Electives.limit(GameState.data.flags)-Electives.taken(GameState.data.flags))),options); return
 			"if":
 				var cond: Dictionary = cmd.get("condition", {})
 				var actual = GameState.data.flags.get(str(cond.get("flag", "")), false)
@@ -125,6 +137,7 @@ func _next() -> void:
 				var branch: Array = cmd.get("then", []) if actual == cond.get("equals", true) else cmd.get("else", [])
 				for j in range(branch.size()): commands.insert(cursor + j, branch[j])
 	active=false
+	GameState.data.scene_together=false
 	EventBus.event_finished.emit(current_event)
 	finished.emit(current_event)
 # Slice 3.28: what happens in an elective classroom. {"field", "lesson"}: with something to learn, the list of its
@@ -132,7 +145,7 @@ func _next() -> void:
 func _elective_steps(cmd: Dictionary) -> Array:
 	var field:=str(cmd.get("field",""))
 	var info: Array=Electives.FIELDS[field]
-	var full: bool=Electives.count(GameState.data.flags)>=Electives.LIMIT
+	var full: bool=Electives.taken(GameState.data.flags)>=Electives.limit(GameState.data.flags)
 	var open: Array=Electives.available(field,GameState.data.flags,GameState.data.party[0].spells)
 	if full or open.is_empty():
 		return [{"op":"say","speaker":info[2],"text_key":"elective.%s.%s" % [field,"full" if full else "empty"]}]
@@ -145,6 +158,8 @@ func _elective_steps(cmd: Dictionary) -> Array:
 		options.append({"text":"%s　MP%d" % [spell.name,int(spell.mp_cost)],"commands":[confirm]})
 	options.append({"text":"やめる","commands":[]})
 	return [{"op":"choice","prompt":"%s：どの授業を受けますか？（残り{left}）" % info[3],"options":options}]
+func _set_flag(flag: String) -> void:
+	GameState.data.flags[flag]=true; EventBus.flag_changed.emit(flag,true)
 func _learn(index: int, spells: Array) -> void:
 	if index<0 or index>=GameState.data.party.size(): return
 	var known: Array=GameState.data.party[index].spells

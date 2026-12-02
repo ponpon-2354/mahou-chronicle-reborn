@@ -4,6 +4,7 @@ extends Node
 # Buttons work by touch / click; keys and a gamepad D-pad move the focus.
 
 const Economy = preload("res://scripts/core/economy.gd")
+const Gear = preload("res://scripts/core/gear.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
 const DQWindow = preload("res://scripts/ui/dq_window.gd")
 const MOCK_TEACHERS := ["enemy.teacher_mira", "enemy.teacher_elena"]
@@ -77,8 +78,17 @@ func show_buy_list(message := "どれにする？") -> void:
 	var list: GridContainer = _open([message, "所持金 %dG" % GameState.data.gold])[1]
 	for record in Economy.stock(DataDB.files.get("items/basics.json", [])):
 		_button(list, "%s  %dG  （もちもの %d）" % [record.name, Economy.price_of(record), int(GameState.data.inventory.get(record.id, 0))], func(): _show_quantity(record, true))
+	# Slice 3.46: equipment of the terms reached, bought one at a time.
+	for row in Gear.stock(GameState.data):
+		var have := Gear.owned(GameState.data, row.id)
+		var tail := "所持済み" if have >= Gear.MAX_OWNED else "所持 %d" % have
+		_button(list, "%s  %dG  %s  （%s）" % [row.name, int(row.price), Gear.effect_text(row.id), tail], _buy_gear.bind(str(row.id)), have < Gear.MAX_OWNED)
 	_button(list, "もどる", show_shop.bind("ほかに用はあるかい？"))
 	_focus_first(list)
+
+func _buy_gear(id: String) -> void:
+	if Gear.buy(GameState.data, id): show_buy_list("%sを 買った！（そうびは コマンドの「そうび」で）" % Gear.name_of(id))
+	else: show_buy_list("お金が 足りないよ。")
 
 func show_sell_list(message := "どれを売る？") -> void:
 	var list: GridContainer = _open([message, "所持金 %dG" % GameState.data.gold])[1]
