@@ -51,7 +51,7 @@ func _solo_after_report() -> void:
 	_check("after the report: the hero fights alone", main.battle_core.party.size() == 1 and main.battle_party_nodes.size() == 1)
 	_party_of_three(_term2({"ch01.tournament_done": true}))
 	await _field("out_front")
-	_counts("tournament over (slice 3.47)", 3)
+	_counts("tournament over (slice 3.49): the hero alone", 1)
 
 # The assembly and the departure keep their look: the companions are there, and gone again afterwards.
 func _scenes_together() -> void:
