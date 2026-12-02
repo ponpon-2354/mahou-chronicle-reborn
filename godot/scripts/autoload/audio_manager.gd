@@ -64,8 +64,10 @@ func sfx(kind: String = "confirm") -> void:
 	var wav=AudioStreamWAV.new(); wav.format=AudioStreamWAV.FORMAT_16_BITS; wav.mix_rate=22050; wav.stereo=false
 	var frequency=740.0 if kind=="attack" else 520.0; var samples=PackedByteArray()
 	var length=1800
+	if kind=="warp": length=11000 # slice 3.34: the transfer device, a bright rising sweep
 	if kind=="hit": frequency=140.0; length=3200 # slice 3.33: the blow of a lesson spell, low and short
 	for i in range(length):
+		if kind=="warp": frequency=300.0+900.0*pow(float(i)/length,1.6)
 		var value=int(5000.0*(1.0-float(i)/length)*(1.0 if fmod(float(i)*frequency/22050.0,1.0)<0.5 else -1.0)); samples.append(value & 255); samples.append((value >> 8) & 255)
 	wav.data=samples
 	var one_shot=AudioStreamPlayer.new(); one_shot.stream=wav; add_child(one_shot); one_shot.finished.connect(one_shot.queue_free); one_shot.play()

@@ -12,7 +12,7 @@ const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const Electives = preload("res://scripts/core/electives.gd")
 const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
-const BUILD_ID = "slice333-lessons-20261202"
+const BUILD_ID = "slice334-transfer-20261202"
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
@@ -267,12 +267,15 @@ func _make_curtain() -> ColorRect:
 	var curtain=ColorRect.new(); curtain.color=Color.BLACK; curtain.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); curtain.modulate.a=0; ui_layer.add_child(curtain)
 	return curtain
 
-func _fade_to(area: String, spawn: Vector2i) -> void:
+func _fade_to(area: String, spawn: Vector2i, transfer := false) -> void:
 	field_transitioning=true
 	for control in field_controls: control.hide()
 	var curtain=_make_curtain()
 	var fade=create_tween(); fade.tween_property(curtain,"modulate:a",1.0,0.25); await get_tree().create_timer(0.3).timeout
 	field_map.setup(area,spawn)
+	if transfer:
+		field_map.facing=Vector2i.UP # arrives looking at the device; the party trails out behind
+		field_map.play_transfer_fx(spawn,false)
 	if area!=elective_declined: elective_declined=""; elective_attended=""
 	AudioManager.play_track(AudioManager.area_track(area))
 	field_map.pending_transition=true
@@ -281,6 +284,36 @@ func _fade_to(area: String, spawn: Vector2i) -> void:
 	var in_tween=create_tween(); in_tween.tween_property(curtain,"modulate:a",0.0,0.25); await get_tree().create_timer(0.3).timeout
 	curtain.queue_free(); field_map.complete_transition(); field_transitioning=false
 	_restore_controls()
+
+# Slice 3.34: the transfer devices. Usable only while the field is free (no event, talk, command window, walk or
+# transition); the list shows the other five places and "やめる".
+func _show_transfer_menu() -> void:
+	if route_test or field_transitioning or field_map.walking or field_map.pending_transition or field_command.is_open() or not can_open_command() or _field_blocked(): return
+	hide_banners()
+	for control in field_controls: control.hide()
+	var here: String=field_map.area_id
+	dialogue_box=DQWindow.box(ui_layer); dialogue_box.name="TransferMenu"; dialogue_box.anchor_left=.2; dialogue_box.anchor_right=.8; dialogue_box.anchor_top=.1; dialogue_box.anchor_bottom=.9
+	var v=VBoxContainer.new(); dialogue_box.add_child(v); var title=Label.new(); title.text="転移魔法装置　どこへ行く？"; v.add_child(title)
+	for area in field_map.TRANSFER_AREAS:
+		if area==here: continue
+		var button=Button.new(); button.name="Go_"+area; button.text=field_map.TRANSFER_NAMES[area]; DQWindow.apply(button)
+		button.pressed.connect(func(): _close_transfer_menu(); _transfer_to(area)); v.add_child(button)
+	var cancel=Button.new(); cancel.name="Go_cancel"; cancel.text="やめる"; DQWindow.apply(cancel)
+	cancel.pressed.connect(func(): _close_transfer_menu(); _restore_controls()); v.add_child(cancel)
+
+func _close_transfer_menu() -> void:
+	if dialogue_box: dialogue_box.queue_free(); dialogue_box=null
+
+func _transfer_to(area: String) -> void:
+	if field_transitioning or not is_instance_valid(field_map) or not field_map.TRANSFER_CELLS.has(area): return
+	field_transitioning=true # nothing else may start while the party is in the light
+	field_map.pending_transition=true
+	AudioManager.sfx("warp")
+	for control in field_controls: control.hide()
+	await field_map.play_transfer_fx(field_map.cell,true).finished
+	field_transitioning=false
+	await _fade_to(area,field_map.transfer_arrival(area),true)
+	_check_triggers()
 
 func _on_goto_requested(area: String, spawn: Vector2i) -> void:
 	if route_test:
@@ -345,6 +378,7 @@ func _on_field_interaction(kind: String, id: String) -> void:
 		"cave_teacher":
 			if not flags.get("ch01.cave_done",false): runner.run("cave_done")
 			else: _say_once("ミラ先生",DataDB.text("cave.waiting"))
+		"transfer": _show_transfer_menu()
 		"dorm": runner.run("sleep") # the same event every night: choice, dark, the next day, autosave
 		"sign": _say_once("",Campus.sign_text(id,GameState.data.party))
 		"infirmary": GameState.heal_party(); _say_once("","ベッドで休んだ。全員の体力と魔力が回復した。")

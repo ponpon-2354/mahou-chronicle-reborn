@@ -182,11 +182,84 @@ func setup(area: Variant = "out_front", spawn: Vector2i = Vector2i(-1,-1)) -> vo
 	RenderingServer.canvas_item_set_custom_rect(get_canvas_item(), true, Rect2(0, _view_top(), map_size.x*TILE, map_size.y*TILE-_view_top()))
 	RenderingServer.canvas_item_set_clip(get_canvas_item(), true)
 	_build_map()
+	_add_transfer_device()
 	if cell.x<0 or cell.y<0 or cell.x>=map_size.x or cell.y>=map_size.y or solids.has(cell): cell=spec.spawn
 	space_pairs()
 	call_deferred("_build_party_sprites")
 	camera = Camera2D.new(); camera.name="Camera2D"; camera.position_smoothing_enabled=false; camera.limit_left=0; camera.limit_top=_view_top(); camera.limit_right=map_size.x*TILE; camera.limit_bottom=map_size.y*TILE; camera.position=_camera_target(_pos(cell)); add_child(camera); camera.call_deferred("make_current")
 	set_process(true)
+
+# Slice 3.34: the transfer devices. One flat magic circle per area on a walkable cell (no collision of its own);
+# the party arrives on the cell south of it. Order and names are the order of the destination list.
+const TRANSFER_AREAS := ["out_front", "out_west", "out_east", "out_yard", "out_dorm", "m1_lobby"]
+const TRANSFER_NAMES := {"out_front": "前庭", "out_west": "西庭", "out_east": "東庭", "out_yard": "校庭", "out_dorm": "寮エリア", "m1_lobby": "本館大ロビー"}
+const TRANSFER_CELLS := {"out_front": Vector2i(26,21), "out_west": Vector2i(14,33), "out_east": Vector2i(30,33), "out_yard": Vector2i(40,18), "out_dorm": Vector2i(32,43), "m1_lobby": Vector2i(10,17)}
+static func transfer_arrival(area: String) -> Vector2i: return TRANSFER_CELLS[area] + Vector2i.DOWN
+static var _transfer_tex: ImageTexture
+
+static func _transfer_texture() -> ImageTexture:
+	if _transfer_tex != null: return _transfer_tex
+	var w := 32; var h := 20
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in range(h):
+		for x in range(w):
+			var dx := (x + 0.5 - w / 2.0) / (w / 2.0); var dy := (y + 0.5 - h / 2.0) / (h / 2.0)
+			var r := sqrt(dx * dx + dy * dy)
+			var col := Color(0, 0, 0, 0)
+			if r <= 1.0:
+				col = Color(0.35, 0.2, 0.7, 0.35) # the floor of the circle
+				if r > 0.86: col = Color(0.14, 0.1, 0.3, 1.0) # outline
+				elif r > 0.7: col = Color(0.55, 0.85, 1.0, 1.0) # outer ring
+				elif r > 0.6: col = Color(0.14, 0.1, 0.3, 0.9)
+				elif r > 0.48: col = Color(0.8, 0.6, 1.0, 1.0) # inner ring
+				elif r < 0.2: col = Color(1.0, 1.0, 0.85, 1.0) # core
+				# rune ticks between the rings
+				var angle := fposmod(atan2(dy, dx), TAU / 8.0)
+				if r > 0.48 and r <= 0.7 and angle < 0.12: col = Color(1.0, 0.95, 0.6, 1.0)
+			img.set_pixel(x, y, col)
+	_transfer_tex = ImageTexture.create_from_image(img)
+	return _transfer_tex
+
+func _add_transfer_device() -> void:
+	if not TRANSFER_CELLS.has(area_id): return
+	var at: Vector2i = TRANSFER_CELLS[area_id]
+	places[at] = ["transfer", area_id]
+	var dev := Sprite2D.new(); dev.name = "TransferDevice"; dev.texture = _transfer_texture()
+	dev.position = Vector2(at.x * TILE + 8, at.y * TILE + 6) # flat on the floor; y-sort puts the party in front of it
+	dev.z_index = -1
+	add_child(dev)
+	if is_inside_tree():
+		var pulse := dev.create_tween().set_loops()
+		pulse.tween_property(dev, "modulate", Color(1.35, 1.35, 1.5), 0.8); pulse.tween_property(dev, "modulate", Color(0.85, 0.85, 0.95), 0.8)
+
+# The column of light and the sparkles of a transfer, at a cell. going_out: the party fades into it; otherwise it
+# fades away from the arrived party. Returns the tween; the effect frees itself.
+func play_transfer_fx(at: Vector2i, going_out: bool) -> Tween:
+	var fx := Node2D.new(); fx.name = "TransferFx"; fx.z_index = 200; fx.position = _pos(at); add_child(fx)
+	var column := Polygon2D.new()
+	column.polygon = PackedVector2Array([Vector2(-9, 0), Vector2(9, 0), Vector2(9, -90), Vector2(-9, -90)])
+	column.vertex_colors = PackedColorArray([Color(0.7, 0.95, 1.0, 0.9), Color(0.7, 0.95, 1.0, 0.9), Color(0.7, 0.95, 1.0, 0.0), Color(0.7, 0.95, 1.0, 0.0)])
+	var mat := CanvasItemMaterial.new(); mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; column.material = mat
+	column.scale = Vector2(0.1, 0.1) if going_out else Vector2(1.0, 1.0)
+	column.modulate.a = 0.0 if going_out else 1.0
+	fx.add_child(column)
+	var tween := create_tween().set_parallel(true)
+	if going_out:
+		tween.tween_property(column, "scale", Vector2(1.0, 1.0), 0.35)
+		tween.tween_property(column, "modulate:a", 1.0, 0.35)
+		for sprite in party_sprites: if is_instance_valid(sprite): tween.tween_property(sprite, "modulate:a", 0.0, 0.5).set_delay(0.2)
+	else:
+		tween.tween_property(column, "scale:x", 0.1, 0.6).set_delay(0.15)
+		tween.tween_property(column, "modulate:a", 0.0, 0.6).set_delay(0.15)
+	var rng := RandomNumberGenerator.new(); rng.seed = at.x * 131 + at.y
+	for i in range(10):
+		var spark := ColorRect.new(); spark.size = Vector2(2, 2); spark.color = Color(1.0, 0.97, 0.7) if i % 2 == 0 else Color(0.7, 0.95, 1.0)
+		spark.position = Vector2(rng.randf_range(-10, 8), rng.randf_range(-14, 0)); fx.add_child(spark)
+		var delay := rng.randf_range(0.0, 0.35)
+		tween.tween_property(spark, "position:y", spark.position.y - rng.randf_range(30, 70), 0.55).set_delay(delay)
+		tween.tween_property(spark, "modulate:a", 0.0, 0.25).set_delay(delay + 0.3)
+	tween.chain().tween_callback(fx.queue_free)
+	return tween
 
 func _build_party_sprites() -> void:
 	for s in party_sprites: if is_instance_valid(s): s.free()
