@@ -129,7 +129,7 @@ func _elective_steps(cmd: Dictionary) -> Array:
 	for id in open:
 		var spell: Dictionary=DataDB.get_record(id)
 		var confirm:={"op":"choice","prompt":"覚える呪文：%s　MP%d\n%s\nこの授業を受けますか？（残り{left}）" % [spell.name,int(spell.mp_cost),DataDB.text(str(spell.description_key))],"options":[
-			{"text":"受ける","commands":[{"op":"elective_pick","spell":id}]+cmd.get("lesson",[]).duplicate(true)},
+			{"text":"受ける","commands":[{"op":"elective_pick","spell":id}]+cmd.get("lessons",{}).get(id,cmd.get("lesson",[])).duplicate(true)},
 			{"text":"もどる","commands":[cmd]}]}
 		options.append({"text":"%s　MP%d" % [spell.name,int(spell.mp_cost)],"commands":[confirm]})
 	options.append({"text":"やめる","commands":[]})

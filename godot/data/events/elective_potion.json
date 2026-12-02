@@ -23,5 +23,37 @@
     {"op": "autosave"},
     {"op": "say", "speaker": "", "text_key": "elective.count"},
     {"op": "elective_notice"}
-  ]}
+  ], "lessons": {
+    "spell.mana_share": [
+      {"op": "stage", "id": "elective", "actors": [{"id": "teacher", "art": "teacher_f"}], "props": [{"id": "flask_a", "art": "丸底フラスコ 緑", "cell": [3, 5]}, {"id": "flask_b", "art": "三角フラスコ 青", "cell": [4, 5]}, {"id": "flask_s1", "art": "三角フラスコ 紫", "cell": [6, 5]}]},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elesson.mana_share.1"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elesson.mana_share.2"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elesson.mana_share.3"},
+      {"op": "fx", "kind": "smoke", "from": "s1", "to": "", "power": 0.8},
+      {"op": "say", "speaker": "生徒", "text_key": "elesson.mana_share.4"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elesson.mana_share.5"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elesson.mana_share.6"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elesson.mana_share.7"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elesson.mana_share.8"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elesson.mana_share.9"},
+      {"op": "say", "speaker": "生徒", "text_key": "elesson.mana_share.10"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elesson.mana_share.11"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elesson.mana_share.12"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elesson.mana_share.13"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elesson.mana_share.14"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elesson.mana_share.15"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elesson.mana_share.16"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elesson.mana_share.17"},
+      {"op": "fx", "kind": "mana", "from": "hero", "to": "s1", "power": 1.4},
+      {"op": "say", "speaker": "", "text_key": "elesson.mana_share.18"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elesson.mana_share.19"},
+      {"op": "say", "speaker": "ハンナ先生", "text_key": "elesson.mana_share.20"},
+      {"op": "elective_learn"},
+      {"op": "say", "speaker": "", "text_key": "elective.learned"},
+      {"op": "say", "speaker": "", "text_key": "elective.spell"},
+      {"op": "autosave"},
+      {"op": "say", "speaker": "", "text_key": "elective.count"},
+      {"op": "elective_notice"}
+    ]
+  }}
 ]

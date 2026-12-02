@@ -23,5 +23,36 @@
     {"op": "autosave"},
     {"op": "say", "speaker": "", "text_key": "elective.count"},
     {"op": "elective_notice"}
-  ]}
+  ], "lessons": {
+    "spell.foresight": [
+      {"op": "stage", "id": "elective", "actors": [{"id": "teacher", "art": "teacher_f"}], "props": [{"id": "basket", "art": "果物籠", "cell": [3, 5]}, {"id": "globe", "art": "天球儀", "cell": [6, 5]}]},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elesson.haste.1"},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elesson.haste.2"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elesson.haste.3"},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elesson.haste.4"},
+      {"op": "fx", "kind": "smoke", "from": "s1", "to": "", "power": 0.8},
+      {"op": "say", "speaker": "生徒", "text_key": "elesson.haste.5"},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elesson.haste.6"},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elesson.haste.7"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elesson.haste.8"},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elesson.haste.9"},
+      {"op": "say", "speaker": "生徒", "text_key": "elesson.haste.10"},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elesson.haste.11"},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elesson.haste.12"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elesson.haste.13"},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elesson.haste.14"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elesson.haste.15"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elesson.haste.16"},
+      {"op": "fx", "kind": "aura:spell.foresight+shape:spell.foresight", "from": "hero", "to": "hero+s1+s2", "power": 1.2},
+      {"op": "say", "speaker": "", "text_key": "elesson.haste.17"},
+      {"op": "say", "speaker": "", "text_key": "elesson.haste.18"},
+      {"op": "say", "speaker": "ノルン先生", "text_key": "elesson.haste.19"},
+      {"op": "elective_learn"},
+      {"op": "say", "speaker": "", "text_key": "elective.learned"},
+      {"op": "say", "speaker": "", "text_key": "elective.spell"},
+      {"op": "autosave"},
+      {"op": "say", "speaker": "", "text_key": "elective.count"},
+      {"op": "elective_notice"}
+    ]
+  }}
 ]

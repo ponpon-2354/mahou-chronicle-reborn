@@ -19,5 +19,37 @@
     {"op": "autosave"},
     {"op": "say", "speaker": "", "text_key": "elective.count"},
     {"op": "elective_notice"}
-  ]}
+  ], "lessons": {
+    "spell.heal_circle": [
+      {"op": "stage", "id": "elective", "actors": [{"id": "teacher", "art": "teacher_f"}], "props": [{"id": "seedling", "art": "鉢植え 小 葉", "cell": [3, 5]}, {"id": "seedling_s1", "art": "鉢植え 小 茂み", "cell": [5, 5]}]},
+      {"op": "say", "speaker": "ポーラ先生", "text_key": "elesson.heal_circle.1"},
+      {"op": "say", "speaker": "ポーラ先生", "text_key": "elesson.heal_circle.2"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elesson.heal_circle.3"},
+      {"op": "say", "speaker": "ポーラ先生", "text_key": "elesson.heal_circle.4"},
+      {"op": "fx", "kind": "smoke", "from": "s1", "to": "", "power": 0.8},
+      {"op": "say", "speaker": "生徒", "text_key": "elesson.heal_circle.5"},
+      {"op": "say", "speaker": "ポーラ先生", "text_key": "elesson.heal_circle.6"},
+      {"op": "say", "speaker": "ポーラ先生", "text_key": "elesson.heal_circle.7"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elesson.heal_circle.8"},
+      {"op": "say", "speaker": "ポーラ先生", "text_key": "elesson.heal_circle.9"},
+      {"op": "say", "speaker": "ポーラ先生", "text_key": "elesson.heal_circle.10"},
+      {"op": "say", "speaker": "生徒", "text_key": "elesson.heal_circle.11"},
+      {"op": "say", "speaker": "ポーラ先生", "text_key": "elesson.heal_circle.12"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elesson.heal_circle.13"},
+      {"op": "say", "speaker": "ポーラ先生", "text_key": "elesson.heal_circle.14"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elesson.heal_circle.15"},
+      {"op": "say", "speaker": "ポーラ先生", "text_key": "elesson.heal_circle.16"},
+      {"op": "say", "speaker": "{m0}", "text_key": "elesson.heal_circle.17"},
+      {"op": "fx", "kind": "ring:heal_circle", "from": "s1", "to": "s1+s2+s3", "power": 1.2},
+      {"op": "say", "speaker": "", "text_key": "elesson.heal_circle.18"},
+      {"op": "say", "speaker": "ポーラ先生", "text_key": "elesson.heal_circle.19"},
+      {"op": "say", "speaker": "ポーラ先生", "text_key": "elesson.heal_circle.20"},
+      {"op": "elective_learn"},
+      {"op": "say", "speaker": "", "text_key": "elective.learned"},
+      {"op": "say", "speaker": "", "text_key": "elective.spell"},
+      {"op": "autosave"},
+      {"op": "say", "speaker": "", "text_key": "elective.count"},
+      {"op": "elective_notice"}
+    ]
+  }}
 ]

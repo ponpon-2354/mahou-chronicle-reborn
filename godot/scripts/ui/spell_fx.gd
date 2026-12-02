@@ -2,7 +2,8 @@ extends Node2D
 # Small spell effects drawn in code. They work in any canvas space: the field map (lesson, ceremony) and the
 # battle stage. Each one frees itself; the returned tween finishes with it.
 const SELF := "res://scripts/ui/spell_fx.gd"
-const SECONDS := {"fireball": 0.8, "iceball": 0.8, "windblade": 0.8, "waterball": 0.8, "mana": 0.8, "lights": 2.2, "smoke": 0.8, "heal": 1.2, "aura": 1.1, "thunder": 0.8}
+const SECONDS := {"fireball": 0.8, "iceball": 0.8, "windblade": 0.8, "waterball": 0.8, "mana": 0.8, "lights": 2.2, "smoke": 0.8, "heal": 1.2, "aura": 1.1, "thunder": 0.8,
+	"burst": 0.8, "shape": 1.3, "ring": 1.4}
 # The aura of a stat change: raised is warm and rises, lowered is cool and sinks. A negative strength lowers.
 # Colours: glow, rings, lights.
 const AURA_UP := [Color(1.0, 0.62, 0.12), Color(1.0, 0.8, 0.3), Color(1.0, 0.95, 0.65)]
@@ -21,6 +22,16 @@ const SPELL_AURAS := {
 	"spell.power_down": {"colors": [Color(0.55, 0.1, 0.6), Color(0.84, 0.3, 0.9), Color(0.96, 0.76, 1.0)]},
 	"spell.armor_break": {"colors": [Color(0.05, 0.52, 0.45), Color(0.2, 0.82, 0.68), Color(0.74, 1.0, 0.92)]}}
 
+# Slice 3.33: the looks of the elective lessons. They only exist when a lesson names them ("effect:look"), so the
+# battle effects above are untouched. burst: ring, debris, flash colours and the mark the blow leaves on the target.
+const LESSON := {
+	"fire": {"colors": [Color(1.0, 0.5, 0.12), Color(1.0, 0.78, 0.25), Color(1.0, 0.97, 0.75)], "mark": "scorch"},
+	"aqua": {"colors": [Color(0.2, 0.55, 1.0), Color(0.55, 0.82, 1.0), Color(0.9, 0.98, 1.0)], "mark": "puddle"},
+	"ice": {"colors": [Color(0.55, 0.85, 1.0), Color(0.85, 0.97, 1.0), Color(1.0, 1.0, 1.0)], "mark": "frost"},
+	"wind": {"colors": [Color(0.4, 0.95, 0.65), Color(0.85, 1.0, 0.92), Color(1.0, 1.0, 1.0)], "mark": "cut"},
+	"thunder": {"colors": [Color(1.0, 0.9, 0.25), Color(0.7, 0.85, 1.0), Color(1.0, 1.0, 0.9)], "afterglow": true},
+	"heal_circle": {"colors": [Color(0.3, 0.95, 0.5), Color(0.7, 1.0, 0.75), Color(0.95, 1.0, 0.9)]}}
+
 const IMPACT := 0.7 # share of the fireball's time at which the ball reaches its target
 # The thrown spells share one shape; only the colours differ: trail, glow, body, core, burst, sparks.
 const BALLS := {
@@ -32,20 +43,26 @@ var kind := "fireball"
 var from := Vector2.ZERO
 var to := Vector2.ZERO
 var power := 1.0
+var spell := ""
 var look: Dictionary = {} # an entry of SPELL_AURAS; empty: the plain aura
 var progress := 0.0:
 	set(value):
 		progress = value
 		queue_redraw()
 
-static func play(parent: Node, effect: String, start: Vector2, goal: Vector2, strength := 1.0, seconds := -1.0, spell := "") -> Tween:
+static func play(parent: Node, effect: String, start: Vector2, goal: Vector2, strength := 1.0, seconds := -1.0, spell := "", lag := 0.0) -> Tween:
 	var fx: Node2D = load(SELF).new()
 	fx.name = "SpellFx"
 	fx.kind = effect; fx.from = start; fx.to = goal; fx.power = strength
-	fx.look = SPELL_AURAS.get(spell, {})
+	fx.look = SPELL_AURAS.get(spell, LESSON.get(spell, {}))
+	fx.spell = spell
 	fx.z_index = 20
 	parent.add_child(fx)
 	var tween := fx.create_tween()
+	if lag > 0.0: # a bolt that waits its turn
+		fx.visible = false
+		tween.tween_interval(lag)
+		tween.tween_callback(fx.set_visible.bind(true))
 	tween.tween_property(fx, "progress", 1.0, seconds if seconds > 0.0 else float(SECONDS.get(effect, 0.8)))
 	tween.tween_callback(fx.queue_free)
 	return tween
@@ -60,6 +77,9 @@ func _draw() -> void:
 		"smoke": _draw_smoke()
 		"heal": _draw_heal()
 		"aura": _draw_aura()
+		"burst": _draw_burst()
+		"shape": _draw_shape()
+		"ring": _draw_ring()
 
 # The ball gathers at the caster, flies to the target (first 70%) and bursts there.
 func _draw_ball() -> void:
@@ -154,6 +174,14 @@ func _draw_thunder() -> void:
 		points.append(top.lerp(to, t) + Vector2(side, 0))
 	draw_polyline(points, Color(1.0, 0.85, 0.15, 0.6 * fade), 5.0 * power)
 	draw_polyline(points, Color(1.0, 1.0, 0.85, fade), 2.0 * power)
+	if progress >= IMPACT and look.get("afterglow", false): # a lesson bolt leaves its light standing a while
+		var held := (progress - IMPACT) / (1.0 - IMPACT)
+		var glow := sqrt(maxf(0.0, 1.0 - held))
+		draw_rect(Rect2(to + Vector2(-3.0, -62.0) * power, Vector2(6.0, 62.0) * power), Color(0.75, 0.88, 1.0, 0.28 * glow))
+		draw_set_transform(to + Vector2(0, 6.0), 0.0, Vector2(1.0, 0.38))
+		draw_circle(Vector2.ZERO, (14.0 + 6.0 * held) * power, Color(0.7, 0.85, 1.0, 0.35 * glow))
+		draw_arc(Vector2.ZERO, (10.0 + 16.0 * held) * power, 0.0, TAU, 28, Color(1.0, 1.0, 0.85, 0.7 * glow), 2.0 * power)
+		draw_set_transform(Vector2.ZERO)
 	if progress >= IMPACT:
 		var t := (progress - IMPACT) / (1.0 - IMPACT)
 		draw_circle(to, (5.0 + 9.0 * t) * power, Color(1.0, 0.92, 0.3, 0.5 * fade))
@@ -224,3 +252,147 @@ func _draw_aura() -> void:
 		var a := fade * (1.0 - t)
 		draw_line(at, at - Vector2(0, way * 6.0) * size, Color(c[1], 0.6 * a), 1.0 * size)
 		draw_circle(at, 1.3 * size, Color(c[2], a))
+
+# --- Slice 3.33: lesson effects -------------------------------------------------------------------------------
+# The blow of a thrown spell: a flash, shock rings along the floor, debris and a mark that stays on the target.
+# It starts at IMPACT, so it plays together with a ball of the same length.
+func _draw_burst() -> void:
+	if progress < IMPACT: return
+	var c: Array = look.get("colors", LESSON["fire"].colors)
+	var t := (progress - IMPACT) / (1.0 - IMPACT)
+	var fade := 1.0 - t
+	if t < 0.35: draw_circle(to, (10.0 + 14.0 * t) * power, Color(c[2], 0.9 * (1.0 - t / 0.35)))
+	for k in range(2):
+		var spread := clampf(t * 1.4 - 0.18 * k, 0.0, 1.0)
+		if spread <= 0.0: continue
+		draw_set_transform(to + Vector2(0, 9.0 * power), 0.0, Vector2(1.0, 0.36))
+		draw_arc(Vector2.ZERO, (6.0 + 30.0 * spread) * power, 0.0, TAU, 32, Color(c[0], 0.9 * (1.0 - spread)), 3.0 * power)
+		draw_set_transform(Vector2.ZERO)
+	for i in range(14):
+		var way := Vector2.from_angle(TAU * i / 14.0 + 0.3)
+		var speed := 14.0 + 22.0 * fposmod(i * 0.37, 1.0)
+		var at := to + way * speed * t * power + Vector2(0, 26.0 * t * t * power)
+		var bit := (1.5 + 1.5 * fposmod(i * 0.61, 1.0)) * power
+		draw_rect(Rect2(at - Vector2(bit, bit) / 2.0, Vector2(bit, bit)), Color(c[1 if i % 2 == 0 else 0], fade))
+	var mark: String = look.get("mark", "")
+	var stay := clampf(fade * 1.6, 0.0, 1.0) # the mark outlasts the rest a little
+	draw_set_transform(to + Vector2(0, 10.0 * power), 0.0, Vector2(1.0, 0.4))
+	match mark:
+		"scorch": draw_circle(Vector2.ZERO, 11.0 * power, Color(0.08, 0.04, 0.02, 0.6 * stay))
+		"puddle": draw_circle(Vector2.ZERO, 13.0 * power * minf(1.0, t * 3.0), Color(c[0], 0.4 * stay))
+		"frost":
+			for i in range(6):
+				var d := Vector2.from_angle(TAU * i / 6.0)
+				draw_line(d * 3.0 * power, d * 15.0 * power, Color(c[2], stay), 1.6 * power)
+		"cut":
+			draw_line(Vector2(-14, -2) * power, Vector2(14, 2) * power, Color(c[2], stay), 1.8 * power)
+	draw_set_transform(Vector2.ZERO)
+
+# The healing circle: a green ring on the floor at the feet of the one healed, with a thread back to the caster that
+# the others hang on, and petals of light rising from the whole ring at once.
+func _draw_ring() -> void:
+	var c: Array = look.get("colors", LESSON["heal_circle"].colors)
+	var fade := clampf(minf(progress / 0.2, (1.0 - progress) / 0.3), 0.0, 1.0)
+	var feet := to + Vector2(0, 9.0 * power)
+	draw_line(from + Vector2(0, 9.0 * power), feet, Color(c[0], 0.55 * fade), 2.0 * power)
+	draw_set_transform(feet, 0.0, Vector2(1.0, 0.38))
+	var open := clampf(progress / 0.3, 0.0, 1.0)
+	draw_circle(Vector2.ZERO, 19.0 * power * open, Color(c[0], 0.22 * fade))
+	draw_arc(Vector2.ZERO, 19.0 * power * open, 0.0, TAU, 32, Color(c[1], 0.95 * fade), 2.4 * power)
+	draw_arc(Vector2.ZERO, 12.0 * power * open, progress * 3.0, progress * 3.0 + 4.2, 24, Color(c[2], fade), 1.6 * power)
+	draw_set_transform(Vector2.ZERO)
+	for i in range(14):
+		var t := fposmod(progress * 1.2 + i * 0.618, 1.0)
+		var a := fade * sin(t * PI)
+		var at := feet + Vector2(cos(i * 0.9) * 15.0, -30.0 * t - 2.0) * power
+		draw_circle(at, 2.2 * power, Color(c[0], 0.4 * a))
+		draw_circle(at, 1.1 * power, Color(c[2], a))
+
+# Every stat spell has its own shape on top of the aura: the lesson shows what it does to the target.
+func _draw_shape() -> void:
+	var c: Array = look.get("colors", AURA_UP)
+	var size := absf(power)
+	var fade := clampf(minf(progress / 0.15, (1.0 - progress) / 0.25), 0.0, 1.0)
+	match spell:
+		"spell.boost": # one helix climbing the body, an arrow on top
+			for i in range(16):
+				var t := fposmod(progress * 1.3 + i / 16.0, 1.0)
+				var turn := t * TAU * 2.0
+				var at := to + Vector2(cos(turn) * 12.0, 10.0 - 40.0 * t) * size
+				draw_circle(at, 2.0 * size, Color(c[2], fade * sin(t * PI)))
+			var tip := to + Vector2(0, -34.0 - 4.0 * sin(progress * 14.0)) * size
+			draw_polyline(PackedVector2Array([tip + Vector2(-6, 6) * size, tip, tip + Vector2(6, 6) * size]), Color(c[2], fade), 2.2 * size)
+		"spell.multi_boost": # a pillar of light on each one, rising together
+			var rise := clampf(progress / 0.35, 0.0, 1.0)
+			draw_rect(Rect2(to + Vector2(-8.0, -44.0 * rise) * size, Vector2(16.0, 44.0 * rise) * size), Color(c[1], 0.3 * fade))
+			draw_rect(Rect2(to + Vector2(-3.0, -48.0 * rise) * size, Vector2(6.0, 48.0 * rise) * size), Color(c[2], 0.7 * fade))
+			for i in range(3):
+				var t := fposmod(progress * 1.5 + i / 3.0, 1.0)
+				draw_set_transform(to + Vector2(0, 8.0 - 36.0 * t) * size, 0.0, Vector2(1.0, 0.35))
+				draw_arc(Vector2.ZERO, 12.0 * size, 0.0, TAU, 24, Color(c[2], 0.9 * fade * sin(t * PI)), 2.0 * size)
+				draw_set_transform(Vector2.ZERO)
+		"spell.shield": # one plate set in front of the target, turning edge-on
+			var turn := progress * 5.0
+			var plate := PackedVector2Array()
+			for i in range(6): plate.append(to + Vector2(cos(TAU * i / 6.0) * 15.0 * absf(cos(turn)) , sin(TAU * i / 6.0) * 18.0) * size)
+			draw_colored_polygon(plate, Color(c[0], 0.3 * fade))
+			plate.append(plate[0])
+			draw_polyline(plate, Color(c[2], fade), 2.0 * size)
+		"spell.protect": # a dome over the whole party
+			var grow := clampf(progress / 0.3, 0.0, 1.0)
+			draw_arc(to + Vector2(0, 8.0 * size), 24.0 * size * grow, PI, TAU, 28, Color(c[2], fade), 2.4 * size)
+			draw_arc(to + Vector2(0, 8.0 * size), 20.0 * size * grow, PI, TAU, 28, Color(c[0], 0.6 * fade), 6.0 * size)
+			for i in range(5):
+				var a := PI + PI * (i + 0.5) / 5.0
+				draw_line(to + Vector2(0, 8.0 * size) + Vector2.from_angle(a) * 12.0 * size * grow, to + Vector2(0, 8.0 * size) + Vector2.from_angle(a) * 24.0 * size * grow, Color(c[1], 0.5 * fade), 1.0 * size)
+		"spell.foresight": # speed lines tearing past, and the afterimages of a body already ahead
+			for i in range(9):
+				var t := fposmod(progress * 2.2 + i * 0.37, 1.0)
+				var y := (fposmod(i * 0.43, 1.0) - 0.5) * 38.0
+				draw_line(to + Vector2(-30.0 + 56.0 * t, y) * size, to + Vector2(-44.0 + 56.0 * t, y) * size, Color(c[2], 0.9 * fade * sin(t * PI)), 1.6 * size)
+			for k in range(3):
+				draw_set_transform(to + Vector2(-8.0 * k, 0), 0.0, Vector2(1.0, 1.0))
+				draw_circle(Vector2(0, -8), 9.0 * size, Color(c[0], (0.28 - 0.08 * k) * fade))
+				draw_set_transform(Vector2.ZERO)
+		"spell.mirage": # flower shadows that blur and ripple away when something reaches for them
+			for i in range(6):
+				var at := to + Vector2.from_angle(TAU * i / 6.0 + progress * 1.5) * (14.0 + 5.0 * sin(progress * 8.0 + i)) * size
+				for p in range(5):
+					draw_circle(at + Vector2.from_angle(TAU * p / 5.0) * 3.0 * size, 2.0 * size, Color(c[1 if i % 2 == 0 else 2], 0.55 * fade))
+				draw_circle(at, 1.4 * size, Color(1.0, 0.95, 0.7, 0.7 * fade))
+			draw_set_transform(to + Vector2(0, 8.0 * size), 0.0, Vector2(1.0, 0.35))
+			draw_arc(Vector2.ZERO, (6.0 + 22.0 * progress) * size, 0.0, TAU, 28, Color(c[2], 0.8 * fade * (1.0 - progress)), 1.6 * size)
+			draw_set_transform(Vector2.ZERO)
+		"spell.slow": # an hourglass over the target; the sand runs down and the whole thing is cool and still
+			var top := to + Vector2(0, -34.0) * size
+			draw_polyline(PackedVector2Array([top + Vector2(-9, -9) * size, top + Vector2(9, -9) * size, top + Vector2(-9, 9) * size, top + Vector2(9, 9) * size, top + Vector2(-9, -9) * size]), Color(c[2], fade), 1.6 * size)
+			for i in range(6):
+				var t := fposmod(progress * 1.1 + i / 6.0, 1.0)
+				draw_circle(top + Vector2(0, -1.0 + 9.0 * t) * size, 1.2 * size, Color(c[2], fade * (1.0 - t)))
+			draw_circle(top + Vector2(0, 8.0) * size, (2.0 + 4.0 * progress) * size, Color(c[1], 0.7 * fade))
+		"spell.power_down": # rings shrinking down the body, arrows pointing down
+			for i in range(3):
+				var t := fposmod(progress * 1.4 + i / 3.0, 1.0)
+				draw_set_transform(to + Vector2(0, -26.0 + 36.0 * t) * size, 0.0, Vector2(1.0, 0.35))
+				draw_arc(Vector2.ZERO, (16.0 - 9.0 * t) * size, 0.0, TAU, 24, Color(c[1], 0.9 * fade * sin(t * PI)), 2.2 * size)
+				draw_set_transform(Vector2.ZERO)
+			for k in range(2):
+				var at := to + Vector2((k - 0.5) * 20.0, -32.0 + 10.0 * fposmod(progress * 3.0 + k * 0.5, 1.0)) * size
+				draw_polyline(PackedVector2Array([at + Vector2(-5, -4) * size, at + Vector2(0, 2) * size, at + Vector2(5, -4) * size]), Color(c[2], fade), 2.0 * size)
+		"spell.soften": # cracks spreading over the surface
+			var reach := clampf(progress / 0.55, 0.0, 1.0)
+			for i in range(7):
+				var d := Vector2.from_angle(TAU * i / 7.0 + 0.4)
+				var mid := d * 9.0 * reach + d.orthogonal() * 3.0 * sin(i * 3.1)
+				draw_polyline(PackedVector2Array([to + Vector2(0, -12) * size, to + Vector2(0, -12) * size + mid * size, to + Vector2(0, -12) * size + d * 17.0 * reach * size]), Color(c[1], fade), 1.8 * size)
+		"spell.armor_break": # plates of armour split off and fall
+			for i in range(6):
+				var t := clampf((progress - 0.15 - 0.05 * i) / 0.6, 0.0, 1.0)
+				var home := Vector2((i % 3 - 1) * 8.0, -22.0 + (i / 3) * 10.0)
+				var at := to + (home + Vector2((i % 3 - 1) * 14.0 * t, 30.0 * t * t)) * size
+				var turn := t * (2.0 + i)
+				var plate := PackedVector2Array()
+				for k in range(4): plate.append(at + Vector2.from_angle(turn + TAU * k / 4.0 + 0.8) * 5.0 * size)
+				draw_colored_polygon(plate, Color(c[1], 0.8 * fade * (1.0 - t * 0.6)))
+				plate.append(plate[0])
+				draw_polyline(plate, Color(c[2], fade), 1.2 * size)

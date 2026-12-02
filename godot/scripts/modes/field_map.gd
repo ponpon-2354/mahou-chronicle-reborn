@@ -1088,10 +1088,34 @@ func point_of(id: String) -> Vector2:
 func play_fx(effect: String, from_id: String, to_id: String, strength: float) -> Tween:
 	var start := point_of(from_id)
 	var tween: Tween
-	for target in to_id.split("+"):
-		var goal := point_of(target) if not target.is_empty() else start + Vector2(0, -50)
-		tween = SpellFx.play(self, effect, start, goal, strength)
+	var longest := 0.0
+	# Slice 3.33: a lesson names several parts ("fireball+burst:fire"), each "effect" or "effect:look". The lesson
+	# parts are bigger and slower than the battle ones; thunder with a look strikes its targets one after another.
+	var targets := to_id.split("+")
+	for part in effect.split("+"):
+		var kind := part.get_slice(":", 0)
+		var look := part.get_slice(":", 1) if part.contains(":") else ""
+		var lesson := effect.contains("+") or not look.is_empty()
+		var seconds := -1.0
+		if lesson: seconds = 1.3 if kind in ["fireball", "iceball", "waterball", "windblade", "burst", "thunder", "mana"] else float(SpellFx.SECONDS.get(kind, 0.8)) * 1.15
+		for i in range(targets.size()):
+			var target := targets[i]
+			var goal := point_of(target) if not target.is_empty() else start + Vector2(0, -50)
+			var lag := 0.18 * i if kind == "thunder" and lesson else 0.0
+			var one := SpellFx.play(self, kind, start, goal, strength, seconds, look, lag)
+			if tween == null or seconds + lag >= longest: longest = seconds + lag; tween = one
+		if lesson and kind in ["burst", "thunder"]: _lesson_impact(0.84 if kind == "burst" else 0.6, targets.size())
 	return tween
+
+# The hand-feel of a lesson blow: the picture jolts when it lands, and a sound goes with it.
+func _lesson_impact(delay: float, hits: int) -> void:
+	await get_tree().create_timer(delay).timeout
+	if not is_inside_tree(): return
+	AudioManager.sfx("hit")
+	if camera == null: return
+	var shake := create_tween()
+	for i in range(6): shake.tween_property(camera, "offset", Vector2(randf_range(-3.0, 3.0), randf_range(-2.0, 2.0)) * (1.0 - i / 6.0), 0.04)
+	shake.tween_property(camera, "offset", Vector2.ZERO, 0.04)
 
 func _add_golem() -> void:
 	var golem:=Sprite2D.new(); golem.name="ExamGolem"; golem.texture=GOLEM

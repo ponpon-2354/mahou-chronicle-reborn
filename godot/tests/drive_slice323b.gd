@@ -52,8 +52,16 @@ func _says(ops: Array) -> Array:
 		if op.op == "say": out.append(op)
 	return out
 
-func _lesson(field: String) -> Array:
-	return DataDB.files["events/elective_%s.json" % field][0].lesson
+# Slice 3.33: every spell has its own lesson (the "lessons" table of the field's file); the old shared one is the fallback.
+func _lesson(field: String, spell := "") -> Array:
+	var head: Dictionary = DataDB.files["events/elective_%s.json" % field][0]
+	return head.get("lessons", {}).get(spell, head.lesson)
+
+func _lessons(field: String) -> Array:
+	var out: Array = []
+	for spell in Electives.SPELLS:
+		if Electives.SPELLS[spell][0] == field: out.append([spell, _lesson(field, spell)])
+	return out
 
 # Every line of the classes, with every spell of the field, as the talk window shows it: two lines at most.
 func _data() -> void:
@@ -68,12 +76,13 @@ func _data() -> void:
 	var missing: Array = []
 	for field in ROOMS:
 		var info: Array = Electives.FIELDS[field]
-		var says := _says(_lesson(field))
-		per_class.append(says.size())
 		for spell in Electives.SPELLS:
 			if Electives.SPELLS[spell][0] != field: continue
+			var says := _says(_lesson(field, spell))
+			per_class.append(says.size())
 			var record := DataDB.get_record(spell)
 			for op in says:
+				if not [str(info[2]), "{m0}", "生徒", ""].has(str(op.speaker)): missing.append([spell, "speaker", op.speaker])
 				if DataDB.text(op.text_key) == op.text_key: missing.append(op.text_key)
 				lines.append([str(op.speaker), DataDB.text(op.text_key).replace("{spell}", record.name).replace("{spell_desc}", DataDB.text(record.description_key))])
 		for kind in ["full", "empty"]:
@@ -92,13 +101,21 @@ func _data() -> void:
 		if font.get_multiline_string_size(full, HORIZONTAL_ALIGNMENT_LEFT, main.DIALOGUE_TEXT_WIDTH, size).y > one * 2.0 + 1.0: long.append(full)
 	_check("every text key exists %s" % [missing], missing.is_empty())
 	_check("every class line fits in two lines (%d checked) %s" % [lines.size(), long], long.is_empty())
-	_check("each class has 11 to 16 lines %s" % [per_class], per_class.all(func(n): return n >= 11 and n <= 16))
+	_check("each class has 11 to 40 lines, one lesson per spell (%d) %s" % [per_class.size(), per_class], per_class.size() == 17 and per_class.all(func(n): return n >= 11 and n <= 40))
 	_check("the announcement and the count speak of eight", DataDB.text("free.choose").contains("八つまで") and DataDB.text("elective.count").contains("/8") and Electives.LIMIT == 8)
 	var base: Dictionary = DataDB.files["stages/elective.json"]
 	var before := JSON.stringify(base)
 	var bad: Array = []
 	for field in ROOMS:
-		var stage_op: Dictionary = _lesson(field)[0]
+		for entry in _lessons(field):
+			bad.append_array(_stage_problems(field, entry[1], base))
+	_check("stages: the teacher's own art, 4-5 seated students without Ben or Chloe, known props and effect points %s" % [bad], bad.is_empty())
+	_check("merging a stage leaves the shared file untouched", JSON.stringify(base) == before)
+
+func _stage_problems(field: String, ops: Array, base: Dictionary) -> Array:
+	var bad: Array = []
+	for _once in range(1):
+		var stage_op: Dictionary = ops[0]
 		var spec: Dictionary = load("res://scripts/modes/field_map.gd").merged_stage(base, stage_op)
 		var teacher: Dictionary = spec.actors.filter(func(a): return a.id == "teacher")[0]
 		var record: Array = DataDB.files["npc/teachers.json"].filter(func(t): return t.id == Electives.FIELDS[field][1])
@@ -107,12 +124,11 @@ func _data() -> void:
 		var points: Array = ["hero"] + spec.actors.map(func(a): return a.id) + spec.props.map(func(p): return p.id)
 		for p in spec.props:
 			if InteriorArt.trimmed(str(p.art)).is_empty(): bad.append([field, "art", p.art])
-		for op in _lesson(field):
-			if op.op == "fx" and not (op.from in points and op.to in points): bad.append([field, "fx", op.from, op.to])
+		for op in ops:
+			if op.op == "fx" and not (op.from in points and (op.to == "" or Array(str(op.to).split("+")).all(func(t): return t in points))): bad.append([field, "fx", op.from, op.to])
 		var students: Array = spec.actors.filter(func(a): return a.id != "teacher")
 		if students.size() < 4 or students.size() > 5 or not students.all(func(a): return a.seat and not str(a.art).begins_with("companion")): bad.append([field, "students"])
-	_check("stages: the teacher's own art, 4-5 seated students without Ben or Chloe, known props and effect points %s" % [bad], bad.is_empty())
-	_check("merging a stage leaves the shared file untouched", JSON.stringify(base) == before)
+	return bad
 
 # Slice 3.30: a save already past the healing lesson gets Heal on loading; one before it does not.
 func _old_saves() -> void:
@@ -287,7 +303,7 @@ func _all_classes() -> void:
 				and fm.followers.all(func(s): return not s.visible) and fm.npc_sprites.all(func(e): return not e.sprite.visible))
 			var lines := await _play("%s_%s" % [field, str(spell).get_extension()])
 			await _wait(0.5)
-			var want: int = _says(_lesson(field)).size() + 2 # the two notices of the first class
+			var want: int = _says(_lesson(field, spell)).size() + 2 # the two notices of the first class
 			_check("%s: every line was played (%d of %d)" % [label, lines, want], lines == want)
 			_check("%s: one class counted, only the hero learned it" % label, GameState.data.flags.get(Electives.flag_of(spell), false) and Electives.count(GameState.data.flags) == 1
 				and GameState.data.party[0].spells == BASE + [spell] and not GameState.data.party[1].spells.has(spell) and not GameState.data.party[2].spells.has(spell))
