@@ -1,9 +1,30 @@
 # スライス3.49 報告書：学年末試験＋1年生の締め
 
+BUILD_ID: `slice349-exam-20261202`
+
+## 実装内容
+
+- 後期は学年末試験以外を単独行動とし、大会後と絆イベント後の自由行動でも仲間は同行しない。絆イベント中だけ演出上合流する。
+- 試験を受ける選択時に仲間2人を合流させ、既存のレベル補正でLv10まで引き上げる。試験の敗北後および合格後は単独に戻る。
+- ミラ先生はHP200・MP60・魔力36。ファイラを使う。
+
 ## シミュレーション
 
 - 仲間2人はLv10（ベン：HP58/MP67、クロエ：HP53/MP67）。主人公はLv7として、通常難易度・満タン状態からミラ先生戦を500回実行。
 - 合格率は **57.2%（286/500）**。接戦の目標範囲（30〜80%）内のため、ミラ先生のHP200・MP60・魔力36は変更しない。
 - サンプル戦闘では22行動、ミラ先生の行動7回で全滅し、ミラ先生の残りHPは54。勝敗に幅がある難易度になっている。
 
-スクリーンショット：[`slice349-shots/exam_battle.png`](slice349-shots/exam_battle.png)、[`slice349-shots/exam_pass.png`](slice349-shots/exam_pass.png)、[`slice349-shots/chapter_card.png`](slice349-shots/chapter_card.png)。
+## テスト結果
+
+- `drive_slice349`: 合格、失敗0件（シミュレーション500試行を含む）。
+- 回帰 `drive_slice348`: 合格、失敗0件。
+- 回帰 `drive_slice347`: 勝利・3回戦敗退・決勝敗退の各経路が合格、失敗0件。
+- `tools/validate.py`: 0エラー。
+
+## スクリーンショット
+
+試験の戦闘、合格シーン、章カードを `docs/slice349-shots/` に保存。
+
+![試験の戦闘](slice349-shots/exam_battle.png)
+![試験合格](slice349-shots/exam_pass.png)
+![第1章の章カード](slice349-shots/chapter_card.png)
