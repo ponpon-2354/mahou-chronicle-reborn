@@ -152,7 +152,6 @@
     "gold": 0,
     "mdef": 4,
     "spells": [
-      "spell.fire_1",
       "spell.fire_2"
     ],
     "resistances": {
@@ -162,6 +161,7 @@
       "teacher",
       "trial"
     ],
+    "smart": true,
     "draft": false,
     "placeholder": true
   },
