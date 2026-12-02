@@ -199,7 +199,7 @@ static var _transfer_tex: ImageTexture
 
 static func _transfer_texture() -> ImageTexture:
 	if _transfer_tex != null: return _transfer_tex
-	var w := 32; var h := 20
+	var w := 40; var h := 24
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	for y in range(h):
 		for x in range(w):
@@ -207,15 +207,15 @@ static func _transfer_texture() -> ImageTexture:
 			var r := sqrt(dx * dx + dy * dy)
 			var col := Color(0, 0, 0, 0)
 			if r <= 1.0:
-				col = Color(0.35, 0.2, 0.7, 0.35) # the floor of the circle
-				if r > 0.86: col = Color(0.14, 0.1, 0.3, 1.0) # outline
-				elif r > 0.7: col = Color(0.55, 0.85, 1.0, 1.0) # outer ring
-				elif r > 0.6: col = Color(0.14, 0.1, 0.3, 0.9)
-				elif r > 0.48: col = Color(0.8, 0.6, 1.0, 1.0) # inner ring
+				col = Color(0.3, 0.15, 0.65, 0.8) # the floor of the circle
+				if r > 0.88: col = Color(0.1, 0.05, 0.25, 1.0) # outline
+				elif r > 0.68: col = Color(0.6, 0.95, 1.0, 1.0) # outer ring (thick)
+				elif r > 0.58: col = Color(0.14, 0.1, 0.3, 1.0)
+				elif r > 0.4: col = Color(0.9, 0.7, 1.0, 1.0) # inner ring
 				elif r < 0.2: col = Color(1.0, 1.0, 0.85, 1.0) # core
 				# rune ticks between the rings
 				var angle := fposmod(atan2(dy, dx), TAU / 8.0)
-				if r > 0.48 and r <= 0.7 and angle < 0.12: col = Color(1.0, 0.95, 0.6, 1.0)
+				if r > 0.4 and r <= 0.68 and angle < 0.12: col = Color(1.0, 0.95, 0.6, 1.0)
 			img.set_pixel(x, y, col)
 	_transfer_tex = ImageTexture.create_from_image(img)
 	return _transfer_tex
@@ -226,11 +226,13 @@ func _add_transfer_device() -> void:
 	places[at] = ["transfer", area_id]
 	var dev := Sprite2D.new(); dev.name = "TransferDevice"; dev.texture = _transfer_texture()
 	dev.position = Vector2(at.x * TILE + 8, at.y * TILE + 6) # flat on the floor; y-sort puts the party in front of it
-	dev.z_index = -1
+	# Interior floors are tiles at z -2 and the exterior ground is one y-sorted layer far back at z 0, so the circle
+	# sits just above the floor in both (slice 3.35: at z -1 over an exterior it was hidden under the ground).
+	dev.z_index = 0 if ExteriorAreas.handles(area_id) else -1
 	add_child(dev)
 	if is_inside_tree():
 		var pulse := dev.create_tween().set_loops()
-		pulse.tween_property(dev, "modulate", Color(1.35, 1.35, 1.5), 0.8); pulse.tween_property(dev, "modulate", Color(0.85, 0.85, 0.95), 0.8)
+		pulse.tween_property(dev, "modulate", Color(1.3, 1.3, 1.4), 0.8); pulse.tween_property(dev, "modulate", Color(0.9, 0.9, 1.0), 0.8)
 
 # The column of light and the sparkles of a transfer, at a cell. going_out: the party fades into it; otherwise it
 # fades away from the arrived party. Returns the tween; the effect frees itself.
@@ -714,7 +716,7 @@ func _part_tile(part_name: String, sub: Vector2i, c: Vector2i) -> Sprite2D:
 	var part:=InteriorArt.part(part_name)
 	var tile:=Sprite2D.new(); tile.texture=part.tex; tile.region_enabled=true
 	tile.region_rect=Rect2(part.rect.position+Vector2(sub.x*TILE,sub.y*TILE),Vector2(TILE,TILE))
-	tile.position=_pos(c)+Vector2(0,-8); add_child(tile)
+	tile.position=_pos(c)+Vector2(0,-8); tile.z_index=-2; add_child(tile)
 	return tile
 
 # 9-slice rug from a 48px part: a cell is an edge or corner wherever its neighbour lies outside the rug.

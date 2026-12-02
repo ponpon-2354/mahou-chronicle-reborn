@@ -1,4 +1,5 @@
 extends Node
+const Campus = preload("res://scripts/core/campus.gd")
 const Electives = preload("res://scripts/core/electives.gd")
 signal say(speaker: String, text: String)
 signal choice_requested(prompt: String, options: Array)
@@ -51,6 +52,7 @@ func _next() -> void:
 					var placeholder="{m%d}" % i
 					line=line.replace(placeholder,str(GameState.data.party[i].name))
 					speaker=speaker.replace(placeholder,str(GameState.data.party[i].name))
+				line=line.replace("{day}",str(GameState.data.day)).replace("{goal}",str(Campus.objective(GameState.data.flags,int(GameState.data.day),GameState.data.quests,GameState.data.party).text))
 				line=line.replace("{electives}",str(Electives.count(GameState.data.flags)))
 				if elective_spell!="":
 					var record: Dictionary=DataDB.get_record(elective_spell)

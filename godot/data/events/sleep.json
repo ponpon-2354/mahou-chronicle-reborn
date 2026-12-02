@@ -1,3 +1,3 @@
 [
-  {"op": "choice", "prompt": "{m0}のベッド。休めそうだ。\n今日はもう休みますか？", "options": [{"text": "寝る（翌日へ）", "commands": [{"op": "say", "speaker": "", "text_key": "sleep.night"}, {"op": "sleep"}, {"op": "say", "speaker": "", "text_key": "sleep.morning"}, {"op": "autosave"}]}, {"text": "まだ起きている", "commands": []}]}
+  {"op": "choice", "prompt": "{m0}のベッド。休めそうだ。\n今日はもう休みますか？", "options": [{"text": "寝る（翌日へ）", "commands": [{"op": "say", "speaker": "", "text_key": "sleep.night"}, {"op": "sleep"}, {"op": "if", "condition": {"flag": "ch01.lesson_done"}, "then": [{"op": "say", "speaker": "", "text_key": "sleep.morning_after"}], "else": [{"op": "say", "speaker": "", "text_key": "sleep.morning"}]}, {"op": "autosave"}]}, {"text": "まだ起きている", "commands": []}]}
 ]

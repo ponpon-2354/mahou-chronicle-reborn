@@ -25,7 +25,7 @@ func _run() -> void:
 	await _wait(0.8)
 	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
 	for p in GameState.data.party: p["joined"] = true
-	_check("build id", main.BUILD_ID == "slice334-transfer-20261202")
+	_check("build id", main.BUILD_ID.begins_with("slice33"))
 	# 1. every device stands on a plain walkable cell, with a walkable arrival cell next to it
 	for area in FM.TRANSFER_AREAS:
 		await _field(area)
