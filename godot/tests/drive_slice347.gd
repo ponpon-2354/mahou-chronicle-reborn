@@ -26,13 +26,13 @@ func _run() -> void:
 			if round_number < 6:
 				_check("round %d advances" % round_number, GameState.data.flags.get("ch01.tm_round%d_done" % round_number, false))
 		await _wait(1.0)
-		_check("tournament win: prize, completion and party rejoin",
+		_check("tournament win: prize, completion and companions stay away",
 			GameState.data.flags.get("ch01.tournament_done", false)
 			and GameState.data.gold == 510
 			and Gear.owned(GameState.data, "equip.necklace_magic") == 1
 			and GameState.data.party.all(func(member): return member.hp == member.max_hp and member.mp == member.max_mp)
-			and GameState.data.is_present(1) and GameState.data.is_present(2)
-			and main.field_map.area_id == "out_front" and main.field_map.party_sprites.size() == 3)
+			and not GameState.data.is_present(1) and not GameState.data.is_present(2)
+			and main.field_map.area_id == "out_front" and main.field_map.party_sprites.size() == 1)
 		_check("no tournament XP", int(GameState.data.party[0].level) == 1)
 	elif tournament_route == "round3-loss":
 		for round_number in [1, 2]:
@@ -46,13 +46,14 @@ func _run() -> void:
 		_check("round 3 loss: observed final and Gareth wins",
 			heard_lines.has(DataDB.text("tournament.final_scene"))
 			and heard_lines.has(DataDB.text("tournament.final_winner")))
-		_check("round 3 loss: completed, no prize, companions rejoin",
+		_check("round 3 loss: completed, no prize, companions stay away",
 			GameState.data.flags.get("ch01.tournament_done", false)
 			and not GameState.data.flags.get("ch01.tm_round3_done", false)
 			and GameState.data.gold == 10
 			and Gear.owned(GameState.data, "equip.necklace_magic") == 0
 			and GameState.data.party.all(func(member): return member.hp == member.max_hp and member.mp == member.max_mp)
-			and main.field_map.party_sprites.size() == 3)
+			and not GameState.data.is_present(1) and not GameState.data.is_present(2)
+			and main.field_map.party_sprites.size() == 1)
 	elif tournament_route == "final-loss":
 		for round_number in range(1, 6):
 			await _start_round(round_number)
@@ -65,13 +66,14 @@ func _run() -> void:
 		_check("final loss: observed final and Gareth wins",
 			heard_lines.has(DataDB.text("tournament.final_scene"))
 			and heard_lines.has(DataDB.text("tournament.final_winner")))
-		_check("final loss: completed, no prize, companions rejoin",
+		_check("final loss: completed, no prize, companions stay away",
 			GameState.data.flags.get("ch01.tournament_done", false)
 			and not GameState.data.flags.get("ch01.tm_round6_done", false)
 			and GameState.data.gold == 10
 			and Gear.owned(GameState.data, "equip.necklace_magic") == 0
 			and GameState.data.party.all(func(member): return member.hp == member.max_hp and member.mp == member.max_mp)
-			and main.field_map.party_sprites.size() == 3)
+			and not GameState.data.is_present(1) and not GameState.data.is_present(2)
+			and main.field_map.party_sprites.size() == 1)
 	else:
 		_check("known route", false)
 	print("Slice 3.47 %s drive done: %d failure(s)" % [tournament_route, failures])

@@ -65,10 +65,10 @@ static func limit(flags: Dictionary) -> int:
 static func taken(flags: Dictionary) -> int:
 	return TERM2_FLAGS.filter(func(f): return flags.get(f, false)).size() if flags.get("ch01.second_term", false) else count(flags)
 
-# Slice 3.46: from the report of the golem exam until the tournament is over (slice 3.47 sets its flag) the hero
-# goes alone again.
+# Slice 3.46/3.49: the hero goes alone from the report of the golem exam through the second-term free period.
+# Companions are present only during the year-end exam attempt.
 static func solo_term(flags: Dictionary) -> bool:
-	return bool(flags.get("ch01.report_done", false)) and not flags.get("ch01.tournament_done", false)
+	return bool(flags.get("ch01.report_done", false)) and not bool(flags.get("ch01.year_end_exam_active", false))
 
 # The spells of a field that can be picked now: not known, not taken, and what has to come first is known.
 # The limit is not looked at here. The flag is looked at too: before slice 3.27 a class taught a spell that has

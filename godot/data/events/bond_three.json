@@ -1,4 +1,5 @@
 [
+  {"op": "together"},
   {"op": "stage", "id": "bond_three"},
   {"op": "gather", "hero": [12, 12], "party": [[11, 12], [13, 12]], "face": "up"},
   {"op": "say", "speaker": "{m1}", "text_key": "bond.tournament"},
