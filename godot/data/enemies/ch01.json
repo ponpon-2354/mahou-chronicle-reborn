@@ -168,12 +168,13 @@
   {
     "id": "enemy.teacher_mira",
     "name": "ミラ先生",
-    "hp": 100,
-    "mp": 30,
+    "hp": 200,
+    "mp": 60,
     "attack": 9,
     "defense": 3,
     "mdef": 4,
     "speed": 6,
+    "magic": 36,
     "exp": 30,
     "gold": 0,
     "spells": [
