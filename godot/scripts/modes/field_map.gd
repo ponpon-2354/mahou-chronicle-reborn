@@ -1267,6 +1267,8 @@ func interact() -> void:
 			if entry.at==target: talk_partner=entry.sprite
 		_face_player(target,str(place[0]),str(place[1])); interacted.emit(str(place[0]),str(place[1]))
 	elif forest and places.has(GOLEM_CELL) and _in_boss_zone(target): interacted.emit("boss","exam_construct")
+	# Slice 3.36: the transfer circle is walkable, so "話す" while standing on it works too (nothing in front).
+	elif places.has(cell) and places[cell][0]=="transfer": interacted.emit("transfer",str(places[cell][1]))
 
 func press_direction(d: String) -> void:
 	held_direction=d; queued_direction=d
