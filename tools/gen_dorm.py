@@ -276,6 +276,7 @@ def build_outside():
     g[8][32] = 'D'
     G.rect(g, 30, 23, 34, 27, 'B')          # 寮広場の噴水
     G.cells(g, [(31, 50), (32, 50), (33, 50)])  # 並木道 to the 校庭 (No.59)
+    G.cells(g, [(64, 27), (64, 28), (64, 29)])  # 東の道 to the 飛空艇港 (slice 3.44)
     mk('out_dorm', '寮エリア', 'west', [''.join(r) for r in g], {'B': '石の浴槽'}, spawn=(32, 46))
 
     lobby = [['#'] * 21 for _ in range(11)]
@@ -308,6 +309,21 @@ def build_outside():
         mk(rid, name, 'corridor', [''.join(r) for r in b], {'B': '石の浴槽', 'S': '脱衣棚'}, spawn=(8, 9))
 
 
+def build_port():
+    """飛空艇港 (slice 3.44, 44x30): a stone apron over the sky, the gangway to the large airship north of it and
+    three piers for the small ones south of it. Everything not listed is sky or ship (solid)."""
+    g = [['#'] * 44 for _ in range(30)]
+    G.rect(g, 1, 13, 38, 18, '.')           # the apron
+    G.rect(g, 19, 11, 21, 12, '.')          # the gangway up to the large ship
+    for x in (4, 17, 30):                   # the piers
+        G.rect(g, x, 19, x + 1, 25, '.')
+    G.cells(g, [(0, 14), (0, 15), (0, 16)])  # back to the 寮エリア
+    for x, y in ((2, 13), (3, 13), (36, 13), (37, 13), (38, 13)):
+        g[y][x] = '#'                        # stacked cargo
+    places = [(x, 10, 'airship', 'gate') for x in (19, 20, 21)] + [(3, 13, 'sign', 'sign.port')]
+    mk('out_port', '飛空艇港', 'west', [''.join(r) for r in g], {}, spawn=(2, 15))['places'] = [list(p) for p in places]
+
+
 def build_links():
     """Every link in the dorm file (design 3-2). Links to out_yard and out_east are in gen_annex."""
     L = G.link
@@ -320,6 +336,7 @@ def build_links():
     L(out, [(51, 12), (52, 12), (53, 12)], 'd6_f1', [(15, 18)], (52, 13), (15, 17))                 # No.88
     L(out, [(32, 8)], 'bath_lobby', [(10, 10)], (32, 9), (10, 9))               # No.92
     L(out, [(31, 50), (32, 50), (33, 50)], 'out_yard', [(29, 0), (30, 0), (31, 0)], (32, 49), (30, 1))  # No.59
+    L(out, [(64, 27), (64, 28), (64, 29)], 'out_port', [(0, 14), (0, 15), (0, 16)], (63, 28), (1, 15))  # slice 3.44
     L('d1_f1', [(15, 2)], 'd1_f2', [(15, 15)], (15, 3), (15, 14))               # No.69
     L('d1_f2', [(0, 8)], 'd1_2m', [(46, 4)], (1, 8), (45, 4))                   # No.70
     L('d1_f2', [(30, 8)], 'd1_2w', [(0, 4)], (29, 8), (1, 4))                   # No.71
@@ -353,6 +370,7 @@ def main():
     for n in range(2, 7):
         build_dorm(n)
     build_outside()
+    build_port()
     build_links()
     mark_beds()
     dorm_set = set(DORM_IDS)

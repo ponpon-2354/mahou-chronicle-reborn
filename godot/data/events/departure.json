@@ -1,0 +1,21 @@
+[
+  {"op": "stage", "id": "departure"},
+  {"op": "gather", "hero": [20, 12], "party": [[19, 12], [21, 12]], "face": "down"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "departure.mi01"},
+  {"op": "say", "speaker": "{m1}", "text_key": "departure.m1"},
+  {"op": "say", "speaker": "{m2}", "text_key": "departure.m2"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "departure.mi02"},
+  {"op": "gather", "hero": [20, 11], "party": [[19, 11], [21, 11]], "face": "up"},
+  {"op": "say", "speaker": "", "text_key": "departure.aboard"},
+  {"op": "fx", "kind": "airship_depart"},
+  {"op": "say", "speaker": "", "text_key": "departure.fly"},
+  {"op": "fade", "to": "black", "seconds": 1.0},
+  {"op": "caption", "text_key": "departure.month", "seconds": 3.0},
+  {"op": "advance_days", "days": 30},
+  {"op": "flag", "id": "ch01.second_term", "value": true},
+  {"op": "goto_area", "area": "d1_203", "spawn": [3, 4]},
+  {"op": "gather", "hero": [3, 4], "party": [[4, 4], [5, 4]], "face": "down"},
+  {"op": "fade", "to": "clear", "seconds": 0.8},
+  {"op": "say", "speaker": "", "text_key": "departure.back"},
+  {"op": "autosave"}
+]

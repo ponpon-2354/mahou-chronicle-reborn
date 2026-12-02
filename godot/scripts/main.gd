@@ -14,7 +14,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice343-termend-20261202"
+const BUILD_ID = "slice344-airship-20261202"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
@@ -143,6 +143,7 @@ func _ready() -> void:
 	SceneRouter.mode_requested.connect(_on_mode); runner=Runner.new(); add_child(runner); runner.say.connect(_show_say); runner.choice_requested.connect(_show_choice); runner.battle_requested.connect(_enter_battle); runner.finished.connect(_on_event_finished)
 	runner.goto_requested.connect(_on_goto_requested); runner.sleep_requested.connect(_on_sleep_requested); runner.actor_enter_requested.connect(_on_actor_enter_requested)
 	runner.gather_requested.connect(_on_gather_requested)
+	runner.caption_requested.connect(_on_caption_requested); runner.days_requested.connect(_on_days_requested)
 	runner.fade_requested.connect(_on_fade_requested); runner.bgm_requested.connect(_on_bgm_requested)
 	runner.stage_requested.connect(_on_stage_requested); runner.fx_requested.connect(_on_fx_requested)
 	runner.level_up_requested.connect(func(reports: Array): show_level_ups(reports,runner.async_done))
@@ -335,8 +336,25 @@ func _on_goto_requested(area: String, spawn: Vector2i) -> void:
 		await _fade_to(area,spawn)
 	runner.async_done()
 
-func _advance_day() -> void:
-	GameState.data.day+=1
+# Slice 3.44: weeks pass off screen (the holidays): the days count on and everyone is rested.
+func _on_days_requested(days: int) -> void:
+	_advance_day(days)
+	runner.async_done()
+
+# Slice 3.44: a line in the middle of the dark screen (the curtain of a fade). It takes no input and goes by itself.
+func _on_caption_requested(text: String, seconds: float) -> void:
+	if not route_test:
+		if not is_instance_valid(fade_curtain): fade_curtain=_make_curtain(); fade_curtain.modulate.a=1.0
+		hide_banners()
+		var label:=Label.new(); label.name="Caption"; label.text=text; label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		fade_curtain.add_child(label)
+		await get_tree().create_timer(seconds).timeout
+		if is_instance_valid(label): label.queue_free()
+	runner.async_done()
+
+func _advance_day(days := 1) -> void:
+	GameState.data.day+=days
 	GameState.heal_party()
 	if is_instance_valid(field_map): field_map.setup(field_map.area_id,field_map.cell)
 
@@ -391,6 +409,10 @@ func _on_field_interaction(kind: String, id: String) -> void:
 			if not flags.get("ch01.cave_done",false): runner.run("cave_done")
 			else: _say_once("ミラ先生",DataDB.text("cave.waiting"))
 		"transfer": _show_transfer_menu()
+		"airship": # slice 3.44: the gate of the large airship
+			if flags.get("ch01.second_term",false): _say_once("",DataDB.text("port.moored"))
+			elif flags.get("ch01.term1_done",false): runner.run("departure")
+			else: _say_once("",DataDB.text("port.closed"))
 		"dorm": runner.run("sleep") # the same event every night: choice, dark, the next day, autosave
 		"sign": _say_once("",Campus.sign_text(id,GameState.data.party))
 		"infirmary": GameState.heal_party(); _say_once("","ベッドで休んだ。全員の体力と魔力が回復した。")

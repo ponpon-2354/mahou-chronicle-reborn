@@ -56,8 +56,9 @@ static func objective(flags: Dictionary, day: int, quests: Dictionary = {}, part
 		if flags.get(row[0], false): continue
 		if row[0] == "ch01.exam_announced" and FreePeriod.active(flags): return _named(FreePeriod.objective(flags, quests), party)
 		return {"text": row[1], "area": row[2]}
-	# Slice 3.43: the end of the first term. The port has no area yet (slice 3.44), so no marker for it.
-	if flags.get("ch01.term1_done", false): return {"text": "飛空艇乗り場へ行こう", "area": ""}
+	# Slice 3.43 / 3.44: the end of the first term, the airship home, and the second term (its story is not made yet).
+	if flags.get("ch01.second_term", false): return {"text": "新しい学期が始まった", "area": ""}
+	if flags.get("ch01.term1_done", false): return {"text": "飛空艇乗り場へ行こう", "area": "out_port"}
 	if flags.get("ch01.term_rested", false): return {"text": "ホールの集会に参加しよう", "area": "hall_main"}
 	return {"text": "寮で休もう", "area": OWN_ROOM}
 
@@ -123,7 +124,8 @@ static func boxes(page: int) -> Array:
 				["温室", Rect2(294, 59, 34, 14), ["greenhouse"]], ["訓練場", Rect2(332, 59, 46, 14), ["train"]], ["召喚獣舎", Rect2(294, 87, 56, 14), ["beast"]],
 				["学院の森", Rect2(386, 70, 28, 36), ["forest", "forest_deep", "forest_heart"]],
 				# the cave door is on the upper part of the 前庭's east side; the way to the 東庭 leaves it lower down
-				["訓練洞窟", Rect2(290, 107, 60, 14), ["cave", "cave_b2", "cave_b3"]]]
+				["訓練洞窟", Rect2(290, 107, 60, 14), ["cave", "cave_b2", "cave_b3"]],
+			["飛空艇港", Rect2(302, 14, 84, 24), ["out_port"]]]
 		1:
 			var list: Array = [["研究室 T01〜T10", Rect2(0, 0, 146, 14), _span("lab_", 1, 10)], ["研究室 T11〜T20", Rect2(268, 0, 146, 14), _span("lab_", 11, 20)],
 				["副校長室", Rect2(150, 0, 40, 14), ["dm_room"]], ["校長室", Rect2(192, 0, 30, 14), ["hm_room"]], ["会議室", Rect2(224, 0, 40, 14), ["meeting"]],
@@ -164,7 +166,7 @@ static func boxes(page: int) -> Array:
 static func paths(page: int) -> Array:
 	match page:
 		0:
-			return [["out_yard", "out_dorm", 196, 56, 196, 52], ["m1_north", "out_yard", 196, 80, 196, 76], ["m1_lobby", "out_front", 196, 100, 196, 104],
+			return [["out_dorm", "out_port", 286, 26, 302, 26], ["out_yard", "out_dorm", 196, 56, 196, 52], ["m1_north", "out_yard", 196, 80, 196, 76], ["m1_lobby", "out_front", 196, 100, 196, 104],
 				["out_front", "out_gate", 196, 136, 196, 139],
 				["out_yard", "out_west", 126, 66, 102, 66], ["out_yard", "out_east", 266, 66, 290, 66], ["out_east", "forest", 382, 88, 386, 88],
 				["out_front", "cave", 286, 114, 290, 114],

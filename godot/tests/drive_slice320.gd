@@ -89,7 +89,7 @@ func _check_pages(table: Dictionary, font: Font) -> void:
 
 # Areas that stand next to each other must be drawn that way. [page, area, relation, area]
 func _check_order() -> void:
-	var rules := [[0, "cave", "east", "out_front"], [0, "out_dorm", "north", "out_yard"], [0, "out_gate", "south", "out_front"], [0, "forest", "east", "out_east"],
+	var rules := [[0, "out_port", "east", "out_dorm"], [0, "cave", "east", "out_front"], [0, "out_dorm", "north", "out_yard"], [0, "out_gate", "south", "out_front"], [0, "forest", "east", "out_east"],
 		[0, "workshop", "south", "an1_dining"], [0, "workshop", "east", "an1_dining"], [1, "out_yard", "north", "m1_north"], [1, "out_front", "south", "m1_lobby"],
 		[1, "m1_north", "north", "m1_lobby"], [1, "basement", "south", "m1_north"], [1, "basement", "north", "m1_lobby"], [1, "infirmary", "west", "m1_north"],
 		[1, "council", "east", "m1_north"], [1, "hall_main", "west", "m1_west"], [1, "lib_main", "east", "m1_east"], [1, "cls_01", "west", "cls_05"],
@@ -119,7 +119,7 @@ func _run() -> void:
 	var stands := [["m1_lobby", 1, "1F 大ロビー"], ["m2_hall", 1, "2F 階段ホール"], ["m1_north", 1, "1F 北ホール"], ["basement", 1, "地下"], ["cls_07", 1, "占星"], ["lab_14", 1, "研究室 T11〜T20"],
 		["d1_f1", 3, "1F 談話室"], ["d1_f2", 3, "2F 階段ホール"], ["d1_203", 3, "203"], ["d1_up", 3, "3F 踊り場"], ["d1_2w_wc", 3, "洗面"],
 		["an1_dining", 2, "別館1F 食堂"], ["an2_shop", 2, "別館2F 売店"], ["bath_w", 2, "女湯"], ["workshop", 2, "魔導工房"], ["greenhouse", 2, "温室"],
-		["out_front", 0, "前庭"], ["out_yard", 0, "校庭"], ["out_west", 0, "西庭"], ["out_east", 0, "東庭"], ["out_dorm", 0, "寮エリア"], ["out_gate", 0, "正門前"],
+		["out_front", 0, "前庭"], ["out_yard", 0, "校庭"], ["out_west", 0, "西庭"], ["out_east", 0, "東庭"], ["out_dorm", 0, "寮エリア"], ["out_gate", 0, "正門前"], ["out_port", 0, "飛空艇港"],
 		["chapel", 0, "礼拝堂"], ["tower", 0, "星見の塔"], ["guard", 0, "守衛所"], ["d3_f1", 0, "第3寮"], ["d6_rw", 0, "第6寮"], ["cave_b2", 0, "訓練洞窟"], ["forest", 0, "学院の森"]]
 	for s in stands:
 		await _go(s[0], Vector2i(-1, -1))

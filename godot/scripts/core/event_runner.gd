@@ -8,6 +8,8 @@ signal finished(event_id: String)
 signal level_up_requested(reports: Array)
 signal goto_requested(area: String, spawn: Vector2i)
 signal sleep_requested
+signal caption_requested(text: String, seconds: float)
+signal days_requested(days: int)
 signal fade_requested(to: String, seconds: float)
 signal bgm_requested(track: String)
 signal actor_enter_requested(actor: String, from: Vector2i, to: Vector2i, face: String, leaves: bool)
@@ -95,6 +97,9 @@ func _next() -> void:
 				var at: Array=cmd.get("spawn",[0,0])
 				waiting=true; goto_requested.emit(str(cmd.get("area","out_front")),Vector2i(int(at[0]),int(at[1]))); return
 			"sleep": waiting=true; sleep_requested.emit(); return
+			# Slice 3.44: a card on the dark screen, and time passing (several days at once).
+			"caption": waiting=true; caption_requested.emit(DataDB.text(str(cmd.get("text_key",""))),float(cmd.get("seconds",2.5))); return
+			"advance_days": waiting=true; days_requested.emit(int(cmd.get("days",1))); return
 			"actor_enter":
 				var from: Array=cmd.get("from",[0,0]); var to: Array=cmd.get("to",[0,0])
 				waiting=true; actor_enter_requested.emit(str(cmd.get("actor","")),Vector2i(int(from[0]),int(from[1])),Vector2i(int(to[0]),int(to[1])),str(cmd.get("face","")),bool(cmd.get("exit",false))); return

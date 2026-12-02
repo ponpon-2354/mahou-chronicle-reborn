@@ -57,7 +57,7 @@ for key in text:
 def scan_event(v,where):
     if isinstance(v,dict):
         if v.get('op')=='flag': used_flags.add(v.get('id'))
-        if v.get('op')=='say' and v.get('text_key') not in text: err(where,f"unknown text_key {v.get('text_key')}")
+        if v.get('op') in ('say','caption') and v.get('text_key') not in text: err(where,f"unknown text_key {v.get('text_key')}")
         for x in v.values(): scan_event(x,where)
     elif isinstance(v,list):
         for x in v: scan_event(x,where)
@@ -182,7 +182,7 @@ for rec in honkan:
     for kind, cell in [(n[0], n[1]) for n in rec['npcs']] + [(p[2], (p[0], p[1])) for p in rec['places']]:
         x, y = cell
         # shop counters are solid: the player faces them from the front
-        if grid[y][x] not in WALKABLE and grid[y][x] != 'D' and not (kind in ('npc', 'lab', 'infirmary', 'classroom', 'board', 'shop', 'dorm', 'sign')):
+        if grid[y][x] not in WALKABLE and grid[y][x] != 'D' and not (kind in ('npc', 'lab', 'infirmary', 'classroom', 'board', 'shop', 'dorm', 'sign', 'airship')):
             err(where, f'{kind} at {cell} is on a non-walkable glyph {grid[y][x]!r}')
 # Slice 3.18: every person must stand on a walkable cell: students (every stage), ambient scenes, teachers, campus,
 # scripted people, map NPCs, event actors (start and end) and event arrivals. The legacy areas without a grid
@@ -212,7 +212,8 @@ for rec in by_id.values():
 # Where each event starts: its trigger's area, or the place it is started from in main.gd.
 EVENT_START = {'opening': 'hall_main', 'tour': 'hall_main', 'm1_meet_dorm': 'd1_2m', 'lesson': 'cls_01', 'practical_brief': 'cls_01', 'exam_brief': 'cls_01',
                'assembly': 'hall_main', 'free_start': 'cls_01',
-               'report': 'cls_01', 'forest_return': 'forest', 'cave_done': 'cave_b3', 'cave_return': 'out_front', 'exam': 'forest_heart', 'sleep': 'd1_203'}
+               'report': 'cls_01', 'forest_return': 'forest', 'cave_done': 'cave_b3', 'cave_return': 'out_front', 'exam': 'forest_heart', 'sleep': 'd1_203',
+               'departure': 'out_port'}
 for path in sorted((DATA/'triggers').glob('*.json')):
     for t in load(path) or []: EVENT_START[t['event']] = t['area']
 def walk_event(name, ops, area):

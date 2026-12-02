@@ -1,0 +1,13 @@
+{
+ "actors": [
+  {
+   "id": "teacher_mira",
+   "art": "teacher_mira",
+   "cell": [
+    20,
+    14
+   ],
+   "face": "up"
+  }
+ ]
+}

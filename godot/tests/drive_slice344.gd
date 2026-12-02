@@ -1,0 +1,134 @@
+extends "res://tests/drive_slice326.gd"
+# Slice 3.44: the 飛空艇港 and the way home: walk to the port -> board the airship -> "1ヶ月後" -> the second term.
+#   xvfb-run -a godot --path godot res://tests/drive_slice344.tscn [-- --shots=/some/existing/dir]
+
+const Campus = preload("res://scripts/core/campus.gd")
+const CampusMap = preload("res://scripts/ui/campus_map.gd")
+
+var said: Array[String] = []
+
+func _goal() -> String:
+	return Campus.objective(GameState.data.flags, int(GameState.data.day), GameState.data.quests, GameState.data.party).text
+
+# Talks to the gate and returns what was said in the one window.
+func _talk() -> Array:
+	said.clear()
+	var line: Array = []
+	main.field_map.interact()
+	await _wait(0.5)
+	if main.dialogue_box != null:
+		line.append(main.dialogue_full_text)
+		for i in range(2):
+			if main.dialogue_box != null: main._dialogue_tap()
+			await _wait(0.2)
+	return line
+
+func _walk(direction: String, steps: int) -> void:
+	for i in range(steps):
+		main.field_map.move_dir(direction)
+		await _wait(0.35)
+
+func _run() -> void:
+	main = load("res://scenes/Main.tscn").instantiate()
+	add_child(main)
+	await _wait(1.0)
+	Engine.time_scale = 3.0
+	main.runner.say.connect(func(_s, t): said.append(t))
+	var term := FREE.merged({"ch01.exam_announced": true, "ch01.exam.passed": true, "ch01.forest_resolved": true, "ch01.report_done": true, "ch01.term_rested": true})
+
+	# before the end of the term: on foot from the 寮エリア, the gate gives only an ordinary line
+	_party_of_three(term)
+	await _field("out_dorm", Vector2i(62, 28))
+	await _walk("right", 2)
+	await _wait(0.8)
+	_check("walk: the east road of the 寮エリア leads to the port (%s %s)" % [main.field_map.area_id, main.field_map.cell], main.field_map.area_id == "out_port" and main.field_map.cell == Vector2i(1, 15))
+	await _walk("left", 1)
+	await _wait(0.8)
+	_check("walk: and back (%s %s)" % [main.field_map.area_id, main.field_map.cell], main.field_map.area_id == "out_dorm" and main.field_map.cell == Vector2i(63, 28))
+	await _walk("right", 1)
+	await _wait(0.8)
+	await _walk("right", 19)
+	await _walk("up", 4)
+	_check("walk: up the gangway to the gate (%s)" % main.field_map.cell, main.field_map.cell == Vector2i(20, 11))
+	var line: Array = await _talk()
+	_check("before term1_done: only a line %s" % [line], line.size() == 1 and line[0].contains(DataDB.text("port.closed")) and not main.runner.active and not GameState.data.flags.has("ch01.second_term"))
+
+	# the end of the term: the goal and the map point at the port
+	_party_of_three(term.merged({"ch01.term1_done": true}))
+	await _field("out_port", Vector2i(2, 15))
+	_check("term done: goal is the airship (%s)" % _goal(), _goal() == "飛空艇乗り場へ行こう")
+	await _shot("port_west")
+	await _field("out_port", Vector2i(20, 16))
+	await _shot("port_ships")
+	main.field_command.show_map(0)
+	await _wait(0.2)
+	var view = main.dialogue_box.find_child("CampusMap", true, false)
+	var list: Array = Campus.boxes(0)
+	var at := CampusMap.box_of(list, view.target)
+	_check("map: 飛空艇港 is on the campus page, with the dot and the flag", view.here == "out_port" and view.target == "out_port" and at >= 0 and list[at][0] == "飛空艇港")
+	view.set_process(false); view.clock = 0.0; view.queue_redraw()
+	await _wait(0.1)
+	await _shot("map")
+	main.field_command.close()
+	await _wait(0.2)
+
+	# boarding, through to the room
+	await _field("out_port", Vector2i(20, 12))
+	main.field_map.move_dir("up")
+	await _wait(0.5)
+	var day := int(GameState.data.day)
+	said.clear()
+	await _shot("port_gate")
+	main.field_map.interact()
+	await _wait(0.5)
+	_check("gate: the departure starts", main.runner.active and main.runner.current_event == "departure")
+	var caption := ""
+	var caption_dark := false
+	var flew := false
+	var talk_shot := false
+	var flying_shot := false
+	for i in range(1200):
+		await _wait(0.05)
+		var label = main.fade_curtain.get_node_or_null("Caption") if is_instance_valid(main.fade_curtain) else null
+		if label != null and caption == "":
+			caption = label.text
+			caption_dark = main.fade_curtain.modulate.a > 0.99 and int(GameState.data.day) == day
+			await _shot("month_later")
+		var ship = main.field_map.get_node_or_null("AirshipLarge")
+		if not flew and ship != null and ship.modulate.a < 0.9:
+			flew = true
+		if main.dialogue_box != null:
+			main.dialogue_visible_chars = main.dialogue_full_text.length(); main.dialogue_body.text = main.dialogue_full_text
+			await _wait(0.7)
+			if not talk_shot:
+				talk_shot = true
+				await _shot("farewell")
+			if main.dialogue_full_text.contains(DataDB.text("departure.fly")): await _shot("departed")
+			if main.dialogue_full_text.contains(DataDB.text("departure.back")): await _shot("second_term_room")
+			main._dialogue_tap()
+		elif not flying_shot and ship != null and ship.position.x > 150: # moored at x 128: just under way
+			flying_shot = true
+			await _shot("flying")
+		elif not main.runner.active:
+			break
+	var wanted: Array = ["mi01", "m1", "m2", "mi02", "aboard", "fly", "back"].map(func(k): return DataDB.text("departure." + k))
+	_check("departure: the lines in order (%d)" % said.size(), said.size() == wanted.size() and said[0] == wanted[0] and said[3] == wanted[3] and said[-1] == wanted[-1])
+	_check("departure: the ship flies away", flew)
+	_check("departure: '%s' on the dark screen, before the days pass" % caption, caption == "―― 1ヶ月後 ――" and caption_dark)
+	await _wait(0.6)
+	_check("after: second term, 30 days later (%d -> %d)" % [day, GameState.data.day], GameState.data.flags.get("ch01.second_term", false) and int(GameState.data.day) == day + 30)
+	_check("after: in the hero's own room (%s %s)" % [main.field_map.area_id, main.field_map.cell], main.field_map.area_id == "d1_203" and main.field_map.cell == Vector2i(3, 4))
+	_check("after: the goal (%s) and its banner" % _goal(), _goal() == "新しい学期が始まった" and is_instance_valid(main.objective_banner) and main.objective_banner.get_child(0).text.contains(_goal()))
+	_check("after: the curtain is gone and the controls are back", not is_instance_valid(main.fade_curtain) and not main.runner.active and main.field_controls[0].visible)
+	var saved = SaveManager.core.load_game("save_auto")
+	_check("after: the autosave has the second term, the day and the room", saved != null and saved.flags.get("ch01.second_term", false) and int(saved.day) == day + 30 and saved.area == "d1_203")
+
+	# back at the port in the second term: nothing starts again
+	await _field("out_port", Vector2i(20, 12))
+	main.field_map.move_dir("up")
+	await _wait(0.5)
+	line = await _talk()
+	_check("second term: the ship is moored, no second departure %s" % [line], line.size() == 1 and line[0].contains(DataDB.text("port.moored")) and not main.runner.active)
+
+	print("Slice 3.44 drive done: ", failures, " failure(s)")
+	get_tree().quit(1 if failures > 0 else 0)

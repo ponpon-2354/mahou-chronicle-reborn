@@ -7,7 +7,8 @@ const Canvas = preload("res://scripts/modes/exterior_canvas.gd")
 const Art = preload("res://scripts/core/exterior_art.gd")
 const CaveLayout = preload("res://scripts/modes/cave_layout.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const AREAS := ["out_front", "out_gate", "out_yard", "out_west", "out_east", "out_dorm", "forest", "forest_deep", "forest_heart", "cave", "cave_b2", "cave_b3"]
+const AirshipArt = preload("res://scripts/core/airship_art.gd")
+const AREAS := ["out_front", "out_gate", "out_yard", "out_west", "out_east", "out_dorm", "out_port", "forest", "forest_deep", "forest_heart", "cave", "cave_b2", "cave_b3"]
 
 const PAVE_EDGE := "境 石畳 縁石"
 const PAVE := "石畳 中庭の角石"
@@ -32,6 +33,7 @@ static func paint(map: Node2D, area: String, spec: Dictionary, size: Vector2i, s
 		"out_west": _west(cv, reserved, solids)
 		"out_east": _east(cv, reserved, solids)
 		"out_dorm": _dorm(cv, reserved, solids)
+		"out_port": _port(cv)
 		"forest", "forest_deep", "forest_heart": _forest(cv, area, spec, reserved, solids)
 		"cave", "cave_b2", "cave_b3": _cave(cv, area, spec, solids)
 	cv.finish()
@@ -356,7 +358,7 @@ static func _east(cv: Canvas, reserved: Dictionary, solids: Dictionary) -> void:
 # ---- 寮エリア ----
 static func _dorm(cv: Canvas, reserved: Dictionary, solids: Dictionary) -> void:
 	cv.fill("草 基本", cv.everywhere())
-	var paved := _pave(cv, [_R(1,13,63,3), _R(1,27,63,3), _R(1,41,63,3), _R(24,13,17,17), _R(30,29,5,22), _R(31,50,3,1),
+	var paved := _pave(cv, [_R(1,13,63,3), _R(1,27,64,3), _R(1,41,63,3), _R(24,13,17,17), _R(30,29,5,22), _R(31,50,3,1),
 		_R(31,9,3,4), _R(24,9,17,2), _R(11,13,3,1), _R(51,13,3,1)])
 	var beds := _flowerbeds(cv, [_R(25,17,4,5), _R(36,17,4,5), _R(26,45,3,4), _R(36,45,3,4), _R(25,32,4,6), _R(36,32,4,6),
 		_R(4,45,8,3), _R(53,45,8,3), _R(15,45,7,3), _R(43,45,7,3)])
@@ -374,6 +376,7 @@ static func _dorm(cv: Canvas, reserved: Dictionary, solids: Dictionary) -> void:
 	_building(cv, bath, {"doors": [[32.0, "通用口 扉"]], "window": "硝子窓", "gables": [27.0, 32.0, 37.0]})
 	_edges(cv, solids, blocks)
 	cv.put_anim("噴水", 32 * 16 + 8, 28 * 16, 76)
+	for y in [27, 30]: cv.put("石の門柱", 63 * 16 + 8, y * 16 + 6, 16) # the way to the 飛空艇港
 	# 並木: the only solid cells along the south walk are the map's south wall
 	var kinds := ["広葉樹 緑", "広葉樹 緑 別形", "広葉樹 若葉", "針葉樹 明"]
 	var i := 0
@@ -384,6 +387,97 @@ static func _dorm(cv: Canvas, reserved: Dictionary, solids: Dictionary) -> void:
 	for x in [29, 35]: cv.put("石の門柱", x * 16 + 8, 51 * 16, 16)
 	for p in [[27, 43], [37, 43], [27, 49], [37, 49]]: cv.decal("花むら 白", p[0] * 16 + 8, p[1] * 16 + 14)
 	_meadow(cv, [paved, beds], reserved, solids)
+
+# ---- 飛空艇港 (slice 3.44) ----
+# A stone apron on a cliff above the forest. The large airship floats north of it at the gangway; the three small
+# ones lie east of their piers to the south. The large one is named so that the departure can fly it away.
+static func _port(cv: Canvas) -> void:
+	_sky(cv)
+	# the cliff under the apron
+	for x in range(0, 39 * 16):
+		var depth := 26 + _hash(x / 6, 0, 41) % 9
+		for y in range(19 * 16, 19 * 16 + depth):
+			var k := _hash(x / 5, y / 4, 42) % 3
+			cv.ground.set_pixel(x, y, [Color("6d5f58"), Color("5b4e4d"), Color("7d6d62")][k].darkened(float(y - 19 * 16) / 60.0))
+		cv.ground.set_pixel(x, 19 * 16 + depth, OUTLINE)
+	var apron := Canvas.rects([_R(0,13,39,6)])
+	cv.fill("石畳 大判", apron)
+	_pave(cv, [_R(0,14,38,3)])
+	cv.rect(0, 13 * 16, 39 * 16, 3, RIDGE)
+	cv.rect(0, 19 * 16 - 4, 39 * 16, 4, CURB)
+	cv.rect(39 * 16, 13 * 16, 2, 6 * 16, OUTLINE)
+	# gangway and piers
+	_planks(cv, _R(19,11,3,2))
+	for x in [4, 17, 30]: _planks(cv, _R(x,19,2,7))
+	# rails along the open edges, broken at the gangway and the piers
+	for span in [[0, 19], [22, 39]]: cv.run("木柵 横", span[0] * 16, span[1] * 16, 13 * 16 - 16, 20, false, cv.deco)
+	for span in [[0, 4], [6, 17], [19, 30], [32, 39]]: cv.run("木柵 横", span[0] * 16, span[1] * 16, 19 * 16 - 6, 20, false, cv.deco)
+	for x in [2, 3, 36, 37, 38]: cv.put("木箱", x * 16 + 8, 14 * 16 - 1, 14)
+	for x in [18, 22]: cv.put("石の門柱", x * 16 + 8, 13 * 16 + 4, 16)
+	_ship(cv, "AirshipLarge", AirshipArt.frames(400, 150, 3), 20 * 16 + 8, 11 * 16)
+	for i in range(3):
+		var left: int = [6, 19, 32][i] * 16 + 4
+		_ship(cv, "AirshipSmall%d" % (i + 1), AirshipArt.frames(128, 76, 2), left + 64, 25 * 16 + i % 2 * 6)
+		# mooring rope from the pier
+		cv.rect(left - 5, 23 * 16, 14, 2, Color("c8b48a"), cv.deco)
+
+static func _ship(cv: Canvas, node_name: String, textures: Array, cx: int, bottom: int) -> void:
+	var size: Vector2 = textures[0].get_size()
+	var ship := Sprite2D.new()
+	ship.name = node_name
+	ship.texture = textures[0]
+	ship.centered = false
+	ship.position = Vector2(cx - int(size.x) / 2, bottom)
+	ship.offset = Vector2(0, -size.y)
+	cv.map.add_child(ship)
+	cv.animator.entries.append([ship, textures])
+
+static func _planks(cv: Canvas, cells: Rect2i) -> void:
+	var r := Rect2i(cells.position * 16, cells.size * 16)
+	cv.rect(r.position.x - 3, r.position.y, r.size.x + 6, r.size.y, OUTLINE)
+	cv.rect(r.position.x - 2, r.position.y, r.size.x + 4, r.size.y, Color("6f4328"))
+	for y in range(r.position.y, r.end.y, 8):
+		cv.rect(r.position.x, y, r.size.x, 7, Color("b9824c") if (y / 8) % 2 == 0 else Color("a97442"))
+		cv.rect(r.position.x, y, r.size.x, 1, Color("d6a468"))
+	for y in range(r.position.y, r.end.y, 32):
+		for x in [r.position.x - 4, r.end.x - 1]:
+			cv.rect(x, y + 8, 5, 12, OUTLINE)
+			cv.rect(x + 1, y + 9, 3, 10, Color("8d5a34"))
+
+# Sky, then the forest far below fading into haze toward the horizon (airship-ref.jpg).
+static func _sky(cv: Canvas) -> void:
+	var w := cv.cols * 16
+	var h := cv.rows * 16
+	const HORIZON := 72
+	for y in range(HORIZON):
+		cv.ground.fill_rect(Rect2i(0, y, w, 1), Color("4a90dc").lerp(Color("cdeefa"), floorf(float(y) / HORIZON * 8.0) / 8.0))
+	for i in range(14):
+		var cx := _hash(i, 0, 51) % w
+		var cy := 8 + _hash(i, 1, 51) % 44
+		for p in range(4): cv.ground.fill_rect(Rect2i(cx + p * 11 - 20, cy - (p % 3) * 3, 22, 4 + (p % 2) * 3), Color(0.95, 0.98, 1.0))
+	var haze := Color("c4e8ec")
+	cv.ground.fill_rect(Rect2i(0, HORIZON, w, h - HORIZON), Color("1f5a3c"))
+	# rows of treetops, small and pale far away, larger and darker near the bottom
+	var y := HORIZON
+	var row := 0
+	while y < h + 8:
+		var near := clampf(float(y - HORIZON) / 260.0, 0.0, 1.0)
+		var r := 3 + int(near * 6.0)
+		for x in range(-r + (row % 2) * r, w + r, r * 2):
+			var jx := x + _hash(x, row, 52) % 3 - 1
+			for dy in range(-r, r + 1):
+				var half := int((dy + r) * 0.55) if dy < r - 1 else r / 2
+				var py := y + dy
+				if py < HORIZON - 4 or py >= h: continue
+				var c := Color("2f7a4a") if dy < 0 else Color("23623f")
+				c = c.lerp(haze, 1.0 - clampf(near * 1.5, 0.0, 1.0))
+				var x0 := maxi(0, jx - half)
+				var x1 := mini(w, jx + half + 1)
+				if x1 > x0:
+					cv.ground.fill_rect(Rect2i(x0, py, x1 - x0, 1), c)
+					cv.ground.fill_rect(Rect2i(x0, py, mini(2, x1 - x0), 1), c.lightened(0.15))
+		y += maxi(4, r + 1)
+		row += 1
 
 # ---- 学院の森 (slice 3.40: three areas, forest_layout.gd) ----
 static func _forest(cv: Canvas, area: String, spec: Dictionary, reserved: Dictionary, solids: Dictionary) -> void:

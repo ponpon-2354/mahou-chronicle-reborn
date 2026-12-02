@@ -1159,6 +1159,7 @@ func point_of(id: String) -> Vector2:
 
 # `to_id` may name several targets joined by "+" (a spell on the whole party): one effect each, at the same time.
 func play_fx(effect: String, from_id: String, to_id: String, strength: float) -> Tween:
+	if effect == "airship_depart": return _depart_airship()
 	var start := point_of(from_id)
 	var tween: Tween
 	var longest := 0.0
@@ -1178,6 +1179,26 @@ func play_fx(effect: String, from_id: String, to_id: String, strength: float) ->
 			var one := SpellFx.play(self, kind, start, goal, strength, seconds, look, lag)
 			if tween == null or seconds + lag >= longest: longest = seconds + lag; tween = one
 		if lesson and kind in ["burst", "thunder"]: _lesson_impact(0.84 if kind == "burst" else 0.6, targets.size())
+	return tween
+
+# Slice 3.44: the party is aboard (hidden), the view turns to the large airship at the 飛空艇港, and it rises and
+# flies off to the east. The map is rebuilt afterwards (the event goes on to the dorm), which puts everything back.
+func _depart_airship() -> Tween:
+	var ship := get_node_or_null("AirshipLarge") as Sprite2D
+	var tween := create_tween()
+	if ship == null or camera == null:
+		tween.tween_interval(0.1)
+		return tween
+	for sprite in party_sprites: if is_instance_valid(sprite): sprite.hide()
+	stage_camera_y = camera.position.y
+	camera.limit_top = -100000; camera.limit_bottom = 100000
+	tween.tween_property(self, "stage_camera_y", 140.0, 0.8)
+	tween.tween_callback(AudioManager.sfx.bind("airship"))
+	tween.tween_property(ship, "position:y", ship.position.y - 34.0, 1.2).set_trans(Tween.TRANS_SINE)
+	tween.tween_callback(AudioManager.sfx.bind("airship"))
+	tween.tween_property(ship, "position", ship.position + Vector2(420, -70), 2.4).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(ship, "scale", Vector2(0.55, 0.55), 2.4)
+	tween.parallel().tween_property(ship, "modulate:a", 0.0, 0.8).set_delay(1.6)
 	return tween
 
 # The hand-feel of a lesson blow: the picture jolts when it lands, and a sound goes with it.
