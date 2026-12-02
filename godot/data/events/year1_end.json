@@ -8,6 +8,5 @@
   {"op": "say", "speaker": "アルベルト", "text_key": "year1.headmaster"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "year1.mira"},
   {"op": "flag", "id": "ch01.year1_done", "value": true},
-  {"op": "autosave"},
-  {"op": "move", "target": "chapter1_end"}
+  {"op": "autosave"}
 ]

@@ -57,6 +57,7 @@ var battle_win := false
 var battle_flee_allowed := false
 # Slice 3.47: the fight of the tournament (win condition type "tournament"): a loss is not game over, it ends the match.
 var battle_tournament := false
+var battle_year_end_exam := false
 var battle_actor_cursor := 0
 var forest_steps := 0
 var sleeping := false
@@ -222,6 +223,12 @@ func _on_event_finished(event_id: String) -> void:
 	if event_id.begins_with("tournament_round") and GameState.data.flags.get("ch01.tournament_done",false):
 		await _fade_to("out_front",Vector2i(20,7))
 		_announce_objective()
+		return
+	if event_id=="exam_year1" and GameState.data.flags.get("ch01.year_end_exam_passed",false):
+		runner.run("year1_end")
+		return
+	if event_id=="year1_end":
+		SceneRouter.go("chapter1_end")
 		return
 	if event_id=="bond_three":
 		runner.run("bond_exam_notice")
@@ -474,6 +481,9 @@ func _talk_mira() -> void:
 			if not flags.get(round_flag,false):
 				runner.run("tournament_round%d" % round_number)
 				return
+		return
+	if flags.get("ch01.bond_done",false) and not flags.get("ch01.year1_done",false) and is_instance_valid(field_map) and field_map.area_id=="arena":
+		runner.run("exam_year1")
 		return
 	if ambient.talk_to("teacher_mira"): return
 	if int(GameState.data.day)<2: _say_once("ミラ先生",DataDB.text("lesson.before"))
@@ -839,6 +849,7 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 	battle_fled=false
 	battle_flee_allowed=condition.is_empty()
 	battle_tournament=str(condition.get("type",""))=="tournament"
+	battle_year_end_exam=bool(condition.get("year_end_exam",false))
 	rescue.active=false
 	battle_actor_cursor=0
 	battle_turn_actor=""
@@ -1377,6 +1388,9 @@ func _battle_victory() -> void:
 	if not mock_return.is_empty():
 		_end_mock_battle(true)
 		return
+	if battle_year_end_exam:
+		_after_victory(0,[])
+		return
 	# Slice 3.47: a tournament fight gives no experience and no quest kill; the event goes on.
 	if battle_tournament:
 		_after_victory(0,[])
@@ -1440,6 +1454,10 @@ func _show_mock_result(won: bool, xp: int) -> void:
 
 func _party_wiped() -> void:
 	battle_round_events.clear(); battle_event_index=0
+	if battle_year_end_exam:
+		GameState.data.flags["ch01.year_end_exam_lost"]=true
+		_leave_battle(_back_to_story)
+		return
 	# Slice 3.47: losing a tournament match is not game over. The event learns of it by the flag and goes on.
 	if battle_tournament:
 		GameState.data.flags["ch01.tm_lost"]=true

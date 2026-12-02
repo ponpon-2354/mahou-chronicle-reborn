@@ -12,10 +12,10 @@
           {"op": "battle", "enemies": ["enemy.teacher_mira"], "win_condition": {"type": "enemy_hp_ratio", "ratio": 0.2, "year_end_exam": true, "no_escape": true}},
           {"op": "if", "condition": {"flag": "ch01.year_end_exam_lost"}, "then": [
             {"op": "heal_party"},
-            {"op": "goto_area", "area": "infirmary"},
+            {"op": "goto_area", "area": "infirmary", "spawn": [8, 6]},
             {"op": "say", "speaker": "", "text_key": "exam349.wake"},
             {"op": "say", "speaker": "ミラ先生", "text_key": "exam349.fail"},
-            {"op": "goto_area", "area": "arena"},
+            {"op": "goto_area", "area": "arena", "spawn": [14, 11]},
             {"op": "flag", "id": "ch01.year_end_exam_lost", "value": false}
           ], "else": [
             {"op": "say", "speaker": "ミラ先生", "text_key": "exam349.pass"},

@@ -790,7 +790,9 @@ func _npcs_for(spec: Dictionary) -> Array:
 	var list: Array = spec.get("npcs",[]).duplicate()
 	if npc_provider.is_valid(): list.append_array(npc_provider.call(area_id))
 	var gs=_game_state()
-	if area_id=="arena" and _flag("ch01.tm_selected") and not _flag("ch01.tournament_done"):
+	var tournament_active := _flag("ch01.tm_selected") and not _flag("ch01.tournament_done")
+	var year_end_exam_active := _flag("ch01.bond_done") and not _flag("ch01.year1_done")
+	if area_id=="arena" and (tournament_active or year_end_exam_active):
 		list.append_array([
 			["teacher_mira", Vector2i(14,5), "teacher_mira"],
 			["npc.mob_a", Vector2i(12,1), "student_m2"], ["npc.mob_b", Vector2i(16,1), "student_f"],
