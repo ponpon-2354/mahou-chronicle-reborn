@@ -85,12 +85,39 @@
     "mp_cost": 4,
     "power": 0,
     "mods": {
-      "defense": 2,
-      "mdef": 2
+      "defense": 2
     },
     "element": "buff",
     "target": "ally",
     "description_key": "spell.shield.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.barrier",
+    "name": "バリア",
+    "mp_cost": 3,
+    "power": 0,
+    "mods": {
+      "mdef": 2
+    },
+    "element": "buff",
+    "target": "ally",
+    "description_key": "spell.barrier.description",
+    "draft": false,
+    "placeholder": true
+  },
+  {
+    "id": "spell.multi_barrier",
+    "name": "マルチ・バリア",
+    "mp_cost": 5,
+    "power": 0,
+    "mods": {
+      "mdef": 1
+    },
+    "element": "buff",
+    "target": "all_allies",
+    "description_key": "spell.multi_barrier.description",
     "draft": false,
     "placeholder": true
   },
@@ -247,7 +274,7 @@
   },
   {
     "id": "spell.armor_break",
-    "name": "レジストダウン",
+    "name": "マルチダウン",
     "mp_cost": 4,
     "power": 0,
     "mods": {
