@@ -8,6 +8,12 @@ const Gear = preload("res://scripts/core/gear.gd")
 # it does about 0.7 of Fire on a plain early enemy. Enemy blows and spells are not scaled (tests/sim_slice326.gd).
 const PARTY_ATTACK_SCALE := 0.37
 
+# Slice 3.66: every stat has one stage counter (`actor.stages`, -3..+3) that raising and lowering both move.
+# The stat is the base value times the factor of its stage (a fixed table, not compounded).
+const STAGE_LIMIT := 3
+const STAGE_RATES := {-3: 0.4, -2: 0.6, -1: 0.8, 0: 1.0, 1: 1.2, 2: 1.4, 3: 1.6} # magic, attack, speed
+const GUARD_STAGE_RATES := {-3: 0.65, -2: 0.75, -1: 0.85, 0: 1.0, 1: 1.15, 2: 1.25, 3: 1.35} # defense, mdef
+
 var party: Array = []
 var enemies: Array = []
 # Slice 3.41: people who fight beside the party for one battle. Not in `party`: they are never written back to the save.
@@ -71,17 +77,22 @@ static func aim_of(command: Dictionary) -> String:
 	if element == "buff_attack": return "self"
 	return "single"
 
-# A stat as it counts right now. Raising and lowering are kept apart (see _apply_mods) and both apply.
-# "attack" is the multiplier on physical attack damage (not on spells, slice 3.26); the others are the base value plus the changes.
+static func stage_of(actor: Dictionary, stat: String) -> int:
+	return int(actor.get("stages", {}).get(stat, 0))
+
+static func stage_rate(stat: String, stage: int) -> float:
+	var table: Dictionary = GUARD_STAGE_RATES if stat in ["defense", "mdef"] else STAGE_RATES
+	return table[clampi(stage, -STAGE_LIMIT, STAGE_LIMIT)]
+
+# A stat as it counts right now: the base value (with equipment) times the factor of its stage.
+# "attack" is the multiplier on physical attack damage (not on spells, slice 3.26): the factor itself.
 static func stat_of(actor: Dictionary, stat: String) -> float:
-	var up: Dictionary = actor.get("mod_up", {})
-	var down: Dictionary = actor.get("mod_down", {})
-	if stat == "attack":
-		return float(up.get(stat, 1.0)) * float(down.get(stat, 1.0))
+	var rate := stage_rate(stat, stage_of(actor, stat))
+	if stat == "attack": return rate
 	var base := float(actor.get("mdef", actor.get("defense", 0)) if stat == "mdef" else actor.get(stat, 0))
 	if stat == "magic": base = float(State.magic_of(actor)) # saves without "magic": it follows from the level
 	# equipment (slice 3.46): the staff adds to magic, the robe to defense and magic defense
-	var value := base + Gear.bonus(actor, stat) + float(up.get(stat, 0.0)) + float(down.get(stat, 0.0))
+	var value := roundf((base + Gear.bonus(actor, stat)) * rate * 1000.0) / 1000.0 # 20 * 1.15 is 23, not 22.999...
 	return value if stat == "speed" else maxf(0.0, value)
 
 func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: Dictionary = {}) -> void:
@@ -103,13 +114,12 @@ func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: D
 		if not actor.has("mdef"):
 			actor["mdef"] = actor.get("defense", 0)
 		actor["guard_rate"] = 0.0
-		actor["mod_up"] = {}
-		actor["mod_down"] = {}
+		actor["stages"] = {}
 	start_round()
 
 func add_guest(record: Dictionary) -> void:
 	var guest := record.duplicate(true)
-	guest.merge({"is_enemy": false, "max_hp": guest.get("hp", 1), "mdef": guest.get("defense", 0), "guard_rate": 0.0, "mod_up": {}, "mod_down": {}})
+	guest.merge({"is_enemy": false, "max_hp": guest.get("hp", 1), "mdef": guest.get("defense", 0), "guard_rate": 0.0, "stages": {}})
 	guests.append(guest)
 	_combatants.append(guest)
 
@@ -254,13 +264,13 @@ func _smart_target(actor: Dictionary, spell: Dictionary, category: String) -> St
 	if category == "buff":
 		var mods := _mods_of(spell)
 		if aim == "self":
-			return str(actor.id) if _lacks(actor, "mod_up", mods) else ""
+			return str(actor.id) if _lacks(actor, mods) else ""
 		for ally in _living(true):
-			if _lacks(ally, "mod_up", mods): return str(ally.id)
+			if _lacks(ally, mods): return str(ally.id)
 		return ""
 	if category == "debuff":
 		for foe in _living(false):
-			if _lacks(foe, "mod_down", _mods_of(spell)): return str(foe.id)
+			if _lacks(foe, _mods_of(spell)): return str(foe.id)
 		return ""
 	var foes := _living(false)
 	if foes.is_empty(): return ""
@@ -268,15 +278,14 @@ func _smart_target(actor: Dictionary, spell: Dictionary, category: String) -> St
 	var pick := rng.randi_range(0, foes.size() - 1) if actor.get("traits", []).has("teacher") else 0
 	return str(foes[pick].id)
 
-func _mods_of(spell: Dictionary) -> Dictionary:
-	if str(spell.get("element", "")) == "buff_attack": return {"attack": spell.get("power", 1.5)}
+# The stage steps of a stat spell ({stat: steps}): written in the record (single ±2, whole side ±1).
+static func _mods_of(spell: Dictionary) -> Dictionary:
 	return spell.get("mods", {})
 
-# True when the target has no change yet in one of the stats the spell changes.
-func _lacks(target: Dictionary, table_key: String, mods: Dictionary) -> bool:
-	var table: Dictionary = target.get(table_key, {})
+# True when one of the stats the spell changes is not yet shifted the spell's way on the target.
+func _lacks(target: Dictionary, mods: Dictionary) -> bool:
 	for stat in mods:
-		if not table.has(stat): return true
+		if stage_of(target, stat) * signi(int(mods[stat])) <= 0: return true
 	return false
 
 # A number from record[low]..record[high], rolled once per action; without `high` it is simply record[low].
@@ -412,27 +421,23 @@ func _deal_damage(actor: Dictionary, target: Dictionary, command: Dictionary, ev
 	if target.hp == 0:
 		events.append({"type": "defeat", "actor_id": actor.id, "target_id": target.id})
 
-# Stat changes last until the battle ends. The same stat in the same direction does not add up: only the
-# stronger one stays. One event for the whole cast; `changed` is false when nothing got stronger.
+# Stat changes last until the battle ends. Each stat moves by the steps of the record and stops at ±STAGE_LIMIT.
+# One event for the whole cast; `changed` is false when no counter moved.
 func _apply_mods(actor: Dictionary, targets: Array, command: Dictionary, aim: String, events: Array) -> void:
 	var element := str(command.get("element", ""))
-	var mods: Dictionary = {"attack": command.get("power", 1.5)} if element == "buff_attack" else command.get("mods", {})
+	var mods := _mods_of(command)
 	var changed := false
 	# Slice 3.62: the targets that got nothing (already at the limit) are named, so the screen can say 無効 on them.
 	var unchanged_ids: Array = []
 	for target in targets:
 		var target_changed := false
+		var stages: Dictionary = target.get("stages", {})
 		for stat in mods:
-			var neutral := 1.0 if stat == "attack" else 0.0
-			var value := float(mods[stat])
-			var raises := value > neutral
-			var side := "mod_up" if raises else "mod_down"
-			var table: Dictionary = target.get(side, {})
-			var current := float(table.get(stat, neutral))
-			var strongest := maxf(current, value) if raises else minf(current, value)
-			if strongest != current: target_changed = true
-			table[stat] = strongest
-			target[side] = table
+			var current := int(stages.get(stat, 0))
+			var next := clampi(current + int(mods[stat]), -STAGE_LIMIT, STAGE_LIMIT)
+			if next != current: target_changed = true
+			stages[stat] = next
+		target["stages"] = stages
 		if target_changed: changed = true
 		else: unchanged_ids.append(str(target.id))
 	events.append({"type": "debuff" if element == "debuff" else "buff", "actor_id": actor.id, "target_id": targets[0].id,

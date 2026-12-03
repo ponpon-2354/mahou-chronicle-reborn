@@ -37,20 +37,29 @@
       "additionalProperties": false,
       "properties": {
         "attack": {
-          "type": "number",
-          "minimum": 0
+          "type": "integer",
+          "minimum": -3,
+          "maximum": 3
         },
         "defense": {
-          "type": "number"
+          "type": "integer",
+          "minimum": -3,
+          "maximum": 3
         },
         "mdef": {
-          "type": "number"
+          "type": "integer",
+          "minimum": -3,
+          "maximum": 3
         },
         "speed": {
-          "type": "number"
+          "type": "integer",
+          "minimum": -3,
+          "maximum": 3
         },
         "magic": {
-          "type": "number"
+          "type": "integer",
+          "minimum": -3,
+          "maximum": 3
         }
       }
     },
