@@ -234,7 +234,7 @@
     "mp_cost": 5,
     "power": 0,
     "mods": {
-      "attack": 0.7
+      "magic": -8
     },
     "element": "debuff",
     "target": "single",

@@ -195,7 +195,7 @@ func _spell_checks() -> void:
 		"spell.mana_share":[8,"restore_mp","ally",{}], "spell.foresight":[5,"buff","all_allies",{"speed":4,"defense":1}], "spell.mirage":[5,"debuff","single",{"attack":0.75}],
 		"spell.cheer":[4,"buff","ally",{"attack":1.3}], "spell.protect":[6,"buff","all_allies",{"defense":2}], "spell.heal_high":[8,"heal","ally",{}],
 		"spell.heal_circle":[9,"heal","all_allies",{}], "spell.ice_needle":[3,"ice","single",{}], "spell.slow":[3,"debuff","single",{"speed":-4}],
-		"spell.power_down":[5,"debuff","single",{"attack":0.7}], "spell.armor_break":[4,"debuff","all",{"mdef":-3}],
+		"spell.power_down":[5,"debuff","single",{"magic":-8}], "spell.armor_break":[4,"debuff","all",{"mdef":-3}],
 		"spell.thunder":[5,"thunder","all",{}], "spell.boost":[4,"buff","ally",{"magic":8}], "spell.multi_boost":[4,"buff","all_allies",{"magic":4}]}
 	for id in table:
 		var row: Array = table[id]
@@ -270,9 +270,9 @@ func _spell_checks() -> void:
 	events = _cast(core, "p0", "spell.mirage")
 	_check("mirage: targets the foe, attack x0.75, weakens its blows but not its spells", events[0].type == "debuff" and events[0].target_id == "e1" and base == [15, 14] and _enemy_hit(core, claw) == 10 and _enemy_hit(core, flame) == 14)
 	_cast(core, "p1", "spell.power_down")
-	_check("power down (x0.7) replaces mirage", is_equal_approx(_stat(core.enemies[0], "attack"), 0.7))
+	_check("power down: magic -8, the attack multiplier from mirage untouched", _stat(core.enemies[0], "magic") == 2.0 and is_equal_approx(_stat(core.enemies[0], "attack"), 0.75) and _enemy_hit(core, claw) == 10)
 	_cast(core, "p0", "spell.mirage")
-	_check("the weaker mirage after it changes nothing", is_equal_approx(_stat(core.enemies[0], "attack"), 0.7))
+	_check("mirage again after power down changes nothing", is_equal_approx(_stat(core.enemies[0], "attack"), 0.75))
 	core = _battle()
 	_cast(core, "p0", "spell.power_up")
 	_check("power up: the caster only, x1.5", is_equal_approx(_stat(core.party[0], "attack"), 1.5) and _stat(core.party[1], "attack") == 1.0 and core.party[0].mp == 48)
