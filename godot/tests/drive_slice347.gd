@@ -109,6 +109,10 @@ func _start_round(round_number: int) -> void:
 	main._talk_mira()
 	_check("round %d opens a tournament battle" % round_number, await _advance_until_battle())
 	if main.battle_core == null: return
+	# Slice 3.58: the judge opens the match, then (rounds 1-4 so far) the opponent speaks, then the fight.
+	var lines: Array = [DataDB.text("tournament.r%d" % round_number)]
+	if round_number <= 4: lines.append(DataDB.text("tournament.r%d_foe" % round_number).replace("{m0}", str(GameState.data.party[0].name)))
+	_check("round %d: opening words come before the battle" % round_number, heard_lines == lines)
 	var expected: String = ["enemy.tm_rikka", "enemy.tm_toma", "enemy.tm_ben", "enemy.tm_chloe", "enemy.tm_sera", "enemy.tm_gareth"][round_number - 1]
 	_check("round %d opponent is %s" % [round_number, expected],
 		main.battle_core.enemies.size() == 1 and str(main.battle_core.enemies[0].id) == expected

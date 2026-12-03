@@ -1,5 +1,6 @@
 [
   {"op": "say", "speaker": "ミラ先生", "text_key": "tournament.r4"},
+  {"op": "say", "speaker": "{m2}", "text_key": "tournament.r4_foe"},
   {"op": "heal_party"},
   {"op": "battle", "enemies": ["enemy.tm_chloe"], "win_condition": {"type": "tournament"}},
   {"op": "if", "condition": {"flag": "ch01.tm_lost"}, "then": [
