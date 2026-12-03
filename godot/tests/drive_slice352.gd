@@ -89,9 +89,11 @@ func _hero_comes_back_at_nine() -> void:
 			and int(GameState.data.party[0].attack) == attack + c[1] - c[0])
 		# Item 4: the second term opens in the hall with the headmaster, then the hero is free.
 		var words: Array = range(1, 7).map(func(i): return DataDB.text("term2_open.al0%d" % i))
+		# Slice 3.53: Mira's four lines follow the headmaster's six, to all first years.
+		words.append_array(range(1, 5).map(func(i): return DataDB.text("term2_open.mira0%d" % i)))
 		var heard: Array = said.filter(func(l): return l[0] == "hall_main" and words.any(func(w): return str(l[1]).contains(w)))
-		_check("back: the headmaster's six lines in the hall, in order (%d)" % heard.size(), heard.size() == 6
-			and range(6).all(func(i): return str(heard[i][1]).contains(words[i])))
+		_check("back: the headmaster's six lines, then Mira's four, in the hall, in order (%d)" % heard.size(), heard.size() == 10
+			and range(10).all(func(i): return str(heard[i][1]).contains(words[i])))
 		_check("back: free in the hall, alone, with the second-term goal (%s)" % _goal(), main.field_map.area_id == "hall_main" and not main.runner.active
 			and main.can_open_command() and main.field_map.party_sprites.size() == 1 and _goal() == GOAL_TAKE)
 		var saved = SaveManager.core.load_game("save_auto")

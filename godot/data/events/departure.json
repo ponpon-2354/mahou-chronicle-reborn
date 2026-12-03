@@ -1,31 +1,199 @@
 [
-  {"op": "together"},
-  {"op": "stage", "id": "departure"},
-  {"op": "gather", "hero": [20, 12], "party": [[19, 12], [21, 12]], "face": "down"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "departure.mi01"},
-  {"op": "say", "speaker": "{m1}", "text_key": "departure.m1"},
-  {"op": "say", "speaker": "{m2}", "text_key": "departure.m2"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "departure.mi02"},
-  {"op": "gather", "hero": [20, 11], "party": [[19, 11], [21, 11]], "face": "up"},
-  {"op": "say", "speaker": "", "text_key": "departure.aboard"},
-  {"op": "fx", "kind": "airship_depart"},
-  {"op": "fx", "kind": "airship_flight"},
-  {"op": "say", "speaker": "", "text_key": "departure.fly"},
-  {"op": "fade", "to": "black", "seconds": 1.0},
-  {"op": "caption", "text_key": "departure.month", "seconds": 3.0},
-  {"op": "advance_days", "days": 30},
-  {"op": "flag", "id": "ch01.second_term", "value": true},
-  {"op": "goto_area", "area": "hall_main", "spawn": [15, 10]},
-  {"op": "stage", "id": "term_end"},
-  {"op": "gather", "hero": [15, 10], "party": [[14, 10], [16, 10]], "face": "up"},
-  {"op": "fade", "to": "clear", "seconds": 0.8},
-  {"op": "say", "speaker": "", "text_key": "departure.back"},
-  {"op": "raise_hero", "level": 9},
-  {"op": "say", "speaker": "アルベルト", "text_key": "term2_open.al01"},
-  {"op": "say", "speaker": "アルベルト", "text_key": "term2_open.al02"},
-  {"op": "say", "speaker": "アルベルト", "text_key": "term2_open.al03"},
-  {"op": "say", "speaker": "アルベルト", "text_key": "term2_open.al04"},
-  {"op": "say", "speaker": "アルベルト", "text_key": "term2_open.al05"},
-  {"op": "say", "speaker": "アルベルト", "text_key": "term2_open.al06"},
-  {"op": "autosave"}
+  {
+    "op": "together"
+  },
+  {
+    "op": "stage",
+    "id": "departure"
+  },
+  {
+    "op": "gather",
+    "hero": [
+      20,
+      12
+    ],
+    "party": [
+      [
+        19,
+        12
+      ],
+      [
+        21,
+        12
+      ]
+    ],
+    "face": "down"
+  },
+  {
+    "op": "say",
+    "speaker": "ミラ先生",
+    "text_key": "departure.mi01"
+  },
+  {
+    "op": "say",
+    "speaker": "{m1}",
+    "text_key": "departure.m1"
+  },
+  {
+    "op": "say",
+    "speaker": "{m2}",
+    "text_key": "departure.m2"
+  },
+  {
+    "op": "say",
+    "speaker": "ミラ先生",
+    "text_key": "departure.mi02"
+  },
+  {
+    "op": "gather",
+    "hero": [
+      20,
+      11
+    ],
+    "party": [
+      [
+        19,
+        11
+      ],
+      [
+        21,
+        11
+      ]
+    ],
+    "face": "up"
+  },
+  {
+    "op": "say",
+    "speaker": "",
+    "text_key": "departure.aboard"
+  },
+  {
+    "op": "fx",
+    "kind": "airship_depart"
+  },
+  {
+    "op": "fx",
+    "kind": "airship_flight"
+  },
+  {
+    "op": "say",
+    "speaker": "",
+    "text_key": "departure.fly"
+  },
+  {
+    "op": "fade",
+    "to": "black",
+    "seconds": 1.0
+  },
+  {
+    "op": "caption",
+    "text_key": "departure.month",
+    "seconds": 3.0
+  },
+  {
+    "op": "advance_days",
+    "days": 30
+  },
+  {
+    "op": "flag",
+    "id": "ch01.second_term",
+    "value": true
+  },
+  {
+    "op": "goto_area",
+    "area": "hall_main",
+    "spawn": [
+      15,
+      10
+    ]
+  },
+  {
+    "op": "stage",
+    "id": "term_end"
+  },
+  {
+    "op": "gather",
+    "hero": [
+      15,
+      10
+    ],
+    "party": [
+      [
+        14,
+        10
+      ],
+      [
+        16,
+        10
+      ]
+    ],
+    "face": "up"
+  },
+  {
+    "op": "fade",
+    "to": "clear",
+    "seconds": 0.8
+  },
+  {
+    "op": "say",
+    "speaker": "",
+    "text_key": "departure.back"
+  },
+  {
+    "op": "raise_hero",
+    "level": 9
+  },
+  {
+    "op": "say",
+    "speaker": "アルベルト",
+    "text_key": "term2_open.al01"
+  },
+  {
+    "op": "say",
+    "speaker": "アルベルト",
+    "text_key": "term2_open.al02"
+  },
+  {
+    "op": "say",
+    "speaker": "アルベルト",
+    "text_key": "term2_open.al03"
+  },
+  {
+    "op": "say",
+    "speaker": "アルベルト",
+    "text_key": "term2_open.al04"
+  },
+  {
+    "op": "say",
+    "speaker": "アルベルト",
+    "text_key": "term2_open.al05"
+  },
+  {
+    "op": "say",
+    "speaker": "アルベルト",
+    "text_key": "term2_open.al06"
+  },
+  {
+    "op": "say",
+    "speaker": "ミラ先生",
+    "text_key": "term2_open.mira01"
+  },
+  {
+    "op": "say",
+    "speaker": "ミラ先生",
+    "text_key": "term2_open.mira02"
+  },
+  {
+    "op": "say",
+    "speaker": "ミラ先生",
+    "text_key": "term2_open.mira03"
+  },
+  {
+    "op": "say",
+    "speaker": "ミラ先生",
+    "text_key": "term2_open.mira04"
+  },
+  {
+    "op": "autosave"
+  }
 ]

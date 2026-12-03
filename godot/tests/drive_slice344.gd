@@ -126,6 +126,8 @@ func _run() -> void:
 	var wanted: Array = ["mi01", "m1", "m2", "mi02", "aboard", "fly", "back"].map(func(k): return DataDB.text("departure." + k))
 	# Slice 3.52: then the headmaster's words in the hall.
 	for i in range(1, 7): wanted.append(DataDB.text("term2_open.al0%d" % i))
+	# Slice 3.53: then Mira's note to all first years.
+	for i in range(1, 5): wanted.append(DataDB.text("term2_open.mira0%d" % i))
 	_check("departure: the lines in order (%d)" % said.size(), said.size() == wanted.size() and said[0] == wanted[0] and said[3] == wanted[3] and said[-1] == wanted[-1])
 	_check("departure: the ship flies away", flew)
 	_check("departure: the flight over the land, a few seconds (%.1f, %.1f in all)" % [scene_time, scene_clock], scene_before_dark and scene_time > 3.0)
