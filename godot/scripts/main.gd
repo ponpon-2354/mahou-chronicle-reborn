@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice373-tm-talks2-20261204"
+const BUILD_ID = "slice374-arena-bgm-20261204"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -828,7 +828,7 @@ func _enter_battle(enemy_ids: Array, condition: Dictionary) -> void:
 	for control in field_controls: control.hide()
 	hide_banners(); ambient.stop()
 	var traits: Array=enemy_ids.map(func(id): return DataDB.get_record(str(id)).get("traits",[]))
-	AudioManager.play_track(AudioManager.battle_track(traits))
+	AudioManager.play_track(AudioManager.battle_track_for(traits, condition))
 	await battle_transition.swirl_out()
 	if token!=_transition_token: return
 	battle_changing=false
@@ -918,7 +918,7 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 		return
 	var enemy_traits:Array=[]
 	for enemy in enemies: enemy_traits.append(enemy.get("traits",[]))
-	AudioManager.play_track(AudioManager.battle_track(enemy_traits))
+	AudioManager.play_track(AudioManager.battle_track_for(enemy_traits, condition))
 	battle_core=Battle.new()
 	battle_core.setup(party,enemies,Time.get_ticks_msec(),condition)
 	var story_fight:=str(condition.get("type",""))=="rescue"

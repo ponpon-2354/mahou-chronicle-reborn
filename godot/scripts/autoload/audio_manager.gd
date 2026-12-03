@@ -6,6 +6,7 @@ const TRACKS := {
 	"dungeon": preload("res://assets/bgm/bgm_dungeon.ogg"),
 	"battle": preload("res://assets/bgm/bgm_battle.ogg"),
 	"boss": preload("res://assets/bgm/bgm_boss.ogg"),
+	"arena": preload("res://assets/bgm/bgm_arena.ogg"), # slice 3.74: the tournament arena's own festival fanfare
 	"sleep": preload("res://assets/bgm/bgm_sleep.ogg"), # slice 3.32: the lullaby on the way to the next day (plays once)
 }
 # Level-up jingle (slice 3.25, tools/gen_levelup_jingle.py). It has its own player and plays over the BGM.
@@ -65,8 +66,10 @@ func stop_bgm() -> void:
 	current_track = ""
 	if player != null: player.stop()
 
-# Field music for an area: forest and cave are dungeons, everything else on the academy grounds.
+# Field music for an area: forest and cave are dungeons, the arena has its own track (slice 3.74),
+# everything else on the academy grounds.
 static func area_track(area: String) -> String:
+	if area == "arena": return "arena"
 	return "dungeon" if area in ["forest","forest_deep","forest_heart","cave","cave_b2","cave_b3"] else "academy"
 
 # Battle music: a boss, a teacher (mock or year-end exam) or an exam construct uses the boss track.
@@ -75,6 +78,11 @@ static func battle_track(enemy_traits: Array) -> String:
 	for traits in enemy_traits:
 		if traits is Array and (traits.has("boss") or traits.has("teacher") or traits.has("trial")): return "boss"
 	return "battle"
+
+# A tournament match is fought to the arena's own music (slice 3.74); every other battle defers to battle_track.
+static func battle_track_for(enemy_traits: Array, condition: Dictionary) -> String:
+	if str(condition.get("type", "")) == "tournament": return "arena"
+	return battle_track(enemy_traits)
 
 func sfx(kind: String = "confirm") -> void:
 	if DisplayServer.get_name()=="headless": return
