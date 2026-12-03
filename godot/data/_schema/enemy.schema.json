@@ -76,12 +76,28 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "name": {"type": "string", "minLength": 1},
-        "power": {"type": "number", "minimum": 0},
-        "power_max": {"type": "number", "minimum": 0},
-        "every": {"type": "number", "minimum": 1}
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "power": {
+          "type": "number",
+          "minimum": 0
+        },
+        "power_max": {
+          "type": "number",
+          "minimum": 0
+        },
+        "every": {
+          "type": "number",
+          "minimum": 1
+        }
       },
-      "required": ["name", "power", "every"]
+      "required": [
+        "name",
+        "power",
+        "every"
+      ]
     },
     "even_round_actions": {
       "type": "number",
@@ -98,7 +114,11 @@
     },
     "ai": {
       "type": "string",
-      "enum": ["attack_only", "debuff", "smart"]
+      "enum": [
+        "attack_only",
+        "debuff",
+        "smart"
+      ]
     },
     "items": {
       "type": "array",
@@ -106,10 +126,19 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "heal": {"type": "number", "minimum": 1},
-          "count": {"type": "number", "minimum": 0}
+          "heal": {
+            "type": "number",
+            "minimum": 1
+          },
+          "count": {
+            "type": "number",
+            "minimum": 0
+          }
         },
-        "required": ["heal", "count"]
+        "required": [
+          "heal",
+          "count"
+        ]
       }
     },
     "member": {
@@ -118,6 +147,12 @@
     },
     "hp_bonus": {
       "type": "number"
+    },
+    "stat_bonus": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      }
     }
   },
   "required": [

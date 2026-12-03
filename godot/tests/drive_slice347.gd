@@ -122,8 +122,9 @@ func _start_round(round_number: int) -> void:
 		and int(GameState.data.party[0].mp) == int(GameState.data.party[0].max_mp))
 	if round_number == 3:
 		var ben: Dictionary = main.battle_core.enemies[0]
+		# Slice 3.58: the copy keeps the member's status and spells, plus the record's one-on-one hp_bonus.
 		_check("Ben uses his current status and support spells",
-			int(ben.max_hp) == int(GameState.data.party[1].max_hp) - 8
+			int(ben.max_hp) == int(GameState.data.party[1].max_hp) + int(DataDB.get_record("enemy.tm_ben").get("hp_bonus", 0))
 			and int(ben.max_mp) == int(GameState.data.party[1].max_mp)
 			and ben.spells == GameState.data.party[1].spells
 			and ben.smart and not ben.book.is_empty())

@@ -13,3 +13,7 @@
 
 ## 3.58d1（2026-12-03）
 - 敵の戦い方（ai）と道具使用を実装済み。詳細と3.58d2への引き継ぎは docs/slice358d1-done.md
+
+## 完了（2026-12-04）
+- d2 数値調整完了：最終勝率は R1 67.6% / R2 56.6% / R3 41.2% / R4 41.6% / R5 30.0% / R6 24.0%、sim 0 failure。
+- validate PASS、drive_slice347 3ルート 0 failure。報告書 docs/slice358-report.md。

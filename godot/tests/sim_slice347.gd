@@ -86,6 +86,7 @@ func _foe(id: String) -> Dictionary:
 
 func _duel(core, used: Dictionary) -> Dictionary:
 	var rounds := 1
+	var power_downs := 0 # a sensible player gives up on the debuff war after two tries (slice 3.58d2)
 	while rounds <= 60:
 		var id: String = core.next_actor_id()
 		if id.is_empty():
@@ -98,7 +99,8 @@ func _duel(core, used: Dictionary) -> Dictionary:
 			if float(hero.hp) / hero.max_hp < 0.4 and int(hero.mp) >= 4:
 				command = Battle.spell_command(spells["spell.heal"])
 				command.target_id = "student.0"
-			elif Battle.stage_of(core.enemies[0], "magic") >= 0 and int(hero.mp) >= int(spells["spell.power_down"].mp_cost):
+			elif power_downs < 2 and Battle.stage_of(core.enemies[0], "magic") >= 0 and int(hero.mp) >= int(spells["spell.power_down"].mp_cost):
+				power_downs += 1
 				command = Battle.spell_command(spells["spell.power_down"])
 				command.target_id = str(core.enemies[0].id)
 			elif int(hero.mp) >= int(spells["spell.ice_needle"].mp_cost):

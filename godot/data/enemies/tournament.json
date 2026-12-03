@@ -27,7 +27,7 @@
   {
     "id": "enemy.tm_toma",
     "name": "トマ",
-    "hp": 58,
+    "hp": 55,
     "mp": 48,
     "attack": 24,
     "defense": 6,
@@ -70,12 +70,12 @@
     "smart": true,
     "ai": "smart",
     "member": 1,
-    "hp_bonus": 20,
+    "hp_bonus": 44,
     "mdef": 6,
     "magic": 14,
     "stat_bonus": {
-      "magic": 7,
-      "attack": 8
+      "magic": 12,
+      "attack": 12
     }
   },
   {
@@ -108,15 +108,15 @@
   {
     "id": "enemy.tm_roy",
     "name": "ロイ",
-    "hp": 60,
+    "hp": 62,
     "mp": 30,
-    "attack": 26,
+    "attack": 27,
     "defense": 8,
     "mdef": 8,
     "speed": 11,
     "exp": 0,
     "gold": 0,
-    "magic": 18,
+    "magic": 16,
     "resistances": {},
     "traits": [
       "student"
@@ -132,9 +132,9 @@
       }
     ],
     "spells": [
-      "spell.thunder",
-      "spell.fire_1",
-      "spell.shield"
+      "spell.shield",
+      "spell.soften",
+      "spell.armor_break"
     ]
   },
   {
@@ -167,15 +167,15 @@
   {
     "id": "enemy.tm_luke",
     "name": "ルーク",
-    "hp": 53,
-    "mp": 42,
-    "attack": 18,
+    "hp": 68,
+    "mp": 56,
+    "attack": 21,
     "defense": 8,
     "mdef": 5,
     "speed": 11,
     "exp": 0,
     "gold": 0,
-    "magic": 18,
+    "magic": 21,
     "resistances": {},
     "traits": [
       "student",
