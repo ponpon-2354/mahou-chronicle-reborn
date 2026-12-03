@@ -189,14 +189,14 @@ func _spell_checks() -> void:
 	for record in _records("res://data/spells/basics.json"): _spells[record.id] = record
 	var texts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text/ja.json"))
 	_check("spells: 23 records, each with a description text", _spells.size() == 23 and _spells.values().all(func(r): return texts.has(r.description_key)))
-	# the table of design section 4: [mp, element, target, mods]
+	# the table of design section 4: [mp, element, target, mods] (slice 3.66: mods are stage counts)
 	var table := {
-		"spell.wind_bird":[3,"wind","single",{}], "spell.shield":[4,"buff","ally",{"defense":3,"mdef":3}], "spell.soften":[4,"debuff","single",{"defense":-3}],
-		"spell.mana_share":[8,"restore_mp","ally",{}], "spell.foresight":[5,"buff","all_allies",{"speed":4,"defense":1}], "spell.mirage":[5,"debuff","single",{"attack":0.75}],
-		"spell.cheer":[4,"buff","ally",{"attack":1.3}], "spell.protect":[6,"buff","all_allies",{"defense":2}], "spell.heal_high":[8,"heal","ally",{}],
-		"spell.heal_circle":[9,"heal","all_allies",{}], "spell.ice_needle":[3,"ice","single",{}], "spell.slow":[3,"debuff","single",{"speed":-4}],
-		"spell.power_down":[5,"debuff","single",{"magic":-8}], "spell.armor_break":[4,"debuff","all",{"mdef":-3}],
-		"spell.thunder":[5,"thunder","all",{}], "spell.boost":[4,"buff","ally",{"magic":8}], "spell.multi_boost":[4,"buff","all_allies",{"magic":4}]}
+		"spell.wind_bird":[3,"wind","single",{}], "spell.shield":[4,"buff","ally",{"defense":2,"mdef":2}], "spell.soften":[4,"debuff","single",{"defense":-2}],
+		"spell.mana_share":[8,"restore_mp","ally",{}], "spell.foresight":[5,"buff","all_allies",{"speed":1,"defense":1}], "spell.mirage":[5,"debuff","single",{"attack":-2}],
+		"spell.cheer":[4,"buff","ally",{"attack":2}], "spell.protect":[6,"buff","all_allies",{"defense":1}], "spell.heal_high":[8,"heal","ally",{}],
+		"spell.heal_circle":[9,"heal","all_allies",{}], "spell.ice_needle":[3,"ice","single",{}], "spell.slow":[3,"debuff","single",{"speed":-2}],
+		"spell.power_down":[5,"debuff","single",{"magic":-2}], "spell.armor_break":[4,"debuff","all",{"mdef":-1}],
+		"spell.thunder":[5,"thunder","all",{}], "spell.boost":[4,"buff","ally",{"magic":2}], "spell.multi_boost":[4,"buff","all_allies",{"magic":1}]}
 	for id in table:
 		var row: Array = table[id]
 		var r: Dictionary = _spells.get(id, {})
@@ -253,45 +253,48 @@ func _spell_checks() -> void:
 	# raising and lowering
 	core = _battle()
 	_cast(core, "p0", "spell.shield", "p1")
-	_check("shield: one ally, defense and magic defense +3", _stat(core.party[1], "defense") == 8 and _stat(core.party[1], "mdef") == 9 and _stat(core.party[0], "defense") == 5 and core.party[0].mp == 48)
+	_check("shield: one ally, defense and magic defense +2 stages (x1.25)", is_equal_approx(_stat(core.party[1], "defense"), 6.25) and is_equal_approx(_stat(core.party[1], "mdef"), 7.5) and _stat(core.party[0], "defense") == 5 and core.party[0].mp == 48)
 	_cast(core, "p1", "spell.protect")
-	_check("protect (+2) over shield (+3): the stronger stays, no adding up", _stat(core.party[1], "defense") == 8 and _stat(core.party[0], "defense") == 7 and _stat(core.party[2], "defense") == 7 and _stat(core.party[0], "mdef") == 6)
+	_check("protect (+1 all) adds to shield's stage: p1 +3 (x1.35), the others +1 (x1.15)", is_equal_approx(_stat(core.party[1], "defense"), 6.75) and is_equal_approx(_stat(core.party[0], "defense"), 5.75) and is_equal_approx(_stat(core.party[2], "defense"), 5.75) and _stat(core.party[0], "mdef") == 6)
+	_cast(core, "p1", "spell.protect")
+	_cast(core, "p1", "spell.protect")
 	events = _cast(core, "p1", "spell.protect")
-	_check("a cast that raises nothing says so (and still costs MP)", events.size() == 1 and events[0].changed == false and core.party[1].mp == 40)
+	_check("a cast that raises nothing says so (all at +3, still costs MP)", events.size() == 1 and events[0].changed == false and events[0].unchanged_ids.size() == 3 and core.party[1].mp == 28)
 	_cast(core, "p0", "spell.shield", "p0")
-	_check("shield over protect: the stronger replaces the weaker", _stat(core.party[0], "defense") == 8)
+	_check("shield on a fully raised ally: defense stays at the +3 cap (x1.35), magic defense takes +2 (x1.25)", is_equal_approx(_stat(core.party[0], "defense"), 6.75) and is_equal_approx(_stat(core.party[0], "mdef"), 7.5))
 	core = _battle()
 	_cast(core, "p0", "spell.foresight")
-	_check("foresight: everyone speed +4 and defense +1", core.party.all(func(p): return _stat(p, "defense") == 6 and _stat(p, "speed") == int(p.speed) + 4) and _stat(core.enemies[0], "speed") == 5)
+	_check("foresight: everyone speed +1 stage (x1.2) and defense +1 stage (x1.15); the foe is untouched", core.party.all(func(p): return is_equal_approx(_stat(p, "defense"), 5.75) and is_equal_approx(_stat(p, "speed"), float(p.speed) * 1.2)) and _stat(core.enemies[0], "speed") == 5)
 	core = _battle({"attack":20})
 	var claw := {"type":"attack","power":20,"element":"physical"}
 	var flame := {"type":"spell","power":20,"element":"fire","mp_cost":0}
 	var base := [_enemy_hit(core, claw), _enemy_hit(core, flame)]
 	events = _cast(core, "p0", "spell.mirage")
-	_check("mirage: targets the foe, attack x0.75, weakens its blows but not its spells", events[0].type == "debuff" and events[0].target_id == "e1" and base == [15, 14] and _enemy_hit(core, claw) == 10 and _enemy_hit(core, flame) == 14)
+	_check("mirage: targets the foe, attack -2 stages (x0.6), weakens its blows but not its spells", events[0].type == "debuff" and events[0].target_id == "e1" and base == [15, 14] and _enemy_hit(core, claw) == 7 and _enemy_hit(core, flame) == 14)
 	_cast(core, "p1", "spell.power_down")
-	_check("power down: magic -8, the attack multiplier from mirage untouched", _stat(core.enemies[0], "magic") == 2.0 and is_equal_approx(_stat(core.enemies[0], "attack"), 0.75) and _enemy_hit(core, claw) == 10)
+	_check("power down: magic -2 stages (x0.6: 10 -> 6), the attack stage from mirage untouched", is_equal_approx(_stat(core.enemies[0], "magic"), 6.0) and is_equal_approx(_stat(core.enemies[0], "attack"), 0.6) and _enemy_hit(core, claw) == 7)
 	_cast(core, "p0", "spell.mirage")
-	_check("mirage again after power down changes nothing", is_equal_approx(_stat(core.enemies[0], "attack"), 0.75))
+	_check("mirage again: attack goes on to -3 (the cap, x0.4)", is_equal_approx(_stat(core.enemies[0], "attack"), 0.4))
 	core = _battle()
 	_cast(core, "p0", "spell.power_up")
-	_check("power up: the caster only, x1.5", is_equal_approx(_stat(core.party[0], "attack"), 1.5) and _stat(core.party[1], "attack") == 1.0 and core.party[0].mp == 48)
+	_check("power up: the caster only, attack +2 stages (x1.4)", is_equal_approx(_stat(core.party[0], "attack"), 1.4) and _stat(core.party[1], "attack") == 1.0 and core.party[0].mp == 48)
 	_cast(core, "p1", "spell.cheer", "p0")
 	_cast(core, "p1", "spell.cheer", "p2")
-	_check("cheer (x1.3) does not add to power up, and raises another ally", is_equal_approx(_stat(core.party[0], "attack"), 1.5) and is_equal_approx(_stat(core.party[2], "attack"), 1.3))
+	_check("cheer (+2) stacks on power up: p0 capped at +3 (x1.6), another ally +2 (x1.4)", is_equal_approx(_stat(core.party[0], "attack"), 1.6) and is_equal_approx(_stat(core.party[2], "attack"), 1.4))
 	_check("attack multiplier leaves attack spells alone (10 - 3 = 7)", _hit(core, "p2", BattleCoreScript.spell_command(_spells["spell.fire_1"])) == 7)
 	core = _battle({"defense":2, "mdef":1})
 	_cast(core, "p0", "spell.soften", "e1")
-	_check("soften: defense never goes below 0", _stat(core.enemies[0], "defense") == 0 and _hit(core, "p0", {"type":"attack","target_id":"e1","power":16}) == 6)
+	_check("soften (-2 stages, x0.75): defense 2 -> 1.5, a blow of 16 still 6", is_equal_approx(_stat(core.enemies[0], "defense"), 1.5) and _hit(core, "p0", {"type":"attack","target_id":"e1","power":16}) == 6)
 	_cast(core, "p2", "spell.armor_break", "e1")
-	_check("resist down: magic defense never below 0 either", _stat(core.enemies[0], "mdef") == 0 and _spell_hit(core, "spell.fire_1") == 10)
+	_check("resist down (-1 stage, x0.85): magic defense 1 -> 0.85, fire 10 - 0 = 10", is_equal_approx(_stat(core.enemies[0], "mdef"), 0.85) and _spell_hit(core, "spell.fire_1") == 10)
 	core = _battle(golem)
 	_cast(core, "p2", "spell.armor_break", "e1")
 	_cast(core, "p0", "spell.soften", "e1")
 	var broken := [_hit(core, "p0", {"type":"attack","target_id":"e1","power":16}), _spell_hit(core, "spell.ice_needle")]
-	_check("resist down lowers magic defense only, weak the defense only (attack 5, ice 14; got %s)" % str(broken), broken == [5, 14] and _stat(core.enemies[0], "defense") == 2 and _stat(core.enemies[0], "mdef") == 0)
-	core.enemies[0].mod_up = {"defense":3.0}
-	_check("raised and lowered are kept apart and both apply (5 + 3 - 3 = 5)", _stat(core.enemies[0], "defense") == 5)
+	_check("resist down lowers magic defense only, weak the defense only (attack 5, ice 12; got %s)" % str(broken), broken == [5, 12] and is_equal_approx(_stat(core.enemies[0], "defense"), 3.75) and is_equal_approx(_stat(core.enemies[0], "mdef"), 2.55))
+	var raise := []
+	core._apply_mods(core.enemies[0], [core.enemies[0]], {"element":"buff", "mods":{"defense":1}}, "ally", raise)
+	_check("raised and lowered share one counter: defense -2 +1 = -1 (x0.85 = 4.25)", is_equal_approx(_stat(core.enemies[0], "defense"), 4.25))
 	core = _battle({"speed":11})
 	var first: Array = core.turn_order.duplicate()
 	_cast(core, "p0", "spell.slow", "e1")
@@ -342,11 +345,11 @@ func _boost_checks() -> void:
 	var before := _spell_hit(core, "spell.fire_1")
 	var events := _cast(core, "p1", "spell.boost", "p0")
 	var after := _spell_hit(core, "spell.fire_1")
-	_check("boost: one ally's magic 14 -> 22", events[0].type == "buff" and events[0].stats == ["magic"] and _stat(core.party[0], "magic") == 22 and _stat(core.party[1], "magic") == 14 and core.party[1].mp == 48)
-	_check("boost raises spell damage (fire %d -> %d, want 7 -> 13)" % [before, after], [before, after] == [7, 13])
+	_check("boost: one ally's magic 14 -> 19.6 (+2 stages, x1.4)", events[0].type == "buff" and events[0].stats == ["magic"] and is_equal_approx(_stat(core.party[0], "magic"), 19.6) and _stat(core.party[1], "magic") == 14 and core.party[1].mp == 48)
+	_check("boost raises spell damage (fire %d -> %d, want 7 -> 11: magic 19.6 is read as 19)" % [before, after], [before, after] == [7, 11])
 	_check("boost leaves plain attacks and the stored magic alone", _hit(core, "p0", {"type":"attack","target_id":"e1","power":16}) == 4 and core.party[0].magic == 14)
 	_cast(core, "p1", "spell.multi_boost")
-	_check("multi boost: everyone +4, the stronger +8 stays", _stat(core.party[0], "magic") == 22 and _stat(core.party[1], "magic") == 18 and _stat(core.party[2], "magic") == 18)
+	_check("multi boost: everyone +1 stage; the stronger goes on to +3 (x1.6 = 22.4), the others x1.2 = 16.8", is_equal_approx(_stat(core.party[0], "magic"), 22.4) and is_equal_approx(_stat(core.party[1], "magic"), 16.8) and is_equal_approx(_stat(core.party[2], "magic"), 16.8))
 	var low := 999; var high := 0
 	core.party[0].mp = 5000
 	for i in 600:
@@ -360,7 +363,7 @@ func _boost_checks() -> void:
 	core = _battle()
 	core.party[0].erase("magic") # a save from before slice 3.22: magic follows from the level
 	_cast(core, "p1", "spell.boost", "p0")
-	_check("boost on a member without a magic field adds to the level value", _stat(core.party[0], "magic") == 22)
+	_check("boost on a member without a magic field: level value 14, +2 stages (x1.4 = 19.6)", is_equal_approx(_stat(core.party[0], "magic"), 19.6))
 
 func _thunder_checks() -> void:
 	var command: Dictionary = BattleCoreScript.spell_command(_spells["spell.thunder"])

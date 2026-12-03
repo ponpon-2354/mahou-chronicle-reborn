@@ -41,9 +41,9 @@ func _enemy_hit(core, command: Dictionary) -> int:
 	return 100 - int(core.party[0].hp)
 
 func _run() -> void:
-	_check("data: power_down is magic -8, MP 5, single target", int(_spells["spell.power_down"].mp_cost) == 5 and _spells["spell.power_down"].target == "single" and _spells["spell.power_down"].mods.size() == 1 and float(_spells["spell.power_down"].mods.magic) == -8.0)
+	_check("data: power_down is magic -2 stages, MP 5, single target", int(_spells["spell.power_down"].mp_cost) == 5 and _spells["spell.power_down"].target == "single" and _spells["spell.power_down"].mods.size() == 1 and float(_spells["spell.power_down"].mods.magic) == -2.0)
 	var texts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text/ja.json"))
-	_check("data: description says magic", texts["spell.power_down.description"] == "敵ひとりの魔力を大きく下げる。")
+	_check("data: description says magic", texts["spell.power_down.description"] == "敵ひとりの魔力を2段階下げる。")
 
 	var claw := {"type":"attack","power":20,"element":"physical"}
 	var flame := {"type":"spell","power":20,"element":"fire","mp_cost":0,"magic_coef":0.7,"magic_base":10}
@@ -51,12 +51,13 @@ func _run() -> void:
 	var core = _battle()
 	_check("baseline: claw 15, flame 23", _enemy_hit(core, claw) == 15 and _enemy_hit(core, flame) == 23)
 	_cast(core, "p0", "spell.power_down")
-	_check("power down: enemy magic 24 -> 16", BattleCoreScript.stat_of(core.enemies[0], "magic") == 16.0)
-	# magic 16: flame = 20 + floor((16-10)*0.7) - 6 = 18; claw unchanged.
-	_check("power down: flame drops to 18, claw stays 15", _enemy_hit(core, flame) == 18 and _enemy_hit(core, claw) == 15)
+	_check("power down: enemy magic 24 -> 14.4 (-2 stages, x0.6)", is_equal_approx(BattleCoreScript.stat_of(core.enemies[0], "magic"), 14.4))
+	# magic 14.4 is read as 14: flame = 20 + floor((14-10)*0.7) - 6 = 16; claw unchanged.
+	_check("power down: flame drops to 16, claw stays 15", _enemy_hit(core, flame) == 16 and _enemy_hit(core, claw) == 15)
 	_check("power down: attack multiplier untouched", is_equal_approx(BattleCoreScript.stat_of(core.enemies[0], "attack"), 1.0))
 
 	core = _battle()
 	_cast(core, "p0", "spell.mirage")
-	_check("mirage: claw drops to 10, flame stays 23", _enemy_hit(core, claw) == 10 and _enemy_hit(core, flame) == 23)
+	# attack -2 stages (x0.6): claw = roundi(20 * 0.6) - 5 = 7
+	_check("mirage: claw drops to 7 (attack x0.6), flame stays 23", _enemy_hit(core, claw) == 7 and _enemy_hit(core, flame) == 23)
 	_check("mirage: enemy magic untouched", BattleCoreScript.stat_of(core.enemies[0], "magic") == 24.0)
