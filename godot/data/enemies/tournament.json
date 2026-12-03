@@ -18,6 +18,7 @@
     "draft": false,
     "placeholder": false,
     "smart": true,
+    "ai": "attack_only",
     "spells": [
       "spell.fire_1",
       "spell.ice_needle"
@@ -42,6 +43,7 @@
     "draft": false,
     "placeholder": false,
     "smart": true,
+    "ai": "debuff",
     "spells": [
       "spell.fire_1",
       "spell.aqua"
@@ -64,6 +66,7 @@
     "draft": false,
     "placeholder": false,
     "smart": true,
+    "ai": "smart",
     "member": 1,
     "hp_bonus": -8,
     "mdef": 6,
@@ -86,6 +89,7 @@
     "draft": false,
     "placeholder": false,
     "smart": true,
+    "ai": "smart",
     "member": 2,
     "hp_bonus": 0,
     "mdef": 6,
@@ -110,6 +114,13 @@
     "draft": false,
     "placeholder": false,
     "smart": true,
+    "ai": "smart",
+    "items": [
+      {
+        "heal": 25,
+        "count": 2
+      }
+    ],
     "spells": [
       "spell.fire_2",
       "spell.aqua",
@@ -136,6 +147,7 @@
     "draft": false,
     "placeholder": false,
     "smart": true,
+    "ai": "smart",
     "spells": [
       "spell.fire_2",
       "spell.aqua",
@@ -162,6 +174,13 @@
     "draft": false,
     "placeholder": false,
     "smart": true,
+    "ai": "smart",
+    "items": [
+      {
+        "heal": 25,
+        "count": 2
+      }
+    ],
     "spells": [
       "spell.fire",
       "spell.aqua",

@@ -1112,7 +1112,9 @@ func _play_next_battle_event() -> void:
 			var action="じゅもん" if event.get("action","")=="spell" else "こうげき"
 			if str(event.get("move",""))!="": action=str(event.move)
 			line="%sの %s！ %sに %dの ダメージ！！" % [actor.get("name",""),action,target.get("name",""),event.amount]
-		"heal": line="%sは %sを かいふくした！" % [actor.get("name",""),target.get("name","")]
+		"heal":
+			line="%sは %sを かいふくした！" % [actor.get("name",""),target.get("name","")]
+			if event.get("action","")=="item" and actor.get("is_enemy",false): line=DataDB.text("battle.enemy_item") % actor.get("name","")
 		"restore_mp": line="%sは %sの MPを かいふくした！" % [actor.get("name",""),target.get("name","")]
 		"defend": line="%sは みを まもっている。" % actor.get("name","")
 		"buff", "debuff":

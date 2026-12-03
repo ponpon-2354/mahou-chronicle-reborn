@@ -56,6 +56,9 @@ static func member_copy(record: Dictionary, source: Dictionary) -> Dictionary:
 		actor[stat] = base + int(bonus[stat])
 	actor["traits"] = record.get("traits", [])
 	actor["smart"] = true
+	# Slice 3.58d1: how it fights and what it carries come from the record, not from the party member.
+	actor["ai"] = str(record.get("ai", "smart"))
+	actor["items"] = record.get("items", []).duplicate(true)
 	actor["spells"] = actor.get("spells", [])
 	return actor
 
@@ -205,8 +208,14 @@ func enemy_command(actor: Dictionary) -> Dictionary:
 	if targets.is_empty():
 		return {"type": "attack"}
 	var target_id = str(targets[rng.randi_range(0, targets.size() - 1)].id)
-	if bool(actor.get("smart", false)):
-		var chosen := _smart_command(actor)
+	# Slice 3.58d1: `ai` is how a tournament opponent fights ("attack_only", "debuff", "smart"); `items` comes on top.
+	var ai := str(actor.get("ai", "smart" if bool(actor.get("smart", false)) else ""))
+	if ai == "attack_only":
+		return {"type": "attack", "target_id": target_id, "power": _roll(actor, "attack", "attack_max"), "element": "physical"}
+	if ai != "":
+		var item := _item_command(actor)
+		if not item.is_empty(): return item
+		var chosen := _smart_command(actor, ["debuff", "damage"] if ai == "debuff" else ["heal", "buff", "debuff", "damage"])
 		if not chosen.is_empty(): return chosen
 		return {"type": "attack", "target_id": target_id, "power": _roll(actor, "attack", "attack_max"), "element": "physical"}
 	var spells: Array = actor.get("spells", [])
@@ -236,8 +245,18 @@ static func smart_category(spell: Dictionary) -> String:
 	if element == "debuff": return "debuff"
 	return "damage"
 
-func _smart_command(actor: Dictionary) -> Dictionary:
-	for category in ["heal", "buff", "debuff", "damage"]:
+# Slice 3.58d1: a healing item ({heal, count} in `items`) once HP is half or less; each use takes one from the count.
+const ITEM_HEAL_BELOW := 0.5
+func _item_command(actor: Dictionary) -> Dictionary:
+	if float(actor.hp) / maxf(1.0, float(actor.get("max_hp", 1))) > ITEM_HEAL_BELOW: return {}
+	for item in actor.get("items", []):
+		if int(item.get("count", 0)) <= 0: continue
+		item["count"] = int(item.count) - 1
+		return {"type": "item", "target_id": str(actor.id), "power": int(item.heal), "element": "heal"}
+	return {}
+
+func _smart_command(actor: Dictionary, categories: Array) -> Dictionary:
+	for category in categories:
 		for spell in actor.get("book", []):
 			if smart_category(spell) != category or int(actor.get("mp", 0)) < int(spell.get("mp_cost", 0)): continue
 			var target_id := _smart_target(actor, spell, category)

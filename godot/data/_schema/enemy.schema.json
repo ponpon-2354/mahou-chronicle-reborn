@@ -96,6 +96,22 @@
     "smart": {
       "type": "boolean"
     },
+    "ai": {
+      "type": "string",
+      "enum": ["attack_only", "debuff", "smart"]
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "heal": {"type": "number", "minimum": 1},
+          "count": {"type": "number", "minimum": 0}
+        },
+        "required": ["heal", "count"]
+      }
+    },
     "member": {
       "type": "integer",
       "minimum": 1
