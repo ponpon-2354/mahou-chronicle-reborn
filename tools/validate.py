@@ -217,7 +217,9 @@ for rec in by_id.values():
 EVENT_START = {'opening': 'hall_main', 'tour': 'hall_main', 'm1_meet_dorm': 'd1_2m', 'lesson': 'cls_01', 'practical_brief': 'cls_01', 'exam_brief': 'cls_01',
                'assembly': 'hall_main', 'free_start': 'cls_01',
                'report': 'cls_01', 'forest_return': 'forest', 'cave_done': 'cave_b3', 'cave_return': 'out_front', 'exam': 'forest_heart', 'sleep': 'd1_203',
-               'departure': 'out_port'}
+               'departure': 'out_port',
+               'tournament_round1': 'arena', 'tournament_round2': 'arena', 'tournament_round3': 'arena',
+               'tournament_round4': 'arena', 'tournament_round5': 'arena', 'tournament_round6': 'arena'}
 for path in sorted((DATA/'triggers').glob('*.json')):
     for t in load(path) or []: EVENT_START[t['event']] = t['area']
 def walk_event(name, ops, area):

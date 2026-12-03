@@ -28,6 +28,47 @@
     },
     "then": [
       {
+        "op": "together"
+      },
+      {
+        "op": "gather",
+        "hero": [
+          14,
+          8
+        ],
+        "party": [
+          [
+            13,
+            8
+          ],
+          [
+            15,
+            8
+          ]
+        ],
+        "face": "down"
+      },
+      {
+        "op": "say",
+        "speaker": "{m1}",
+        "text_key": "tournament.after_final.1"
+      },
+      {
+        "op": "say",
+        "speaker": "{m2}",
+        "text_key": "tournament.after_final.2"
+      },
+      {
+        "op": "say",
+        "speaker": "{m1}",
+        "text_key": "tournament.after_final.3"
+      },
+      {
+        "op": "say",
+        "speaker": "{m2}",
+        "text_key": "tournament.after_final.4"
+      },
+      {
         "op": "say",
         "speaker": "",
         "text_key": "tournament.eliminated"
@@ -84,6 +125,47 @@
         "op": "say",
         "speaker": "",
         "text_key": "tournament.prize"
+      },
+      {
+        "op": "together"
+      },
+      {
+        "op": "gather",
+        "hero": [
+          14,
+          8
+        ],
+        "party": [
+          [
+            13,
+            8
+          ],
+          [
+            15,
+            8
+          ]
+        ],
+        "face": "up"
+      },
+      {
+        "op": "say",
+        "speaker": "{m1}",
+        "text_key": "tournament.after_champion.1"
+      },
+      {
+        "op": "say",
+        "speaker": "{m2}",
+        "text_key": "tournament.after_champion.2"
+      },
+      {
+        "op": "say",
+        "speaker": "{m1}",
+        "text_key": "tournament.after_champion.3"
+      },
+      {
+        "op": "say",
+        "speaker": "{m2}",
+        "text_key": "tournament.after_champion.4"
       }
     ]
   }
