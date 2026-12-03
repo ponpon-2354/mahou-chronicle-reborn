@@ -61,8 +61,8 @@ func _run() -> void:
 			got.append(Core.stat_of(base.merged({"stages": {stat: stage}}), stat))
 		_check("rates of %s: %s" % [stat, got], range(7).all(func(i): return is_equal_approx(got[i], float(expected[stat][i]))))
 
-	# the guard command reads magic defense through the stage
-	_cast(core, "shield", [b])
+	# the guard command reads magic defense through the stage (barrier raises magic defense by 2)
+	_cast(core, "barrier", [b])
 	core._resolve_action(b, {"type": "defend"}, [])
 	_check("guard uses the staged mdef: 0.30 + 25 * 0.02, capped", is_equal_approx(b.guard_rate, 0.75))
 	b.stages = {"mdef": -3}
