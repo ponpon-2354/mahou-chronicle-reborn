@@ -19,17 +19,16 @@ func _run() -> void:
 
 	await _cast355("student.0", "spell.soften", str(core.enemies[0].id))
 	await _cast355("student.0", "spell.boost", "student.1")
-	_check("weak and boost: only the two targets %s" % [_shown()], _shown() == [[], ["magic+8"], [], ["defense-3"], []])
+	_check("weak and boost: only the two targets %s" % [_shown()], _shown() == [[], ["magic+2"], [], ["defense-2"], []])
 	await _shot("boost_weak")
 
-	# Everything at once, set by hand: the widest rows, and two effects on one stat added up.
-	core.party[0].mod_up = {"attack": 1.3, "defense": 3, "mdef": 3, "speed": 4, "magic": 2}
-	core.party[2].mod_up = {"defense": 2}
-	core.party[2].mod_down = {"defense": -3, "attack": 0.7}
-	core.enemies[1].mod_down = {"attack": 0.7, "defense": -3, "mdef": -3, "speed": -4, "magic": -2}
+	# Everything at once, set by hand: the widest rows, and a stage of 0 shows nothing.
+	core.party[0].stages = {"attack": 1, "defense": 3, "mdef": 3, "speed": 2, "magic": 2}
+	core.party[2].stages = {"attack": -2, "defense": -1, "magic": 0}
+	core.enemies[1].stages = {"attack": -2, "defense": -3, "mdef": -3, "speed": -2, "magic": -1}
 	main._refresh_status_icons()
-	_check("all five, and one stat netted %s" % [_shown()], _shown() == [["attack+30%", "defense+3", "mdef+3", "speed+4", "magic+2"],
-		["magic+8"], ["attack-30%", "defense-1"], ["defense-3"], ["attack-30%", "defense-3", "mdef-3", "speed-4", "magic-2"]])
+	_check("all five as stages, none for stage 0 %s" % [_shown()], _shown() == [["attack+1", "defense+3", "mdef+3", "speed+2", "magic+2"],
+		["magic+2"], ["attack-2", "defense-1"], ["defense-2"], ["attack-2", "defense-3", "mdef-3", "speed-2", "magic-1"]])
 	await _wait(0.5)
 	_check("five icons fit in the status window %s" % [_panel(0).size], _panel(0).size.x <= main.BATTLE_STATUS_RECT_SIZE.x and _panel(0).size.y > height)
 	await _shot("all_stats")
@@ -59,8 +58,8 @@ func _run() -> void:
 	await _wait(1.0)
 	_check("next battle: no icons %s" % [_shown()], _shown() == [[], [], [], []])
 	# One enemy alone, a big one: its icons are in one line.
-	main.battle_core.enemies[0].mod_down = {"attack": 0.7, "defense": -3, "mdef": -3, "speed": -4}
-	main.battle_core.party[0].mod_up = {"defense": 3}
+	main.battle_core.enemies[0].stages = {"attack": -2, "defense": -3, "mdef": -3, "speed": -2}
+	main.battle_core.party[0].stages = {"defense": 2}
 	main._refresh_status_icons()
 	await _wait(0.5)
 	_check("one enemy: one line", main.battle_enemy_icons[0].columns == 4)

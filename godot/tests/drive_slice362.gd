@@ -6,8 +6,8 @@ extends SceneTree
 var failures := 0
 var main: Node
 
-const DEBUFF := {"element": "debuff", "mods": {"attack": 0.5}, "spell_id": "test.drive_debuff"}
-const BUFF := {"element": "buff", "mods": {"defense": 2}, "spell_id": "test.drive_buff"}
+const DEBUFF := {"element": "debuff", "mods": {"attack": -3}, "spell_id": "test.drive_debuff"}
+const BUFF := {"element": "buff", "mods": {"defense": 3}, "spell_id": "test.drive_buff"}
 
 func _initialize() -> void:
 	_run()
@@ -106,6 +106,13 @@ func _run() -> void:
 	var where: float = _pops(["無効"]).back().position.x
 	var limit_node: Control = main._battle_actor_node(str(ally.id))
 	_check("several targets: that 無効 is over the one at the limit (%.1f)" % where, absf(where - (limit_node.position.x + limit_node.size.x / 2.0 - 22.0)) < 1.0)
+
+	# Slice 3.66: short of the limit still counts as a change (+2 then +2 stops at +3), the third cast does nothing.
+	var step := {"element": "buff", "mods": {"magic": 2}, "spell_id": "test.drive_buff"}
+	var shown: Array = []
+	for _i in range(3): shown.append(_show(_cast(step, "ally", ally_targets)))
+	_check("stages: ▲, ▲ (clamped), then 無効 (%s)" % [shown], shown.map(func(s): return [s.mod, s.no_effect]) == [[1, 0], [1, 0], [0, 1]])
+	_check("stages: stopped at +3", main.battle_core.stage_of(ally, "magic") == 3)
 
 	print("SLICE362 DONE failures=%d" % failures)
 	quit(1 if failures > 0 else 0)

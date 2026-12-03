@@ -3,7 +3,7 @@
 - [ ] 変更前の基準値（sim_golem / sim_slice347）
 - [x] BattleCore 段階制（test_slice366 16項目 PASS、validate 0 error）
 - [x] 呪文データ・スキーマ（mods＝段階数、対象10種を点検済み）・説明文（段階表記）
-- [ ] 表示（アイコン）
+- [x] 表示（アイコン＝段階数。無効表示は drive_slice362、アイコンは drive_slice355 で失敗0。validate 0 error）
 - [ ] テスト更新・新規 drive/test
 - [ ] 変更後シミュレーション・報告書・BUILD_ID・validate
 
@@ -23,3 +23,7 @@
 - シールドの説明文は実際の効果に合わせ「防御と魔法防御を2段階上げる」。
 - パワーアップ・エールの説明文は対象一覧外のため未変更（段階表記ではない）。
 - tests/test_slice356.gd:46 は旧説明文との完全一致を見ているので FAIL する見込み（テスト更新で直す。今回は未実行）。
+
+## 分割3本目（表示）
+- `_status_icons_of` は `Battle.stage_of` を読み、数字は段階数（段階0はアイコンなし）。「無効」の処理は変更不要だった。
+- drive_slice355 / drive_slice362 は段階制に更新済み（上の「未対応」一覧のうち main.gd とこの2本は対応済み）。

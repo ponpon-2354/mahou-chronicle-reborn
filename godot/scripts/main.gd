@@ -1370,7 +1370,7 @@ func _add_battle_display(enemies: Array) -> void:
 	battle_message_label=Label.new(); battle_message_label.add_theme_font_size_override("font_size",12); battle_message_label.add_theme_color_override("font_color",Color.WHITE); battle_message_label.autowrap_mode=TextServer.AUTOWRAP_ARBITRARY; battle_message_label.clip_text=true; battle_message_label.custom_minimum_size=Vector2(440,34); battle_message_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; battle_log_panel.add_child(battle_message_label)
 	_refresh_status_icons()
 
-# Slice 3.55: the stat changes of everyone, one icon a stat, from the rules' own mod_up / mod_down.
+# Slice 3.55: the stat changes of everyone, one icon a stat, from the rules' own stage counters.
 func _refresh_status_icons() -> void:
 	_clear_status_icons()
 	for i in range(mini(battle_core.party.size(),battle_party_icons.size())):
@@ -1403,15 +1403,9 @@ func _fit_status_window(row: Control) -> void:
 
 func _status_icons_of(actor: Dictionary) -> Array:
 	var out: Array=[]
-	var up: Dictionary=actor.get("mod_up",{})
-	var down: Dictionary=actor.get("mod_down",{})
-	for stat in BATTLE_STAT_NAMES:
-		if stat=="attack": # a multiplier (see Battle.stat_of); the others are added up
-			var rate:=Battle.stat_of(actor,stat)
-			if not is_equal_approx(rate,1.0): out.append(StatusIcon.new(stat,rate>1.0,"%d%%" % roundi(absf(rate-1.0)*100.0)))
-		else:
-			var change:=roundi(float(up.get(stat,0.0))+float(down.get(stat,0.0)))
-			if change!=0: out.append(StatusIcon.new(stat,change>0,str(absi(change))))
+	for stat in BATTLE_STAT_NAMES: # slice 3.66: the number is the stage; a stage of 0 has no icon
+		var stage:=Battle.stage_of(actor,stat)
+		if stage!=0: out.append(StatusIcon.new(stat,stage>0,str(absi(stage))))
 	return out
 
 # Status windows are shorter than the command windows, so they get tighter margins.
