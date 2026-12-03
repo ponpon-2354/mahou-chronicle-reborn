@@ -1,6 +1,6 @@
 extends "res://tests/drive_slice323d.gd"
-# Slice 3.41: the way back from the golem. The great wolf leaves the three at 1 HP, nobody can run away, the
-# vice-principal steps in and ends it with Hellfire, everyone is restored and the forest is quiet from then on.
+# Slice 3.41: the way back from the golem. The great wolf leaves the three at 1 HP, Gareth heals them and casts Fira
+# (slice 3.67), nobody can run away, the vice-principal steps in and ends it with Hellfire, everyone is restored and the forest is quiet from then on.
 #   xvfb-run godot --path godot res://tests/drive_slice341.tscn [-- --shots=/some/existing/dir]
 
 const PASSED := {"ch01.exam_announced": true, "ch01.exam.passed": true, "ch01.lesson2_done": true}
@@ -22,6 +22,7 @@ func _run() -> void:
 	Engine.time_scale = 3.0
 	_rules()
 	_texts()
+	_fira_never_kills()
 	await _story()
 	await _edges()
 	print("Slice 3.41 drive done: ", failures, " failure(s)")
@@ -38,6 +39,17 @@ func _rules() -> void:
 	var record := DataDB.get_record("spell.hellfire")
 	var others := ["spell.hellfire"].filter(func(id): return main.Electives.SPELLS.has(id))
 	_check("hellfire is a fire spell nobody can take as a class", record.element == "fire" and others.is_empty())
+
+# Slice 3.67: even a wolf on its last HP survives Gareth's Fira.
+func _fira_never_kills() -> void:
+	var core = main.Battle.new()
+	core.setup([{"id": "a", "hp": 30, "max_hp": 30, "mp": 9, "speed": 1}], [{"id": "e", "hp": 1, "max_hp": 999, "is_enemy": true, "speed": 1}], 1, {"type": "rescue", "no_escape": true})
+	core.add_guest(main.RescueBattle.GARETH)
+	var before = main.battle_core
+	main.battle_core = core
+	var events: Array = main.rescue._cast_fira()
+	main.battle_core = before
+	_check("Fira never beats the wolf", events.size() == 1 and events[0].type == "damage" and int(core.enemies[0].hp) == 1)
 
 # Every new or retold line fits in two lines of the talk window, and the retold ones only show once the flag is set.
 func _texts() -> void:
@@ -101,12 +113,21 @@ func _story() -> void:
 	var art: TextureRect = main.battle_enemy_nodes[0]
 	_check("it is boss sized %s" % art.size, art.size.x >= 80 and art.size.x <= 128)
 	await _wait(0.4); await _shot("1_appear")
-	if not await _tap_until(func(): return _command("にげる") != null, "the command window"): return
+	if not await _tap_until(func(): return not core.guests.is_empty(), "Gareth"): return
 	_check("all three are left with 1 HP %s" % [GameState.data.party.map(func(p): return p.hp)], core.party.size() == 3 and core.party.all(func(p): return p.hp == 1) and GameState.data.party.all(func(p): return p.hp == 1))
+	_check("Gareth joins first, as a guest", core.guests.size() == 1 and core.guests[0].name == "ガレス" and main.battle_stage.has_node("GuestGareth"))
+	var wolf_hp := int(core.enemies[0].hp)
+	await _wait(0.6); await _shot("2_gareth")
+	if not await _tap_until(func(): return core.party.all(func(p): return p.hp > 1), "Heal Circle"): return
+	_check("Heal Circle heals the three before the wolf is burned %s" % [core.party.map(func(p): return p.hp)], int(core.enemies[0].hp) == wolf_hp and GameState.data.party.all(func(p): return p.hp > 1))
+	await _wait(0.3); await _shot("2_heal_circle")
+	if not await _tap_until(func(): return int(core.enemies[0].hp) < wolf_hp, "Fira"): return
+	_check("Fira hurts the wolf but does not beat it (%d)" % core.enemies[0].hp, int(core.enemies[0].hp) > 0 and _command("こうげき") == null)
+	if not await _tap_until(func(): return _command("にげる") != null, "the command window"): return
 	_check("にげる cannot be chosen", _command("にげる").disabled)
 	main._battle_action("flee")
 	_check("and asking for it anyway does nothing", not main.battle_fled and main.battle_round_events.is_empty())
-	await _shot("2_crushed")
+	await _shot("2_commands")
 	# one command each: attack, defend, attack
 	var ids: Array = []
 	for command in ["こうげき", "ぼうぎょ", "こうげき"]:
@@ -117,8 +138,8 @@ func _story() -> void:
 	_check("each of the three has one command %s" % [ids], ids == core.party.map(func(p): return p.id))
 	for i in range(100):
 		await _wait(0.1)
-		if not core.guests.is_empty(): break
-	_check("Elena joins as a guest, outside the party", core.guests.size() == 1 and core.guests[0].name == "エレナ" and core.party.size() == 3 and main.battle_stage.has_node("GuestElena"))
+		if core.guests.size() > 1: break
+	_check("Elena joins as a guest, outside the party", core.guests.size() == 2 and core.guests[1].name == "エレナ" and core.party.size() == 3 and main.battle_stage.has_node("GuestElena"))
 	_check("no command window while she acts", _commands().filter(func(b): return b.text == "にげる").is_empty())
 	await _wait(0.6); await _shot("3_elena")
 	if not await _tap_until(func(): return main.battle_stage.has_node("SpellFx") and main.battle_stage.get_node("SpellFx").kind == "hellfire", "the cast"): return
@@ -136,7 +157,7 @@ func _story() -> void:
 	_check("everyone is restored", GameState.data.party.all(func(p): return p.hp == p.max_hp and p.mp == p.max_mp))
 	var saved = SaveManager.core.load_game("save_auto")
 	_check("the flag is set and autosaved", GameState.data.flags.get("ch01.forest_resolved", false) and saved != null and saved.flags.get("ch01.forest_resolved", false))
-	var want := ["！　なんだ、あの魔物は", "つ、強すぎる", "3人を 薙ぎ払った", "下がりなさい", "ヘルファイア！", "怪我はない", "底知れない力"]
+	var want := ["！　なんだ、あの魔物は", "つ、強すぎる", "3人を 薙ぎ払った", "下がっていろ", "こいつは俺たち", "よく持ちこたえました", "下がりなさい", "ヘルファイア！", "怪我はない", "底知れない力"]
 	var order: Array = want.map(func(w): return range(lines.size()).filter(func(i): return lines[i].contains(w)).front())
 	var sorted: Array = order.duplicate()
 	_check("the lines come in order %s" % [order], not order.has(null) and (func(): sorted.sort(); return sorted == order).call())

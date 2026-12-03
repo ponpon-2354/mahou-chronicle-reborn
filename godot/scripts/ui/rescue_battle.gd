@@ -3,9 +3,14 @@ extends Node
 # own order, so it cannot be lost: the great wolf strikes first (everyone is left with 1 HP), the party has one
 # command each (no running away), then the vice-principal steps in and ends it with Hellfire. The wolf is never
 # asked for a turn of its own (main._request_battle_turn hands every turn to next_turn()).
+# Slice 3.67: before those commands Gareth, an older student on patrol, steps in with Heal Circle and then Fira,
+# which never beats the wolf. He is scripted and stays until the end.
 const Battle = preload("res://scripts/core/battle_core.gd")
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const ELENA_WALK = preload("res://assets/sprites/sfc/npc_elena_walk_sfc.png")
+const GARETH_WALK = preload("res://assets/sprites/sfc/npc_student_m2_walk_sfc.png")
+const GARETH := {"id": "guest.gareth", "name": "ガレス", "level": 14, "hp": 120, "mp": 60, "magic": 40, "defense": 20, "speed": 60, "spells": ["spell.heal_circle", "spell.fire_2"]}
+const GARETH_FEET := Vector2(330, 176) # in front of the party, right of the wolf
 const ELENA := {"id": "guest.elena", "name": "エレナ", "level": 60, "hp": 999, "mp": 999, "magic": 99, "defense": 99, "speed": 99, "spells": ["spell.hellfire"]}
 const HELLFIRE_SECONDS := 2.6
 const ELENA_FEET := Vector2(150, 176) # in front of the party, left of the wolf
@@ -16,6 +21,7 @@ var main: Node
 var active := false
 var turns: Array[String] = [] # the party members who still have their command
 var elena_node: TextureRect
+var gareth_node: TextureRect
 
 func begin() -> void:
 	active = true
@@ -47,8 +53,61 @@ func begin() -> void:
 	if _gone(stage, token): return
 	await _say("", "rescue.crushed")
 	if _gone(stage, token): return
+	await _gareth_turn(stage, token)
+	if _gone(stage, token): return
 	for member in core.party: turns.append(str(member.id))
 	next_turn()
+
+func _gareth_turn(stage: Control, token: int) -> void:
+	var core = main.battle_core
+	core.add_guest(GARETH)
+	gareth_node = _add_guest_sprite(stage, "GuestGareth", GARETH_WALK, GARETH_FEET, 190.0)
+	await _wait(0.6)
+	if _gone(stage, token): return
+	await _say("ガレス", "rescue.gareth_in")
+	if _gone(stage, token): return
+	main._battle_message("ガレスの ヒールサークル！")
+	var hand := gareth_node.position + Vector2(gareth_node.size.x / 2.0, 20.0)
+	for event in _cast_heal_circle():
+		var node: Control = main._battle_actor_node(str(event.target_id))
+		main._battle_cast_fx(SpellFx.cast_of("spell.heal_circle"), hand, node.position + node.size / 2.0)
+		main._show_blow(event, "3人の 傷が いえていく！")
+	_keep()
+	await _wait(1.6)
+	if _gone(stage, token): return
+	var wolf: Dictionary = core.enemies[0]
+	var wolf_node: Control = main.battle_enemy_nodes[0]
+	var held := int(wolf.hp)
+	var events: Array = _cast_fira()
+	main.battle_held_hp[str(wolf.id)] = held # until the fire lands
+	main._battle_message("ガレスの ファイラ！")
+	main._battle_cast_fx(SpellFx.cast_of("spell.fire_2"), hand, wolf_node.position + wolf_node.size / 2.0)
+	await _wait(main.BATTLE_FIREBALL_SECONDS * SpellFx.IMPACT)
+	if _gone(stage, token): return
+	main._battle_hit_feel(SpellFx.hit_se_of("spell.fire_2"))
+	for event in events:
+		main._show_blow(event, "ガレスの ファイラ！ %sに %dの ダメージ！！" % [wolf.name, event.amount])
+	await _wait(1.4)
+	if _gone(stage, token): return
+	await _say("ガレス", "rescue.gareth_after")
+
+# Gareth's two actions, by the ordinary rules. Only the party's share of the circle is returned.
+func _cast_heal_circle() -> Array:
+	var ids: Array = main.battle_core.party.map(func(p): return str(p.id))
+	var events: Array = main.battle_core.act(GARETH.id, Battle.spell_command(DataDB.get_record("spell.heal_circle")))
+	return events.filter(func(e): return e.type == "heal" and ids.has(str(e.target_id)))
+
+# The wolf is out of reach of defeat while the fire is worked out: the finishing blow is always Elena's.
+func _cast_fira() -> Array:
+	var wolf: Dictionary = main.battle_core.enemies[0]
+	var held := int(wolf.hp)
+	var command := Battle.spell_command(DataDB.get_record("spell.fire_2"))
+	command.target_id = str(wolf.id)
+	wolf.hp = 999999
+	var events: Array = main.battle_core.act(GARETH.id, command).filter(func(e): return e.type == "damage")
+	var taken := 999999 - int(wolf.hp)
+	wolf.hp = maxi(1, held - taken)
+	return events
 
 func next_turn() -> void:
 	if turns.is_empty():
@@ -67,9 +126,10 @@ func _arrival() -> void:
 	main._clear_battle_menu()
 	for marker in main.battle_markers: marker.visible = false
 	core.add_guest(ELENA)
-	_add_elena(stage)
+	elena_node = _add_guest_sprite(stage, "GuestElena", ELENA_WALK, ELENA_FEET, -190.0)
 	await _wait(0.6)
 	if _gone(stage, token): return
+	await _say("エレナ", "rescue.elena_gareth")
 	await _say("エレナ", "rescue.elena_in")
 	await _say("エレナ", "rescue.elena_cast")
 	if _gone(stage, token): return
@@ -103,26 +163,31 @@ func _cast_hellfire() -> Array:
 # The route test has no screen: the same rules in one go.
 func resolve_at_once() -> void:
 	main.battle_core.crush_party(str(main.battle_core.enemies[0].id))
+	main.battle_core.add_guest(GARETH)
+	_cast_heal_circle()
+	_cast_fira()
 	main.battle_core.add_guest(ELENA)
 	_cast_hellfire()
 	_keep()
 	if int(main.battle_core.enemies[0].hp) > 0: main.route_failures += 1
 
-func _add_elena(stage: Control) -> void:
+# A guest seen from behind, sliding in from `from_x` pixels to the side.
+func _add_guest_sprite(stage: Control, node_name: String, sheet: Texture2D, feet: Vector2, from_x: float) -> TextureRect:
 	var back := AtlasTexture.new()
-	back.atlas = ELENA_WALK
+	back.atlas = sheet
 	back.region = Rect2(24, 3 * 36, 24, 36) # standing, seen from behind
-	elena_node = TextureRect.new()
-	elena_node.name = "GuestElena"
-	elena_node.texture = back
-	elena_node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	elena_node.size = Vector2(48, 72)
-	elena_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	elena_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var goal := ELENA_FEET - Vector2(24, 72)
-	elena_node.position = goal + Vector2(-190, 0)
-	stage.add_child(elena_node)
-	elena_node.create_tween().tween_property(elena_node, "position", goal, 0.45)
+	var node := TextureRect.new()
+	node.name = node_name
+	node.texture = back
+	node.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	node.size = Vector2(48, 72)
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var goal := feet - Vector2(24, 72)
+	node.position = goal + Vector2(from_x, 0)
+	stage.add_child(node)
+	node.create_tween().tween_property(node, "position", goal, 0.45)
+	return node
 
 # The party's HP and MP go to the save as they stand.
 func _keep() -> void:
