@@ -124,18 +124,20 @@ func _run() -> void:
 		elif not main.runner.active:
 			break
 	var wanted: Array = ["mi01", "m1", "m2", "mi02", "aboard", "fly", "back"].map(func(k): return DataDB.text("departure." + k))
+	# Slice 3.52: then the headmaster's words in the hall.
+	for i in range(1, 7): wanted.append(DataDB.text("term2_open.al0%d" % i))
 	_check("departure: the lines in order (%d)" % said.size(), said.size() == wanted.size() and said[0] == wanted[0] and said[3] == wanted[3] and said[-1] == wanted[-1])
 	_check("departure: the ship flies away", flew)
 	_check("departure: the flight over the land, a few seconds (%.1f, %.1f in all)" % [scene_time, scene_clock], scene_before_dark and scene_time > 3.0)
 	_check("departure: '%s' on the dark screen, before the days pass" % caption, caption == "―― 1ヶ月後 ――" and caption_dark)
 	await _wait(0.6)
 	_check("after: second term, 30 days later (%d -> %d)" % [day, GameState.data.day], GameState.data.flags.get("ch01.second_term", false) and int(GameState.data.day) == day + 30)
-	_check("after: in the hero's own room (%s %s)" % [main.field_map.area_id, main.field_map.cell], main.field_map.area_id == "d1_203" and main.field_map.cell == Vector2i(3, 4))
+	_check("after: in the hall, after the assembly (%s %s)" % [main.field_map.area_id, main.field_map.cell], main.field_map.area_id == "hall_main" and main.field_map.cell == Vector2i(15, 10))
 	_check("after: the goal (%s) and its banner" % _goal(), _goal() == "大会に向けて、呪文を2つ受講しよう" and is_instance_valid(main.objective_banner) and main.objective_banner.get_child(0).text.contains(_goal()))
 	_check("after: the flight picture is gone", main.field_map.get_node_or_null("FlightScene") == null)
 	_check("after: the curtain is gone and the controls are back", not is_instance_valid(main.fade_curtain) and not main.runner.active and main.field_controls[0].visible)
 	var saved = SaveManager.core.load_game("save_auto")
-	_check("after: the autosave has the second term, the day and the room", saved != null and saved.flags.get("ch01.second_term", false) and int(saved.day) == day + 30 and saved.area == "d1_203")
+	_check("after: the autosave has the second term, the day and the hall", saved != null and saved.flags.get("ch01.second_term", false) and int(saved.day) == day + 30 and saved.area == "hall_main")
 
 	# back at the port in the second term: nothing starts again
 	await _field("out_port", Vector2i(20, 12))
