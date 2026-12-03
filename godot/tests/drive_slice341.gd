@@ -116,6 +116,8 @@ func _story() -> void:
 	if not await _tap_until(func(): return not core.guests.is_empty(), "Gareth"): return
 	_check("all three are left with 1 HP %s" % [GameState.data.party.map(func(p): return p.hp)], core.party.size() == 3 and core.party.all(func(p): return p.hp == 1) and GameState.data.party.all(func(p): return p.hp == 1))
 	_check("Gareth joins first, as a guest", core.guests.size() == 1 and core.guests[0].name == "ガレス" and main.battle_stage.has_node("GuestGareth"))
+	var guest: Control = main.battle_stage.get_node("GuestGareth")
+	_check("Gareth stands behind the party, so he is drawn before them", main.battle_party_nodes.all(func(n): return guest.get_index() < n.get_index()))
 	var wolf_hp := int(core.enemies[0].hp)
 	await _wait(0.6); await _shot("2_gareth")
 	if not await _tap_until(func(): return core.party.all(func(p): return p.hp > 1), "Heal Circle"): return

@@ -186,6 +186,9 @@ func _add_guest_sprite(stage: Control, node_name: String, sheet: Texture2D, feet
 	var goal := feet - Vector2(24, 72)
 	node.position = goal + Vector2(from_x, 0)
 	stage.add_child(node)
+	# Slice 3.69: farther back is drawn first. Guests stand behind the party's feet line, so they go in just before
+	# the party. The wolf is farther back still, but stands clear of both guests.
+	stage.move_child(node, main.battle_party_nodes[0].get_index())
 	node.create_tween().tween_property(node, "position", goal, 0.45)
 	return node
 
