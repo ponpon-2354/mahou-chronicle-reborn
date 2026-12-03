@@ -167,6 +167,22 @@ func _story() -> void:
 	if not await _tap_until(func(): return is_instance_valid(main.field_map) and main.dialogue_box != null, "the field again"): return
 	_check("nobody ever fell: lowest HP %d" % lowest, lowest == 1)
 	await _wait(1.0); await _shot("8_field_elena")
+	if not await _tap_until(func(): return "".join(PackedStringArray(main.dialogue_pages)) == "ガレス「%s」" % DataDB.text("rescue.gareth_safe"), "Gareth's line"): return
+	var map = main.field_map
+	var g: Sprite2D = map.event_actors["gareth"].sprite
+	var e: Sprite2D = map.event_actors["elena"].sprite
+	var up: int = map.FACE_ROWS["up"]
+	var patrol: Array = map.npc_sprites.filter(func(n): return n.kind == "npc.gareth")
+	_check("Gareth stands beside Elena, both facing the party", g.position == e.position + Vector2(map.TILE, 0) and g.get_meta("row") == up and e.get_meta("row") == up)
+	_check("only one Gareth is on the map %s" % patrol.size(), g.visible and patrol.all(func(n): return not n.sprite.visible))
+	await _wait(0.3); await _shot("8b_field_gareth")
+	var dark := 0.0
+	for i in range(900):
+		if not main.runner.active: break
+		await get_tree().process_frame
+		if main.dialogue_box != null and i % 10 == 0: main._dialogue_tap()
+		if is_instance_valid(main.fade_curtain): dark = maxf(dark, main.fade_curtain.modulate.a)
+	_check("the screen goes dark and clears before control returns (%.2f)" % dark, dark > 0.99 and not main.runner.active and not is_instance_valid(main.fade_curtain))
 	if not await _tap_until(func(): return not main.runner.active, "the end of the event"): return
 	_check("everyone is restored", GameState.data.party.all(func(p): return p.hp == p.max_hp and p.mp == p.max_mp))
 	var saved = SaveManager.core.load_game("save_auto")

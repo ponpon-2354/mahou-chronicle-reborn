@@ -818,7 +818,7 @@ func _actor_sprite(kind: String, art: String = "") -> Sprite2D:
 	elif kind in ["companion_m","companion_f"]:
 		sprite.texture=WALKS[1 if kind=="companion_m" else 2]; sprite.region_enabled=true; sprite.region_rect=Rect2(CHAR_CELL.x,0,CHAR_CELL.x,CHAR_CELL.y); sprite.offset=_feet_offset(CHAR_CELL)
 	else:
-		var key:=art if art!="" else kind.replace("freshman","student")
+		var key:=art if art!="" else kind.replace("freshman","student").replace("gareth","student_m2")
 		var cell: Vector2i=NPC_CELL.get(key,CHAR_CELL)
 		sprite.texture=NPC_WALKS[key]; sprite.region_enabled=true; sprite.region_rect=Rect2(cell.x,0,cell.x,cell.y)
 		sprite.offset=_feet_offset(cell)
@@ -866,6 +866,9 @@ func spawn_actor(kind: String, from: Vector2i, to: Vector2i, face: String = "", 
 		actor=_actor_sprite(kind); actor.position=_pos(from); add_child(actor)
 	var start := actor.position
 	event_actors[kind] = {"sprite": actor, "to": _pos(to), "gone": leaves}
+	# Slice 3.69c: while Gareth is in the scene, the Gareth on patrol nearby is not shown (he is back when he leaves).
+	for entry in npc_sprites:
+		if str(entry.kind) == "npc."+kind: (entry.sprite as Sprite2D).visible = leaves
 	var tween:=create_tween()
 	_walk_sprite(tween, actor, [start, _pos(to)], 0.15)
 	tween.tween_callback(func():
