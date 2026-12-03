@@ -2,15 +2,15 @@
   {
     "id": "enemy.tm_rikka",
     "name": "リッカ",
-    "hp": 68,
-    "mp": 32,
-    "attack": 29,
+    "hp": 120,
+    "mp": 45,
+    "attack": 14,
     "defense": 5,
-    "mdef": 5,
+    "mdef": 8,
     "speed": 9,
     "exp": 0,
     "gold": 0,
-    "magic": 13,
+    "magic": 28,
     "resistances": {},
     "traits": [
       "student"
@@ -18,20 +18,21 @@
     "draft": false,
     "placeholder": false,
     "smart": true,
-    "ai": "attack_only",
+    "ai": "smart",
     "spells": [
       "spell.fire_1",
+      "spell.aqua",
       "spell.ice_needle"
     ]
   },
   {
     "id": "enemy.tm_toma",
     "name": "トマ",
-    "hp": 55,
+    "hp": 90,
     "mp": 48,
-    "attack": 24,
+    "attack": 14,
     "defense": 6,
-    "mdef": 6,
+    "mdef": 8,
     "speed": 10,
     "exp": 0,
     "gold": 0,
@@ -70,12 +71,12 @@
     "smart": true,
     "ai": "smart",
     "member": 1,
-    "hp_bonus": 44,
+    "hp_bonus": 57,
     "mdef": 6,
     "magic": 14,
     "stat_bonus": {
-      "magic": 12,
-      "attack": 12
+      "magic": 14,
+      "attack": -5
     }
   },
   {
@@ -97,20 +98,20 @@
     "smart": true,
     "ai": "smart",
     "member": 2,
-    "hp_bonus": 22,
+    "hp_bonus": 37,
     "mdef": 6,
     "magic": 14,
     "stat_bonus": {
-      "magic": 8,
-      "attack": 8
+      "magic": 10,
+      "attack": -5
     }
   },
   {
     "id": "enemy.tm_roy",
     "name": "ロイ",
-    "hp": 62,
+    "hp": 137,
     "mp": 30,
-    "attack": 27,
+    "attack": 16,
     "defense": 8,
     "mdef": 8,
     "speed": 11,
@@ -167,15 +168,15 @@
   {
     "id": "enemy.tm_luke",
     "name": "ルーク",
-    "hp": 68,
+    "hp": 72,
     "mp": 56,
-    "attack": 21,
+    "attack": 15,
     "defense": 8,
     "mdef": 5,
     "speed": 11,
     "exp": 0,
     "gold": 0,
-    "magic": 21,
+    "magic": 22,
     "resistances": {},
     "traits": [
       "student",

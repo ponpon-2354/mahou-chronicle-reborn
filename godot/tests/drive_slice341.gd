@@ -103,8 +103,20 @@ func _story() -> void:
 	_check("not on the first cells of the trail", not main.runner.active)
 	var encounter_off: Array = main.field_map.encounter.get_connections()
 	for c in encounter_off: main.field_map.encounter.disconnect(c.callable)
-	await _step("down")
+	main.field_map.move_dir("down")
+	# slice 3.69b: the wolf shows up on the field and comes at the party before the battle
+	var seen: Array = []
+	var shot := false
+	for i in range(1200):
+		await get_tree().process_frame
+		if main.battle_core != null and is_instance_valid(main.battle_stage): break
+		if not is_instance_valid(main.field_map) or not main.field_map.event_actors.has("black_fang"): continue
+		seen.append(main.field_map.event_actors["black_fang"].sprite.position.y)
+		if not shot and seen.back() >= main.field_map._pos(Vector2i(24, 27)).y:
+			shot = true
+			await _wait(0.3); await _shot("0_field_wolf")
 	_check("walking back starts the event", main.runner.active and main.runner.current_event == "forest_return")
+	_check("the wolf stands on the field and closes in before the battle %s" % [[seen.front(), seen.back()] if seen else seen], not seen.is_empty() and seen.front() < seen.back() and shot)
 	for i in range(100):
 		await _wait(0.1)
 		if main.battle_core != null and is_instance_valid(main.battle_stage): break

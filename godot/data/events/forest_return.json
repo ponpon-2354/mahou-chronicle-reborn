@@ -1,5 +1,9 @@
 [
   {"op": "gather", "hero": [24, 29], "party": [[23, 29], [25, 29]], "face": "up"},
+  {"op": "actor_enter", "actor": "black_fang", "from": [24, 23], "to": [24, 23]},
+  {"op": "wait", "seconds": 0.6},
+  {"op": "actor_enter", "actor": "black_fang", "from": [24, 23], "to": [24, 27]},
+  {"op": "wait", "seconds": 0.5},
   {"op": "battle", "enemies": ["enemy.black_fang"], "win_condition": {"type": "rescue", "no_escape": true}},
   {"op": "gather", "hero": [24, 29], "party": [[23, 29], [25, 29]], "face": "down"},
   {"op": "actor_enter", "actor": "elena", "from": [24, 32], "to": [24, 31], "face": "up"},

@@ -61,6 +61,7 @@ const CHEST := Vector2(0, -15) # from the feet; spell effects start and end here
 const OBJECTS = {"desk": preload("res://assets/objects/desk.png"), "counter": preload("res://assets/objects/counter.png"), "pillar": preload("res://assets/objects/pillar.png"), "candelabra": preload("res://assets/objects/candelabra.png"), "banner": preload("res://assets/objects/banner.png"), "blackboard": preload("res://assets/objects/blackboard.png"), "bed_dq": preload("res://assets/objects/bed_dq.png"), "dresser": preload("res://assets/objects/dresser.png"), "mirror_stand": preload("res://assets/objects/mirror_stand.png"), "bookshelf_tall": preload("res://assets/objects/bookshelf_tall.png"), "chair": preload("res://assets/objects/chair.png"), "sink": preload("res://assets/objects/sink.png"), "jar": preload("res://assets/objects/jar.png"), "barrel": preload("res://assets/objects/barrel.png"), "crate": preload("res://assets/objects/crate.png"), "plant_pot": preload("res://assets/objects/plant_pot.png"), "table_set": preload("res://assets/objects/table_set.png"), "stove": preload("res://assets/objects/stove.png"), "lectern": preload("res://assets/objects/lectern.png"), "chest": preload("res://assets/objects/chest.png"), "rock": preload("res://assets/objects/rock.png"), "quest_board": preload("res://assets/objects/quest_board.png"), "mock_device": preload("res://assets/objects/mock_device.png")}
 const GOLEM = preload("res://assets/sprites/ai/enemy_exam_construct_field.png") # the battle art, made small (slice 3.39)
 const GOLEM_CELL := Vector2i(15,8) # in forest_heart (slice 3.40)
+const BLACK_FANG = preload("res://assets/battle_sfc/enemies/enemy_black_fang.png") # the battle art, half size (slice 3.69b)
 # Training cave (slice 3.19): three floors, laid out in cave_layout.gd.
 const CaveLayout = preload("res://scripts/modes/cave_layout.gd")
 const TILE := 16
@@ -812,7 +813,9 @@ static func _feet_offset(size: Vector2i) -> Vector2: return Vector2(0, -size.y/2
 # art: optional NPCS key that overrides the art for this placement (same kind, different look).
 func _actor_sprite(kind: String, art: String = "") -> Sprite2D:
 	var sprite:=Sprite2D.new()
-	if kind in ["companion_m","companion_f"]:
+	if kind=="black_fang": # one still picture, no walk sheet
+		sprite.texture=BLACK_FANG; sprite.scale=Vector2.ONE*0.5; sprite.offset=_feet_offset(Vector2i(BLACK_FANG.get_size()))
+	elif kind in ["companion_m","companion_f"]:
 		sprite.texture=WALKS[1 if kind=="companion_m" else 2]; sprite.region_enabled=true; sprite.region_rect=Rect2(CHAR_CELL.x,0,CHAR_CELL.x,CHAR_CELL.y); sprite.offset=_feet_offset(CHAR_CELL)
 	else:
 		var key:=art if art!="" else kind.replace("freshman","student")

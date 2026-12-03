@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice358-tournament2-20261203"
+const BUILD_ID = "slice358-tournament3-20261204"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -365,13 +365,22 @@ func _on_days_requested(days: int) -> void:
 # Slice 3.44: a line in the middle of the dark screen (the curtain of a fade). It takes no input and goes by itself.
 func _on_caption_requested(text: String, seconds: float) -> void:
 	if not route_test:
-		if not is_instance_valid(fade_curtain): fade_curtain=_make_curtain(); fade_curtain.modulate.a=1.0
+		# A caption that raises its own curtain (no fade-to-black before it in the script) must also
+		# lower it again, or the screen stays black after the event (tournament loss path, 2026-12-04).
+		var own_curtain := not is_instance_valid(fade_curtain)
+		if own_curtain: fade_curtain=_make_curtain(); fade_curtain.modulate.a=1.0
 		hide_banners()
 		var label:=Label.new(); label.name="Caption"; label.text=text; label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 		fade_curtain.add_child(label)
 		await get_tree().create_timer(seconds).timeout
 		if is_instance_valid(label): label.queue_free()
+		if own_curtain and is_instance_valid(fade_curtain):
+			var curtain: ColorRect=fade_curtain
+			var tween:=create_tween(); tween.tween_property(curtain,"modulate:a",0.0,0.5)
+			await get_tree().create_timer(0.55).timeout
+			if is_instance_valid(curtain): curtain.queue_free()
+			if fade_curtain==curtain: fade_curtain=null
 	runner.async_done()
 
 func _advance_day(days := 1) -> void:
