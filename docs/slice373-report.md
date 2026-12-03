@@ -5,4 +5,4 @@
   - 台詞はポンポコの叩き台（tournament.after_* を ja.json に登録）。敗北時は決勝観戦の流れの前に挿入、優勝時は賞品の後に挿入。
 - validate の EVENT_START に tournament_round1〜6（arena）を追加。
 - 検証：validate PASS、drive_slice347 の win／round3-loss／final-loss の3ルート 0 failure。
-- BUILD_ID slice373-tm-talks-20261204。
+- BUILD_ID slice373-tm-talks2-20261204（主人公の名前は {m0} 置換で設定名に連動。2026-12-04 千葉の指摘）。
