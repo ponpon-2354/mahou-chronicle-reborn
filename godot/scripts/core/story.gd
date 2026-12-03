@@ -12,6 +12,24 @@ static func stage(flags: Dictionary) -> String:
 	if flags.get("ch01.lesson_done", false): return "s2"
 	return "s1"
 
+# Slice 3.60: the phase of the second term that NPC talk follows. "" before the second term. A: back from home to
+# the tournament day; B: after the tournament to the bond event; C: after the bond event to the exam notice;
+# D: from the notice to the year-end exam. (Old saves without the notice flag: the exam having begun counts as D.)
+static func term2_phase(flags: Dictionary) -> String:
+	if not flags.get("ch01.second_term", false): return ""
+	if flags.get("ch01.year1_done", false) or flags.get("ch01.year_end_notice_done", false) or flags.get("ch01.year_end_exam_active", false): return "D"
+	if flags.get("ch01.bond_done", false): return "C"
+	if flags.get("ch01.tournament_done", false): return "B"
+	return "A"
+
+# The stage that picks the overheard scenes and voices. The second term has none of its own, so the first term's
+# stages (the exam, the forest) do not come back there.
+static func talk_stage(flags: Dictionary) -> String:
+	return "" if term2_phase(flags) != "" else stage(flags)
+
+static func is_teacher(id: String) -> bool:
+	return DataDB.files.get("npc/teachers.json", []).any(func(t): return str(t.id) == id)
+
 static func student_name(short_id: String) -> String:
 	for s in DataDB.files.get("npc/students.json", []):
 		if str(s.id) == "npc." + short_id: return str(s.name)
@@ -69,8 +87,9 @@ static func plan(area: String, flags: Dictionary, day: int, heard: Dictionary, p
 			if r.has("face"): entry.append(str(r.face))
 			result.entries.append(entry)
 	var scene := {}
+	var talk := talk_stage(flags)
 	for rec in DataDB.files.get("ambient/ch01.json", []):
-		if str(rec.get("kind", "")) != "scene" or str(rec.area) != area or str(rec.stage) != st: continue
+		if str(rec.get("kind", "")) != "scene" or str(rec.area) != area or str(rec.stage) != talk: continue
 		if heard.has(str(rec.id)) or not _conditions_met(rec, flags, day): continue
 		var visitor_ids := _visitor_ids(rec)
 		# Rule 4 (ambient.md 2-1): a visitor from the previous map does not appear on a different area.
@@ -90,7 +109,7 @@ static func plan(area: String, flags: Dictionary, day: int, heard: Dictionary, p
 	# Talking pairs turn to each other (slice 3.16). This also holds once the scene has been heard, as long as
 	# the same people still stand on their cells.
 	for rec in DataDB.files.get("ambient/ch01.json", []):
-		if str(rec.get("kind", "")) == "scene" and str(rec.area) == area and str(rec.stage) == st: _face_members(result.entries, rec)
+		if str(rec.get("kind", "")) == "scene" and str(rec.area) == area and str(rec.stage) == talk: _face_members(result.entries, rec)
 	return result
 
 # The host turns to the first other member, everyone else turns to the host. Entries gain a 5th value (facing).
@@ -117,7 +136,7 @@ static func _face_members(entries: Array, rec: Dictionary) -> void:
 # Overhear voice for an area and stage (one per area visit; the caller tracks that).
 static func voice_for(area: String, flags: Dictionary, heard: Dictionary) -> Dictionary:
 	if not flags.get("ch01.tour_done", false): return {}
-	var st := stage(flags)
+	var st := talk_stage(flags)
 	for rec in DataDB.files.get("ambient/ch01.json", []):
 		if str(rec.get("kind", "")) == "voice" and str(rec.area) == area and str(rec.stage) == st and not heard.has(str(rec.id)):
 			return rec
