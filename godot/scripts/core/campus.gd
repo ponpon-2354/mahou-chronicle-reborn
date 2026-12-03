@@ -64,7 +64,12 @@ static func objective(flags: Dictionary, day: int, quests: Dictionary = {}, part
 			# Slice 3.52: once both classes are taken, a night's sleep brings the day of the tournament (data/events/sleep.json).
 			if flags.get("ch01.term2_ready", false) and not flags.get("ch01.tm_selected", false): return {"text": "寮で休んで、大会の日を迎えよう", "area": OWN_ROOM}
 			return {"text": "闘技場でミラ先生に話しかけて、大会を進めよう" if flags.get("ch01.tm_selected", false) else "大会に向けて、呪文を2つ受講しよう", "area": "arena" if flags.get("ch01.tm_selected", false) else ""}
-		if not flags.get("ch01.bond_done", false): return {"text": "校庭で3人の絆を深めよう", "area": "out_yard"}
+		if not flags.get("ch01.bond_done", false):
+			# Slice 3.59a: the call to the meeting room, a night's sleep, the port, the crash in the forest.
+			if flags.get("ch01.bond_crashed", false): return {"text": "森を抜けて学院を目指そう", "area": "forest"}
+			if flags.get("ch01.bond_ready", false): return {"text": "飛空艇港へ行こう", "area": "out_port"}
+			if flags.get("ch01.bond_called", false): return {"text": "寮で休んで、出発の朝を迎えよう", "area": OWN_ROOM}
+			return {"text": "教員会議室へ行こう", "area": "meeting"}
 		return {"text": "学年末試験に臨もう", "area": ""}
 	if flags.get("ch01.term1_done", false): return {"text": "飛空艇乗り場へ行こう", "area": "out_port"}
 	if flags.get("ch01.term_rested", false): return {"text": "ホールの集会に参加しよう", "area": "hall_main"}

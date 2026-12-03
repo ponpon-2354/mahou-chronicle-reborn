@@ -277,6 +277,8 @@ func _use_return_feather() -> void:
 	var area: String = main.field_map.area_id if is_instance_valid(main.field_map) else ""
 	if not ForestLayout.is_forest(area):
 		main._toast("森の中でだけ使えます"); return
+	if GameState.data.flags.get("ch01.bond_crashed", false) and not GameState.data.flags.get("ch01.bond_done", false): # slice 3.59a: the way home is walked
+		main._toast("羽が 反応しない……。歩いて戻ろう。"); return
 	if main._rescue_due(): # slice 3.41: the way back from the golem is walked
 		main._toast("羽が 反応しない……。歩いて戻ろう。"); return
 	GameState.data.inventory["item.return_feather"] = int(GameState.data.inventory["item.return_feather"]) - 1

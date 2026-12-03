@@ -1,0 +1,19 @@
+[
+  {"op": "together"},
+  {"op": "stage", "id": "bond_departure"},
+  {"op": "gather", "hero": [20, 15], "party": [[19, 15], [21, 15]], "face": "up"},
+  {"op": "say", "speaker": "魔導機械六号", "text_key": "bond.six_depart"},
+  {"op": "fx", "kind": "airship_small_flight"},
+  {"op": "say", "speaker": "魔導機械六号", "text_key": "bond.six_trouble"},
+  {"op": "fade", "to": "black", "seconds": 0.8},
+  {"op": "say", "speaker": "", "text_key": "bond.crash"},
+  {"op": "flag", "id": "ch01.bond_crashed", "value": true},
+  {"op": "goto_area", "area": "forest_heart", "spawn": [15, 9]},
+  {"op": "together"},
+  {"op": "gather", "hero": [15, 9], "party": [[14, 9], [16, 9]], "face": "up"},
+  {"op": "fade", "to": "clear", "seconds": 0.8},
+  {"op": "say", "speaker": "{m1}", "text_key": "bond.landed_ben"},
+  {"op": "say", "speaker": "魔導機械六号", "text_key": "bond.six_stop"},
+  {"op": "say", "speaker": "{m2}", "text_key": "bond.landed_chloe"},
+  {"op": "autosave"}
+]

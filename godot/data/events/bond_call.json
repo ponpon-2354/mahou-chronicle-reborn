@@ -1,0 +1,10 @@
+[
+  {"op": "together"},
+  {"op": "gather", "hero": [11, 5], "party": [[10, 5], [12, 5]], "face": "up"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "bond.call"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "bond.errand"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "bond.chosen"},
+  {"op": "say", "speaker": "", "text_key": "bond.tomorrow"},
+  {"op": "flag", "id": "ch01.bond_called", "value": true},
+  {"op": "autosave"}
+]

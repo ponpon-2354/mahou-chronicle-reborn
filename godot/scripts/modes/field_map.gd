@@ -800,7 +800,8 @@ func _npcs_for(spec: Dictionary) -> Array:
 	var away := brief_pending or (day>=2 and not _flag("ch01.lesson_done")) or (_flag("ch01.practical_briefed") and not _flag("ch01.cave_done")) \
 		or (_flag("ch01.cave_done") and not _flag("ch01.free_started") and not _flag("ch01.exam_announced")) or (_flag("ch01.exam.passed") and not _flag("ch01.report_done"))
 	var now := {"day1": day==1, "ceremony": not toured, "after_ceremony": toured, "mira_office": toured and not away, "mira_brief": brief_pending,
-		"before_lesson": day>=2 and not _flag("ch01.lesson_done"), "mira_cave": _flag("ch01.practical_briefed") and not _flag("ch01.exam_announced") and not _flag("ch01.free_started")}
+		"before_lesson": day>=2 and not _flag("ch01.lesson_done"), "mira_cave": _flag("ch01.practical_briefed") and not _flag("ch01.exam_announced") and not _flag("ch01.free_started"),
+		"bond_crash": _flag("ch01.bond_crashed") and not _flag("ch01.bond_done")}
 	for p in scripted_people():
 		if str(p.area)!=area_id or not bool(now.get(str(p.when),false)): continue
 		# "face" is the ceremony line-up (toward the platform); afterwards the same people face front again.
@@ -1175,6 +1176,7 @@ func point_of(id: String) -> Vector2:
 func play_fx(effect: String, from_id: String, to_id: String, strength: float) -> Tween:
 	if effect == "airship_depart": return _depart_airship()
 	if effect == "airship_flight": return _fly_airship()
+	if effect == "airship_small_flight": return _fly_airship(true)
 	var start := point_of(from_id)
 	var tween: Tween
 	var longest := 0.0
@@ -1218,8 +1220,8 @@ func _depart_airship() -> Tween:
 
 # Slice 3.50: the port is left behind; the ship crosses the land for a few seconds. The picture stays (and keeps
 # moving) under the next line and the fade, until the map is rebuilt.
-func _fly_airship() -> Tween:
-	var scene: Node2D = FlightScene.new()
+func _fly_airship(small := false) -> Tween:
+	var scene: Node2D = FlightScene.new(small)
 	add_child(scene)
 	if camera != null:
 		camera.force_update_scroll()

@@ -12,10 +12,14 @@ var ship: Array = []
 var shadow: Texture2D
 var clock := 0.0
 
-func _init() -> void:
+# small: the school's small ship (slice 3.59a) instead of the great one.
+var ship_at := Vector2(36, 4)
+
+func _init(small := false) -> void:
 	name = "FlightScene"
 	z_index = 300 # over the field; the dialogue and the curtain are on a CanvasLayer above
-	ship = AirshipArt.large_frames(400, 246)
+	ship = AirshipArt.frames(128, 76, 2) if small else AirshipArt.large_frames(400, 246)
+	if small: ship_at = Vector2(150, 90)
 	layers = [[_mountains(Color("9dbcd8"), 64, 3), 70, 6.0], [_mountains(Color("6f94ac"), 40, 5), 94, 14.0], [_ground(), GROUND_TOP, 70.0]]
 	var img := Image.create(240, 30, false, Image.FORMAT_RGBA8)
 	for y in range(30):
@@ -33,7 +37,7 @@ func _draw() -> void:
 	for layer in layers: _slide(layer[0], layer[1], layer[2])
 	var bob := roundf(sin(clock * 2.2) * 3.0)
 	draw_texture(shadow, Vector2(120, 232))
-	draw_texture(ship[int(clock * 12.0) % ship.size()], Vector2(36 + minf(clock, 6.0) * 4.0, 4 + bob))
+	draw_texture(ship[int(clock * 12.0) % ship.size()], ship_at + Vector2(minf(clock, 6.0) * 4.0, bob))
 	# thin clouds passing in front
 	for i in range(3):
 		var x := fposmod(i * 230.0 - clock * 190.0, VIEW.x + 200.0) - 100.0

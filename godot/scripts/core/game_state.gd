@@ -38,7 +38,7 @@ var saved_at: String = ""
 # touched and a loaded save is right without a new field.
 func is_present(index: int) -> bool:
 	if index < 0 or index >= party.size() or not bool(party[index].get("joined", index == 0)): return false
-	return index == 0 or scene_together or not (Electives.free_period(flags) or Electives.solo_term(flags))
+	return index == 0 or scene_together or (flags.get("ch01.bond_crashed", false) and not flags.get("ch01.bond_done", false)) or not (Electives.free_period(flags) or Electives.solo_term(flags))
 
 func to_dict() -> Dictionary:
 	return {"save_version":save_version, "playtime":playtime, "flags":flags.duplicate(true), "inventory":inventory.duplicate(true), "gold":gold, "party":party.duplicate(true), "gear":gear.duplicate(true), "location":location, "year":year, "day":day, "difficulty":difficulty, "quests":quests.duplicate(true), "area":area, "cell":cell.duplicate(), "facing":facing, "saved_at":saved_at}

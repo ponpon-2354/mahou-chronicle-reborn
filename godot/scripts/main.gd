@@ -233,9 +233,6 @@ func _on_event_finished(event_id: String) -> void:
 	if event_id=="year1_end":
 		SceneRouter.go("chapter1_end")
 		return
-	if event_id=="bond_three":
-		runner.run("bond_exam_notice")
-		return
 	# After an elective event, whatever came of it, the room is quiet. The free-period announcement (in the element
 	# classroom) counts the same way, so the element class is not offered right on top of it.
 	if is_instance_valid(field_map) and (event_id=="free_start" or event_id.begins_with("elective_")):
@@ -292,6 +289,9 @@ func _on_field_transition(area: String, spawn: Vector2i) -> void:
 	# entrance is one step from the edge, short of the trigger).
 	if from_area=="forest" and area=="out_east" and _rescue_due():
 		field_map.cell-=field_map.facing; field_map.history.pop_front(); field_map.complete_transition(); runner.run("forest_return"); return
+	# Slice 3.59a: the way out of the forest after the crash is not made yet (3.59b-d); the party stays inside.
+	if from_area=="forest" and area=="out_east" and GameState.data.flags.get("ch01.bond_crashed",false) and not GameState.data.flags.get("ch01.bond_done",false):
+		field_map.cell-=field_map.facing; field_map.history.pop_front(); field_map.complete_transition(); _say_once("",DataDB.text("bond.no_exit")); return
 	await _fade_to(area,spawn)
 	if from_area=="cave" and area=="out_front" and GameState.data.flags.get("ch01.cave_done",false) and not GameState.data.flags.get("ch01.cave_return_talked",false):
 		runner.run("cave_return")
@@ -461,7 +461,8 @@ func _on_field_interaction(kind: String, id: String) -> void:
 		"shop": facility.show_shop()
 		"npc":
 			var names={"freshman_m":"新入生","freshman_f":"新入生"}
-			if id.begins_with("npc."): _talk_student(id)
+			if id=="npc.madou6" and flags.get("ch01.bond_crashed",false) and not flags.get("ch01.bond_done",false): _say_once("魔導機械六号",DataDB.text("bond.six_stop"))
+			elif id.begins_with("npc."): _talk_student(id)
 			elif id=="companion_m": _say_once("",DataDB.text("companion.m1.before"))
 			elif id=="elena" or id=="headmaster": _talk_fixed(id)
 			elif id=="teacher_mira": _talk_mira()

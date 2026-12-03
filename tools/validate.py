@@ -211,7 +211,7 @@ for path in sorted((DATA/'ambient').glob('*.json')):
         for m in rec.get('members', []): person(f"ambient {rec['id']} {m['who']}", rec['area'], m['cell'])
 for name in ('teachers', 'campus', 'scripted'):
     for row in load(DATA/'npc'/f'{name}.json') or []: person(f"npc/{name}.json {row.get('id', row.get('kind'))}", row['area'], row['cell'])
-WHENS = {'day1', 'ceremony', 'after_ceremony', 'mira_office', 'mira_brief', 'before_lesson', 'mira_cave'}  # the conditions field_map.gd knows
+WHENS = {'day1', 'ceremony', 'after_ceremony', 'mira_office', 'mira_brief', 'before_lesson', 'mira_cave', 'bond_crash'}  # the conditions field_map.gd knows
 for row in load(DATA/'npc'/'scripted.json') or []:
     if row['when'] not in WHENS: err('npc/scripted.json', f"unknown condition {row['when']}")
 for rec in by_id.values():
