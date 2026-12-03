@@ -157,10 +157,12 @@ func _story() -> void:
 	_check("everyone is restored", GameState.data.party.all(func(p): return p.hp == p.max_hp and p.mp == p.max_mp))
 	var saved = SaveManager.core.load_game("save_auto")
 	_check("the flag is set and autosaved", GameState.data.flags.get("ch01.forest_resolved", false) and saved != null and saved.flags.get("ch01.forest_resolved", false))
-	var want := ["！　なんだ、あの魔物は", "つ、強すぎる", "3人を 薙ぎ払った", "下がっていろ", "こいつは俺たち", "よく持ちこたえました", "下がりなさい", "ヘルファイア！", "怪我はない", "底知れない力"]
+	var want := ["！　なんだ、あの魔物は", "つ、強すぎる", "3人を 薙ぎ払った", "下がっていろ", "こいつは俺たち", "よく持ちこたえました", "下がりなさい", "ヘルファイア！", "怪我はない", "見回りの途中でな", "底知れない力"]
 	var order: Array = want.map(func(w): return range(lines.size()).filter(func(i): return lines[i].contains(w)).front())
 	var sorted: Array = order.duplicate()
 	_check("the lines come in order %s" % [order], not order.has(null) and (func(): sorted.sort(); return sorted == order).call())
+	var told: Array = range(1, 5).map(func(i): return DataDB.text("npc.gareth.s5.%d" % i))
+	_check("Gareth talks about the rescue afterwards %s" % [told], told[0].contains("あの狼の件") and told[1].contains("上級生の役目") and told[2].contains("ファイラ"))
 	await _step("up")
 	await _step("down")
 	_check("and it happens once only", not main.runner.active)

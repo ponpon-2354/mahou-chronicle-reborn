@@ -4,6 +4,7 @@
   {"op": "gather", "hero": [24, 29], "party": [[23, 29], [25, 29]], "face": "down"},
   {"op": "actor_enter", "actor": "elena", "from": [24, 32], "to": [24, 31], "face": "up"},
   {"op": "say", "speaker": "エレナ", "text_key": "rescue.elena_after"},
+  {"op": "say", "speaker": "ガレス", "text_key": "rescue.gareth_safe"},
   {"op": "fx", "kind": "heal", "from": "hero", "to": "hero", "power": 1.8},
   {"op": "heal_party"},
   {"op": "say", "speaker": "", "text_key": "rescue.healed"},
