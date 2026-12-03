@@ -8,7 +8,12 @@ const TRIALS := 500
 const LEVEL := 9
 const COMPANION_LEVEL := 8 # companions are not raised on the way back
 const KNOWN := ["spell.fire_1", "spell.heal", "spell.ice_needle", "spell.power_down"]
-const IDS := ["enemy.tm_rikka", "enemy.tm_toma", "enemy.tm_ben", "enemy.tm_chloe", "enemy.tm_roy", "enemy.tm_gareth"]
+# What each companion knows by the tournament: both lesson spells, the assembly's and the two companion events (all required).
+const COMPANION_SPELLS := {
+	1: ["spell.fire_1", "spell.heal", "spell.wind_bird", "spell.heal_circle", "spell.multi_boost", "spell.boost", "spell.protect"],
+	2: ["spell.fire_1", "spell.heal", "spell.ice_needle", "spell.slow", "spell.power_down", "spell.armor_break", "spell.thunder"]}
+const Electives = preload("res://scripts/core/electives.gd")
+const IDS := ["enemy.tm_rikka", "enemy.tm_toma", "enemy.tm_ben", "enemy.tm_chloe", "enemy.tm_roy", "enemy.tm_luke"]
 
 var spells: Dictionary = {}
 var enemies: Dictionary = {}
@@ -22,18 +27,26 @@ func _initialize() -> void:
 		var wins := 0
 		var rounds_total := 0
 		var hp_left := 0.0
+		var used := {"debuff": 0, "heal": 0, "item": 0, "blow": 0, "spell": 0}
 		for trial in range(TRIALS):
 			var core = Battle.new()
 			var hero := _hero()
 			var enemy: Dictionary = _foe(IDS[round_index])
 			core.setup([hero], [enemy], 347000 + round_index * TRIALS + trial, {"type": "tournament"})
-			var result := _duel(core)
+			var result := _duel(core, used)
 			if result.win: wins += 1
 			rounds_total += result.rounds
 			hp_left += float(core.party[0].hp) / core.party[0].max_hp
 		var rate := float(wins) / TRIALS
 		rates.append(rate)
 		print("round %d %-14s win %5.1f%% average %4.1f turns, HP left %3.0f%%" % [round_index + 1, str(enemies[IDS[round_index]].name), rate * 100.0, float(rounds_total) / TRIALS, hp_left / TRIALS * 100.0])
+		var per := []
+		for key in used: per.append("%s %.2f" % [key, float(used[key]) / TRIALS])
+		print("    foe per duel: ", ", ".join(per))
+	var allowed: Array = Electives.SPELLS.keys() + ["spell.heal"]
+	for id in IDS:
+		var book: Array = _foe(id).get("spells", [])
+		_check("%s only casts first-chapter spells" % id, book.all(func(spell_id): return allowed.has(spell_id)))
 	_check("the final is the hardest opponent", rates[5] < rates[4] and rates[5] < rates[2] and rates[5] < rates[3])
 	print("Slice 3.47 tournament simulation done: %d failure(s)" % failures)
 	quit(1 if failures > 0 else 0)
@@ -64,15 +77,14 @@ func _foe(id: String) -> Dictionary:
 	var foe: Dictionary = enemies[id].duplicate(true)
 	if foe.has("member"):
 		var index := int(foe.member)
-		var known := ["spell.heal", "spell.shield", "spell.power_up", "spell.wind_bird"] if index == 1 else ["spell.power_down", "spell.armor_break", "spell.thunder"]
-		foe = Battle.member_copy(foe, _member(index, str(foe.name), known, COMPANION_LEVEL))
+		foe = Battle.member_copy(foe, _member(index, str(foe.name), COMPANION_SPELLS[index], COMPANION_LEVEL))
 	foe["max_hp"] = foe.hp
 	foe["is_enemy"] = true
 	foe["smart"] = true
 	foe["book"] = foe.get("spells", []).map(func(spell_id): return spells[spell_id])
 	return foe
 
-func _duel(core) -> Dictionary:
+func _duel(core, used: Dictionary) -> Dictionary:
 	var rounds := 1
 	while rounds <= 60:
 		var id: String = core.next_actor_id()
@@ -94,10 +106,19 @@ func _duel(core) -> Dictionary:
 				command.target_id = str(core.enemies[0].id)
 			else:
 				command = {"type": "attack", "target_id": str(core.enemies[0].id), "power": int(hero.attack), "element": "physical"}
-		for event in core.act(id, command):
+		var events: Array = core.act(id, command)
+		if id != "student.0": _count(events, used)
+		for event in events:
 			if event.type == "victory": return {"win": true, "rounds": rounds}
 			if event.type == "defeat_party": return {"win": false, "rounds": rounds}
 	return {"win": false, "rounds": rounds}
+
+func _count(events: Array, used: Dictionary) -> void:
+	for event in events:
+		var action := str(event.get("action", ""))
+		if event.type == "debuff": used.debuff += 1
+		elif event.type == "heal": used["item" if action == "item" else "heal"] += 1
+		elif event.type == "damage": used["spell" if action == "spell" else "blow"] += 1
 
 func _check(label: String, ok: bool) -> void:
 	print(("PASS: " if ok else "FAIL: ") + label)
