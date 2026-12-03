@@ -2,7 +2,7 @@ extends Node2D
 # Small spell effects drawn in code. They work in any canvas space: the field map (lesson, ceremony) and the
 # battle stage, which draw a spell with the same functions here. Each one frees itself; the returned tween finishes with it.
 const SELF := "res://scripts/ui/spell_fx.gd"
-const SECONDS := {"fireball": 0.8, "iceball": 0.8, "windblade": 0.8, "waterball": 0.8, "mana": 0.8, "lights": 2.2, "smoke": 0.8, "heal": 1.2, "aura": 1.1, "thunder": 0.8,
+const SECONDS := {"fireball": 0.8, "fireball3": 0.8, "iceball": 0.8, "windblade": 0.8, "waterball": 0.8, "mana": 0.8, "lights": 2.2, "smoke": 0.8, "heal": 1.2, "aura": 1.1, "thunder": 0.8,
 	"claw": 0.5,
 	"burst": 0.8, "shape": 1.3, "ring": 1.4}
 # The aura of a stat change: raised is warm and rises, lowered is cool and sinks. A negative strength lowers.
@@ -36,7 +36,7 @@ const LESSON := {
 # parts in data/events/elective_*.json (tests/drive_slice342.gd keeps the two alike); the battle looks them up here.
 # A stat spell not listed has its aura, and its shape when it has colours of its own (SPELL_AURAS).
 const CASTS := {
-	"spell.fire_1": "fireball+burst:fire", "spell.fire_2": "fireball+burst:fire", "spell.aqua": "waterball+burst:aqua",
+	"spell.fire_1": "fireball+burst:fire", "spell.fire_2": "fireball3+burst:fire", "spell.aqua": "waterball+burst:aqua",
 	"spell.ice_needle": "iceball+burst:ice", "spell.wind_bird": "windblade+burst:wind", "spell.thunder": "thunder:thunder",
 	"spell.heal": "heal", "spell.heal_high": "heal", "spell.heal_circle": "ring:heal_circle", "spell.mana_share": "mana"}
 # A cast with no spell id (an enemy's fire) looks like the first spell of its element.
@@ -109,6 +109,7 @@ static func play(parent: Node, effect: String, start: Vector2, goal: Vector2, st
 func _draw() -> void:
 	match kind:
 		"fireball", "iceball", "waterball": _draw_ball()
+		"fireball3": _draw_volley()
 		"windblade": _draw_wind()
 		"mana": _draw_mana()
 		"thunder": _draw_thunder()
@@ -126,32 +127,58 @@ func _draw() -> void:
 func _draw_ball() -> void:
 	var c: Array = BALLS[kind]
 	if progress < IMPACT:
-		var t := clampf((progress - 0.15) / (IMPACT - 0.15), 0.0, 1.0)
-		var grow := clampf(progress / 0.15, 0.2, 1.0) * power
-		for i in range(5, 0, -1):
-			var back := from.lerp(to, maxf(0.0, t - 0.05 * i))
-			draw_circle(back + Vector2(0, sin(progress * 60.0 + i) * 1.5), (4.0 - i * 0.6) * grow, Color(c[0], 0.6 - i * 0.09))
-		var at := from.lerp(to, t)
-		draw_circle(at, 7.0 * grow, Color(c[1], 0.45))
-		draw_circle(at, 4.5 * grow, c[2])
-		draw_circle(at, 2.2 * grow, c[3])
+		var t := _flight()
+		_draw_thrown(c, func(at_t: float): return from.lerp(to, at_t), t)
 	else:
-		var t := (progress - IMPACT) / (1.0 - IMPACT)
-		var fade := 1.0 - t
-		draw_circle(to, (5.0 + 8.0 * t) * power, Color(c[4], 0.5 * fade))
-		for i in range(10):
-			var d := Vector2.from_angle(TAU * i / 10.0)
-			var fall := Vector2(0, 16.0 * t * t * power) if kind == "waterball" else Vector2.ZERO # drops splash and fall
-			draw_circle(to + d * (4.0 + 18.0 * t) * power + fall, 2.5 * fade * power, Color(c[5], fade))
-		if kind == "waterball": # a crown of water and a ripple spreading under it
-			for i in range(7):
-				var way := (i - 3) / 3.0
-				var drop := to + Vector2(way * 20.0 * t, -(26.0 - 10.0 * absf(way)) * sin(t * PI * 0.9) + 6.0) * power
-				draw_line(to + Vector2(way * 5.0, 6.0) * power, drop, Color(c[2], 0.8 * fade), 2.6 * power)
-				draw_circle(drop, 2.8 * power, Color(c[3], fade))
-			draw_set_transform(to + Vector2(0, 8.0) * power, 0.0, Vector2(1.0, 0.35))
-			draw_arc(Vector2.ZERO, (6.0 + 16.0 * t) * power, 0.0, TAU, 28, Color(c[5], fade), 2.0 * power)
-			draw_set_transform(Vector2.ZERO)
+		_draw_splash(c)
+
+# Slice 3.52, Fira: three balls the size of Fire's, thrown at once side by side; they close in only at the end and
+# all reach the target at IMPACT. It works from any caster to any target (an enemy's cast flies down to the party).
+const VOLLEY := 3
+const VOLLEY_SPREAD := 18.0
+static func volley_point(start: Vector2, goal: Vector2, t: float, index: int, strength: float) -> Vector2:
+	var side := (goal - start).orthogonal().normalized()
+	var spread := (VOLLEY_SPREAD + 10.0 * sin(t * PI)) * (1.0 - pow(t, 4.0))
+	return start.lerp(goal, t) + side * (index - 1) * spread * strength
+
+func _draw_volley() -> void:
+	var c: Array = BALLS.fireball
+	if progress < IMPACT:
+		for i in range(VOLLEY): _draw_thrown(c, func(at_t: float): return volley_point(from, to, at_t, i, power), _flight())
+	else:
+		_draw_splash(c)
+
+func _flight() -> float:
+	return clampf((progress - 0.15) / (IMPACT - 0.15), 0.0, 1.0)
+
+# One ball with its trail at `t` of the way along `path`.
+func _draw_thrown(c: Array, path: Callable, t: float) -> void:
+	var grow := clampf(progress / 0.15, 0.2, 1.0) * power
+	for i in range(5, 0, -1):
+		var back: Vector2 = path.call(maxf(0.0, t - 0.05 * i))
+		draw_circle(back + Vector2(0, sin(progress * 60.0 + i) * 1.5), (4.0 - i * 0.6) * grow, Color(c[0], 0.6 - i * 0.09))
+	var at: Vector2 = path.call(t)
+	draw_circle(at, 7.0 * grow, Color(c[1], 0.45))
+	draw_circle(at, 4.5 * grow, c[2])
+	draw_circle(at, 2.2 * grow, c[3])
+
+func _draw_splash(c: Array) -> void:
+	var t := (progress - IMPACT) / (1.0 - IMPACT)
+	var fade := 1.0 - t
+	draw_circle(to, (5.0 + 8.0 * t) * power, Color(c[4], 0.5 * fade))
+	for i in range(10):
+		var d := Vector2.from_angle(TAU * i / 10.0)
+		var fall := Vector2(0, 16.0 * t * t * power) if kind == "waterball" else Vector2.ZERO # drops splash and fall
+		draw_circle(to + d * (4.0 + 18.0 * t) * power + fall, 2.5 * fade * power, Color(c[5], fade))
+	if kind == "waterball": # a crown of water and a ripple spreading under it
+		for i in range(7):
+			var way := (i - 3) / 3.0
+			var drop := to + Vector2(way * 20.0 * t, -(26.0 - 10.0 * absf(way)) * sin(t * PI * 0.9) + 6.0) * power
+			draw_line(to + Vector2(way * 5.0, 6.0) * power, drop, Color(c[2], 0.8 * fade), 2.6 * power)
+			draw_circle(drop, 2.8 * power, Color(c[3], fade))
+		draw_set_transform(to + Vector2(0, 8.0) * power, 0.0, Vector2(1.0, 0.35))
+		draw_arc(Vector2.ZERO, (6.0 + 16.0 * t) * power, 0.0, TAU, 28, Color(c[5], fade), 2.0 * power)
+		draw_set_transform(Vector2.ZERO)
 
 # Wind: three crescent blades spin from the caster to the target; there a whirlwind rises and two cuts cross.
 func _draw_wind() -> void:

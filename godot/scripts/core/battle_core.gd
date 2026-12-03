@@ -390,7 +390,8 @@ func _deal_damage(actor: Dictionary, target: Dictionary, command: Dictionary, ev
 	var scale := PARTY_ATTACK_SCALE if typ == "attack" and element == "physical" and not actor.get("is_enemy", false) else 1.0
 	var amount = max(1, roundi(max(0, raw) * scale * resistance * (1.0 - float(target.get("guard_rate", 0.0)))))
 	target.hp = max(0, int(target.hp) - amount)
-	events.append({"type": "damage", "actor_id": actor.id, "target_id": target.id, "amount": amount, "element": element, "action": typ, "move": str(command.get("move", ""))})
+	events.append({"type": "damage", "actor_id": actor.id, "target_id": target.id, "amount": amount, "element": element, "action": typ, "move": str(command.get("move", "")),
+		"spell_id": str(command.get("spell_id", ""))})
 	if target.hp == 0:
 		events.append({"type": "defeat", "actor_id": actor.id, "target_id": target.id})
 

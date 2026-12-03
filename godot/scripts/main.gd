@@ -1117,7 +1117,10 @@ func _play_next_battle_event() -> void:
 		var cast: bool=event.get("action","")=="spell" and is_instance_valid(from_node) and is_instance_valid(to_node) and is_instance_valid(battle_stage)
 		var effect:=""
 		if cast:
-			effect=SpellFx.cast_of(battle_cast_spell,str(event.get("element","")))
+			# Slice 3.52: an enemy picks its spell inside the rules, so the blow itself says which one it was.
+			var spell_id: String=str(event.get("spell_id",""))
+			if spell_id=="": spell_id=battle_cast_spell
+			effect=SpellFx.cast_of(spell_id,str(event.get("element","")))
 			if event.type=="restore_mp": effect="mana"
 			elif event.type=="heal" and effect=="": effect="heal"
 		if effect!="": _battle_cast_fx(effect,from_node.position+from_node.size/2.0,to_node.position+to_node.size/2.0)
@@ -1125,7 +1128,7 @@ func _play_next_battle_event() -> void:
 		if effect!="" and event.type!="heal":
 			battle_impact=blow
 			if event.type=="damage" and (effect.contains("burst") or effect.begins_with("thunder")):
-				var hit_se:=SpellFx.hit_se_of(battle_cast_spell,str(event.get("element","")))
+				var hit_se:=SpellFx.hit_se_of(str(event.get("spell_id",battle_cast_spell)),str(event.get("element","")))
 				battle_impact=func():
 					blow.call()
 					_battle_hit_feel(hit_se)

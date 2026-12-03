@@ -1,8 +1,12 @@
 extends "res://tests/drive_slice347.gd"
+const SpellFx = preload("res://scripts/ui/spell_fx.gd")
+const Battle352 = preload("res://scripts/core/battle_core.gd")
 # Slice 3.52: what Chiba found playing on a real device.
 #   xvfb-run godot --path godot res://tests/drive_slice352.tscn
 
 func _run() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--shots="): tournament_shot_dir = arg.trim_prefix("--shots=")
 	main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	await _wait(1.0)
@@ -11,6 +15,7 @@ func _run() -> void:
 	await _sleep_to_tournament()
 	await _hero_comes_back_at_nine()
 	await _cards()
+	await _fira()
 	print("Slice 3.52 drive done: ", failures, " failure(s)")
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -112,3 +117,37 @@ func _cards() -> void:
 		await _play_through()
 		await _wait(0.8)
 		_check("%s: the card says %s" % [c[0], c[2]], main._has_label(main.root_box, c[2]) and not main._has_label(main.root_box, c[3]))
+
+# Item 6: Fira is three of Fire's balls at once, from whoever casts it to whoever it is aimed at.
+func _fira() -> void:
+	_check("Fira has its own cast, Fire is unchanged", SpellFx.cast_of("spell.fire_2") == "fireball3+burst:fire" and SpellFx.cast_of("spell.fire_1") == "fireball+burst:fire")
+	var a := Vector2(240, 90)
+	var b := Vector2(105, 180)
+	var mid: Array = range(3).map(func(i): return SpellFx.volley_point(a, b, 0.5, i, 1.6))
+	_check("three balls apart in flight, together on arrival %s" % [mid], mid[0].distance_to(mid[1]) > 14.0 * 1.6 and mid[1].distance_to(mid[2]) > 14.0 * 1.6
+		and range(3).all(func(i): return SpellFx.volley_point(a, b, 1.0, i, 1.6).is_equal_approx(b)))
+	for enemy_casts in [true, false]:
+		_party_of_three(_term2({"ch01.tournament_done": true, "ch01.bond_done": true, "ch01.year_end_exam_active": true}))
+		for member in GameState.data.party: member.hp = 200; member.max_hp = 200
+		GameState.data.party[0].spells = ["spell.fire_2"]
+		await _field("arena", Vector2i(14, 11))
+		main._start_battle(["enemy.teacher_mira"], {"type": "enemy_hp_ratio", "ratio": 0.2, "year_end_exam": true, "no_escape": true})
+		await _wait(1.0)
+		main._clear_battle_menu()
+		var command := {} if enemy_casts else Battle352.spell_command(DataDB.get_record("spell.fire_2"))
+		if not enemy_casts: command.target_id = "enemy.teacher_mira"
+		var caster := "enemy.teacher_mira" if enemy_casts else "student.0"
+		Engine.time_scale = 1.0
+		main._play_action(caster, command)
+		var hit: Dictionary = main.battle_round_events[0]
+		var from_node: Control = main._battle_actor_node(caster)
+		var to_node: Control = main._battle_actor_node(str(hit.target_id))
+		var found: Array = main.battle_stage.get_children().filter(func(n): return n.get("kind") == "fireball3")
+		var who := "Mira" if enemy_casts else "the hero"
+		_check("%s casts Fira: the volley flies from the caster to the target (%s)" % [who, hit.target_id], found.size() == 1
+			and found[0].from.is_equal_approx(from_node.position + from_node.size / 2.0) and found[0].to.is_equal_approx(to_node.position + to_node.size / 2.0)
+			and str(hit.target_id).begins_with("student." if enemy_casts else "enemy."))
+		await _wait(0.3)
+		await _shot("fira_%s" % ("enemy" if enemy_casts else "hero"))
+		await _wait(1.0)
+		Engine.time_scale = 3.0
