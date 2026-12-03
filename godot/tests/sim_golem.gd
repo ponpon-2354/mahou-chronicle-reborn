@@ -27,7 +27,8 @@ func _initialize() -> void:
 	var enemies := {}
 	for e in _json("enemies/ch01.json"): enemies[e.id] = e
 	var custom := {}
-	for arg in OS.get_cmdline_user_args(): custom[arg.get_slice("=", 0)] = int(arg.get_slice("=", 1))
+	for arg in OS.get_cmdline_user_args():
+		if arg != "stack=1": custom[arg.get_slice("=", 0)] = int(arg.get_slice("=", 1))
 	var golem: Dictionary = enemies["enemy.exam_construct_term"].duplicate(true)
 	golem.merge(custom, true)
 	print("a herb heals %d, %d herbs carried unless said, %d battles a row" % [herb_power, HERBS, 28 * TRIALS])
@@ -148,14 +149,13 @@ func _cast(actor: Dictionary, id: String, target := "") -> Dictionary:
 func _can(actor: Dictionary, id: String) -> bool:
 	return actor.spells.has(id) and int(actor.mp) >= int(spells[id].mp_cost)
 
-# Whether a spell would still change something on any of these.
+# Whether a spell is still worth casting on any of these: a stat not yet moved its way (as BattleCore's smart AI).
+# With `-- stack=1` the plan goes on until the stage limit instead (slice 3.66).
 func _adds(id: String, targets: Array) -> bool:
+	var limit := Battle.STAGE_LIMIT if OS.get_cmdline_user_args().has("stack=1") else 1
 	for target in targets:
-		for stat in spells[id].get("mods", {"attack": spells[id].power}):
-			var value := float(spells[id].get("mods", {"attack": spells[id].power})[stat])
-			var neutral := 1.0 if stat == "attack" else 0.0
-			var current := float(target.get("mod_up" if value > neutral else "mod_down", {}).get(stat, neutral))
-			if (value > neutral and value > current) or (value < neutral and value < current): return true
+		for stat in spells[id].get("mods", {}):
+			if Battle.stage_of(target, stat) * signi(int(spells[id].mods[stat])) < limit: return true
 	return false
 
 # What a blow with this command does on average.

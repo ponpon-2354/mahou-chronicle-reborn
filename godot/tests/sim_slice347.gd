@@ -86,7 +86,7 @@ func _duel(core) -> Dictionary:
 			if float(hero.hp) / hero.max_hp < 0.4 and int(hero.mp) >= 4:
 				command = Battle.spell_command(spells["spell.heal"])
 				command.target_id = "student.0"
-			elif not core.enemies[0].get("mod_down", {}).has("magic") and int(hero.mp) >= int(spells["spell.power_down"].mp_cost):
+			elif Battle.stage_of(core.enemies[0], "magic") >= 0 and int(hero.mp) >= int(spells["spell.power_down"].mp_cost):
 				command = Battle.spell_command(spells["spell.power_down"])
 				command.target_id = str(core.enemies[0].id)
 			elif int(hero.mp) >= int(spells["spell.ice_needle"].mp_cost):
