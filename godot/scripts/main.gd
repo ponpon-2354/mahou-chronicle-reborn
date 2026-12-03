@@ -1298,7 +1298,7 @@ func _request_battle_turn() -> void:
 	_show_battle_commands()
 
 # Slice 3.47: tournament opponents. Ben and Chloe are their own front pictures; the students use the student pictures.
-const TOURNAMENT_ART := {"enemy.tm_rikka": "npc_student_f_sfc.png", "enemy.tm_toma": "npc_student_m_sfc.png", "enemy.tm_ben": "companion_m_front_sfc.png", "enemy.tm_chloe": "companion_f_front_sfc.png", "enemy.tm_sera": "npc_student_f2_sfc.png", "enemy.tm_gareth": "npc_student_m2_sfc.png"}
+const TOURNAMENT_ART := {"enemy.tm_rikka": "npc_student_f_sfc.png", "enemy.tm_toma": "npc_student_m_sfc.png", "enemy.tm_ben": "companion_m_front_sfc.png", "enemy.tm_chloe": "companion_f_front_sfc.png", "enemy.tm_roy": "npc_student_m_sfc.png", "enemy.tm_gareth": "npc_student_m2_sfc.png"}
 
 func _enemy_texture_path(enemy_id: String) -> String:
 	if TOURNAMENT_ART.has(enemy_id): return "res://assets/sprites/sfc/"+TOURNAMENT_ART[enemy_id]
@@ -1308,6 +1308,13 @@ func _enemy_texture_path(enemy_id: String) -> String:
 		"enemy.black_fang": return BATTLE_ART_DIR+"enemies/enemy_black_fang.png"
 	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.forest_lord":"enemy_forest_lord.png","enemy.exam_construct":"enemy_exam_construct.png","enemy.exam_construct_term":"enemy_exam_construct.png"}
 	return BATTLE_ART_DIR+"enemies/"+images.get(enemy_id,"enemy_moss_slime.png")
+
+# A tournament student with a tint on the map (students.json) keeps it in battle: Roy shares Toma's picture.
+func _battle_enemy_tint(enemy_id: String) -> Color:
+	if enemy_id == "enemy.tm_roy":
+		for s in DataDB.files.get("npc/students.json", []):
+			if str(s.id) == "npc.roy": return Color(float(s.tint[0]), float(s.tint[1]), float(s.tint[2]))
+	return Color.WHITE
 
 # Battle background by place. A mock battle is always in the arena; the exam construct fight
 # (in the forest boss zone) is set in the forest; everything else follows the return area.
@@ -1353,7 +1360,7 @@ func _add_battle_display(enemies: Array) -> void:
 		var center_x=BATTLE_ENEMY_CENTER_X+(i-(enemies.size()-1)/2.0)*BATTLE_ENEMY_SPACING
 		var feet_y:=float(BATTLE_GROUND_Y-(BATTLE_FLYING_LIFT if enemy_id in BATTLE_FLYING_ENEMIES else 0))
 		var shadow:=ColorRect.new(); shadow.position=Vector2(center_x-art_size.x*0.35,BATTLE_GROUND_Y-2); shadow.size=Vector2(art_size.x*0.7,4); shadow.color=Color(0,0,0,0.3); shadow.mouse_filter=Control.MOUSE_FILTER_IGNORE; stage.add_child(shadow); battle_enemy_shadows.append(shadow)
-		var texture=TextureRect.new(); texture.texture=art; texture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; texture.stretch_mode=TextureRect.STRETCH_SCALE; texture.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		var texture=TextureRect.new(); texture.modulate=_battle_enemy_tint(enemy_id); texture.texture=art; texture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; texture.stretch_mode=TextureRect.STRETCH_SCALE; texture.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 		texture.position=Vector2(center_x-art_size.x/2.0,feet_y-art_size.y); texture.size=art_size; stage.add_child(texture); battle_enemy_nodes.append(texture)
 		var name_label=Label.new(); name_label.position=Vector2(center_x-60,BATTLE_NAME_Y); name_label.size=Vector2(120,16); name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; name_label.text=str(enemy.name); name_label.add_theme_color_override("font_color",Color.YELLOW); name_label.add_theme_color_override("font_outline_color",Color.BLACK); name_label.add_theme_constant_override("outline_size",3); stage.add_child(name_label)
 		var icons:=GridContainer.new(); icons.name="StatusIcons"; icons.position=Vector2(center_x,BATTLE_NAME_Y+16); icons.mouse_filter=Control.MOUSE_FILTER_IGNORE; icons.add_theme_constant_override("h_separation",1); icons.add_theme_constant_override("v_separation",0); stage.add_child(icons); battle_enemy_icons.append(icons)

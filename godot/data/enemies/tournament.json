@@ -92,8 +92,8 @@
     "magic": 14
   },
   {
-    "id": "enemy.tm_sera",
-    "name": "セラ",
+    "id": "enemy.tm_roy",
+    "name": "ロイ",
     "hp": 54,
     "mp": 44,
     "attack": 16,

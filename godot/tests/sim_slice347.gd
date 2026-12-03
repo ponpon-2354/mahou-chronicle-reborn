@@ -8,7 +8,7 @@ const TRIALS := 500
 const LEVEL := 9
 const COMPANION_LEVEL := 8 # companions are not raised on the way back
 const KNOWN := ["spell.fire_1", "spell.heal", "spell.ice_needle", "spell.power_down"]
-const IDS := ["enemy.tm_rikka", "enemy.tm_toma", "enemy.tm_ben", "enemy.tm_chloe", "enemy.tm_sera", "enemy.tm_gareth"]
+const IDS := ["enemy.tm_rikka", "enemy.tm_toma", "enemy.tm_ben", "enemy.tm_chloe", "enemy.tm_roy", "enemy.tm_gareth"]
 
 var spells: Dictionary = {}
 var enemies: Dictionary = {}

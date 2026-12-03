@@ -1,7 +1,8 @@
 [
   {"op": "say", "speaker": "ミラ先生", "text_key": "tournament.r5"},
+  {"op": "say", "speaker": "ロイ", "text_key": "tournament.r5_foe"},
   {"op": "heal_party"},
-  {"op": "battle", "enemies": ["enemy.tm_sera"], "win_condition": {"type": "tournament"}},
+  {"op": "battle", "enemies": ["enemy.tm_roy"], "win_condition": {"type": "tournament"}},
   {"op": "if", "condition": {"flag": "ch01.tm_lost"}, "then": [
     {"op": "say", "speaker": "", "text_key": "tournament.eliminated"},
     {"op": "caption", "text_key": "tournament.final_caption", "seconds": 2.2},
