@@ -14,3 +14,11 @@
 3. ambient.personal_key / main._talk_student / _talk_fixed を後期は節目プールから引く（前期の段階の台詞は後期に出さない）
 4. テスト：節目ごとに代表NPCの台詞キーを確認する headless テスト（画面不要）＋ drive 1本
 5. validate、BUILD_ID、報告書 docs/slice360-report.md、commit
+
+## 進捗（作業セッション2）
+- 済：残り1（Story に後期の節目 `term2_phase`、A〜D＝second_term/tournament_done/bond_done/year_end_notice_done。
+  告知は bond_exam_notice.json の末尾で `ch01.year_end_notice_done` を立てる新フラグで区切る）、
+  残り2（叩き台を ja.json に `term2pool.student|teacher.<節目>.<n>` で登録、計23行）。commit 済。
+  あわせて場面・ボイス（ambient）は後期は stage を空にして前期の s5 場面（試験合格の話）を出さないようにした（talk_stage）。
+- 残り3：main.gd の `_talk_student` / `_talk_fixed` / `_talk_mira`（後期は節目プールから引く。Mira は A のみ term2.mira）
+- 残り4：テスト（headless もしくは drive 1本）、5：validate、BUILD_ID、報告書、commit
