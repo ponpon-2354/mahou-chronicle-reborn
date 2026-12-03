@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice362-nopopup-20261203"
+const BUILD_ID = "slice365-npc-voice-20261203"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -491,9 +491,10 @@ func _talk_mira() -> void:
 	if ambient.talk_to("teacher_mira"): return
 	if int(GameState.data.day)<2: _say_once("ミラ先生",DataDB.text("lesson.before"))
 	elif flags.get("ch01.second_term",false):
-		# Slice 3.60: her own line is for the way to the tournament (phase A); after that, the phase pool.
+		# Slice 3.60: her own line is for the way to the tournament (phase A). Slice 3.65: after that her
+		# individual lines of the phase, then the phase pool.
 		var phase := Story.term2_phase(flags)
-		_say_once("ミラ先生",DataDB.text("term2.mira" if phase=="A" else ambient.personal_key("term2pool.teacher",phase)))
+		_say_once("ミラ先生",DataDB.text("term2.mira" if phase=="A" else _term2_key("mira",phase,"teacher")))
 	elif flags.get("ch01.report_done",false): _say_once("ミラ先生",DataDB.text("clear.mira"))
 	elif flags.get("ch01.exam_announced",false) and not flags.get("ch01.exam.passed",false): _say_once("ミラ先生",DataDB.text("exam.remind"))
 	elif FreePeriod.active(flags): _say_once("ミラ先生",DataDB.text("free.mira"))
@@ -504,19 +505,24 @@ func _talk_student(id: String) -> void:
 	var key: String = _npc_line_key(id)
 	_say_once(Story.speaker_name(id), DataDB.text(key) if not key.is_empty() else "……")
 
-# Slice 3.60: from the second term on, NPCs say the generic line of the current phase (pool in ja.json, the
-# lines from ~/workspace/mahou-story-design/npc-dialogue-drafts-term2.md). Before it, their own first-term line.
+# Before the second term: the NPC's own line of the first-term stage. From the second term on: see _term2_key.
 func _npc_line_key(id: String) -> String:
 	var flags: Dictionary = GameState.data.flags
 	var phase := Story.term2_phase(flags)
 	if phase == "": return ambient.personal_key(id, Story.stage(flags))
-	return ambient.personal_key("term2pool.%s" % ("teacher" if Story.is_teacher(id) else "student"), phase)
+	return _term2_key(id.trim_prefix("npc."), phase, "teacher" if Story.is_teacher(id) else "student")
+
+# Slice 3.65: the NPC's individual lines of the phase (npc2.<id>.<phase>.<n>); without any, the generic pool
+# of slice 3.60 (term2pool, lines from ~/workspace/mahou-story-design/npc-dialogue-drafts-term2.md).
+func _term2_key(short_id: String, phase: String, kind: String) -> String:
+	var key: String = ambient.personal_key("npc2." + short_id, phase)
+	return key if key != "" else ambient.personal_key("term2pool." + kind, phase)
 
 func _talk_fixed(id: String) -> void:
 	if ambient.talk_to(id): return
 	var speaker := "エレナ" if id=="elena" else "アルベルト"
 	var phase := Story.term2_phase(GameState.data.flags)
-	var key: String = ambient.personal_key("term2pool.teacher", phase) if phase != "" else "npc.%s.%s.1" % [id, Story.stage(GameState.data.flags)]
+	var key: String = _term2_key(id, phase, "teacher") if phase != "" else "npc.%s.%s.1" % [id, Story.stage(GameState.data.flags)]
 	_say_once(speaker, DataDB.text(key))
 
 # A scene in the conversation window: lines go one tap at a time, then on_done runs (ambient.md 3-2).

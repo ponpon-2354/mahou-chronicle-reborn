@@ -1339,5 +1339,25 @@
         "text_key": "amb.pass_yard.s5.1"
       }
     ]
-  }
+  },
+  {"id": "amb2.rikka_anna.A", "kind": "scene", "stage": "A", "area": "m1_lobby", "members": [{"who": "anna", "cell": [7, 16], "role": "host"}, {"who": "rikka", "cell": [8, 16], "role": "visitor"}], "lines": [{"speaker": "リッカ", "text_key": "amb2.rikka_anna.A.1"}, {"speaker": "アンナ", "text_key": "amb2.rikka_anna.A.2"}]},
+  {"id": "amb2.t02_kurt.A", "kind": "voice", "stage": "A", "area": "cls_01", "lines": [{"speaker": "イリス", "text_key": "amb2.t02_kurt.A.1"}, {"speaker": "クルト", "text_key": "amb2.t02_kurt.A.2"}]},
+  {"id": "amb2.toma_kevin.A", "kind": "scene", "stage": "A", "area": "an1_dining", "members": [{"who": "kevin", "cell": [23, 10], "role": "host"}, {"who": "toma", "cell": [22, 10], "role": "visitor"}], "lines": [{"speaker": "トマ", "text_key": "amb2.toma_kevin.A.1"}, {"speaker": "ケビン", "text_key": "amb2.toma_kevin.A.2"}]},
+  {"id": "amb2.bruno_kai.A", "kind": "voice", "stage": "A", "area": "out_yard", "lines": [{"speaker": "ブルーノ", "text_key": "amb2.bruno_kai.A.1"}, {"speaker": "カイ", "text_key": "amb2.bruno_kai.A.2"}]},
+  {"id": "amb2.sophie_neri.A", "kind": "scene", "stage": "A", "area": "d1_f1", "members": [{"who": "sophie", "cell": [8, 9], "role": "host"}, {"who": "neri", "cell": [9, 9], "role": "visitor"}], "lines": [{"speaker": "ソフィ", "text_key": "amb2.sophie_neri.A.1"}, {"speaker": "ネリ", "text_key": "amb2.sophie_neri.A.2"}]},
+  {"id": "amb2.bruno_kai.B", "kind": "voice", "stage": "B", "area": "out_yard", "lines": [{"speaker": "カイ", "text_key": "amb2.bruno_kai.B.1"}, {"speaker": "ブルーノ", "text_key": "amb2.bruno_kai.B.2"}]},
+  {"id": "amb2.sera_fina.B", "kind": "voice", "stage": "B", "area": "lib_main", "lines": [{"speaker": "フィーナ", "text_key": "amb2.sera_fina.B.1"}, {"speaker": "セラ", "text_key": "amb2.sera_fina.B.2"}]},
+  {"id": "amb2.lily_derek.B", "kind": "voice", "stage": "B", "area": "an1_dining", "lines": [{"speaker": "リリィ", "text_key": "amb2.lily_derek.B.1"}, {"speaker": "デリク", "text_key": "amb2.lily_derek.B.2"}]},
+  {"id": "amb2.gareth_dean.B", "kind": "scene", "stage": "B", "area": "m1_lobby", "members": [{"who": "dean", "cell": [23, 16], "role": "host"}, {"who": "gareth", "cell": [22, 16], "role": "visitor"}], "lines": [{"speaker": "ディーン", "text_key": "amb2.gareth_dean.B.1"}, {"speaker": "ガレス", "text_key": "amb2.gareth_dean.B.2"}]},
+  {"id": "amb2.roy_neri.B", "kind": "scene", "stage": "B", "area": "d1_f1", "members": [{"who": "roy", "cell": [15, 9], "role": "host"}, {"who": "neri", "cell": [16, 9], "role": "visitor"}], "lines": [{"speaker": "ロイ", "text_key": "amb2.roy_neri.B.1"}, {"speaker": "ネリ", "text_key": "amb2.roy_neri.B.2"}]},
+  {"id": "amb2.elena_neri.C", "kind": "scene", "stage": "C", "area": "m1_lobby", "members": [{"who": "neri", "cell": [19, 4], "role": "host"}, {"who": "elena", "cell": [17, 5], "role": "fixed"}], "lines": [{"speaker": "ネリ", "text_key": "amb2.elena_neri.C.1"}, {"speaker": "エレナ", "text_key": "amb2.elena_neri.C.2"}]},
+  {"id": "amb2.t03_lena.C", "kind": "voice", "stage": "C", "area": "cls_02", "lines": [{"speaker": "レーナ", "text_key": "amb2.t03_lena.C.1"}, {"speaker": "マルタ", "text_key": "amb2.t03_lena.C.2"}]},
+  {"id": "amb2.lise_t12.C", "kind": "voice", "stage": "C", "area": "greenhouse", "lines": [{"speaker": "リーゼ", "text_key": "amb2.lise_t12.C.1"}, {"speaker": "ハンナ", "text_key": "amb2.lise_t12.C.2"}]},
+  {"id": "amb2.sera_colette.C", "kind": "voice", "stage": "C", "area": "lib_main", "lines": [{"speaker": "コレット", "text_key": "amb2.sera_colette.C.1"}, {"speaker": "セラ", "text_key": "amb2.sera_colette.C.2"}]},
+  {"id": "amb2.toma_gustav.C", "kind": "voice", "stage": "C", "area": "an1_dining", "lines": [{"speaker": "トマ", "text_key": "amb2.toma_gustav.C.1"}, {"speaker": "グスタフ", "text_key": "amb2.toma_gustav.C.2"}]},
+  {"id": "amb2.anna_dean.D", "kind": "voice", "stage": "D", "area": "m1_lobby", "lines": [{"speaker": "アンナ", "text_key": "amb2.anna_dean.D.1"}, {"speaker": "ディーン", "text_key": "amb2.anna_dean.D.2"}]},
+  {"id": "amb2.t01_roy.D", "kind": "voice", "stage": "D", "area": "cls_01", "lines": [{"speaker": "ロイ", "text_key": "amb2.t01_roy.D.1"}, {"speaker": "バルド", "text_key": "amb2.t01_roy.D.2"}]},
+  {"id": "amb2.toma_sophie.D", "kind": "voice", "stage": "D", "area": "an1_dining", "lines": [{"speaker": "ソフィ", "text_key": "amb2.toma_sophie.D.1"}, {"speaker": "トマ", "text_key": "amb2.toma_sophie.D.2"}]},
+  {"id": "amb2.sera_fina.D", "kind": "voice", "stage": "D", "area": "lib_main", "lines": [{"speaker": "フィーナ", "text_key": "amb2.sera_fina.D.1"}, {"speaker": "セラ", "text_key": "amb2.sera_fina.D.2"}]},
+  {"id": "amb2.helen_billy.D", "kind": "voice", "stage": "D", "area": "d1_f1", "lines": [{"speaker": "ビリー", "text_key": "amb2.helen_billy.D.1"}, {"speaker": "ヘレン", "text_key": "amb2.helen_billy.D.2"}]}
 ]

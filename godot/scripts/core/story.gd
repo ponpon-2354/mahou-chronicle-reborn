@@ -22,10 +22,11 @@ static func term2_phase(flags: Dictionary) -> String:
 	if flags.get("ch01.tournament_done", false): return "B"
 	return "A"
 
-# The stage that picks the overheard scenes and voices. The second term has none of its own, so the first term's
-# stages (the exam, the forest) do not come back there.
+# The stage that picks the overheard scenes and voices. In the second term it is the phase (A-D, slice 3.65),
+# so the first term's stages (the exam, the forest) do not come back there.
 static func talk_stage(flags: Dictionary) -> String:
-	return "" if term2_phase(flags) != "" else stage(flags)
+	var phase := term2_phase(flags)
+	return phase if phase != "" else stage(flags)
 
 static func is_teacher(id: String) -> bool:
 	return DataDB.files.get("npc/teachers.json", []).any(func(t): return str(t.id) == id)
@@ -101,9 +102,11 @@ static func plan(area: String, flags: Dictionary, day: int, heard: Dictionary, p
 			var who := str(m.who)
 			if who in FIXED: continue
 			var id := "npc." + who
-			_remove_entry(result.entries, id)
+			# Only students move. A resident in a scene (slice 3.65) stays on their own cell.
 			for s in students:
-				if str(s.id) == id: result.entries.append(_student_entry(s, m.cell))
+				if str(s.id) == id:
+					_remove_entry(result.entries, id)
+					result.entries.append(_student_entry(s, m.cell))
 			if str(m.role) == "visitor": result.visitors.append(id)
 	result.scene = scene
 	# Talking pairs turn to each other (slice 3.16). This also holds once the scene has been heard, as long as
