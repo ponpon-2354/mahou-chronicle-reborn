@@ -9,6 +9,7 @@ func _run() -> void:
 	Engine.time_scale = 3.0
 	main.runner.say.connect(func(_speaker, text): heard_lines.append(text))
 	await _sleep_to_tournament()
+	await _hero_comes_back_at_nine()
 	print("Slice 3.52 drive done: ", failures, " failure(s)")
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -17,7 +18,9 @@ func _play_through(pick := 0, areas: Array = []) -> void:
 	for _i in range(1500):
 		if not main.runner.active: return
 		var op := _pending_op()
-		if op == "say" and main.runner.waiting:
+		if op == "raise_hero" and main.dialogue_box != null:
+			_tap_dialogue_box()
+		elif op == "say" and main.runner.waiting:
 			areas.append([main.field_map.area_id, main.dialogue_full_text])
 			_tap_dialogue()
 		elif op == "choice" and main.runner.waiting:
@@ -61,3 +64,32 @@ func _sleep_to_tournament() -> void:
 # The window text carries the speaker's name around the line.
 func _said_in(said: Array, area: String, key: String) -> bool:
 	return said.any(func(l): return l[0] == area and str(l[1]).contains(DataDB.text(key)))
+
+# Item 2: coming back from the holidays the hero is at least level 9; the companions are left alone.
+func _hero_comes_back_at_nine() -> void:
+	for c in [[5, 9], [9, 9], [12, 12]]:
+		_party_of_three(PASSED.merged({"ch01.report_done": true, "ch01.term_rested": true, "ch01.term1_done": true}))
+		GameState.grant_exp(_exp_to(c[0]))
+		GameState.data.party[1].level = 4
+		GameState.data.party[2].level = 4
+		var attack := int(GameState.data.party[0].attack)
+		await _field("out_port", Vector2i(20, 12))
+		main.runner.run("departure")
+		await _play_through()
+		await _wait(0.8)
+		var levels: Array = GameState.data.party.map(func(p): return int(p.level))
+		_check("back from the holidays at level %d: %s" % [c[0], levels], levels == [c[1], 4, 4]
+			and int(GameState.data.party[0].attack) == attack + c[1] - c[0])
+		var saved = SaveManager.core.load_game("save_auto")
+		_check("back from the holidays at level %d: saved" % c[0], saved != null and int(saved.party[0].level) == c[1])
+
+# The experience from level 1 to `level`.
+func _exp_to(level: int) -> int:
+	var total := 0
+	for l in range(1, level): total += l * 20
+	return total
+
+func _tap_dialogue_box() -> void:
+	main.dialogue_visible_chars = main.dialogue_full_text.length()
+	main.dialogue_body.text = main.dialogue_full_text
+	main._dialogue_tap()

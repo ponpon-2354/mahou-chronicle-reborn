@@ -35,8 +35,13 @@ func grant_exp(amount: int) -> Array:
 # experience they are short of, so they grow exactly as by levelling up; then they are fully restored. Nobody is ever
 # lowered, and the hero is left alone. Returns reports like grant_exp.
 func raise_companions(level: int) -> Array:
+	return _raise(range(1, data.party.size()), level)
+# Slice 3.52: the same for the hero alone, on the way back from the holidays (the departure event).
+func raise_hero(level: int) -> Array:
+	return _raise(range(0, mini(1, data.party.size())), level)
+func _raise(members: Array, level: int) -> Array:
 	var reports: Array = []
-	for i in range(1, data.party.size()):
+	for i in members:
 		var p: Dictionary = data.party[i]
 		if int(p.level) >= level: continue
 		var before := LevelUp.snapshot(p)

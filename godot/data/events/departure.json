@@ -19,5 +19,6 @@
   {"op": "gather", "hero": [3, 4], "party": [[4, 4], [5, 4]], "face": "down"},
   {"op": "fade", "to": "clear", "seconds": 0.8},
   {"op": "say", "speaker": "", "text_key": "departure.back"},
+  {"op": "raise_hero", "level": 9},
   {"op": "autosave"}
 ]
