@@ -23,7 +23,7 @@
   "spell.ice_needle.description": "氷の針で敵ひとりを攻撃する。",
   "spell.slow.description": "敵ひとりの素早さを下げる。",
   "spell.power_down.description": "敵ひとりの攻撃力を大きく下げる。",
-  "spell.armor_break.description": "敵ひとりの魔法防御を下げる。",
+  "spell.armor_break.description": "敵全体の魔法防御を下げる。",
   "spell.thunder.description": "雷で敵全体を攻撃する。",
   "spell.boost.description": "味方ひとりの魔力を高める。",
   "spell.multi_boost.description": "味方全員の魔力を高める。",

@@ -251,7 +251,7 @@
       "mdef": -3
     },
     "element": "debuff",
-    "target": "single",
+    "target": "all",
     "description_key": "spell.armor_break.description",
     "draft": false,
     "placeholder": true

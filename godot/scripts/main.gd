@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice353-mira-note-20261203"
+const BUILD_ID = "slice354-debuff-20261203"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 var root_box: VBoxContainer
@@ -1161,7 +1161,9 @@ func _battle_hit_feel(hit_se := "") -> void:
 # "who's what went up / down". A spell on the whole party says "みんな".
 func _mod_line(event: Dictionary) -> String:
 	var actor=_battle_actor(str(event.actor_id))
-	var whose:="みんな" if str(event.aim)=="all_allies" else str(_battle_actor(str(event.target_id)).get("name",""))
+	var whose:=str(_battle_actor(str(event.target_id)).get("name",""))
+	if str(event.aim)=="all_allies": whose="みんな"
+	elif str(event.aim)=="all": whose="てきみんな" if not actor.get("is_enemy",false) else "みかたみんな" # slice 3.54: a whole-side debuff
 	if not bool(event.changed): return "%sの じゅもん！ しかし これいじょうは かわらない！" % actor.get("name","")
 	var stats:="と ".join(event.stats.map(func(stat): return str(BATTLE_STAT_NAMES.get(str(stat),stat))))
 	var verb:="さがった" if event.type=="debuff" else "あがった"

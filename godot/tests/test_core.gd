@@ -195,7 +195,7 @@ func _spell_checks() -> void:
 		"spell.mana_share":[8,"restore_mp","ally",{}], "spell.foresight":[5,"buff","all_allies",{"speed":4,"defense":1}], "spell.mirage":[5,"debuff","single",{"attack":0.75}],
 		"spell.cheer":[4,"buff","ally",{"attack":1.3}], "spell.protect":[6,"buff","all_allies",{"defense":2}], "spell.heal_high":[8,"heal","ally",{}],
 		"spell.heal_circle":[9,"heal","all_allies",{}], "spell.ice_needle":[3,"ice","single",{}], "spell.slow":[3,"debuff","single",{"speed":-4}],
-		"spell.power_down":[5,"debuff","single",{"attack":0.7}], "spell.armor_break":[4,"debuff","single",{"mdef":-3}],
+		"spell.power_down":[5,"debuff","single",{"attack":0.7}], "spell.armor_break":[4,"debuff","all",{"mdef":-3}],
 		"spell.thunder":[5,"thunder","all",{}], "spell.boost":[4,"buff","ally",{"magic":8}], "spell.multi_boost":[4,"buff","all_allies",{"magic":4}]}
 	for id in table:
 		var row: Array = table[id]
