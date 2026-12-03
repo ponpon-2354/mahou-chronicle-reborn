@@ -89,7 +89,7 @@ func _run() -> void:
 			if not str(line.text_key).begins_with(str(rec.id) + "."): scene_ok = false
 		if seen_scene.has(rec.id): scene_ok = false
 		seen_scene[rec.id] = true
-	_check("ambient: 21 scenes, 19 overheard voices, every line has a registered text key", scene_ok and scene_count == 21 and voice_count == 19)
+	_check("ambient: 27 scenes (21 first-term, 6 second-term), 33 overheard voices, every line has a registered text key", scene_ok and scene_count == 27 and voice_count == 33)
 
 	var scene_area := {}
 	for rec in scenes:

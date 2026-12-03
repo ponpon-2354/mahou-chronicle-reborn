@@ -1,7 +1,7 @@
 extends SceneTree
 # Slice 3.60: NPC lines follow the second-term phases (A back home to the tournament, B after the tournament,
-# C after the bond event, D after the exam notice). Talks to representative NPCs in each phase, and checks that
-# every NPC has a line of the phase's pool.
+# C after the bond event, D after the exam notice). Slice 3.65: each NPC says their own npc2 lines (the pool is the
+# fallback), and each phase has its own talk scenes and voices. The first term stays as before.
 #   xvfb-run godot --path godot --script "res://tests/drive_slice360.gd"   (foreground, under 5 minutes)
 
 var failures := 0
@@ -20,6 +20,19 @@ const PHASE_EXTRA := {
 }
 const REPRESENTATIVE_STUDENTS := ["npc.toma", "npc.anna", "npc.neri"]
 const REPRESENTATIVE_TEACHERS := ["npc.t01", "npc.t09"]
+# Slice 3.65: the talk scenes by phase [scene id, area], and the voices by phase [voice id, area].
+const SCENES := {
+	"A": [["amb2.rikka_anna.A", "m1_lobby"], ["amb2.toma_kevin.A", "an1_dining"], ["amb2.sophie_neri.A", "d1_f1"]],
+	"B": [["amb2.gareth_dean.B", "m1_lobby"], ["amb2.roy_neri.B", "d1_f1"]],
+	"C": [["amb2.elena_neri.C", "m1_lobby"]],
+	"D": [],
+}
+const VOICES := {
+	"A": [["t02_kurt", "cls_01"], ["bruno_kai", "out_yard"]],
+	"B": [["bruno_kai", "out_yard"], ["sera_fina", "lib_main"], ["lily_derek", "an1_dining"]],
+	"C": [["t03_lena", "cls_02"], ["lise_t12", "greenhouse"], ["sera_colette", "lib_main"], ["toma_gustav", "an1_dining"]],
+	"D": [["anna_dean", "m1_lobby"], ["t01_roy", "cls_01"], ["toma_sophie", "an1_dining"], ["sera_fina", "lib_main"], ["helen_billy", "d1_f1"]],
+}
 
 func _initialize() -> void:
 	_run()
@@ -65,50 +78,86 @@ func _run() -> void:
 			all_lines.append_array(_pool(kind, phase))
 	_check("pools: 23 lines, none empty or shared across phases", all_lines.size() == 23 and all_lines.size() == _unique(all_lines))
 
-	# Representative talks in every phase: the window shows a line of that phase's pool, never a first-term one.
+	# Representative talks in every phase: the window shows that NPC's own npc2 line, all different.
 	for phase in ["A", "B", "C", "D"]:
 		_set_flags(phase)
-		var student_pool := _pool("student", phase)
-		var teacher_pool := _pool("teacher", phase)
-		for id in REPRESENTATIVE_STUDENTS:
-			main._talk_student(id)
+		main.ambient.reset() # no scene placed: talking gives the personal line
+		var said: Array = []
+		for id in REPRESENTATIVE_STUDENTS + REPRESENTATIVE_TEACHERS + ["elena", "headmaster", "mira"]:
+			if id == "mira": main._talk_mira()
+			elif id == "elena" or id == "headmaster": main._talk_fixed(id)
+			else: main._talk_student(id)
 			await _wait(0.1)
-			_check("phase %s: %s says a student line (%s)" % [phase, id, main.dialogue_full_text], _in_pool(main.dialogue_full_text, student_pool))
-		for id in REPRESENTATIVE_TEACHERS:
-			main._talk_student(id)
-			await _wait(0.1)
-			_check("phase %s: %s says a teacher line (%s)" % [phase, id, main.dialogue_full_text], _in_pool(main.dialogue_full_text, teacher_pool))
-		main._talk_fixed("elena")
-		await _wait(0.1)
-		_check("phase %s: elena says a teacher-pool line" % phase, _in_pool(main.dialogue_full_text, teacher_pool))
-		main._talk_mira()
-		await _wait(0.1)
-		var mira_ok: bool = (phase == "A" and main.dialogue_full_text.contains(_db().text("term2.mira"))) or (phase != "A" and _in_pool(main.dialogue_full_text, teacher_pool))
-		_check("phase %s: Mira says her phase line (%s)" % [phase, main.dialogue_full_text], mira_ok)
+			var shown: String = main.dialogue_full_text
+			var own := _lines("npc2.%s.%s" % [id.trim_prefix("npc."), phase])
+			if id == "mira" and phase == "A": own = [_db().text("term2.mira")]
+			_check("phase %s: %s says their own line (%s)" % [phase, id, shown], _in_pool(shown, own))
+			said.append(shown)
+		_check("phase %s: the %d representatives all say different lines" % [phase, said.size()], said.size() == _unique(said))
 
-	# Every NPC (students, campus residents, teachers) gets a line of the current phase's pool.
+	# Every NPC (students, campus residents, teachers) has individual lines in every phase; no two say the same.
 	var ids: Array = []
-	for s in _db().files.get("npc/students.json", []): ids.append(str(s.id))
-	for r in _db().files.get("npc/campus.json", []): ids.append(str(r.id))
-	for t in _db().files.get("npc/teachers.json", []): ids.append(str(t.id))
+	for f in ["npc/students.json", "npc/campus.json", "npc/teachers.json"]:
+		for r in _db().files.get(f, []): ids.append(str(r.id))
 	for phase in ["A", "B", "C", "D"]:
 		_set_flags(phase)
 		var missing: Array = []
+		var texts: Array = []
 		for id in ids:
 			var key: String = main._npc_line_key(id)
-			if not key.begins_with("term2pool.") or not key.contains(".%s." % phase): missing.append(id)
-		_check("phase %s: all %d NPCs get a pool line (missing: %s)" % [phase, ids.size(), missing], missing.is_empty())
+			if not key.begins_with("npc2.%s.%s." % [id.trim_prefix("npc."), phase]): missing.append(id)
+			texts.append(_db().text(key))
+		_check("phase %s: all %d NPCs get an npc2 line (missing: %s)" % [phase, ids.size(), missing], missing.is_empty())
+		_check("phase %s: no two NPCs say the same line (%d different)" % [phase, _unique(texts)], _unique(texts) == ids.size())
 
-	# Talk scenes on the map: the first term's exam-passed scenes (stage s5) do not play in the second term.
-	# (Story itself is not preloaded here: it needs the DataDB autoload at compile time.)
+	# Without individual lines the pool still answers.
+	_set_flags("B")
+	var fallback: String = main._npc_line_key("npc.nobody")
+	_check("no individual line: falls back to the pool (%s)" % fallback, fallback.begins_with("term2pool.student.B."))
+
+	# Talk scenes: each is placed in its area and phase, the others stand on their cells, and talking plays it.
+	# (Story is loaded at run time: it needs the DataDB autoload at compile time.)
+	var story = load("res://scripts/core/story.gd")
 	for phase in ["A", "B", "C", "D"]:
 		_set_flags(phase)
-		var scene_off := true
-		for area in ["dining", "dorm", "yard", "forest", "hall_main", "out_yard", "out_front"]:
+		for row in SCENES[phase]:
+			main.ambient.reset()
+			var entries: Array = main.ambient.plan(row[1])
+			var scene: Dictionary = main.ambient.scene
+			_check("phase %s: %s has scene %s" % [phase, row[1], row[0]], str(scene.get("id", "")) == row[0])
+			if scene.is_empty(): continue
+			for m in scene.members:
+				if str(m.who) == "elena": continue
+				var cell := Vector2i(int(m.cell[0]), int(m.cell[1]))
+				var here: Array = entries.filter(func(e): return str(e[0]) == "npc." + str(m.who))
+				_check("%s: %s stands once, on %s" % [row[0], m.who, cell], here.size() == 1 and here[0][1] == cell)
+				var others: Array = entries.filter(func(e): return e[1] == cell)
+				_check("%s: nobody else on %s" % [row[0], cell], others.size() == 1)
+			var texts: Array = scene.lines.map(func(l): return _db().text(str(l.text_key)))
+			_check("%s: lines are in the text table" % row[0], texts.all(func(t): return not str(t).begins_with("amb2.")))
+			var who: String = story.member_ids(scene)[0]
+			main._talk_student(who)
+			await _wait(0.1)
+			_check("%s: talking to %s plays the scene" % [row[0], who], main.dialogue_full_text.contains(texts[0]))
+			main.talk_queue.clear()
+		for row in VOICES[phase]:
+			var voice: Dictionary = story.voice_for(row[1], _gs().data.flags, {})
+			_check("phase %s: %s has voice %s" % [phase, row[1], row[0]], str(voice.get("id", "")) == "amb2.%s.%s" % [row[0], phase])
+
+	# The first term's scenes (stage s5, exam passed) do not play in the second term, and none of the new ones before it.
+	for phase in ["A", "B", "C", "D", ""]:
+		_set_flags(phase)
+		var wrong: Array = []
+		for area in ["m1_lobby", "an1_dining", "an2_shop", "d1_f1", "d1_f2", "m2_hall", "cls_01", "forest", "out_front"]:
 			main.ambient.reset()
 			main.ambient.plan(area)
-			if not main.ambient.scene.is_empty(): scene_off = false
-		_check("phase %s: no first-term talk scene in any area" % phase, scene_off)
+			var sid := str(main.ambient.scene.get("id", ""))
+			if sid != "" and sid.begins_with("amb2.") != (phase != ""): wrong.append(sid)
+		_check("phase '%s': only that term's talk scenes (wrong: %s)" % [phase, wrong], wrong.is_empty())
+	_set_flags("")
+	main.ambient.reset()
+	main.ambient.plan("m1_lobby")
+	_check("first term s5: the lobby still has elena_rikka", str(main.ambient.scene.get("id", "")) == "amb.elena_rikka.s5")
 
 	# Before the second term nothing changes: the first-term lines still come, and never a pool line.
 	_set_flags("")
@@ -117,6 +166,15 @@ func _run() -> void:
 
 	print("SLICE360 DONE failures=%d" % failures)
 	quit(1 if failures > 0 else 0)
+
+# The numbered lines under one key base.
+func _lines(base: String) -> Array:
+	var lines: Array = []
+	var n := 1
+	while _db().text("%s.%d" % [base, n]) != "%s.%d" % [base, n]:
+		lines.append(_db().text("%s.%d" % [base, n]))
+		n += 1
+	return lines
 
 # The window shows "speaker「line」", so a line counts when the shown text contains it.
 func _in_pool(text: String, pool: Array) -> bool:
