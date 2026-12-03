@@ -1194,19 +1194,22 @@ func _show_mod(event: Dictionary) -> void:
 		for part in SpellFx.parts(effect if effect!="" else "aura"):
 			var seconds:=BATTLE_SHAPE_SECONDS if part[0]=="shape" else -1.0
 			SpellFx.play(battle_stage,part[0],middle,middle,BATTLE_AURA_STRENGTH if raised else -BATTLE_AURA_STRENGTH,seconds,part[1])
-		if not bool(event.changed): continue # the cast is still seen; the ▲▼ only when something changed
+		# Slice 3.62: a target that got nothing (already at the limit) says 無効 instead of ▲▼, briefly.
+		var no_effect: bool = str(id) in event.get("unchanged_ids",[])
+		if not no_effect and not bool(event.changed): continue # the cast is still seen; the ▲▼ only when something changed
 		var pop=Label.new()
-		pop.name="ModPop"
-		pop.text="▲" if raised else "▼"
-		pop.position=node.position+Vector2(node.size.x/2.0-8.0,node.size.y*0.35+(6.0 if raised else -10.0)) # on the figure, clear of the status windows
+		pop.name="NoEffectPop" if no_effect else "ModPop"
+		pop.text="無効" if no_effect else ("▲" if raised else "▼")
+		pop.position=node.position+Vector2(node.size.x/2.0-(22.0 if no_effect else 8.0),node.size.y*0.35+(6.0 if raised else -10.0)) # on the figure, clear of the status windows
 		pop.add_theme_font_size_override("font_size",20)
-		pop.add_theme_color_override("font_color",color)
+		pop.add_theme_color_override("font_color",Color(0.9,0.9,0.9) if no_effect else color)
 		pop.add_theme_color_override("font_outline_color",Color.BLACK)
 		pop.add_theme_constant_override("outline_size",3)
 		battle_stage.add_child(pop)
+		var pop_seconds:=0.6 if no_effect else 0.8
 		var pop_tween=create_tween()
-		pop_tween.tween_property(pop,"position:y",pop.position.y+(-16.0 if raised else 16.0),0.8)
-		pop_tween.parallel().tween_property(pop,"modulate:a",0.0,0.8).set_ease(Tween.EASE_IN)
+		pop_tween.tween_property(pop,"position:y",pop.position.y+(-16.0 if raised else 16.0),pop_seconds)
+		pop_tween.parallel().tween_property(pop,"modulate:a",0.0,pop_seconds).set_ease(Tween.EASE_IN)
 		pop_tween.tween_callback(pop.queue_free)
 
 # What the player sees of a blow: the number, the flash, the HP and the line, all at the same moment.
