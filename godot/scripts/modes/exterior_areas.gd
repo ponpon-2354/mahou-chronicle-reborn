@@ -407,6 +407,8 @@ static func _port(cv: Canvas) -> void:
 	cv.rect(0, 13 * 16, 39 * 16, 3, RIDGE)
 	cv.rect(0, 19 * 16 - 4, 39 * 16, 4, CURB)
 	cv.rect(39 * 16, 13 * 16, 2, 6 * 16, OUTLINE)
+	# Slice 3.72: the guard house where the 6th machine waits between flights.
+	_building(cv, _R(30,14,7,4), {"doors": [[33.0, "通用口 扉"]], "window": "硝子窓"})
 	# gangway and piers
 	_planks(cv, _R(19,11,3,2))
 	cv.rect(19 * 16, 10 * 16, 3 * 16, 16, Color("a97442")) # up to the boarding door, which the moored hull covers down to y 162

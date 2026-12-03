@@ -133,7 +133,7 @@ static func boxes(page: int) -> Array:
 				["学院の森", Rect2(386, 70, 28, 36), ["forest", "forest_deep", "forest_heart"]],
 				# the cave door is on the upper part of the 前庭's east side; the way to the 東庭 leaves it lower down
 				["訓練洞窟", Rect2(290, 107, 60, 14), ["cave", "cave_b2", "cave_b3"]],
-			["飛空艇港", Rect2(302, 14, 84, 24), ["out_port"]]]
+			["飛空艇港", Rect2(302, 14, 84, 24), ["out_port", "port_guard"]]]
 		1:
 			var list: Array = [["研究室 T01〜T10", Rect2(0, 0, 146, 14), _span("lab_", 1, 10)], ["研究室 T11〜T20", Rect2(268, 0, 146, 14), _span("lab_", 11, 20)],
 				["副校長室", Rect2(150, 0, 40, 14), ["dm_room"]], ["校長室", Rect2(192, 0, 30, 14), ["hm_room"]], ["会議室", Rect2(224, 0, 40, 14), ["meeting"]],

@@ -321,7 +321,11 @@ def build_port():
     for x, y in ((2, 13), (3, 13), (36, 13), (37, 13), (38, 13)):
         g[y][x] = '#'                        # stacked cargo
     places = [(x, 10, 'airship', 'gate') for x in (19, 20, 21)] + [(3, 13, 'sign', 'sign.port')]
+    G.rect(g, 30, 14, 36, 17, '#')          # 船着場守衛室 (slice 3.72): the guard house on the east of the apron
+    g[17][33] = 'D'
     mk('out_port', '飛空艇港', 'west', [''.join(r) for r in g], {}, spawn=(2, 15))['places'] = [list(p) for p in places]
+    room = ['###########'] + ['#.........#'] * 7 + ['#####D#####']
+    mk('port_guard', '船着場守衛室', 'council', room, {}, spawn=(5, 7))
 
 
 def build_links():
@@ -337,6 +341,7 @@ def build_links():
     L(out, [(32, 8)], 'bath_lobby', [(10, 10)], (32, 9), (10, 9))               # No.92
     L(out, [(31, 50), (32, 50), (33, 50)], 'out_yard', [(29, 0), (30, 0), (31, 0)], (32, 49), (30, 1))  # No.59
     L(out, [(64, 27), (64, 28), (64, 29)], 'out_port', [(0, 14), (0, 15), (0, 16)], (63, 28), (1, 15))  # slice 3.44
+    L('out_port', [(33, 17)], 'port_guard', [(5, 8)], (33, 18), (5, 7))        # slice 3.72
     L('d1_f1', [(15, 2)], 'd1_f2', [(15, 15)], (15, 3), (15, 14))               # No.69
     L('d1_f2', [(0, 8)], 'd1_2m', [(46, 4)], (1, 8), (45, 4))                   # No.70
     L('d1_f2', [(30, 8)], 'd1_2w', [(0, 4)], (29, 8), (1, 4))                   # No.71

@@ -110,6 +110,9 @@ for name in ('teachers', 'campus'):
             elif not (0 <= y < len(g) and 0 <= x < len(g[y])) or g[y][x] not in WALKABLE_GLYPHS: err(where, f'{base} stands on a non-walkable cell {(x, y)}')
         for st in ('s1', 's2', 's3', 's4', 's5'):
             if f'{base}.{st}.1' not in text: err(where, f'{base} has no line for stage {st}')
+# Slice 3.72: the magic machines speak in katakana and kanji only.
+for key, value in text.items():
+    if re.match(r'npc2?\.madou', key) and re.search('[ぁ-ゖ]', value): err('data/text/ja.json', f'{key} must not use hiragana')
 for f in sorted(used_flags-registered): err('data/flags.json',f'used flag is not registered: {f}')
 for f in sorted(registered-used_flags): warn('data/flags.json',f'registered flag is unused: {f}')
 encounters=load(DATA/'maps/encounters.json') or {}

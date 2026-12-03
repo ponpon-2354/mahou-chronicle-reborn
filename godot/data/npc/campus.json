@@ -55,5 +55,11 @@
   {"id": "npc.gray", "name": "グレイ", "art": "student_m", "area": "d6_f1", "cell": [8, 9], "tint": [0.85, 0.85, 0.85]},
   {"id": "npc.danny", "name": "ダニー", "art": "student_m2", "area": "bath_lobby", "cell": [7, 5], "tint": [1.0, 0.85, 0.85]},
   {"id": "npc.adele", "name": "アデル", "art": "student_f", "area": "council", "cell": [2, 3], "tint": [0.95, 0.9, 0.8]},
-  {"id": "npc.pete", "name": "ピート", "art": "student_m", "area": "infirmary", "cell": [5, 6], "tint": [0.9, 1.0, 1.0]}
+  {"id": "npc.pete", "name": "ピート", "art": "student_m", "area": "infirmary", "cell": [5, 6], "tint": [0.9, 1.0, 1.0]},
+  {"id": "npc.madou1", "name": "魔導機械一号", "art": "madou_kikai", "area": "an_kitchen", "cell": [3, 2], "face": "up"},
+  {"id": "npc.madou2", "name": "魔導機械二号", "art": "madou_kikai", "area": "an_kitchen", "cell": [12, 6], "face": "up"},
+  {"id": "npc.madou3", "name": "魔導機械三号", "art": "madou_kikai", "area": "guard", "cell": [5, 3], "face": "down"},
+  {"id": "npc.madou4", "name": "魔導機械四号", "art": "madou_kikai", "area": "hm_room", "cell": [3, 3], "face": "up"},
+  {"id": "npc.madou5", "name": "魔導機械五号", "art": "madou_kikai", "area": "dm_room", "cell": [2, 3], "face": "left"},
+  {"id": "npc.madou6", "name": "魔導機械六号", "art": "madou_kikai", "area": "port_guard", "cell": [5, 3], "face": "down"}
 ]
