@@ -315,12 +315,8 @@ func _roll(record: Dictionary, low: String, high: String) -> int:
 func _resolve_action(actor: Dictionary, command: Dictionary, events: Array) -> void:
 	var typ = str(command.get("type", "attack"))
 	if typ == "defend":
-		if int(actor.get("mp", 0)) < 2:
-			actor["guard_rate"] = 0.0
-			events.append({"type": "unavailable", "actor_id": actor.id})
-			return
-		actor.mp -= 2
-		actor["guard_rate"] = minf(0.75, 0.30 + stat_of(actor, "mdef") * 0.02)
+		# Chiba (2026-12-04): defend is always usable, no MP cost, and simply cuts damage to 0.8x until the actor's next turn.
+		actor["guard_rate"] = 0.2
 		events.append({"type": "defend", "actor_id": actor.id})
 		return
 	actor["guard_rate"] = 0.0

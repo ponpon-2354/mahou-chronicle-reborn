@@ -1451,7 +1451,7 @@ func _show_battle_commands() -> void:
 	if battle_message_label: battle_message_label.text="%s の ばん" % battle_core.party[battle_actor_cursor].name
 	var grid=_battle_menu_grid(5)
 	for pair in [["こうげき","attack"],["じゅもん","spell"],["ぼうぎょ","defend"],["どうぐ","item"],["にげる","flee"]]:
-		var b=_battle_button(pair[0],func(): _battle_action(pair[1])); b.disabled=(pair[1]=="flee" and not battle_flee_allowed) or (pair[1]=="defend" and int(_battle_actor(battle_turn_actor).get("mp",0))<2); grid.add_child(b)
+		var b=_battle_button(pair[0],func(): _battle_action(pair[1])); b.disabled=(pair[1]=="flee" and not battle_flee_allowed); grid.add_child(b)
 
 func _start_battle_from_existing() -> void:
 	_add_battle_display(battle_core.enemies); _request_battle_turn()

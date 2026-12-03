@@ -16,7 +16,7 @@ func _check(label: String, passed: bool) -> void:
 func _run() -> void:
 	_check("BattleCore turn order uses descending speed", _turn_order_is_speed_ordered())
 	_check("BattleCore resolves one actor immediately", _action_resolves_immediately())
-	_check("BattleCore defense spends MP and uses mdef", _defend_reduces_damage())
+	_check("BattleCore defense is free and cuts damage to 0.8x", _defend_reduces_damage())
 	_check("BattleCore restores MP from an item", _item_restores_mp())
 	_check("BattleCore teacher uses stronger spell below half HP", _teacher_uses_stronger_spell())
 	_spell_checks()
@@ -107,7 +107,7 @@ func _defend_reduces_damage() -> bool:
 	var events = core.act("e1", {})
 	for event in events:
 		if event.type == "damage" and event.actor_id == "e1":
-			if defend[0].type != "defend" or core.party[0].mp != 2 or event.amount != 6:
+			if defend[0].type != "defend" or core.party[0].mp != 4 or event.amount != 8:
 				return false
 			core.start_round()
 			var enemy_id=core.next_actor_id()
