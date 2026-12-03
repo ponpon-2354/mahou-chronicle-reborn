@@ -7,7 +7,7 @@ signal moved
 
 const CASTLE = preload("res://assets/tiles_castle_sfc.png")
 const ACADEMY = preload("res://assets/tiles_academy_sfc.png")
-const FOREST = preload("res://assets/tiles_forest_sfc.png") # arena backdrop only (slice 3.15)
+const ARENA_ART = preload("res://assets/arena/arena_field.png") # painted by tools/gen_arena.py (slice 3.57)
 const INTERIOR = preload("res://assets/tiles_interior_sfc.png")
 # Slice 3.15: outdoor areas, the forest and the cave are painted from the exterior atlases. Only the
 # drawing differs: solids, doors, places and NPCs are still computed here.
@@ -82,11 +82,9 @@ const LEGACY_LINKS := {
 	# 校庭: the 裏大扉 to the north hall.
 	"out_yard": {Vector2i(29,44): ["m1_north", Vector2i(15,2)], Vector2i(30,44): ["m1_north", Vector2i(15,2)], Vector2i(31,44): ["m1_north", Vector2i(15,2)]},
 }
-# Mock-battle arena: round stone floor, a wall, then rings of spectator seats on open ground.
+# Mock-battle arena: only the round floor is walkable. The look is one picture (ARENA_ART).
 const ARENA_CENTER := Vector2(14.5,8.0)
 const ARENA_FLOOR_RADIUS := 5.6
-const ARENA_WALL_RADIUS := 6.6
-const ARENA_STANDS_RADIUS := 8.7
 const VIEW_TILES := Vector2i(30, 16)
 const MAPS := {
 	"tower": {"size":Vector2i(16,13),"floor":19,"spawn":Vector2i(2,10),"transitions":{Vector2i(6,12):["out_front",Vector2i(33,19)]},"objects":[["chest",Vector2i(12,8),"chest","tower_chest"],["bookshelf_tall",Vector2i(3,1)]]},
@@ -343,12 +341,11 @@ func _build_map() -> void:
 					_legacy_link(c, str(spec.transitions[c][0]))
 				elif INTERIORS.has(area_id) and tile_index!=21:
 					_interior_tile(c,tile_index)
-				elif area_id=="arena":
-					_arena_tile(c)
-				else:
+				elif area_id!="arena":
 					_add_tile(CASTLE,tile_index,c)
 			var blocked=tile_index in [6,12] if forest else tile_index in [2,3,4,13,15,16,20,21]
 			if blocked and not (spec.transitions as Dictionary).has(c): solids[c]=true
+	if area_id=="arena": _build_arena_art()
 	_art_rects.clear()
 	if INTERIORS.has(look_id): _build_north_wall()
 	for key in spec.transitions: transitions[key]=spec.transitions[key]
@@ -691,17 +688,8 @@ func _add_tile(atlas: Texture2D, index: int, c: Vector2i) -> Sprite2D:
 	var tile:=Sprite2D.new(); tile.texture=atlas; tile.region_enabled=true; tile.region_rect=Rect2((index%6)*16,floori(float(index)/6.0)*16,16,16); tile.position=_pos(c)+Vector2(0,-8); add_child(tile)
 	return tile
 
-func _arena_tile(c: Vector2i) -> Sprite2D:
-	var radius:=Vector2(c).distance_to(ARENA_CENTER)
-	if radius<ARENA_FLOOR_RADIUS:
-		var stone:=_add_tile(INTERIOR,5,c); stone.modulate=Color(1.15,1.08,0.95)
-		return stone
-	if radius<ARENA_WALL_RADIUS: return _add_tile(CASTLE,2,c)
-	if radius<ARENA_STANDS_RADIUS:
-		var inner:=radius<(ARENA_WALL_RADIUS+ARENA_STANDS_RADIUS)/2.0
-		var seat:=_add_tile(INTERIOR,2 if inner else 3,c); seat.modulate=Color(0.8,0.75,0.72) if inner else Color(0.72,0.68,0.66)
-		return seat
-	return _add_tile(FOREST,0,c)
+func _build_arena_art() -> void:
+	var art:=Sprite2D.new(); art.name="ArenaArt"; art.texture=ARENA_ART; art.centered=false; art.z_index=-2; add_child(art)
 
 func _interior_tile(c: Vector2i, castle_index: int) -> Sprite2D:
 	var look: Dictionary=INTERIORS[area_id]

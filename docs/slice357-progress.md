@@ -1,6 +1,8 @@
 # スライス3.57 進捗
 ## 済
-- 作り替え前スクショ docs/slice357-shots/before/（field, field_north, battle）。撮影: godot/tests/shot_slice357.tscn
+- 作り替え前スクショ docs/slice357-shots/before/（撮影: godot/tests/shot_slice357.tscn）
+- tools/gen_arena.py → godot/assets/arena/arena_field.png、field_map.gd を1枚絵に差し替え（当たり判定は不変）
+- 戦闘背景 bg_arena.png は変更せず（フィールド側をその配色・旗に合わせた）
+- 後スクショ docs/slice357-shots/after/
 ## 残り
-- tools/gen_arena.py でフィールド絵と戦闘背景を生成 → field_map.gd 差し替え
-- 後スクショ、drive_slice347 3ルート、validate、BUILD_ID、報告書
+- drive_slice347、validate、BUILD_ID、報告書
