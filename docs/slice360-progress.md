@@ -22,3 +22,4 @@
   あわせて場面・ボイス（ambient）は後期は stage を空にして前期の s5 場面（試験合格の話）を出さないようにした（talk_stage）。
 - 残り3：main.gd の `_talk_student` / `_talk_fixed` / `_talk_mira`（後期は節目プールから引く。Mira は A のみ term2.mira）
 - 残り4：テスト（headless もしくは drive 1本）、5：validate、BUILD_ID、報告書、commit
+- 残り3（main.gd）・テスト（drive_slice360.gd、28→0 failures、ambient 含む）・BUILD_ID・validate 0 error 済み。残り：報告書、最終 commit
