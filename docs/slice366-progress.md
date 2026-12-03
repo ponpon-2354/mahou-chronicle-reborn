@@ -1,11 +1,11 @@
 # スライス3.66 進捗メモ
 - Godot: /home/hatch/workspace/tools/bin/godot
-- [ ] 変更前の基準値（sim_golem / sim_slice347）
+- [x] 変更前の基準値（sim_golem、旧方式と比較済み）
 - [x] BattleCore 段階制（test_slice366 16項目 PASS、validate 0 error）
 - [x] 呪文データ・スキーマ（mods＝段階数、対象10種を点検済み）・説明文（段階表記）
 - [x] 表示（アイコン＝段階数。無効表示は drive_slice362、アイコンは drive_slice355 で失敗0。validate 0 error）
-- [ ] テスト更新・新規 drive/test
-- [ ] 変更後シミュレーション・報告書・BUILD_ID・validate
+- [x] テスト更新（drive_slice355/362。test_core・test_slice356 の追随は 3.66e へ）
+- [x] 変更後シミュレーション・報告書・BUILD_ID・validate（ポンポコ引き継ぎ）
 
 ## 分割1本目からの引き継ぎ
 - 段階は `actor.stages = {stat: -3..+3}`。`mod_up` / `mod_down` は廃止。読むのは `BattleCore.stage_of` / `stat_of`。
