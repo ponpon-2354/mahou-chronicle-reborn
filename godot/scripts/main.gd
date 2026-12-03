@@ -490,7 +490,10 @@ func _talk_mira() -> void:
 		return
 	if ambient.talk_to("teacher_mira"): return
 	if int(GameState.data.day)<2: _say_once("ミラ先生",DataDB.text("lesson.before"))
-	elif flags.get("ch01.second_term",false): _say_once("ミラ先生",DataDB.text("term2.mira"))
+	elif flags.get("ch01.second_term",false):
+		# Slice 3.60: her own line is for the way to the tournament (phase A); after that, the phase pool.
+		var phase := Story.term2_phase(flags)
+		_say_once("ミラ先生",DataDB.text("term2.mira" if phase=="A" else ambient.personal_key("term2pool.teacher",phase)))
 	elif flags.get("ch01.report_done",false): _say_once("ミラ先生",DataDB.text("clear.mira"))
 	elif flags.get("ch01.exam_announced",false) and not flags.get("ch01.exam.passed",false): _say_once("ミラ先生",DataDB.text("exam.remind"))
 	elif FreePeriod.active(flags): _say_once("ミラ先生",DataDB.text("free.mira"))
@@ -498,13 +501,23 @@ func _talk_mira() -> void:
 # Students: a scene they take part in comes first (window), otherwise the next personal line of their stage.
 func _talk_student(id: String) -> void:
 	if ambient.talk_to(id): return
-	var key: String = ambient.personal_key(id, Story.stage(GameState.data.flags))
+	var key: String = _npc_line_key(id)
 	_say_once(Story.speaker_name(id), DataDB.text(key) if not key.is_empty() else "……")
+
+# Slice 3.60: from the second term on, NPCs say the generic line of the current phase (pool in ja.json, the
+# lines from ~/workspace/mahou-story-design/npc-dialogue-drafts-term2.md). Before it, their own first-term line.
+func _npc_line_key(id: String) -> String:
+	var flags: Dictionary = GameState.data.flags
+	var phase := Story.term2_phase(flags)
+	if phase == "": return ambient.personal_key(id, Story.stage(flags))
+	return ambient.personal_key("term2pool.%s" % ("teacher" if Story.is_teacher(id) else "student"), phase)
 
 func _talk_fixed(id: String) -> void:
 	if ambient.talk_to(id): return
 	var speaker := "エレナ" if id=="elena" else "アルベルト"
-	_say_once(speaker, DataDB.text("npc.%s.%s.1" % [id, Story.stage(GameState.data.flags)]))
+	var phase := Story.term2_phase(GameState.data.flags)
+	var key := ambient.personal_key("term2pool.teacher", phase) if phase != "" else "npc.%s.%s.1" % [id, Story.stage(GameState.data.flags)]
+	_say_once(speaker, DataDB.text(key))
 
 # A scene in the conversation window: lines go one tap at a time, then on_done runs (ambient.md 3-2).
 func start_talk(lines: Array, on_done: Callable) -> void:
