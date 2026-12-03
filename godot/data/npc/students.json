@@ -349,5 +349,47 @@
         ]
       }
     }
+  },
+  {
+    "id": "npc.luke",
+    "name": "ルーク",
+    "art": "student_luke",
+    "places": {
+      "s1": {
+        "area": "cls_01",
+        "cell": [
+          11,
+          7
+        ]
+      },
+      "s2": {
+        "area": "m1_lobby",
+        "cell": [
+          11,
+          9
+        ]
+      },
+      "s3": {
+        "area": "out_front",
+        "cell": [
+          11,
+          10
+        ]
+      },
+      "s4": {
+        "area": "an2_shop",
+        "cell": [
+          11,
+          7
+        ]
+      },
+      "s5": {
+        "area": "d1_f2",
+        "cell": [
+          16,
+          10
+        ]
+      }
+    }
   }
 ]

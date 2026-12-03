@@ -111,9 +111,9 @@ func _start_round(round_number: int) -> void:
 	if main.battle_core == null: return
 	# Slice 3.58: the judge opens the match, then (rounds 1-5 so far) the opponent speaks, then the fight.
 	var lines: Array = [DataDB.text("tournament.r%d" % round_number)]
-	if round_number <= 5: lines.append(DataDB.text("tournament.r%d_foe" % round_number).replace("{m0}", str(GameState.data.party[0].name)))
+	if round_number <= 6: lines.append(DataDB.text("tournament.r%d_foe" % round_number).replace("{m0}", str(GameState.data.party[0].name)))
 	_check("round %d: opening words come before the battle" % round_number, heard_lines == lines)
-	var expected: String = ["enemy.tm_rikka", "enemy.tm_toma", "enemy.tm_ben", "enemy.tm_chloe", "enemy.tm_roy", "enemy.tm_gareth"][round_number - 1]
+	var expected: String = ["enemy.tm_rikka", "enemy.tm_toma", "enemy.tm_ben", "enemy.tm_chloe", "enemy.tm_roy", "enemy.tm_luke"][round_number - 1]
 	_check("round %d opponent is %s" % [round_number, expected],
 		main.battle_core.enemies.size() == 1 and str(main.battle_core.enemies[0].id) == expected
 		and main.battle_core.party.size() == 1 and main.battle_tournament)

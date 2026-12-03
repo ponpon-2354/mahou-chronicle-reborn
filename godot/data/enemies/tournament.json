@@ -141,5 +141,31 @@
       "spell.aqua",
       "spell.shield"
     ]
+  },
+  {
+    "id": "enemy.tm_luke",
+    "name": "ルーク",
+    "hp": 68,
+    "mp": 45,
+    "attack": 17,
+    "defense": 8,
+    "mdef": 8,
+    "speed": 10,
+    "exp": 0,
+    "gold": 0,
+    "magic": 18,
+    "resistances": {},
+    "traits": [
+      "student",
+      "boss"
+    ],
+    "draft": false,
+    "placeholder": false,
+    "smart": true,
+    "spells": [
+      "spell.fire",
+      "spell.aqua",
+      "spell.shield"
+    ]
   }
 ]

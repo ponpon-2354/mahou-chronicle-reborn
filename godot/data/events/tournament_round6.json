@@ -1,20 +1,90 @@
 [
-  {"op": "say", "speaker": "ミラ先生", "text_key": "tournament.r6"},
-  {"op": "heal_party"},
-  {"op": "battle", "enemies": ["enemy.tm_gareth"], "win_condition": {"type": "tournament"}},
-  {"op": "if", "condition": {"flag": "ch01.tm_lost"}, "then": [
-    {"op": "say", "speaker": "", "text_key": "tournament.eliminated"},
-    {"op": "caption", "text_key": "tournament.final_caption", "seconds": 2.2},
-    {"op": "say", "speaker": "", "text_key": "tournament.final_scene"},
-    {"op": "say", "speaker": "ミラ先生", "text_key": "tournament.final_winner"},
-    {"op": "heal_party"},
-    {"op": "flag", "id": "ch01.tournament_done", "value": true}
-  ], "else": [
-    {"op": "flag", "id": "ch01.tm_round6_done", "value": true},
-    {"op": "say", "speaker": "ミラ先生", "text_key": "tournament.champion"},
-    {"op": "give", "gold": 500, "gear": "equip.necklace_magic"},
-    {"op": "heal_party"},
-    {"op": "flag", "id": "ch01.tournament_done", "value": true},
-    {"op": "say", "speaker": "", "text_key": "tournament.prize"}
-  ]}
+  {
+    "op": "say",
+    "speaker": "ミラ先生",
+    "text_key": "tournament.r6"
+  },
+  {
+    "op": "say",
+    "speaker": "ルーク",
+    "text_key": "tournament.r6_foe"
+  },
+  {
+    "op": "heal_party"
+  },
+  {
+    "op": "battle",
+    "enemies": [
+      "enemy.tm_luke"
+    ],
+    "win_condition": {
+      "type": "tournament"
+    }
+  },
+  {
+    "op": "if",
+    "condition": {
+      "flag": "ch01.tm_lost"
+    },
+    "then": [
+      {
+        "op": "say",
+        "speaker": "",
+        "text_key": "tournament.eliminated"
+      },
+      {
+        "op": "caption",
+        "text_key": "tournament.final_caption",
+        "seconds": 2.2
+      },
+      {
+        "op": "say",
+        "speaker": "",
+        "text_key": "tournament.final_scene"
+      },
+      {
+        "op": "say",
+        "speaker": "ミラ先生",
+        "text_key": "tournament.final_winner"
+      },
+      {
+        "op": "heal_party"
+      },
+      {
+        "op": "flag",
+        "id": "ch01.tournament_done",
+        "value": true
+      }
+    ],
+    "else": [
+      {
+        "op": "flag",
+        "id": "ch01.tm_round6_done",
+        "value": true
+      },
+      {
+        "op": "say",
+        "speaker": "ミラ先生",
+        "text_key": "tournament.champion"
+      },
+      {
+        "op": "give",
+        "gold": 500,
+        "gear": "equip.necklace_magic"
+      },
+      {
+        "op": "heal_party"
+      },
+      {
+        "op": "flag",
+        "id": "ch01.tournament_done",
+        "value": true
+      },
+      {
+        "op": "say",
+        "speaker": "",
+        "text_key": "tournament.prize"
+      }
+    ]
+  }
 ]
