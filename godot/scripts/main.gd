@@ -823,18 +823,11 @@ func _leave_battle(switch: Callable) -> void:
 	_restore_controls()
 
 # Slice 3.47: a tournament opponent who is one of the party (Ben, Chloe) fights as that person is now: the same status,
-# equipment and spells, at full strength. `hp_bonus` is the one-on-one tuning of the record.
+# equipment and spells (BattleCore.member_copy).
 func _member_enemy(record: Dictionary) -> Dictionary:
 	var index:=int(record.member)
-	var actor: Dictionary = GameState.data.party[index].duplicate(true) if index>=0 and index<GameState.data.party.size() else record.duplicate(true)
-	actor.erase("joined")
-	actor.max_hp=int(actor.max_hp)+int(record.get("hp_bonus",0))
-	actor.hp=actor.max_hp
-	actor.mp=actor.max_mp
-	actor["traits"]=record.get("traits",[])
-	actor["smart"]=true
-	actor["spells"]=actor.get("spells",[])
-	return actor
+	var source: Dictionary = GameState.data.party[index] if index>=0 and index<GameState.data.party.size() else record
+	return Battle.member_copy(record,source)
 
 func _spell_records(ids: Array) -> Array:
 	var out: Array=[]

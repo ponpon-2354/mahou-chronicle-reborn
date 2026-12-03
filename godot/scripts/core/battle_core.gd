@@ -36,6 +36,23 @@ static func heal_roll(record: Dictionary, magic: int, roller: RandomNumberGenera
 	var base := roller.randi_range(low, high) if high > low else low
 	return base + floori(maxf(0.0, float(magic) - float(record.get("magic_base", 0))) * float(record.get("magic_coef", 0.0)))
 
+# Slice 3.47: a tournament opponent who is one of the party (Ben, Chloe) is a copy of that member at full strength.
+# `hp_bonus` and `stat_bonus` ({stat: amount}, slice 3.58) are the one-on-one tuning of the record.
+static func member_copy(record: Dictionary, source: Dictionary) -> Dictionary:
+	var actor := source.duplicate(true)
+	actor.erase("joined")
+	actor["max_hp"] = int(actor.max_hp) + int(record.get("hp_bonus", 0))
+	actor["hp"] = actor.max_hp
+	actor["mp"] = actor.max_mp
+	var bonus: Dictionary = record.get("stat_bonus", {})
+	for stat in bonus:
+		var base := State.magic_of(actor) if stat == "magic" else int(actor.get(stat, 0))
+		actor[stat] = base + int(bonus[stat])
+	actor["traits"] = record.get("traits", [])
+	actor["smart"] = true
+	actor["spells"] = actor.get("spells", [])
+	return actor
+
 # The battle command of a spell record: everything the rules need travels with the command.
 static func spell_command(record: Dictionary) -> Dictionary:
 	var command := {"type": "spell", "target_id": "", "power": record.get("power", 12), "element": str(record.get("element", "fire")), "mp_cost": int(record.get("mp_cost", 0))}
