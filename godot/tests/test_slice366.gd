@@ -53,7 +53,7 @@ func _run() -> void:
 	_check("nothing moves at -3", not event.changed and event.unchanged_ids == ["e1"])
 
 	var expected := {"magic": [8, 12, 16, 20, 24, 28, 32], "speed": [8, 12, 16, 20, 24, 28, 32],
-		"defense": [13, 15, 17, 20, 23, 25, 27], "mdef": [13, 15, 17, 20, 23, 25, 27],
+		"defense": [20, 20, 20, 20, 20, 20, 20], "mdef": [20, 20, 20, 20, 20, 20, 20],
 		"attack": [0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6]}
 	for stat in expected:
 		var got: Array = []
@@ -61,10 +61,24 @@ func _run() -> void:
 			got.append(Core.stat_of(base.merged({"stages": {stat: stage}}), stat))
 		_check("rates of %s: %s" % [stat, got], range(7).all(func(i): return is_equal_approx(got[i], float(expected[stat][i]))))
 
-	# the guard command reads magic defense through the stage (barrier raises magic defense by 2)
+	# the defend command is a flat x0.8 on damage taken, whatever the stages (2026-12-04)
 	_cast(core, "barrier", [b])
 	core._resolve_action(b, {"type": "defend"}, [])
-	_check("guard uses the staged mdef: 0.30 + 25 * 0.02, capped", is_equal_approx(b.guard_rate, 0.75))
+	_check("defend: guard_rate is a flat 0.2", is_equal_approx(b.guard_rate, 0.2))
+	# guard stages scale the damage taken itself (2026-12-04): barrier +2 -> x0.6, mdef -3 -> x1.6
+	var hit := {"type": "spell", "power": 40, "element": "fire"}
+	var ev: Array = []
+	b.guard_rate = 0.0
+	b.hp = 100
+	core._deal_damage(core.enemies[0], b, hit, ev)
+	_check("barrier +2: a 40-power spell vs mdef 20 deals (40-20) x 0.6 = 12", ev[0].amount == 12)
 	b.stages = {"mdef": -3}
-	core._resolve_action(b, {"type": "defend"}, [])
-	_check("guard with mdef -3: 0.30 + 13 * 0.02", is_equal_approx(b.guard_rate, 0.56))
+	ev = []
+	b.hp = 100
+	core._deal_damage(core.enemies[0], b, hit, ev)
+	_check("mdef -3: the same spell deals (40-20) x 1.6 = 32", ev[0].amount == 32)
+	b.stages = {}
+	ev = []
+	b.hp = 100
+	core._deal_damage(core.enemies[0], b, hit, ev)
+	_check("no stage: the same spell deals 20", ev[0].amount == 20)

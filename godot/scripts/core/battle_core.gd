@@ -12,7 +12,9 @@ const PARTY_ATTACK_SCALE := 0.37
 # The stat is the base value times the factor of its stage (a fixed table, not compounded).
 const STAGE_LIMIT := 3
 const STAGE_RATES := {-3: 0.4, -2: 0.6, -1: 0.8, 0: 1.0, 1: 1.2, 2: 1.4, 3: 1.6} # magic, attack, speed
-const GUARD_STAGE_RATES := {-3: 0.65, -2: 0.75, -1: 0.85, 0: 1.0, 1: 1.15, 2: 1.25, 3: 1.35} # defense, mdef
+# Guard stats (defense, mdef) do not scale the stat itself: their stage scales the DAMAGE taken
+# (Chiba, 2026-12-04): +1 x0.8, +2 x0.6, +3 x0.4; lowered stages take more (x1.2 / x1.4 / x1.6).
+const GUARD_DAMAGE_RATES := {-3: 1.6, -2: 1.4, -1: 1.2, 0: 1.0, 1: 0.8, 2: 0.6, 3: 0.4} # defense, mdef
 
 var party: Array = []
 var enemies: Array = []
@@ -84,8 +86,11 @@ static func stage_of(actor: Dictionary, stat: String) -> int:
 	return int(actor.get("stages", {}).get(stat, 0))
 
 static func stage_rate(stat: String, stage: int) -> float:
-	var table: Dictionary = GUARD_STAGE_RATES if stat in ["defense", "mdef"] else STAGE_RATES
-	return table[clampi(stage, -STAGE_LIMIT, STAGE_LIMIT)]
+	if stat in ["defense", "mdef"]: return 1.0 # guard stages scale the damage taken, not the stat
+	return STAGE_RATES[clampi(stage, -STAGE_LIMIT, STAGE_LIMIT)]
+
+static func guard_damage_rate(stage: int) -> float:
+	return GUARD_DAMAGE_RATES[clampi(stage, -STAGE_LIMIT, STAGE_LIMIT)]
 
 # A stat as it counts right now: the base value (with equipment) times the factor of its stage.
 # "attack" is the multiplier on physical attack damage (not on spells, slice 3.26): the factor itself.
@@ -423,13 +428,15 @@ func _deal_damage(actor: Dictionary, target: Dictionary, command: Dictionary, ev
 	# A spell with a magic coefficient grows with the caster's magic, by the same rule as healing.
 	if typ == "spell" and command.has("magic_coef"):
 		power = float(heal_roll(command, int(stat_of(actor, "magic")), rng))
-	var defense = int(stat_of(target, "mdef" if element != "physical" else "defense"))
+	var guard_stat := "mdef" if element != "physical" else "defense"
+	var defense = int(stat_of(target, guard_stat))
 	# A spell is its power (with the magic bonus) minus magic defense: the attack multiplier is for blows (slice 3.26).
 	var multiplier := 1.0 if typ == "spell" else stat_of(actor, "attack")
 	var raw = roundi(power * multiplier) - defense
 	var resistance = float(target.get("resistances", {}).get(element, 1.0))
 	var scale := PARTY_ATTACK_SCALE if typ == "attack" and element == "physical" and not actor.get("is_enemy", false) else 1.0
-	var amount = max(1, roundi(max(0, raw) * scale * resistance * (1.0 - float(target.get("guard_rate", 0.0)))))
+	# Guard stages scale what gets through: barrier +2 means the damage itself is x0.6 (2026-12-04).
+	var amount = max(1, roundi(max(0, raw) * scale * resistance * guard_damage_rate(stage_of(target, guard_stat)) * (1.0 - float(target.get("guard_rate", 0.0)))))
 	target.hp = max(0, int(target.hp) - amount)
 	events.append({"type": "damage", "actor_id": actor.id, "target_id": target.id, "amount": amount, "element": element, "action": typ, "move": str(command.get("move", "")),
 		"spell_id": str(command.get("spell_id", ""))})
