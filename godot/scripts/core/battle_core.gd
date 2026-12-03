@@ -418,7 +418,10 @@ func _apply_mods(actor: Dictionary, targets: Array, command: Dictionary, aim: St
 	var element := str(command.get("element", ""))
 	var mods: Dictionary = {"attack": command.get("power", 1.5)} if element == "buff_attack" else command.get("mods", {})
 	var changed := false
+	# Slice 3.62: the targets that got nothing (already at the limit) are named, so the screen can say 無効 on them.
+	var unchanged_ids: Array = []
 	for target in targets:
+		var target_changed := false
 		for stat in mods:
 			var neutral := 1.0 if stat == "attack" else 0.0
 			var value := float(mods[stat])
@@ -427,12 +430,14 @@ func _apply_mods(actor: Dictionary, targets: Array, command: Dictionary, aim: St
 			var table: Dictionary = target.get(side, {})
 			var current := float(table.get(stat, neutral))
 			var strongest := maxf(current, value) if raises else minf(current, value)
-			if strongest != current: changed = true
+			if strongest != current: target_changed = true
 			table[stat] = strongest
 			target[side] = table
+		if target_changed: changed = true
+		else: unchanged_ids.append(str(target.id))
 	events.append({"type": "debuff" if element == "debuff" else "buff", "actor_id": actor.id, "target_id": targets[0].id,
 		"target_ids": targets.map(func(t): return str(t.id)), "stats": mods.keys(), "aim": aim, "changed": changed,
-		"spell_id": str(command.get("spell_id", ""))})
+		"unchanged_ids": unchanged_ids, "spell_id": str(command.get("spell_id", ""))})
 
 func _find(actor_id: String) -> Dictionary:
 	for actor in _combatants:
