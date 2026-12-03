@@ -6,7 +6,7 @@ const Gear = preload("res://scripts/core/gear.gd")
 const Battle346 = preload("res://scripts/core/battle_core.gd")
 
 const GOAL_TAKE := "大会に向けて、呪文を2つ受講しよう"
-const GOAL_WAIT := "魔法闘技大会の日を待とう"
+const GOAL_WAIT := "寮で休んで、大会の日を迎えよう"
 const PASSED := {"ch01.tour_done": true, "ch01.lesson_done": true, "ch01.lesson2_done": true, "ch01.practical_briefed": true,
 	"ch01.cave_done": true, "ch01.cave_return_talked": true, "ch01.free_started": true, "ch01.exam_announced": true,
 	"ch01.exam.passed": true, "ch01.forest_resolved": true}

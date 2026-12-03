@@ -61,7 +61,9 @@ static func objective(flags: Dictionary, day: int, quests: Dictionary = {}, part
 	# come before the tournament (made in slice 3.47).
 	if flags.get("ch01.second_term", false):
 		if not flags.get("ch01.tournament_done", false):
-			return {"text": "魔法闘技大会の日を待とう" if flags.get("ch01.term2_ready", false) else "大会に向けて、呪文を2つ受講しよう", "area": ""}
+			# Slice 3.52: once both classes are taken, a night's sleep brings the day of the tournament (data/events/sleep.json).
+			if flags.get("ch01.term2_ready", false) and not flags.get("ch01.tm_selected", false): return {"text": "寮で休んで、大会の日を迎えよう", "area": OWN_ROOM}
+			return {"text": "闘技場でミラ先生に話しかけて、大会を進めよう" if flags.get("ch01.tm_selected", false) else "大会に向けて、呪文を2つ受講しよう", "area": "arena" if flags.get("ch01.tm_selected", false) else ""}
 		if not flags.get("ch01.bond_done", false): return {"text": "校庭で3人の絆を深めよう", "area": "out_yard"}
 		return {"text": "学年末試験に臨もう", "area": ""}
 	if flags.get("ch01.term1_done", false): return {"text": "飛空艇乗り場へ行こう", "area": "out_port"}

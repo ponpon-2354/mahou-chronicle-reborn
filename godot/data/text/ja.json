@@ -1315,6 +1315,8 @@
   "elective.count": "授業を受けた。（選択授業 {electives}/8）",
   "elective.count_term2": "授業を受けた。（後期の選択授業 {electives}/2）",
   "term2.mira": "大会に向けて、新しい呪文を二つ身につけておきましょう。",
+  "tournament.day_morning": "――朝になった。\nいよいよ魔法闘技大会の日だ。講堂に集合しよう。",
+  "tournament.day_open": "皆さん、おはようございます。本日、魔法闘技大会を開催します。",
   "tournament.select": "後期の授業を終えた生徒から、前期の成績をもとに特に優秀な一年生50人が選ばれました。",
   "tournament.selected": "あなたとベン、クロエも選抜されています。勝ち抜き戦は全6回戦、負ければその場で敗退です。",
   "tournament.arena": "闘技場へ移動します。大会の進行は私に話しかけてください。",
