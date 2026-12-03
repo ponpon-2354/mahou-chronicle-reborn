@@ -2,9 +2,9 @@
   {
     "id": "enemy.tm_rikka",
     "name": "リッカ",
-    "hp": 36,
+    "hp": 68,
     "mp": 32,
-    "attack": 14,
+    "attack": 29,
     "defense": 5,
     "mdef": 5,
     "speed": 9,
@@ -27,15 +27,15 @@
   {
     "id": "enemy.tm_toma",
     "name": "トマ",
-    "hp": 42,
-    "mp": 40,
-    "attack": 15,
+    "hp": 58,
+    "mp": 48,
+    "attack": 24,
     "defense": 6,
     "mdef": 6,
     "speed": 10,
     "exp": 0,
     "gold": 0,
-    "magic": 14,
+    "magic": 20,
     "resistances": {},
     "traits": [
       "student"
@@ -45,8 +45,10 @@
     "smart": true,
     "ai": "debuff",
     "spells": [
-      "spell.fire_1",
-      "spell.aqua"
+      "spell.soften",
+      "spell.power_down",
+      "spell.slow",
+      "spell.armor_break"
     ]
   },
   {
@@ -68,9 +70,13 @@
     "smart": true,
     "ai": "smart",
     "member": 1,
-    "hp_bonus": -8,
+    "hp_bonus": 20,
     "mdef": 6,
-    "magic": 14
+    "magic": 14,
+    "stat_bonus": {
+      "magic": 7,
+      "attack": 8
+    }
   },
   {
     "id": "enemy.tm_chloe",
@@ -91,22 +97,26 @@
     "smart": true,
     "ai": "smart",
     "member": 2,
-    "hp_bonus": 0,
+    "hp_bonus": 22,
     "mdef": 6,
-    "magic": 14
+    "magic": 14,
+    "stat_bonus": {
+      "magic": 8,
+      "attack": 8
+    }
   },
   {
     "id": "enemy.tm_roy",
     "name": "ロイ",
-    "hp": 54,
-    "mp": 44,
-    "attack": 16,
-    "defense": 7,
-    "mdef": 7,
+    "hp": 60,
+    "mp": 30,
+    "attack": 26,
+    "defense": 8,
+    "mdef": 8,
     "speed": 11,
     "exp": 0,
     "gold": 0,
-    "magic": 16,
+    "magic": 18,
     "resistances": {},
     "traits": [
       "student"
@@ -118,13 +128,13 @@
     "items": [
       {
         "heal": 25,
-        "count": 2
+        "count": 1
       }
     ],
     "spells": [
-      "spell.fire_2",
-      "spell.aqua",
-      "spell.wind_bird"
+      "spell.thunder",
+      "spell.fire_1",
+      "spell.shield"
     ]
   },
   {
@@ -157,12 +167,12 @@
   {
     "id": "enemy.tm_luke",
     "name": "ルーク",
-    "hp": 68,
-    "mp": 45,
-    "attack": 17,
+    "hp": 53,
+    "mp": 42,
+    "attack": 18,
     "defense": 8,
-    "mdef": 8,
-    "speed": 10,
+    "mdef": 5,
+    "speed": 11,
     "exp": 0,
     "gold": 0,
     "magic": 18,
@@ -178,13 +188,22 @@
     "items": [
       {
         "heal": 25,
-        "count": 2
+        "count": 1
       }
     ],
     "spells": [
-      "spell.fire",
+      "spell.fire_1",
       "spell.aqua",
-      "spell.shield"
+      "spell.ice_needle",
+      "spell.wind_bird",
+      "spell.thunder",
+      "spell.heal",
+      "spell.shield",
+      "spell.barrier",
+      "spell.boost",
+      "spell.soften",
+      "spell.power_down",
+      "spell.slow"
     ]
   }
 ]
