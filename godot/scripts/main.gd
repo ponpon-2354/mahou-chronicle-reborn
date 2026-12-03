@@ -15,9 +15,10 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice354-debuff-20261203"
+const BUILD_ID = "slice355-statusicons-20261203"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
+const StatusIcon = preload("res://scripts/ui/status_icon.gd")
 var root_box: VBoxContainer
 var mode_layer: Control
 var ui_layer: CanvasLayer
@@ -82,6 +83,8 @@ var battle_enemy_shadows: Array = []
 var battle_status_labels: Array = []
 var battle_hp_bars: Array = []
 var battle_mp_bars: Array = []
+var battle_party_icons: Array = [] # one row in each status window (slice 3.55)
+var battle_enemy_icons: Array = [] # one grid under each enemy's name
 var battle_message_label: Label
 var battle_log_panel: PanelContainer
 var battle_stage: Control
@@ -756,6 +759,7 @@ func _process(delta: float) -> void:
 			var actor = battle_core.enemies[i]
 			battle_enemy_nodes[i].visible = _shown_hp(actor) > 0
 			if i < battle_enemy_shadows.size(): battle_enemy_shadows[i].visible = _shown_hp(actor) > 0
+			if i < battle_enemy_icons.size(): battle_enemy_icons[i].visible = _shown_hp(actor) > 0
 		for i in range(battle_status_labels.size()):
 			var p = battle_core.party[i]
 			var hp:=_shown_hp(p)
@@ -1102,6 +1106,7 @@ func _play_next_battle_event() -> void:
 		"buff", "debuff":
 			line=_mod_line(event)
 			_show_mod(event)
+			_refresh_status_icons()
 		"no_target": line="しかし だれにも つかえない！"
 		"flee": battle_fled=true; line="%sは にげだした！" % actor.get("name","")
 		"flee_failed": line="%sは にげられなかった！" % actor.get("name","")
@@ -1253,6 +1258,7 @@ func _battle_actor_node(id: String) -> Control:
 func _finish_battle_action() -> void:
 	battle_round_events.clear(); battle_event_index=0; battle_held_hp.clear()
 	if battle_win or battle_fled: battle_core.finish()
+	if battle_win or battle_fled: _clear_status_icons() # the battle is over
 	for i in range(battle_core.party.size()):
 		GameState.data.party[i].hp=battle_core.party[i].hp
 		GameState.data.party[i].mp=battle_core.party[i].mp
@@ -1302,7 +1308,7 @@ func _battle_enemy_scale(enemy_id: String) -> float:
 	return 2.0 if enemy_id in FacilityMenu.MOCK_TEACHERS or TOURNAMENT_ART.has(enemy_id) else 1.0
 
 func _add_battle_display(enemies: Array) -> void:
-	_clear(); battle_party_nodes.clear(); battle_enemy_nodes.clear(); battle_enemy_shadows.clear(); battle_status_labels.clear(); battle_hp_bars.clear(); battle_mp_bars.clear()
+	_clear(); battle_party_nodes.clear(); battle_enemy_nodes.clear(); battle_enemy_shadows.clear(); battle_status_labels.clear(); battle_hp_bars.clear(); battle_mp_bars.clear(); battle_party_icons.clear(); battle_enemy_icons.clear()
 	# The menu list that _clear() makes lives on ui_layer, above mode_layer: left visible, it covers the whole
 	# screen and takes every tap meant for the battle commands (slice 3.16). The battle never uses it.
 	(root_box.get_parent() as Control).hide()
@@ -1335,6 +1341,7 @@ func _add_battle_display(enemies: Array) -> void:
 		var texture=TextureRect.new(); texture.texture=art; texture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; texture.stretch_mode=TextureRect.STRETCH_SCALE; texture.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 		texture.position=Vector2(center_x-art_size.x/2.0,feet_y-art_size.y); texture.size=art_size; stage.add_child(texture); battle_enemy_nodes.append(texture)
 		var name_label=Label.new(); name_label.position=Vector2(center_x-60,BATTLE_NAME_Y); name_label.size=Vector2(120,16); name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; name_label.text=str(enemy.name); name_label.add_theme_color_override("font_color",Color.YELLOW); name_label.add_theme_color_override("font_outline_color",Color.BLACK); name_label.add_theme_constant_override("outline_size",3); stage.add_child(name_label)
+		var icons:=GridContainer.new(); icons.name="StatusIcons"; icons.position=Vector2(center_x,BATTLE_NAME_Y+16); icons.mouse_filter=Control.MOUSE_FILTER_IGNORE; icons.add_theme_constant_override("h_separation",1); icons.add_theme_constant_override("v_separation",0); stage.add_child(icons); battle_enemy_icons.append(icons)
 	# Status: a row of three half-transparent windows across the top.
 	for i in range(battle_core.party.size()):
 		var p=battle_core.party[i]
@@ -1343,8 +1350,54 @@ func _add_battle_display(enemies: Array) -> void:
 		var box=VBoxContainer.new(); box.add_theme_constant_override("separation",1); panel.add_child(box); var info=Label.new(); info.text=_battle_status_text(p); info.add_theme_font_size_override("font_size",10); info.add_theme_constant_override("line_spacing",0); info.clip_text=true; info.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS; info.custom_minimum_size=Vector2(130,24); box.add_child(info); battle_status_labels.append(info)
 		var hpbar=ProgressBar.new(); hpbar.custom_minimum_size=Vector2(130,4); hpbar.show_percentage=false; hpbar.value=100.0*float(p.hp)/maxf(1.0,float(p.max_hp)); hpbar.add_theme_stylebox_override("fill",_bar_style(Color(0.15,0.82,0.25))); hpbar.add_theme_stylebox_override("background",_bar_style(Color(0.25,0.25,0.3))); box.add_child(hpbar); battle_hp_bars.append(hpbar)
 		var mpbar=ProgressBar.new(); mpbar.custom_minimum_size=Vector2(130,4); mpbar.show_percentage=false; mpbar.value=100.0*float(p.mp)/maxf(1.0,float(p.max_mp)); mpbar.add_theme_stylebox_override("fill",_bar_style(Color(0.2,0.45,1.0))); mpbar.add_theme_stylebox_override("background",_bar_style(Color(0.25,0.25,0.3))); box.add_child(mpbar); battle_mp_bars.append(mpbar)
+		var row:=HBoxContainer.new(); row.name="StatusIcons"; row.add_theme_constant_override("separation",1); row.visible=false; box.add_child(row); battle_party_icons.append(row)
 	battle_log_panel=DQWindow.box(stage,BATTLE_LOG_RECT,BATTLE_WINDOW_ALPHA)
 	battle_message_label=Label.new(); battle_message_label.add_theme_font_size_override("font_size",12); battle_message_label.add_theme_color_override("font_color",Color.WHITE); battle_message_label.autowrap_mode=TextServer.AUTOWRAP_ARBITRARY; battle_message_label.clip_text=true; battle_message_label.custom_minimum_size=Vector2(440,34); battle_message_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; battle_log_panel.add_child(battle_message_label)
+	_refresh_status_icons()
+
+# Slice 3.55: the stat changes of everyone, one icon a stat, from the rules' own mod_up / mod_down.
+func _refresh_status_icons() -> void:
+	_clear_status_icons()
+	for i in range(mini(battle_core.party.size(),battle_party_icons.size())):
+		var row: HBoxContainer=battle_party_icons[i]
+		for icon in _status_icons_of(battle_core.party[i]): row.add_child(icon)
+		row.visible=row.get_child_count()>0
+		_fit_status_window(row) # again: the same number of icons as before raises no resize of its own
+	for i in range(mini(battle_core.enemies.size(),battle_enemy_icons.size())):
+		var grid: GridContainer=battle_enemy_icons[i]
+		var icons:=_status_icons_of(battle_core.enemies[i])
+		# side by side with others: two a line, which leaves a clear gap between neighbours
+		grid.columns=maxi(1,icons.size() if battle_core.enemies.size()==1 else mini(icons.size(),2))
+		for icon in icons: grid.add_child(icon)
+		var width:=grid.columns*(StatusIcon.SIZE.x+1.0)-1.0
+		var center_x: float=BATTLE_ENEMY_CENTER_X+(i-(battle_core.enemies.size()-1)/2.0)*BATTLE_ENEMY_SPACING
+		grid.position.x=roundf(center_x-width/2.0)
+
+func _clear_status_icons() -> void:
+	for holder in battle_party_icons+battle_enemy_icons:
+		for icon in holder.get_children():
+			holder.remove_child(icon)
+			icon.queue_free()
+	for row in battle_party_icons:
+		row.visible=false
+		_fit_status_window(row)
+
+# A status window is taller only while it has icons to hold: it cannot be smaller than what is in it.
+func _fit_status_window(row: Control) -> void:
+	(row.get_parent().get_parent() as Control).size=BATTLE_STATUS_RECT_SIZE
+
+func _status_icons_of(actor: Dictionary) -> Array:
+	var out: Array=[]
+	var up: Dictionary=actor.get("mod_up",{})
+	var down: Dictionary=actor.get("mod_down",{})
+	for stat in BATTLE_STAT_NAMES:
+		if stat=="attack": # a multiplier (see Battle.stat_of); the others are added up
+			var rate:=Battle.stat_of(actor,stat)
+			if not is_equal_approx(rate,1.0): out.append(StatusIcon.new(stat,rate>1.0,"%d%%" % roundi(absf(rate-1.0)*100.0)))
+		else:
+			var change:=roundi(float(up.get(stat,0.0))+float(down.get(stat,0.0)))
+			if change!=0: out.append(StatusIcon.new(stat,change>0,str(absi(change))))
+	return out
 
 # Status windows are shorter than the command windows, so they get tighter margins.
 func _status_style() -> StyleBoxFlat:
@@ -1461,6 +1514,7 @@ func _show_mock_result(won: bool, xp: int) -> void:
 		_button("続ける",_leave_battle.bind(_restore_battle_field)))
 
 func _party_wiped() -> void:
+	_clear_status_icons()
 	battle_round_events.clear(); battle_event_index=0
 	if battle_year_end_exam:
 		GameState.data.flags["ch01.year_end_exam_lost"]=true
