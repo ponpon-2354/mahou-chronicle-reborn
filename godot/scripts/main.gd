@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice357-arena-20261203"
+const BUILD_ID = "slice360-npc-dialogue-20261203"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -516,7 +516,7 @@ func _talk_fixed(id: String) -> void:
 	if ambient.talk_to(id): return
 	var speaker := "エレナ" if id=="elena" else "アルベルト"
 	var phase := Story.term2_phase(GameState.data.flags)
-	var key := ambient.personal_key("term2pool.teacher", phase) if phase != "" else "npc.%s.%s.1" % [id, Story.stage(GameState.data.flags)]
+	var key: String = ambient.personal_key("term2pool.teacher", phase) if phase != "" else "npc.%s.%s.1" % [id, Story.stage(GameState.data.flags)]
 	_say_once(speaker, DataDB.text(key))
 
 # A scene in the conversation window: lines go one tap at a time, then on_done runs (ambient.md 3-2).
