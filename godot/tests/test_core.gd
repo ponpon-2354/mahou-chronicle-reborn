@@ -188,10 +188,10 @@ func _stat(actor: Dictionary, stat: String) -> float:
 func _spell_checks() -> void:
 	for record in _records("res://data/spells/basics.json"): _spells[record.id] = record
 	var texts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text/ja.json"))
-	_check("spells: 23 records, each with a description text", _spells.size() == 23 and _spells.values().all(func(r): return texts.has(r.description_key)))
+	_check("spells: 25 records, each with a description text", _spells.size() == 25 and _spells.values().all(func(r): return texts.has(r.description_key)))
 	# the table of design section 4: [mp, element, target, mods] (slice 3.66: mods are stage counts)
 	var table := {
-		"spell.wind_bird":[3,"wind","single",{}], "spell.shield":[4,"buff","ally",{"defense":2,"mdef":2}], "spell.soften":[4,"debuff","single",{"defense":-2}],
+		"spell.wind_bird":[3,"wind","single",{}], "spell.shield":[4,"buff","ally",{"defense":2}], "spell.barrier":[3,"buff","ally",{"mdef":2}], "spell.multi_barrier":[5,"buff","all_allies",{"mdef":1}], "spell.soften":[4,"debuff","single",{"defense":-2}],
 		"spell.mana_share":[8,"restore_mp","ally",{}], "spell.foresight":[5,"buff","all_allies",{"speed":1,"defense":1}], "spell.mirage":[5,"debuff","single",{"attack":-2}],
 		"spell.cheer":[4,"buff","ally",{"attack":2}], "spell.protect":[6,"buff","all_allies",{"defense":1}], "spell.heal_high":[8,"heal","ally",{}],
 		"spell.heal_circle":[9,"heal","all_allies",{}], "spell.ice_needle":[3,"ice","single",{}], "spell.slow":[3,"debuff","single",{"speed":-2}],
@@ -253,7 +253,7 @@ func _spell_checks() -> void:
 	# raising and lowering
 	core = _battle()
 	_cast(core, "p0", "spell.shield", "p1")
-	_check("shield: one ally, defense and magic defense +2 stages (x1.25)", is_equal_approx(_stat(core.party[1], "defense"), 6.25) and is_equal_approx(_stat(core.party[1], "mdef"), 7.5) and _stat(core.party[0], "defense") == 5 and core.party[0].mp == 48)
+	_check("shield: one ally, defense +2 stages (x1.25) and magic defense untouched", is_equal_approx(_stat(core.party[1], "defense"), 6.25) and _stat(core.party[1], "mdef") == 6 and _stat(core.party[0], "defense") == 5 and core.party[0].mp == 48)
 	_cast(core, "p1", "spell.protect")
 	_check("protect (+1 all) adds to shield's stage: p1 +3 (x1.35), the others +1 (x1.15)", is_equal_approx(_stat(core.party[1], "defense"), 6.75) and is_equal_approx(_stat(core.party[0], "defense"), 5.75) and is_equal_approx(_stat(core.party[2], "defense"), 5.75) and _stat(core.party[0], "mdef") == 6)
 	_cast(core, "p1", "spell.protect")
@@ -261,7 +261,12 @@ func _spell_checks() -> void:
 	events = _cast(core, "p1", "spell.protect")
 	_check("a cast that raises nothing says so (all at +3, still costs MP)", events.size() == 1 and events[0].changed == false and events[0].unchanged_ids.size() == 3 and core.party[1].mp == 28)
 	_cast(core, "p0", "spell.shield", "p0")
-	_check("shield on a fully raised ally: defense stays at the +3 cap (x1.35), magic defense takes +2 (x1.25)", is_equal_approx(_stat(core.party[0], "defense"), 6.75) and is_equal_approx(_stat(core.party[0], "mdef"), 7.5))
+	_check("shield on a fully raised ally: defense stays at the +3 cap (x1.35), magic defense stays 6", is_equal_approx(_stat(core.party[0], "defense"), 6.75) and _stat(core.party[0], "mdef") == 6)
+	core = _battle()
+	_cast(core, "p0", "spell.barrier", "p1")
+	_check("barrier: one ally, magic defense +2 stages (x1.25), defense untouched", is_equal_approx(_stat(core.party[1], "mdef"), 7.5) and _stat(core.party[1], "defense") == 5 and _stat(core.party[0], "mdef") == 6)
+	_cast(core, "p0", "spell.multi_barrier")
+	_check("multi barrier: all allies magic defense +1 stage (x1.15); the barrier ally +3 (x1.35)", is_equal_approx(_stat(core.party[0], "mdef"), 6.9) and is_equal_approx(_stat(core.party[2], "mdef"), 6.9) and is_equal_approx(_stat(core.party[1], "mdef"), 8.1) and _stat(core.party[0], "defense") == 5)
 	core = _battle()
 	_cast(core, "p0", "spell.foresight")
 	_check("foresight: everyone speed +1 stage (x1.2) and defense +1 stage (x1.15); the foe is untouched", core.party.all(func(p): return is_equal_approx(_stat(p, "defense"), 5.75) and is_equal_approx(_stat(p, "speed"), float(p.speed) * 1.2)) and _stat(core.enemies[0], "speed") == 5)
