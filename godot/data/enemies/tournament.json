@@ -2,7 +2,7 @@
   {
     "id": "enemy.tm_rikka",
     "name": "リッカ",
-    "hp": 120,
+    "hp": 52,
     "mp": 45,
     "attack": 14,
     "defense": 5,
@@ -28,7 +28,7 @@
   {
     "id": "enemy.tm_toma",
     "name": "トマ",
-    "hp": 90,
+    "hp": 52,
     "mp": 48,
     "attack": 14,
     "defense": 6,
@@ -71,7 +71,7 @@
     "smart": true,
     "ai": "smart",
     "member": 1,
-    "hp_bonus": 57,
+    "hp_bonus": 2,
     "mdef": 6,
     "magic": 14,
     "stat_bonus": {
@@ -98,7 +98,7 @@
     "smart": true,
     "ai": "smart",
     "member": 2,
-    "hp_bonus": 37,
+    "hp_bonus": 7,
     "mdef": 6,
     "magic": 14,
     "stat_bonus": {
@@ -109,7 +109,7 @@
   {
     "id": "enemy.tm_roy",
     "name": "ロイ",
-    "hp": 137,
+    "hp": 60,
     "mp": 30,
     "attack": 16,
     "defense": 8,
@@ -168,7 +168,7 @@
   {
     "id": "enemy.tm_luke",
     "name": "ルーク",
-    "hp": 72,
+    "hp": 60,
     "mp": 56,
     "attack": 15,
     "defense": 8,
