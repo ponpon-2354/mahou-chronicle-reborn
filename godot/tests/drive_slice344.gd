@@ -137,6 +137,7 @@ func _run() -> void:
 	_check("after: in the hall, after the assembly (%s %s)" % [main.field_map.area_id, main.field_map.cell], main.field_map.area_id == "hall_main" and main.field_map.cell == Vector2i(15, 10))
 	_check("after: the goal (%s) and its banner" % _goal(), _goal() == "大会に向けて、呪文を2つ受講しよう" and is_instance_valid(main.objective_banner) and main.objective_banner.get_child(0).text.contains(_goal()))
 	_check("after: the flight picture is gone", main.field_map.get_node_or_null("FlightScene") == null)
+	_check("after: the staged crowd is cleared", not main.field_map.stage_points.has("headmaster") and main.field_map.get_node_or_null("Stage_headmaster") == null)
 	_check("after: the curtain is gone and the controls are back", not is_instance_valid(main.fade_curtain) and not main.runner.active and main.field_controls[0].visible)
 	var saved = SaveManager.core.load_game("save_auto")
 	_check("after: the autosave has the second term, the day and the hall", saved != null and saved.flags.get("ch01.second_term", false) and int(saved.day) == day + 30 and saved.area == "hall_main")

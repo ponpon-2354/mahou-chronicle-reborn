@@ -82,8 +82,15 @@ func _run() -> void:
 		_check("hall: the headmaster and the freshmen are there, the party of three", ["headmaster", "roy", "neri", "s1", "s7"].all(func(id): return points.has(id) and points[id].visible)
 			and main.field_map.followers.size() == 2 and main.field_map.followers.all(func(s): return s.visible))
 		await _shot("term_end")
+		# Slice 3.69d: the crowd leaves while the curtain is fully black.
+		var cleared: Array = []
+		var watch := func(): cleared.append(is_instance_valid(main.fade_curtain) and main.fade_curtain.modulate.a > 0.99 and main.runner.active)
+		main.runner.stage_clear_requested.connect(watch)
 		await _play("term_end")
 		await _wait(0.6)
+		main.runner.stage_clear_requested.disconnect(watch)
+		_check("hall: the crowd is cleared once, under the black curtain %s" % [cleared], cleared == [true])
+		_check("hall: after it, no crowd, no curtain, controls back", not main.field_map.stage_points.has("headmaster") and not is_instance_valid(main.fade_curtain) and main.field_controls[0].visible)
 		var wanted: Array = [1, 2, 3, 4].map(func(i): return DataDB.text("term_end.al%02d" % i))
 		_check("hall: the headmaster's four lines in order %s" % [said], said == wanted)
 		_check("hall: flag, goal is the airship (%s)" % _goal(), GameState.data.flags.get("ch01.term1_done", false) and _goal() == "飛空艇乗り場へ行こう" and not main.runner.active)
