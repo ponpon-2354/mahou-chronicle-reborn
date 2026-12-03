@@ -14,9 +14,12 @@ func _run() -> void:
 	Engine.time_scale = 3.0
 	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
 	for spell in DataDB.files["spells/basics.json"]: spell_records[str(spell.id)] = spell
-	var pass_rate := _simulate_exam()
-	print("Year-end exam simulation: %d trials, pass rate %.1f%%" % [TRIALS, pass_rate * 100.0])
-	_check("simulated pass rate is a close exam", pass_rate >= 0.3 and pass_rate <= 0.8)
+	# Slice 3.52: the exam is made for three at level 10; a hero who is only 8 must still have a fair chance.
+	var at_ten := _simulate_exam(10)
+	var at_eight := _simulate_exam(8)
+	print("Year-end exam simulation: %d trials, pass rate %.1f%% (hero 10), %.1f%% (hero 8)" % [TRIALS, at_ten * 100.0, at_eight * 100.0])
+	_check("three at level 10: a close exam (50-70%)", at_ten >= 0.5 and at_ten <= 0.7)
+	_check("hero at level 8: at least 30%", at_eight >= 0.3)
 	await _exam_route()
 	print("Slice 3.49 drive done: %d failure(s)" % failures)
 	get_tree().quit(1 if failures > 0 else 0)
@@ -67,10 +70,11 @@ func _exam_route() -> void:
 	var retry_started := await _wait_for_exam_battle()
 	_check("Mira can start a retry after a wipe", retry_started and main.battle_core.party.size() == 3)
 	var enemy: Dictionary = main.battle_core.enemies[0]
-	enemy.hp = 41
+	var line := int(enemy.max_hp) / 5
+	enemy.hp = line + 1
 	var final_hit: Array = main.battle_core.act(str(main.battle_core.party[0].id),
 		{"type": "attack", "target_id": str(enemy.id), "power": 1, "element": "physical"})
-	_check("20% HP emits victory without defeating Mira", enemy.hp == 40 and enemy.hp > 0
+	_check("20% HP emits victory without defeating Mira", enemy.hp == line and enemy.hp > 0
 		and final_hit.any(func(event): return event.type == "victory"))
 	main.battle_win = true
 	main._finish_battle_action()
@@ -103,19 +107,19 @@ func _teacher_action_rules() -> void:
 	no_action.enemies[0].hp = 51
 	no_action.teacher_extra_action_chance_override = 1.0
 	no_action.start_round()
-	_check("Mira has no bonus turn above half HP", no_action.turn_order.count("enemy.teacher_mira") == 1)
+	_check("Mira has no bonus turn above half HP (two in an even round)", no_action.turn_order.count("enemy.teacher_mira") == 2)
 	var always := Battle349.new()
 	always.setup([actor], [teacher], 3492, {"type": "enemy_hp_ratio", "ratio": 0.2})
 	always.enemies[0].hp = 50
 	always.teacher_extra_action_chance_override = 1.0
 	always.start_round()
-	_check("at half HP the fixed 100% chance gives two actions", always.turn_order.count("enemy.teacher_mira") == 2)
+	_check("at half HP the fixed 100% chance adds one action", always.turn_order.count("enemy.teacher_mira") == 3)
 	var never := Battle349.new()
 	never.setup([actor], [teacher], 3493, {"type": "enemy_hp_ratio", "ratio": 0.2})
 	never.enemies[0].hp = 50
 	never.teacher_extra_action_chance_override = 0.0
 	never.start_round()
-	_check("at half HP the fixed 0% chance gives one action", never.turn_order.count("enemy.teacher_mira") == 1)
+	_check("at half HP the fixed 0% chance adds none", never.turn_order.count("enemy.teacher_mira") == 2)
 
 func _wait_for_exam_battle() -> bool:
 	for _i in range(200):
@@ -151,39 +155,35 @@ func _tap_dialogue() -> void:
 	main.dialogue_body.text = main.dialogue_full_text
 	main._dialogue_tap()
 
-func _member(i: int) -> Dictionary:
-	var member: Dictionary = GameState.data.party[i].duplicate(true)
-	member.level = 10 if i > 0 else 7
-	member.hp = [44, 58, 53][i]
-	member.max_hp = member.hp
-	member.mp = 58 if i == 0 else 67
-	member.max_mp = member.mp
-	member.attack = 18 if i == 0 else 21
-	member.defense = 5 if i == 0 else 7
-	member.mdef = 7 if i == 0 else 8
-	member.magic = 16 if i == 0 else 19
-	member.speed = 10 - i
-	member.is_enemy = false
-	member.mod_up = {}
-	member.mod_down = {}
-	return member
+# What each of the three has learned by the year-end exam (the class events; the hero also took Ice).
+const EXAM_SPELLS := [
+	["spell.fire_1", "spell.heal", "spell.ice_needle"],
+	["spell.fire_1", "spell.heal", "spell.wind_bird", "spell.heal_circle", "spell.multi_boost", "spell.boost", "spell.protect"],
+	["spell.fire_1", "spell.heal", "spell.ice_needle", "spell.slow", "spell.power_down", "spell.armor_break", "spell.thunder"]
+]
 
-func _simulate_exam() -> float:
+# The three as the game grows them (student staff and robe, no accessory, no items used).
+func _exam_party(hero_level: int) -> Array:
+	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.raise_hero(hero_level)
+	GameState.raise_companions(10)
+	var party: Array = []
+	for i in range(3):
+		var member: Dictionary = GameState.data.party[i].duplicate(true)
+		member.spells = EXAM_SPELLS[i].duplicate()
+		member.is_enemy = false
+		party.append(member)
+	return party
+
+func _simulate_exam(hero_level: int) -> float:
 	var wins := 0
 	var sample_turns := 0
 	var sample_hp := 0
 	var sample_enemy_actions := 0
 	var sample_party_hp := []
+	var base := _exam_party(hero_level)
 	for trial in range(TRIALS):
-		var party: Array = []
-		for i in range(3):
-			var member := _member(i)
-			member.spells = [
-				["spell.fire_1", "spell.heal", "spell.ice_needle"],
-				["spell.fire_1", "spell.shield", "spell.power_up"],
-				["spell.fire_1", "spell.power_down", "spell.thunder"]
-			][i]
-			party.append(member)
+		var party: Array = base.duplicate(true)
 		var teacher: Dictionary = DataDB.get_record("enemy.teacher_mira").duplicate(true)
 		teacher.max_hp = teacher.hp
 		teacher.is_enemy = true
@@ -221,23 +221,30 @@ func _simulate_exam() -> float:
 func _sim_command(core: Battle349, actor_id: String) -> Dictionary:
 	var actor: Dictionary = core._find(actor_id)
 	var teacher: Dictionary = core.enemies[0]
-	var hurt: Array = core.party.filter(func(p): return p.hp > 0 and float(p.hp) / p.max_hp < 0.45)
+	# Hurt: below 45%, or one more of Mira's spells would fell them (a player sees this after the first hit).
+	var fire: Dictionary = spell_records["spell.fire_2"]
+	var blow := float(fire.power) + floorf((float(teacher.magic) - float(fire.magic_base)) * float(fire.magic_coef))
+	var hurt: Array = core.party.filter(func(p): return p.hp > 0 and p.hp < p.max_hp and (float(p.hp) / p.max_hp < 0.45 or p.hp <= blow - Battle349.stat_of(p, "mdef")))
+	if actor.spells.has("spell.heal_circle") and hurt.size() >= 2 and actor.mp >= int(spell_records["spell.heal_circle"].mp_cost):
+		return Battle349.spell_command(spell_records["spell.heal_circle"])
 	if actor.spells.has("spell.heal") and actor.mp >= int(spell_records["spell.heal"].mp_cost) and not hurt.is_empty():
 		hurt.sort_custom(func(a, b): return float(a.hp) / a.max_hp < float(b.hp) / b.max_hp)
 		var heal: Dictionary = Battle349.spell_command(spell_records["spell.heal"])
 		heal.target_id = str(hurt[0].id)
 		return heal
-	if actor.spells.has("spell.power_down") and not teacher.mod_down.has("attack") and actor.mp >= int(spell_records["spell.power_down"].mp_cost):
-		var down: Dictionary = Battle349.spell_command(spell_records["spell.power_down"])
+	if actor.spells.has("spell.armor_break") and not teacher.mod_down.has("mdef") and actor.mp >= int(spell_records["spell.armor_break"].mp_cost):
+		var down: Dictionary = Battle349.spell_command(spell_records["spell.armor_break"])
 		down.target_id = str(teacher.id)
 		return down
+	if actor.spells.has("spell.multi_boost") and not actor.mod_up.has("magic") and actor.mp >= int(spell_records["spell.multi_boost"].mp_cost):
+		return Battle349.spell_command(spell_records["spell.multi_boost"])
 	var best := {"type": "attack", "target_id": str(teacher.id), "power": int(actor.attack), "element": "physical"}
 	var best_value := (float(actor.attack) - Battle349.stat_of(teacher, "defense")) * Battle349.PARTY_ATTACK_SCALE
 	for id in actor.spells:
 		if not spell_records.has(id): continue
 		var spell: Dictionary = spell_records[id]
 		if spell.element in ["heal", "buff", "buff_attack", "debuff"] or actor.mp < int(spell.mp_cost): continue
-		var value := float(spell.power) + floorf((float(actor.magic) - float(spell.get("magic_base", 0))) * float(spell.get("magic_coef", 0.0))) - Battle349.stat_of(teacher, "mdef")
+		var value := float(spell.power) + floorf((Battle349.stat_of(actor, "magic") - float(spell.get("magic_base", 0))) * float(spell.get("magic_coef", 0.0))) - Battle349.stat_of(teacher, "mdef")
 		if value > best_value:
 			best_value = value
 			best = Battle349.spell_command(spell)

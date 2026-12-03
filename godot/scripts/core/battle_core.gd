@@ -246,7 +246,10 @@ func _smart_target(actor: Dictionary, spell: Dictionary, category: String) -> St
 			if _lacks(foe, "mod_down", _mods_of(spell)): return str(foe.id)
 		return ""
 	var foes := _living(false)
-	return str(foes[0].id) if not foes.is_empty() else ""
+	if foes.is_empty(): return ""
+	# Slice 3.52: the examiner picks anyone; the others go for the first one standing.
+	var pick := rng.randi_range(0, foes.size() - 1) if actor.get("traits", []).has("teacher") else 0
+	return str(foes[pick].id)
 
 func _mods_of(spell: Dictionary) -> Dictionary:
 	if str(spell.get("element", "")) == "buff_attack": return {"attack": spell.get("power", 1.5)}
