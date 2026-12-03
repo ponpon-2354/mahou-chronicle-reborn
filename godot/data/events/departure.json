@@ -194,6 +194,19 @@
     "text_key": "term2_open.mira04"
   },
   {
+    "op": "fade",
+    "to": "black",
+    "seconds": 0.6
+  },
+  {
+    "op": "clear_stage"
+  },
+  {
+    "op": "fade",
+    "to": "clear",
+    "seconds": 0.6
+  },
+  {
     "op": "autosave"
   }
 ]

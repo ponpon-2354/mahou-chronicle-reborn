@@ -32,5 +32,8 @@
   {"op": "say", "speaker": "{m2}", "text_key": "exam.brief_m2add"},
   {"op": "say", "speaker": "{m1}", "text_key": "exam.brief_m1add"},
   {"op": "say", "speaker": "", "text_key": "exam.next"},
+  {"op": "fade", "to": "black", "seconds": 0.6},
+  {"op": "clear_stage"},
+  {"op": "fade", "to": "clear", "seconds": 0.6},
   {"op": "autosave"}
 ]

@@ -9,6 +9,7 @@ signal level_up_requested(reports: Array)
 signal goto_requested(area: String, spawn: Vector2i)
 signal sleep_requested
 signal together_requested
+signal stage_clear_requested
 signal caption_requested(text: String, seconds: float)
 signal days_requested(days: int)
 signal fade_requested(to: String, seconds: float)
@@ -121,6 +122,8 @@ func _next() -> void:
 				waiting=true; actor_enter_requested.emit(str(cmd.get("actor","")),Vector2i(int(from[0]),int(from[1])),Vector2i(int(to[0]),int(to[1])),str(cmd.get("face","")),bool(cmd.get("exit",false))); return
 			"gather": waiting=true; gather_requested.emit(cmd); return
 			"stage": stage_requested.emit(str(cmd.get("id","")),cmd)
+			# Slice 3.69d: under a black fade, the crowd leaves before the field is seen again (the scene is over from here).
+			"clear_stage": GameState.data.scene_together=false; stage_clear_requested.emit()
 			"fx": waiting=true; fx_requested.emit(str(cmd.get("kind","")),str(cmd.get("from","hero")),str(cmd.get("to","")),float(cmd.get("power",1.0))); return
 			"battle": waiting=true; battle_requested.emit(cmd.get("enemies",[]),cmd.get("win_condition",{})); return
 			"move": SceneRouter.go(str(cmd.get("target","school")))

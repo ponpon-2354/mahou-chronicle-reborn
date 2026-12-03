@@ -5,5 +5,8 @@
   {"op": "say", "speaker": "", "text_key": "bond.notice_gather"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "bond.notice_date"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "bond.notice_wait"},
-  {"op": "flag", "id": "ch01.year_end_notice_done", "value": true}
+  {"op": "flag", "id": "ch01.year_end_notice_done", "value": true},
+  {"op": "fade", "to": "black", "seconds": 0.6},
+  {"op": "clear_stage"},
+  {"op": "fade", "to": "clear", "seconds": 0.6}
 ]

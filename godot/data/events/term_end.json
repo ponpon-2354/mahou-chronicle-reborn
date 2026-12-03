@@ -10,5 +10,8 @@
   {"op": "say", "speaker": "アルベルト", "text_key": "term_end.al03"},
   {"op": "say", "speaker": "アルベルト", "text_key": "term_end.al04"},
   {"op": "flag", "id": "ch01.term1_done", "value": true},
+  {"op": "fade", "to": "black", "seconds": 0.6},
+  {"op": "clear_stage"},
+  {"op": "fade", "to": "clear", "seconds": 0.6},
   {"op": "autosave"}
 ]

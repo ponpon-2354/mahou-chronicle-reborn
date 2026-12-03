@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice369c-wolf-talk-20261204"
+const BUILD_ID = "slice369-event-staging-20261204"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -152,7 +152,7 @@ func _ready() -> void:
 	runner.gather_requested.connect(_on_gather_requested)
 	runner.together_requested.connect(func(): if is_instance_valid(field_map): field_map.rebuild_party())
 	runner.caption_requested.connect(_on_caption_requested); runner.days_requested.connect(_on_days_requested)
-	runner.fade_requested.connect(_on_fade_requested); runner.bgm_requested.connect(_on_bgm_requested)
+	runner.fade_requested.connect(_on_fade_requested); runner.stage_clear_requested.connect(_on_stage_clear_requested); runner.bgm_requested.connect(_on_bgm_requested)
 	runner.stage_requested.connect(_on_stage_requested); runner.fx_requested.connect(_on_fx_requested)
 	runner.level_up_requested.connect(func(reports: Array): show_level_ups(reports,runner.async_done))
 	ambient=AmbientTalk.new(); ambient.main=self; add_child(ambient)
@@ -603,6 +603,10 @@ func _on_fade_requested(to: String, seconds: float) -> void:
 	tween.finished.connect(func():
 		if to!="black" and is_instance_valid(curtain): curtain.queue_free(); fade_curtain=null
 		runner.async_done())
+
+# Rebuilding the map drops the staged crowd (the same rebuild the end of an event does).
+func _on_stage_clear_requested() -> void:
+	if is_instance_valid(field_map): field_map.setup(field_map.area_id,field_map.cell)
 
 # BGM op (design O2): an empty track stops the music; the area track comes back on the next map.
 func _on_bgm_requested(track: String) -> void:
