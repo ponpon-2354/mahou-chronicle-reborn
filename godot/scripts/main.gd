@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice369-event-staging-20261204"
+const BUILD_ID = "slice370-gareth-unhooded-20261204"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -1315,7 +1315,7 @@ func _request_battle_turn() -> void:
 	_show_battle_commands()
 
 # Slice 3.47: tournament opponents. Ben and Chloe are their own front pictures; the students use the student pictures.
-const TOURNAMENT_ART := {"enemy.tm_rikka": "npc_student_f_sfc.png", "enemy.tm_toma": "npc_student_m_sfc.png", "enemy.tm_ben": "companion_m_front_sfc.png", "enemy.tm_chloe": "companion_f_front_sfc.png", "enemy.tm_roy": "npc_student_m_sfc.png", "enemy.tm_gareth": "npc_student_m2_sfc.png", "enemy.tm_luke": "npc_student_luke_sfc.png"}
+const TOURNAMENT_ART := {"enemy.tm_rikka": "npc_student_f_sfc.png", "enemy.tm_toma": "npc_student_m_sfc.png", "enemy.tm_ben": "companion_m_front_sfc.png", "enemy.tm_chloe": "companion_f_front_sfc.png", "enemy.tm_roy": "npc_student_m_sfc.png", "enemy.tm_gareth": "npc_gareth_unhooded_sfc.png", "enemy.tm_luke": "npc_student_luke_sfc.png"}
 
 func _enemy_texture_path(enemy_id: String) -> String:
 	if TOURNAMENT_ART.has(enemy_id): return "res://assets/sprites/sfc/"+TOURNAMENT_ART[enemy_id]

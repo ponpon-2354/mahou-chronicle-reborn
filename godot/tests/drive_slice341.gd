@@ -131,11 +131,17 @@ func _story() -> void:
 	var guest: Control = main.battle_stage.get_node("GuestGareth")
 	_check("Gareth stands behind the party, so he is drawn before them", main.battle_party_nodes.all(func(n): return guest.get_index() < n.get_index()))
 	var wolf_hp := int(core.enemies[0].hp)
+	var hooded: Texture2D = main.rescue.GARETH_WALK
+	var unhooded: Texture2D = main.rescue.GARETH_UNHOODED
+	_check("Gareth steps in with his hood up", guest.texture is AtlasTexture and guest.texture.atlas == hooded)
 	await _wait(0.6); await _shot("2_gareth")
 	if not await _tap_until(func(): return core.party.all(func(p): return p.hp > 1), "Heal Circle"): return
 	_check("Heal Circle heals the three before the wolf is burned %s" % [core.party.map(func(p): return p.hp)], int(core.enemies[0].hp) == wolf_hp and GameState.data.party.all(func(p): return p.hp > 1))
+	_check("the hood stays up through Heal Circle", guest.texture != unhooded)
 	await _wait(0.3); await _shot("2_heal_circle")
 	if not await _tap_until(func(): return int(core.enemies[0].hp) < wolf_hp, "Fira"): return
+	_check("the hood is gone with Fira, feet where they were %s" % [guest.position + Vector2(guest.size.x / 2.0, guest.size.y)], guest.texture == unhooded and (guest.position + Vector2(guest.size.x / 2.0, guest.size.y)).is_equal_approx(main.rescue.GARETH_FEET))
+	await _shot("2_fira_unhooded")
 	_check("Fira hurts the wolf but does not beat it (%d)" % core.enemies[0].hp, int(core.enemies[0].hp) > 0 and _command("こうげき") == null)
 	if not await _tap_until(func(): return _command("にげる") != null, "the command window"): return
 	_check("にげる cannot be chosen", _command("にげる").disabled)
@@ -174,6 +180,8 @@ func _story() -> void:
 	var up: int = map.FACE_ROWS["up"]
 	var patrol: Array = map.npc_sprites.filter(func(n): return n.kind == "npc.gareth")
 	_check("Gareth stands beside Elena, both facing the party", g.position == e.position + Vector2(map.TILE, 0) and g.get_meta("row") == up and e.get_meta("row") == up)
+	var bare: Texture2D = map.NPC_WALKS["gareth_unhooded"]
+	_check("Gareth walks in without the hood", g.texture == bare)
 	_check("only one Gareth is on the map %s" % patrol.size(), g.visible and patrol.all(func(n): return not n.sprite.visible))
 	await _wait(0.3); await _shot("8b_field_gareth")
 	var dark := 0.0
@@ -193,11 +201,22 @@ func _story() -> void:
 	_check("the lines come in order %s" % [order], not order.has(null) and (func(): sorted.sort(); return sorted == order).call())
 	var told: Array = range(1, 5).map(func(i): return DataDB.text("npc.gareth.s5.%d" % i))
 	_check("Gareth talks about the rescue afterwards %s" % [told], told[0].contains("あの狼の件") and told[1].contains("上級生の役目") and told[2].contains("ファイラ"))
+	var after: Array = main.field_map.npc_sprites.filter(func(n): return n.kind == "npc.gareth")
+	_check("afterwards the Gareth on patrol has no hood", after.size() == 1 and after[0].sprite.texture == main.field_map.NPC_WALKS["gareth_unhooded"])
+	await _shot("9_patrol_after")
 	await _step("up")
 	await _step("down")
 	_check("and it happens once only", not main.runner.active)
 
 func _edges() -> void:
+	# slice 3.70: Gareth's picture around the school follows the flag
+	for case in [["before the wolf", PASSED, "student_m2", "9_school_before"], ["after the wolf", PASSED.merged({"ch01.forest_resolved": true}), "gareth_unhooded", "9_school_after"]]:
+		await _arrive("out_front", Vector2i(13, 12), case[1])
+		var map = main.field_map
+		var sprite: Sprite2D = map._actor_sprite("npc.gareth", "student_m2")
+		_check("school Gareth %s uses %s" % [case[0], case[2]], sprite.texture == map.NPC_WALKS[case[2]])
+		sprite.free()
+		await _shot(case[3])
 	# a save loaded at the entrance is one step from the edge
 	await _arrive("forest", Vector2i(24, 34))
 	await _step("down")

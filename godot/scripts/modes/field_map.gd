@@ -52,7 +52,7 @@ const INTERIOR_FURN := {
 }
 const WALKS = [preload("res://assets/sprites/sfc/hero_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_m_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_f_walk_sfc.png")]
 const NPCS = {"teacher_m": preload("res://assets/sprites/sfc/npc_teacher_m_sfc.png"), "teacher_f": preload("res://assets/sprites/sfc/npc_teacher_f_sfc.png"), "headmaster": preload("res://assets/sprites/sfc/npc_headmaster_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_sfc.png"), "teacher_mira": preload("res://assets/sprites/sfc/npc_teacher_mira_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_sfc.png"), "student_m2": preload("res://assets/sprites/sfc/npc_student_m2_sfc.png"), "student_f2": preload("res://assets/sprites/sfc/npc_student_f2_sfc.png"), "shopkeeper": preload("res://assets/sprites/sfc/npc_shopkeeper_sfc.png")}
-const NPC_WALKS = {"teacher_m": preload("res://assets/sprites/sfc/npc_teacher_m_walk_sfc.png"), "teacher_f": preload("res://assets/sprites/sfc/npc_teacher_f_walk_sfc.png"), "headmaster": preload("res://assets/sprites/sfc/npc_headmaster_walk_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_walk_sfc.png"), "teacher_mira": preload("res://assets/sprites/sfc/npc_teacher_mira_walk_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_walk_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_walk_sfc.png"), "student_m2": preload("res://assets/sprites/sfc/npc_student_m2_walk_sfc.png"), "student_f2": preload("res://assets/sprites/sfc/npc_student_f2_walk_sfc.png"), "shopkeeper": preload("res://assets/sprites/sfc/npc_shopkeeper_walk_sfc.png")}
+const NPC_WALKS = {"teacher_m": preload("res://assets/sprites/sfc/npc_teacher_m_walk_sfc.png"), "teacher_f": preload("res://assets/sprites/sfc/npc_teacher_f_walk_sfc.png"), "headmaster": preload("res://assets/sprites/sfc/npc_headmaster_walk_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_walk_sfc.png"), "teacher_mira": preload("res://assets/sprites/sfc/npc_teacher_mira_walk_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_walk_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_walk_sfc.png"), "student_m2": preload("res://assets/sprites/sfc/npc_student_m2_walk_sfc.png"), "gareth_unhooded": preload("res://assets/sprites/sfc/npc_gareth_unhooded_walk_sfc.png"), "student_f2": preload("res://assets/sprites/sfc/npc_student_f2_walk_sfc.png"), "shopkeeper": preload("res://assets/sprites/sfc/npc_shopkeeper_walk_sfc.png")}
 # One sheet cell per frame (3 columns of steps x 4 rows of directions). Every figure stands on the bottom row of
 # its cell; the art is wider than a tile and overlaps the neighbours (drawing only: cells and collision are 1 tile).
 const CHAR_CELL := Vector2i(24,36)
@@ -818,7 +818,10 @@ func _actor_sprite(kind: String, art: String = "") -> Sprite2D:
 	elif kind in ["companion_m","companion_f"]:
 		sprite.texture=WALKS[1 if kind=="companion_m" else 2]; sprite.region_enabled=true; sprite.region_rect=Rect2(CHAR_CELL.x,0,CHAR_CELL.x,CHAR_CELL.y); sprite.offset=_feet_offset(CHAR_CELL)
 	else:
-		var key:=art if art!="" else kind.replace("freshman","student").replace("gareth","student_m2")
+		var key:=art if art!="" else kind.replace("freshman","student")
+		# Slice 3.70: the wind takes Gareth's hood in the wolf fight. "gareth" walks on only after that fight;
+		# the Gareth who stands around the school changes with the flag.
+		if kind=="gareth" or (kind=="npc.gareth" and _flag("ch01.forest_resolved")): key="gareth_unhooded"
 		var cell: Vector2i=NPC_CELL.get(key,CHAR_CELL)
 		sprite.texture=NPC_WALKS[key]; sprite.region_enabled=true; sprite.region_rect=Rect2(cell.x,0,cell.x,cell.y)
 		sprite.offset=_feet_offset(cell)
