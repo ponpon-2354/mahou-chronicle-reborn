@@ -32,6 +32,8 @@ const SPELLS := {
 	"spell.heal_circle": ["healing", "ch01.elective_heal_circle", "spell.heal"],
 	"spell.shield": ["barrier", "ch01.elective_barrier", ""],
 	"spell.protect": ["barrier", "ch01.elective_protect", "spell.shield"],
+	"spell.barrier": ["barrier", "ch01.elective_barrier_spell", ""],
+	"spell.multi_barrier": ["barrier", "ch01.elective_multi_barrier", "spell.barrier"],
 	"spell.boost": ["craft", "ch01.elective_craft", ""],
 	"spell.multi_boost": ["craft", "ch01.elective_multi_boost", "spell.boost"],
 	"spell.mirage": ["illusion", "ch01.elective_illusion", ""],

@@ -83,7 +83,7 @@ func _targets() -> void:
 		_check("%s asks for an ally: %s (got %s)" % [c[1], str(c[2]), str(_texts())], _texts() == c[2])
 		if c[1].begins_with("マナ"): await _shot("target_mana_share")
 	# With one foe there is nothing to pick: a spell on the foe goes straight to it.
-	_turn(2); _press("レジストダウン MP4")
+	_turn(2); _press("マルチダウン MP4")
 	_check("a debuff goes straight to the only foe", main.battle_round_events.size() > 0 and main.battle_round_events[0].type == "debuff" and main.battle_round_events[0].target_id == "enemy.exam_construct")
 	await _wait(0.25)
 	_check("resist down on the golem shows whole: '%s'" % main.battle_message_label.text, _log_fits())
@@ -113,7 +113,7 @@ func _casts() -> void:
 		[1, "ブースト MP4", 0, "buff", 1, "まりょくが あがった"],
 		[1, "マルチ・ブースト MP4", -1, "buff", 1, "みんなの まりょくが あがった"],
 		[0, "ウィーク MP4", -1, "debuff", 1, "しゅびりょくが さがった"],
-		[2, "レジストダウン MP4", -1, "debuff", 1, "しかし これいじょうは かわらない"],
+		[2, "マルチダウン MP4", -1, "debuff", 1, "しかし これいじょうは かわらない"],
 		[2, "スロウ MP3", -1, "debuff", 1, "すばやさが さがった"],
 		[2, "ダウン MP5", -1, "debuff", 1, "こうげきりょくが さがった"],
 		[1, "ヒールサークル MP9", -1, "heal", 3, "かいふくした"],

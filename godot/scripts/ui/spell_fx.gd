@@ -17,6 +17,8 @@ const SPELL_AURAS := {
 	"spell.shield": {"colors": [Color(0.2, 0.8, 0.95), Color(0.45, 0.95, 1.0), Color(0.9, 1.0, 1.0)], "ward": true},
 	"spell.foresight": {"colors": [Color(0.55, 1.0, 0.2), Color(0.75, 1.0, 0.4), Color(0.96, 1.0, 0.82)]},
 	"spell.protect": {"colors": [Color(1.0, 0.62, 0.12), Color(1.0, 0.8, 0.3), Color(1.0, 0.95, 0.65)], "ward": true},
+	"spell.barrier": {"colors": [Color(0.55, 0.6, 1.0), Color(0.7, 0.75, 1.0), Color(0.93, 0.95, 1.0)], "ward": true},
+	"spell.multi_barrier": {"colors": [Color(0.75, 0.5, 1.0), Color(0.85, 0.7, 1.0), Color(0.98, 0.93, 1.0)], "ward": true},
 	"spell.soften": {"colors": [Color(0.75, 0.15, 0.2), Color(1.0, 0.38, 0.35), Color(1.0, 0.75, 0.7)]},
 	"spell.mirage": {"colors": [Color(0.5, 0.5, 0.65), Color(0.74, 0.72, 0.9), Color(0.93, 0.92, 1.0)]},
 	"spell.slow": {"colors": [Color(0.2, 0.35, 0.9), Color(0.4, 0.62, 1.0), Color(0.8, 0.9, 1.0)]},

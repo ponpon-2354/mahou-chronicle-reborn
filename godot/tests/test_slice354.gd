@@ -1,5 +1,5 @@
 extends SceneTree
-# Slice 3.54: レジストダウン（spell.armor_break）は敵全体に効く。ほかの弱体呪文は単体のまま。
+# Slice 3.54: マルチダウン（spell.armor_break、旧名レジストダウン）は敵全体に効く。ほかの弱体呪文は単体のまま。
 # 実行：godot --headless --path godot --script "res://tests/test_slice354.gd"（フォアグラウンド）
 
 const BattleCoreScript = preload("res://scripts/core/battle_core.gd")
