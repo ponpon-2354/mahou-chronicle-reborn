@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice358-tournament5-20261204"
+const BUILD_ID = "slice358-tournament6-20261204"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -1135,7 +1135,7 @@ func _play_next_battle_event() -> void:
 		"flee_failed": line="%sは にげられなかった！" % actor.get("name","")
 		"unavailable": line="MPが たりない！"
 		"double": line="じゅもんが もういちど はつどうした！"
-		"victory": battle_win=true; line="まものを たおした！"
+		"victory": battle_win=true; line="試合に 勝利した！" if str(battle_core.win_condition.get("type",""))=="tournament" else "まものを たおした！"
 		"defeat_party": _party_wiped(); return
 		"defeat": line="%sを たおした！" % target.get("name","")
 	if event.type in ["damage","heal","restore_mp"]:
@@ -1192,6 +1192,8 @@ func _mod_line(event: Dictionary) -> String:
 	var whose:=str(_battle_actor(str(event.target_id)).get("name",""))
 	if str(event.aim)=="all_allies": whose="みんな"
 	elif str(event.aim)=="all": whose="てきみんな" if not actor.get("is_enemy",false) else "みかたみんな" # slice 3.54: a whole-side debuff
+	# A side of one is that person, not "everyone" (the tournament is one on one).
+	if str(event.aim) in ["all","all_allies"] and event.get("target_ids",[]).size()==1: whose=str(_battle_actor(str(event.target_id)).get("name",""))
 	if not bool(event.changed): return "%sの じゅもん！ しかし これいじょうは かわらない！" % actor.get("name","")
 	var stats:="と ".join(event.stats.map(func(stat): return str(BATTLE_STAT_NAMES.get(str(stat),stat))))
 	var verb:="さがった" if event.type=="debuff" else "あがった"
