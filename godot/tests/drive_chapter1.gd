@@ -605,7 +605,7 @@ func _run() -> void:
 	await _wait(0.3)
 	await _shot("chapter_end")
 	var roam := _button(main, "学院を歩く")
-	_check("report: chapter 1 clear card is shown", _flag("ch01.report_done") and _all_lines_seen("report") and roam != null)
+	_check("report: the first term card is shown", _flag("ch01.report_done") and _all_lines_seen("report") and roam != null)
 	_check("report: no spell is taught, and all three still know Heal once", ["report.heal", "report.learned", "report.heal_known", "report.learned_known"].all(func(k): return DataDB.text(k) == k)
 		and GameState.data.party.all(func(p): return p.spells.count("spell.heal") == 1))
 	if roam != null:

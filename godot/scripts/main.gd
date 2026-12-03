@@ -1477,7 +1477,8 @@ func _game_over() -> void:
 func show_chapter_end() -> void:
 	var area: String = field_map.area_id if is_instance_valid(field_map) else "out_front"
 	var cell: Vector2i = field_map.cell if is_instance_valid(field_map) else Vector2i(-1,-1)
-	_clear(); _label(DataDB.text("chapter1.title"),30); _label(DataDB.text("chapter1.subtitle"),14); _label("プレイ時間 %.1f 分" % (GameState.data.playtime/60.0),12)
+	# Slice 3.52: the same card closes the first term (after the report) and, after the year-end exam, the chapter.
+	_clear(); _label(DataDB.text("chapter1.title" if GameState.data.flags.get("ch01.year1_done",false) else "term1.title"),30); _label(DataDB.text("chapter1.subtitle"),14); _label("プレイ時間 %.1f 分" % (GameState.data.playtime/60.0),12)
 	_button("学院を歩く",func(): _clear(); _setup_field_map(area,cell); GameState.data.location=_location_for(area); _announce_objective())
 func _unhandled_key_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
@@ -1544,7 +1545,7 @@ func _run_route_test() -> void:
 	checks.append(["way back: the rescue event resolves the forest",due=="forest_return" and flag.call("ch01.forest_resolved")])
 	_fade_free_move("cls_01",Vector2i(7,11))
 	_on_field_interaction("classroom","lesson")
-	checks.append(["report -> chapter 1 clear card",flag.call("ch01.report_done") and SceneRouter.current_mode=="chapter1_end" and _has_label(root_box,DataDB.text("chapter1.title"))])
+	checks.append(["report -> first term card",flag.call("ch01.report_done") and SceneRouter.current_mode=="chapter1_end" and _has_label(root_box,DataDB.text("term1.title"))])
 	checks.append(["all route battles won",route_failures==0])
 	var failed:=0
 	for check in checks:

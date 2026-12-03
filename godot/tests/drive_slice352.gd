@@ -10,6 +10,7 @@ func _run() -> void:
 	main.runner.say.connect(func(_speaker, text): heard_lines.append(text))
 	await _sleep_to_tournament()
 	await _hero_comes_back_at_nine()
+	await _cards()
 	print("Slice 3.52 drive done: ", failures, " failure(s)")
 	get_tree().quit(1 if failures > 0 else 0)
 
@@ -93,3 +94,13 @@ func _tap_dialogue_box() -> void:
 	main.dialogue_visible_chars = main.dialogue_full_text.length()
 	main.dialogue_body.text = main.dialogue_full_text
 	main._dialogue_tap()
+
+# Item 3: the first term does not end the chapter; the year-end exam does.
+func _cards() -> void:
+	for c in [["report", {}, "前期の実習 終わり", "第1章 終わり"], ["year1_end", {"ch01.report_done": true, "ch01.year_end_exam_passed": true}, "第1章 終わり", "前期の実習 終わり"]]:
+		_party_of_three(PASSED.merged(c[1]))
+		await _field("cls_01", Vector2i(7, 11))
+		main.runner.run(c[0])
+		await _play_through()
+		await _wait(0.8)
+		_check("%s: the card says %s" % [c[0], c[2]], main._has_label(main.root_box, c[2]) and not main._has_label(main.root_box, c[3]))
