@@ -10,7 +10,7 @@ func _ready() -> void:
 	main.show_forest()
 	await get_tree().create_timer(0.8).timeout
 	await _shot("forest")
-	main._start_battle(["enemy.forest_lord"], {})
+	main._start_battle(["enemy.elder_treant"], {})
 	await get_tree().create_timer(0.8).timeout
 	await _shot("battle_boss")
 	main._start_battle(["enemy.moss_slime", "enemy.forest_wolf"], {})

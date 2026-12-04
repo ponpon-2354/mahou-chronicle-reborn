@@ -56,7 +56,7 @@ func _real_enemy_tracks_are_right() -> bool:
 	var enemies: Array = JSON.parse_string(file.get_as_text())
 	var traits_by_id := {}
 	for enemy in enemies: traits_by_id[enemy.id] = enemy.get("traits", [])
-	var forest_lord = AudioManagerScript.battle_track([traits_by_id.get("enemy.forest_lord", [])])
+	var forest_lord = AudioManagerScript.battle_track([traits_by_id.get("enemy.elder_treant", [])])
 	var golem = AudioManagerScript.battle_track([traits_by_id.get("enemy.exam_construct", [])])
 	var elena = AudioManagerScript.battle_track([traits_by_id.get("enemy.teacher_elena", [])])
 	var mira = AudioManagerScript.battle_track([traits_by_id.get("enemy.teacher_mira", [])])

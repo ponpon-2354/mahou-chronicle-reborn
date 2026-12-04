@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice376-party-names-20261204"
+const BUILD_ID = "slice377-weakness-20261204"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -1135,7 +1135,12 @@ func _play_next_battle_event() -> void:
 		"damage":
 			var action="じゅもん" if event.get("action","")=="spell" else "こうげき"
 			if str(event.get("move",""))!="": action=str(event.move)
-			line="%sの %s！ %sに %dの ダメージ！！" % [actor.get("name",""),action,target.get("name",""),event.amount]
+			var rate:=float(event.get("rate",1.0))
+			if rate<=0.0: line="%sの %s！ %sに 無効だ、ダメージを与えられない！" % [actor.get("name",""),action,target.get("name","")]
+			elif rate>=1.5: line="%sの %s！ %sに 大弱点だ、%dの ダメージ！！" % [actor.get("name",""),action,target.get("name",""),event.amount]
+			elif rate>1.0: line="%sの %s！ %sに 弱点だ、%dの ダメージ！！" % [actor.get("name",""),action,target.get("name",""),event.amount]
+			elif rate<1.0: line="%sの %s！ %sに いまひとつだ、%dの ダメージ！！" % [actor.get("name",""),action,target.get("name",""),event.amount]
+			else: line="%sの %s！ %sに %dの ダメージ！！" % [actor.get("name",""),action,target.get("name",""),event.amount]
 		"heal":
 			line="%sは %sを かいふくした！" % [actor.get("name",""),target.get("name","")]
 			if event.get("action","")=="item" and actor.get("is_enemy",false): line=DataDB.text("battle.enemy_item") % actor.get("name","")
@@ -1335,7 +1340,7 @@ func _enemy_texture_path(enemy_id: String) -> String:
 		"enemy.teacher_elena": return "res://assets/sprites/sfc/npc_elena_sfc.png"
 		"enemy.black_fang": return BATTLE_ART_DIR+"enemies/enemy_black_fang.png"
 		"enemy.elder_treant": return BATTLE_ART_DIR+"enemies/enemy_elder_treant.png"
-	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.forest_lord":"enemy_forest_lord.png","enemy.exam_construct":"enemy_exam_construct.png","enemy.exam_construct_term":"enemy_exam_construct.png"}
+	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.exam_construct":"enemy_exam_construct.png","enemy.exam_construct_term":"enemy_exam_construct.png"}
 	return BATTLE_ART_DIR+"enemies/"+images.get(enemy_id,"enemy_moss_slime.png")
 
 # A tournament student with a tint on the map (students.json) keeps it in battle: Roy shares Toma's picture.

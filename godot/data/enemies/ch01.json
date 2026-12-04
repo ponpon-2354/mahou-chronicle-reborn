@@ -10,7 +10,9 @@
     "exp": 8,
     "gold": 3,
     "resistances": {
-      "fire": 1.25
+      "fire": 1.5,
+      "water": 0.75,
+      "ice": 0.75
     },
     "traits": [
       "beast",
@@ -22,7 +24,7 @@
   {
     "id": "enemy.moss_slime",
     "name": "苔スライム",
-    "hp": 30,
+    "hp": 15,
     "mp": 4,
     "attack": 7,
     "defense": 4,
@@ -30,7 +32,7 @@
     "exp": 7,
     "gold": 2,
     "resistances": {
-      "water": 1.5
+      "thunder": 1.25
     },
     "traits": [
       "slime",
@@ -50,7 +52,9 @@
     "exp": 9,
     "gold": 3,
     "resistances": {
-      "fire": 1.2
+      "fire": 1.25,
+      "wind": 1.5,
+      "thunder": 1.5
     },
     "traits": [
       "flying",
@@ -70,7 +74,10 @@
     "exp": 10,
     "gold": 4,
     "resistances": {
-      "water": 0.5
+      "fire": 1.5,
+      "water": 0.0,
+      "ice": 0.75,
+      "thunder": 1.25
     },
     "traits": [
       "plant",
@@ -90,7 +97,9 @@
     "exp": 11,
     "gold": 4,
     "resistances": {
-      "fire": 1.5
+      "fire": 1.25,
+      "water": 0.75,
+      "ice": 0.75
     },
     "traits": [
       "fungus",
@@ -105,37 +114,20 @@
     "hp": 42,
     "mp": 0,
     "attack": 9,
-    "defense": 8,
+    "defense": 11,
     "mdef": 4,
     "speed": 1,
     "exp": 14,
     "gold": 5,
     "resistances": {
-      "physical": 0.7
+      "fire": 0.75,
+      "water": 1.25,
+      "wind": 0.75,
+      "thunder": 0.75
     },
     "traits": [
       "armored",
       "slow"
-    ],
-    "draft": false,
-    "placeholder": true
-  },
-  {
-    "id": "enemy.forest_lord",
-    "name": "森の主",
-    "hp": 120,
-    "mp": 20,
-    "attack": 13,
-    "defense": 5,
-    "speed": 7,
-    "exp": 50,
-    "gold": 0,
-    "resistances": {
-      "fire": 1.1
-    },
-    "traits": [
-      "boss",
-      "guardian"
     ],
     "draft": false,
     "placeholder": true
@@ -155,9 +147,7 @@
       "spell.fire_1",
       "spell.fire_2"
     ],
-    "resistances": {
-      "water": 0.8
-    },
+    "resistances": {},
     "traits": [
       "teacher",
       "trial"
@@ -209,7 +199,9 @@
     "speed": 5,
     "exp": 40,
     "gold": 0,
-    "resistances": {},
+    "resistances": {
+      "water": 1.25
+    },
     "traits": [
       "boss",
       "construct"
@@ -236,7 +228,9 @@
     "speed": 5,
     "exp": 40,
     "gold": 0,
-    "resistances": {},
+    "resistances": {
+      "water": 1.25
+    },
     "traits": [
       "boss",
       "construct"
@@ -264,7 +258,8 @@
     "exp": 60,
     "gold": 0,
     "resistances": {
-      "fire": 1.25
+      "fire": 1.5,
+      "thunder": 1.25
     },
     "traits": [
       "boss",

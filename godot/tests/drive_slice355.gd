@@ -54,7 +54,7 @@ func _run() -> void:
 	_check("won: no icons left", _shown() == [[], [], [], [], []])
 	await _wait(2.0)
 	await _field("cave")
-	main._start_battle(["enemy.forest_lord"], {})
+	main._start_battle(["enemy.elder_treant"], {})
 	await _wait(1.0)
 	_check("next battle: no icons %s" % [_shown()], _shown() == [[], [], [], []])
 	# One enemy alone, a big one: its icons are in one line.

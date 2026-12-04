@@ -32,7 +32,7 @@ func _run() -> void:
 	main._restore_battle_field()
 	await get_tree().process_frame
 	_check("after a battle the area track comes back", AudioManager.current_track == "dungeon")
-	main._start_battle(["enemy.forest_lord"], {})
+	main._start_battle(["enemy.elder_treant"], {})
 	await get_tree().process_frame
 	_check("forest lord battle plays the boss track", AudioManager.current_track == "boss")
 	main._restore_battle_field()

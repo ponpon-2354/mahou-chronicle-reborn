@@ -436,10 +436,13 @@ func _deal_damage(actor: Dictionary, target: Dictionary, command: Dictionary, ev
 	var resistance = float(target.get("resistances", {}).get(element, 1.0))
 	var scale := PARTY_ATTACK_SCALE if typ == "attack" and element == "physical" and not actor.get("is_enemy", false) else 1.0
 	# Guard stages scale what gets through: barrier +2 means the damage itself is x0.6 (2026-12-04).
-	var amount = max(1, roundi(max(0, raw) * scale * resistance * guard_damage_rate(stage_of(target, guard_stat)) * (1.0 - float(target.get("guard_rate", 0.0)))))
+	# An element the target is immune to (rate 0, slice 3.77) never lands at all; anything else keeps the 1-point floor.
+	var amount: int = 0
+	if resistance > 0.0:
+		amount = max(1, roundi(max(0, raw) * scale * resistance * guard_damage_rate(stage_of(target, guard_stat)) * (1.0 - float(target.get("guard_rate", 0.0)))))
 	target.hp = max(0, int(target.hp) - amount)
 	events.append({"type": "damage", "actor_id": actor.id, "target_id": target.id, "amount": amount, "element": element, "action": typ, "move": str(command.get("move", "")),
-		"spell_id": str(command.get("spell_id", ""))})
+		"spell_id": str(command.get("spell_id", "")), "rate": resistance})
 	if target.hp == 0:
 		events.append({"type": "defeat", "actor_id": actor.id, "target_id": target.id})
 

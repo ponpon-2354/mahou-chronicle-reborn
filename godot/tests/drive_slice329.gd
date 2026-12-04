@@ -54,7 +54,7 @@ func _fresh_battle() -> void:
 	_party_of_three(_before())
 	for p in GameState.data.party: p.hp = 500; p.max_hp = 999; p.mp = 500; p.max_mp = 999
 	await _field("cave")
-	main._start_battle(["enemy.forest_lord", "enemy.forest_lord"], {})
+	main._start_battle(["enemy.elder_treant", "enemy.elder_treant"], {})
 	await _wait(0.6)
 
 # Casts through the battle screen's own command path, as the member whose turn it is made to be.

@@ -283,7 +283,7 @@ func _accessories_on_screen() -> void:
 		if c is AcceptDialog: c.queue_free()
 	main.field_command.close()
 	await _field("cave")
-	main._start_battle(["enemy.forest_lord"], {})
+	main._start_battle(["enemy.elder_treant"], {})
 	await _wait(0.8)
 	main._show_spell_menu()
 	await _wait(0.2)
