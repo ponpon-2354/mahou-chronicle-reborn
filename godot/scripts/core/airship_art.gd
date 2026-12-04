@@ -41,59 +41,60 @@ static func large_frames(width: int, height: int) -> Array:
 		_cache[key] = _turned(_paint_large(width, height), props)
 	return _cache[key]
 
-# Slice 3.77b: the small ship after the crash, seen the same way (80x64, bow to the left). The ground marks are
+# Slice 3.77b: the small ship after the crash, seen the same way (bow to the left). The ground marks are
 # painted first and the wreck outlined on its own layer, so the outline does not run round the soot.
+# Slice 3.78: drawn at 200x160 (the 80x64 original at 2.5x), the size of the ship the party flew in.
 static func wreck_small() -> Image:
-	var ground := Image.create(80, 64, false, Image.FORMAT_RGBA8)
+	var ground := Image.create(200, 160, false, Image.FORMAT_RGBA8)
 	# scorched earth, ragged at the rim
-	for y in range(64):
-		for x in range(80):
-			var d := Vector2((x - 41) / 39.0, (y - 46) / 17.0).length() + float((x * 7 + y * 13) % 11) / 60.0
+	for y in range(160):
+		for x in range(200):
+			var d := Vector2((x / 2.5 - 41) / 39.0, (y / 2.5 - 46) / 17.0).length() + float((x * 7 + y * 13) % 11) / 60.0
 			if d < 0.72: ground.set_pixel(x, y, Color(0.10, 0.07, 0.05, 0.62))
 			elif d < 1.0 and (x + y) % 2 == 0: ground.set_pixel(x, y, Color(0.10, 0.07, 0.05, 0.50))
-	var img := Image.create(80, 64, false, Image.FORMAT_RGBA8)
+	var img := Image.create(200, 160, false, Image.FORMAT_RGBA8)
 	# the tail fin, still standing
-	_poly(img, [Vector2(58, 34), Vector2(66, 8), Vector2(77, 11), Vector2(70, 38)], GOLD)
-	_poly(img, [Vector2(62, 32), Vector2(68, 13), Vector2(73, 14), Vector2(68, 34)], GREEN)
+	_poly(img, [Vector2(145, 85), Vector2(165, 20), Vector2(193, 28), Vector2(175, 95)], GOLD)
+	_poly(img, [Vector2(155, 80), Vector2(170, 33), Vector2(183, 35), Vector2(170, 85)], GREEN)
 	# the hull, heeled over with the bow dug into the ground
-	_poly(img, [Vector2(10, 36), Vector2(65, 27), Vector2(66, 40), Vector2(55, 51), Vector2(29, 57), Vector2(14, 51)], WOOD)
-	_line(img, Vector2(11, 37), Vector2(64, 28), 2, GOLD)
-	_line(img, Vector2(15, 47), Vector2(62, 39), 1, WOOD_DARK)
-	for x in [24, 32, 40]: _box(img, Rect2i(x, 49 - (x - 24) / 5, 5, 5), KEEL_DARK if x == 32 else GLASS)
-	_poly(img, [Vector2(45, 43), Vector2(50, 38), Vector2(49, 44), Vector2(55, 46), Vector2(47, 50)], KEEL_DARK) # stove-in planks
+	_poly(img, [Vector2(25, 90), Vector2(163, 68), Vector2(165, 100), Vector2(138, 128), Vector2(73, 143), Vector2(35, 128)], WOOD)
+	_line(img, Vector2(28, 93), Vector2(160, 70), 5, GOLD)
+	_line(img, Vector2(38, 118), Vector2(155, 98), 3, WOOD_DARK)
+	for spec in [[60, 123], [80, 120], [100, 115]]: _box(img, Rect2i(spec[0], spec[1], 13, 13), KEEL_DARK if spec[0] == 80 else GLASS)
+	_poly(img, [Vector2(113, 108), Vector2(125, 95), Vector2(123, 110), Vector2(138, 115), Vector2(118, 125)], KEEL_DARK) # stove-in planks
 	# the balloon, gone slack and hanging over the deck and the near side
-	var cloth := [Vector2(4, 31), Vector2(10, 21), Vector2(20, 17), Vector2(28, 21), Vector2(37, 14), Vector2(49, 17), Vector2(59, 24),
-		Vector2(61, 33), Vector2(54, 31), Vector2(50, 42), Vector2(43, 36), Vector2(35, 40), Vector2(27, 37), Vector2(21, 47), Vector2(17, 38), Vector2(8, 43)]
+	var cloth := [Vector2(10, 78), Vector2(25, 53), Vector2(50, 43), Vector2(70, 53), Vector2(93, 35), Vector2(123, 43), Vector2(148, 60),
+		Vector2(153, 83), Vector2(135, 78), Vector2(125, 105), Vector2(108, 90), Vector2(88, 100), Vector2(68, 93), Vector2(53, 118), Vector2(43, 95), Vector2(20, 108)]
 	_poly(img, cloth, CREAM)
-	_poly(img, [Vector2(11, 22), Vector2(20, 19), Vector2(25, 23), Vector2(14, 27)], CREAM_LIGHT)
-	_poly(img, [Vector2(36, 17), Vector2(46, 18), Vector2(43, 22), Vector2(33, 22)], CREAM_LIGHT)
+	_poly(img, [Vector2(28, 55), Vector2(50, 48), Vector2(63, 58), Vector2(35, 68)], CREAM_LIGHT)
+	_poly(img, [Vector2(90, 43), Vector2(115, 45), Vector2(108, 55), Vector2(83, 55)], CREAM_LIGHT)
 	# the green bands, bent with the folds
-	for band in [[Vector2(13, 21), Vector2(16, 30), Vector2(13, 40)], [Vector2(50, 19), Vector2(47, 29), Vector2(49, 39)]]:
+	for band in [[Vector2(33, 53), Vector2(40, 75), Vector2(33, 100)], [Vector2(125, 48), Vector2(118, 73), Vector2(123, 98)]]:
 		for i in range(2):
-			_line(img, band[i], band[i + 1], 4, GOLD)
-			_line(img, band[i], band[i + 1], 2, GREEN)
-	_emblem(img, 31, 29, 7, GOLD_DARK)
-	for fold in [[Vector2(28, 22), Vector2(23, 34)], [Vector2(40, 21), Vector2(43, 34)], [Vector2(8, 32), Vector2(11, 39)], [Vector2(55, 25), Vector2(53, 30)]]:
-		_line(img, fold[0], fold[1], 1, CREAM_SHADE)
-	_poly(img, [Vector2(39, 25), Vector2(43, 28), Vector2(41, 29), Vector2(44, 33), Vector2(38, 31)], KEEL_DARK) # the tear
-	_poly(img, [Vector2(4, 31), Vector2(0, 28), Vector2(5, 25), Vector2(9, 29)], GOLD) # the nose cap
+			_line(img, band[i], band[i + 1], 10, GOLD)
+			_line(img, band[i], band[i + 1], 5, GREEN)
+	_emblem(img, 78, 73, 18, GOLD_DARK)
+	for fold in [[Vector2(70, 55), Vector2(58, 85)], [Vector2(100, 53), Vector2(108, 85)], [Vector2(20, 80), Vector2(28, 98)], [Vector2(138, 63), Vector2(133, 75)]]:
+		_line(img, fold[0], fold[1], 3, CREAM_SHADE)
+	_poly(img, [Vector2(98, 63), Vector2(108, 70), Vector2(103, 73), Vector2(110, 83), Vector2(95, 78)], KEEL_DARK) # the tear
+	_poly(img, [Vector2(10, 78), Vector2(0, 70), Vector2(13, 63), Vector2(23, 73)], GOLD) # the nose cap
 	# earth thrown up where the bow went in
-	_poly(img, [Vector2(5, 54), Vector2(11, 47), Vector2(19, 50), Vector2(26, 54), Vector2(33, 55), Vector2(28, 59), Vector2(11, 59)], Color("6a4a30"))
-	for p in [Vector2i(10, 51), Vector2i(17, 55), Vector2i(24, 56), Vector2i(13, 56)]: img.fill_rect(Rect2i(p, Vector2i(3, 2)), Color("8f6a44"))
+	_poly(img, [Vector2(13, 135), Vector2(28, 118), Vector2(48, 125), Vector2(65, 135), Vector2(83, 138), Vector2(70, 148), Vector2(28, 148)], Color("6a4a30"))
+	for p in [Vector2i(25, 128), Vector2i(43, 138), Vector2i(60, 140), Vector2i(33, 140)]: img.fill_rect(Rect2i(p, Vector2i(8, 5)), Color("8f6a44"))
 	# the engine with the stumps of its propeller, and the snapped blade lying apart
-	_box(img, Rect2i(62, 33, 9, 10), CREAM_SHADE)
-	_poly(img, [Vector2(71, 36), Vector2(74, 27), Vector2(77, 29), Vector2(75, 31), Vector2(73, 37)], BLADE)
-	_poly(img, [Vector2(72, 39), Vector2(78, 43), Vector2(76, 45), Vector2(76, 43), Vector2(71, 41)], BLADE_SHADE)
-	_disc(img, 71, 38, 3, GOLD)
-	_poly(img, [Vector2(57, 56), Vector2(61, 53), Vector2(73, 57), Vector2(75, 60), Vector2(69, 60)], BLADE)
+	_box(img, Rect2i(155, 83, 23, 25), CREAM_SHADE)
+	_poly(img, [Vector2(178, 90), Vector2(185, 68), Vector2(193, 73), Vector2(188, 78), Vector2(183, 93)], BLADE)
+	_poly(img, [Vector2(180, 98), Vector2(195, 108), Vector2(190, 113), Vector2(190, 108), Vector2(178, 103)], BLADE_SHADE)
+	_disc(img, 178, 95, 8, GOLD)
+	_poly(img, [Vector2(143, 140), Vector2(153, 133), Vector2(183, 143), Vector2(188, 150), Vector2(173, 150)], BLADE)
 	# scattered planks, cloth scraps and brass
-	for plank in [[Vector2(39, 60), Vector2(47, 57)], [Vector2(2, 47), Vector2(6, 51)], [Vector2(70, 49), Vector2(77, 51)], [Vector2(3, 13), Vector2(9, 11)]]:
-		_line(img, plank[0], plank[1], 2, WOOD)
-	_poly(img, [Vector2(48, 53), Vector2(54, 51), Vector2(53, 55)], CREAM)
-	_poly(img, [Vector2(21, 8), Vector2(27, 10), Vector2(23, 13)], CREAM_SHADE)
-	for p in [Vector2i(34, 61), Vector2i(65, 47), Vector2i(53, 10)]: img.fill_rect(Rect2i(p, Vector2i(2, 2)), GOLD)
+	for plank in [[Vector2(98, 150), Vector2(118, 143)], [Vector2(5, 118), Vector2(15, 128)], [Vector2(175, 123), Vector2(193, 128)], [Vector2(8, 33), Vector2(23, 28)]]:
+		_line(img, plank[0], plank[1], 5, WOOD)
+	_poly(img, [Vector2(120, 133), Vector2(135, 128), Vector2(133, 138)], CREAM)
+	_poly(img, [Vector2(53, 20), Vector2(68, 25), Vector2(58, 33)], CREAM_SHADE)
+	for p in [Vector2i(85, 153), Vector2i(163, 118), Vector2i(133, 25)]: img.fill_rect(Rect2i(p, Vector2i(5, 5)), GOLD)
 	_outline(img)
-	ground.blend_rect(img, Rect2i(0, 0, 80, 64), Vector2i.ZERO)
+	ground.blend_rect(img, Rect2i(0, 0, 200, 160), Vector2i.ZERO)
 	return ground
 
 # props: [hub, radius]. Four blades seen almost edge on, a third of a quarter turn further in each frame.

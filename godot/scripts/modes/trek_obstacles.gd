@@ -11,7 +11,7 @@ const Art = preload("res://scripts/core/exterior_art.gd")
 const AirshipArt = preload("res://scripts/core/airship_art.gd")
 
 const TILE := 16
-const WRECK := Rect2i(12, 6, 5, 4) # slice 3.77b: the crashed small ship, north-west of where the three landed
+const WRECK := Rect2i(9, 2, 11, 8) # slices 3.77b/3.78: the crashed small ship at full size, north-west of where the three landed
 const LOG := Rect2i(23, 24, 3, 1)
 const RIVER := Rect2i(23, 26, 2, 3)
 const BAND := Rect2i(22, 26, 4, 3) # the neck plus the pond columns facing it (their inner shores go away)
@@ -61,7 +61,7 @@ static func _add_wreck(map: Node2D) -> void:
 	sprite.texture = ImageTexture.create_from_image(AirshipArt.wreck_small())
 	sprite.centered = false
 	sprite.position = Vector2(WRECK.position.x, WRECK.end.y) * TILE
-	sprite.offset = Vector2(0, -WRECK.size.y * TILE)
+	sprite.offset = Vector2(0, -sprite.texture.get_height())
 	map.add_child(sprite)
 
 static func _tree() -> Image:

@@ -56,7 +56,7 @@ func _run() -> void:
 	_check("crash site: the wreck is there and solid, the landing cells and Six are clear", _wreck_there()
 		and main.field_map.solids.has(Vector2i(14, 8))
 		and [Vector2i(17, 10), Vector2i(18, 10), Vector2i(19, 10), Vector2i(17, 15)].all(func(c): return not main.field_map.solids.has(c))
-		and _reaches(Vector2i(18, 10), Vector2i(11, 8)) and _reaches(Vector2i(18, 10), Vector2i(18, 3)))
+		and _reaches(Vector2i(18, 10), Vector2i(22, 8)) and _reaches(Vector2i(18, 10), Vector2i(20, 3)))
 
 	await _field("trek_heart", Vector2i(21, 11))
 	_check("rebuilt map: still three, Six lies there", main.field_map.party_sprites.size() == 3

@@ -29,8 +29,8 @@ var ship_at := Vector2(36, 4)
 func _init(small := false) -> void:
 	name = "FlightScene"
 	z_index = 300 # over the field; the dialogue and the curtain are on a CanvasLayer above
-	ship = AirshipArt.frames(128, 76, 2) if small else AirshipArt.large_frames(400, 246)
-	if small: ship_at = Vector2(150, 90)
+	ship = AirshipArt.frames(256, 152, 2) if small else AirshipArt.large_frames(400, 246)
+	if small: ship_at = Vector2(110, 52)
 	layers = [[_mountains(Color("9dbcd8"), 64, 3), 70, 6.0], [_mountains(Color("6f94ac"), 40, 5), 94, 14.0], [_ground(), GROUND_TOP, 70.0]]
 	var img := Image.create(240, 30, false, Image.FORMAT_RGBA8)
 	for y in range(30):
@@ -65,7 +65,7 @@ func _draw() -> void:
 		draw_rect(Rect2(0, y, VIEW.x, 15), Color("4a90dc").lerp(Color("cdeefa"), minf(y / 105.0, 1.0)))
 	for layer in layers: _slide(layer[0], layer[1], layer[2], travel)
 	var ship_pos := _ship_pos(clock)
-	draw_texture(shadow, Vector2(120, 232).lerp(Vector2(ship_pos.x - 56.0, 232), fall))
+	draw_texture(shadow, Vector2(120, 232).lerp(Vector2(ship_pos.x + ship[0].get_size().x / 2.0 - 120.0, 232), fall))
 	var half: Vector2 = ship[0].get_size() / 2.0
 	var turning := clock
 	if t >= TILT_AT: turning = crash_at + TILT_AT + (travel - crash_at - TILT_AT) * 0.35 # the engine falters
