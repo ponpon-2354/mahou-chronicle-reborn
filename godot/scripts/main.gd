@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice377c-river-20261204"
+const BUILD_ID = "slice377d-newforest-20261204"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -1356,7 +1356,7 @@ func _battle_background_path(enemies: Array) -> String:
 	if not mock_return.is_empty() or battle_return_area=="arena": return BATTLE_ART_DIR+"backgrounds/bg_arena.png"
 	for enemy in enemies:
 		if str(enemy.id).begins_with("enemy.exam_construct"): return BATTLE_ART_DIR+"backgrounds/bg_forest.png"
-	var by_area={"forest":"bg_forest","forest_deep":"bg_forest","forest_heart":"bg_forest","forest_stream":"bg_forest","forest_pass":"bg_forest","cave":"bg_cave","cave_b2":"bg_cave","cave_b3":"bg_cave","out_front":"bg_courtyard","out_yard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
+	var by_area={"forest":"bg_forest","forest_deep":"bg_forest","forest_heart":"bg_forest","trek_heart":"bg_forest","trek_deep":"bg_forest","trek_forest":"bg_forest","forest_stream":"bg_forest","forest_pass":"bg_forest","cave":"bg_cave","cave_b2":"bg_cave","cave_b3":"bg_cave","out_front":"bg_courtyard","out_yard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
 	return BATTLE_ART_DIR+"backgrounds/%s.png" % by_area.get(battle_return_area,"bg_academy")
 
 # Teacher mock opponents are the 24x36 front pictures; they are shown at a whole 2x so the pixels stay crisp.
@@ -1589,7 +1589,7 @@ func _party_wiped() -> void:
 func _wake_at_crash_site() -> void:
 	GameState.heal_party()
 	for p in GameState.data.party: p["poisoned"]=false
-	_clear(); _setup_field_map("forest_heart",Vector2i(15,9)); GameState.data.location="forest"
+	_clear(); _setup_field_map("trek_heart",Vector2i(18,10)); GameState.data.location="forest"
 	_say_once(str(GameState.data.party[1].name),DataDB.text("bond.landed_ben"))
 
 func _restore_battle_field() -> void:

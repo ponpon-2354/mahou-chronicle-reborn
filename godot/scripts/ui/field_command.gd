@@ -164,7 +164,6 @@ func show_map(page := -1) -> void:
 	if GameState.data.flags.get("ch01.bond_crashed", false) and not GameState.data.flags.get("ch01.bond_done", false) and ForestLayout.is_forest(here) and not table.is_empty():
 		aim = "forest_pass"
 		table = table.duplicate(true)
-		table.forest.transitions[Vector2i(24, 35)] = ["forest_stream", Vector2i(24, 1)]
 	var route: Array = Campus.route(table, here, aim) if not table.is_empty() else []
 	var where := "現在地：%s" % Campus.area_name(here)
 	if route.size() > 1: where += "　→ 次は「%s」へ" % Campus.area_name(str(route[1]))

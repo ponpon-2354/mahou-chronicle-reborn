@@ -96,7 +96,10 @@ const MAPS := {
 	"forest": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,34),"transitions":{Vector2i(24,35):["out_east",Vector2i(39,28)],Vector2i(24,0):["forest_deep",Vector2i(20,28)]},"objects":[]},
 	"forest_deep": {"size":Vector2i(40,30),"floor":0,"spawn":Vector2i(20,28),"transitions":{Vector2i(20,29):["forest",Vector2i(24,1)],Vector2i(20,0):["forest_heart",Vector2i(15,22)]},"objects":[]},
 	"forest_heart": {"size":Vector2i(30,24),"floor":0,"spawn":Vector2i(15,22),"transitions":{Vector2i(15,23):["forest_deep",Vector2i(20,1)]},"objects":[]},
-	"forest_stream": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,1),"transitions":{Vector2i(24,0):["forest",Vector2i(24,34)],Vector2i(24,35):["forest_pass",Vector2i(24,1)]},"objects":[]},
+	"trek_heart": {"size":Vector2i(36,28),"floor":0,"spawn":Vector2i(18,26),"transitions":{Vector2i(18,27):["trek_deep",Vector2i(22,1)]},"objects":[]},
+	"trek_deep": {"size":Vector2i(44,32),"floor":0,"spawn":Vector2i(22,1),"transitions":{Vector2i(22,0):["trek_heart",Vector2i(18,26)],Vector2i(22,31):["trek_forest",Vector2i(24,1)]},"objects":[]},
+	"trek_forest": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,1),"transitions":{Vector2i(24,0):["trek_deep",Vector2i(22,30)],Vector2i(24,35):["forest_stream",Vector2i(24,1)]},"objects":[]},
+	"forest_stream": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,1),"transitions":{Vector2i(24,0):["trek_forest",Vector2i(24,34)],Vector2i(24,35):["forest_pass",Vector2i(24,1)]},"objects":[]},
 	"forest_pass": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,1),"transitions":{Vector2i(24,0):["forest_stream",Vector2i(24,34)]},"objects":[]},
 	"cave": {"size":Vector2i(48,32),"floor":1,"spawn":Vector2i(1,26),"transitions":{Vector2i(0,26):["out_front",Vector2i(39,10)],Vector2i(41,2):["cave_b2",Vector2i(7,21)]},"objects":[["rock",Vector2i(12,23)],["rock",Vector2i(5,12)],["rock",Vector2i(8,5)],["rock",Vector2i(23,9)],["rock",Vector2i(28,13)],["rock",Vector2i(24,26)],["rock",Vector2i(29,23)],["rock",Vector2i(38,7)],["rock",Vector2i(43,6)],["rock",Vector2i(37,22)]]},
 	"cave_b2": {"size":Vector2i(42,28),"floor":1,"spawn":Vector2i(7,21),"transitions":{Vector2i(5,20):["cave",Vector2i(43,3)],Vector2i(36,4):["cave_b3",Vector2i(6,19)]},"objects":[["rock",Vector2i(4,10)],["rock",Vector2i(17,15)],["rock",Vector2i(27,8)],["rock",Vector2i(23,24)],["rock",Vector2i(19,22)],["rock",Vector2i(37,8)],["rock",Vector2i(36,22)]]},
@@ -356,8 +359,7 @@ func _build_map() -> void:
 	_art_rects.clear()
 	if INTERIORS.has(look_id): _build_north_wall()
 	for key in spec.transitions: transitions[key]=spec.transitions[key]
-	# Slice 3.59b1: after the crash the 裏門 path is not found again; the entrance area leads on to the stream.
-	if area_id=="forest" and _flag("ch01.bond_crashed") and not _flag("ch01.bond_done"): transitions[Vector2i(24,35)]=["forest_stream",Vector2i(24,1)]
+	# Slice 3.77d: the trek has its own areas now, so the entrance area no longer needs a crash-time detour.
 	for i in range(spec.objects.size()):
 		var entry: Array = spec.objects[i]
 		var kind:String=entry[0]; var at:Vector2i=entry[1]; var obj:=Sprite2D.new()

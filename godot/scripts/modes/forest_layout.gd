@@ -6,7 +6,9 @@ extends RefCounted
 
 const AREAS := ["forest", "forest_deep", "forest_heart"]
 # Slice 3.59b1: walked only on the way home after the crash, south of the entrance area (see field_map.gd).
-const TREK_AREAS := ["forest_stream", "forest_pass"]
+# Slice 3.77d: the first three legs of the trek are their own areas now (trek_heart / trek_deep / trek_forest);
+# the term-time forest above is no longer reused for the walk home.
+const TREK_AREAS := ["trek_heart", "trek_deep", "trek_forest", "forest_stream", "forest_pass"]
 
 const FLOORS := {
 	# 入口: the entrance glade, one trail to the central clearing, two ways round to the north.
@@ -52,6 +54,53 @@ const FLOORS := {
 		"light": [Rect2i(11,6,9,6)],
 		"leaves": [Rect2i(4,13,4,3), Rect2i(5,16,4,3)],
 		"landmarks": [["紋様の立石 光", Vector2i(10,3)], ["紋様の立石 光", Vector2i(20,3)], ["紋様の立石", Vector2i(8,8)], ["紋様の立石", Vector2i(22,8)], ["苔岩 大", Vector2i(12,15)]],
+	},
+	# 不時着地点（3.77d）: a wide clearing where the small ship came down, a rise to the north, the trail south.
+	"trek_heart": {
+		"floor": [
+			Rect2i(16,2,5,4), # the north rise
+			Rect2i(11,6,15,9), Rect2i(26,9,5,4), # the landing clearing and its east pocket
+			Rect2i(17,15,3,6), # the only trail south
+			Rect2i(5,17,7,4), Rect2i(12,18,2,4), # west hollow and its link
+			Rect2i(13,21,11,4), # south glade
+			Rect2i(17,25,2,3)], # to the deep trek forest
+		"water": [Rect2i(6,18,3,2)],
+		"path_to": Vector2i(18,27),
+		"light": [Rect2i(13,7,10,5), Rect2i(14,21,8,3)],
+		"leaves": [Rect2i(5,17,4,3)],
+		"landmarks": [["苔岩 大", Vector2i(24,13)], ["苔の切り株", Vector2i(12,7)]],
+	},
+	# 深部（3.77d）: two ways round a dark middle, a mushroom hollow to the east, one neck south.
+	"trek_deep": {
+		"floor": [
+			Rect2i(17,1,11,5), # from the landing, north glade
+			Rect2i(9,4,9,2), Rect2i(5,5,6,7), Rect2i(6,11,2,5), Rect2i(4,15,10,4), # west way
+			Rect2i(13,17,10,2), # middle link
+			Rect2i(22,13,11,5), Rect2i(29,8,3,6), Rect2i(24,6,9,2), # east rise and the spring
+			Rect2i(20,18,3,6), Rect2i(16,23,13,5), # down to the south glade
+			Rect2i(28,24,4,2), Rect2i(32,23,8,4), # dead end: mushroom hollow
+			Rect2i(21,28,2,4)], # the neck
+		"water": [Rect2i(30,10,2,2)],
+		"path_to": Vector2i(22,31),
+		"light": [Rect2i(18,2,8,3), Rect2i(18,24,9,3)],
+		"leaves": [Rect2i(4,15,5,3), Rect2i(33,24,5,2)],
+		"landmarks": [["苔岩 大", Vector2i(26,15)], ["紋様の立石", Vector2i(21,3)], ["苔の枯れ木", Vector2i(36,25)]],
+	},
+	# 踏破路（3.77d）: a broad middle clearing, one narrow trail south where the fallen tree lies, then the stream.
+	"trek_forest": {
+		"floor": [
+			Rect2i(18,1,13,5), # from the deep trek forest, north glade
+			Rect2i(10,4,9,2), Rect2i(5,5,7,8), Rect2i(7,12,2,5), Rect2i(4,16,10,4), Rect2i(13,17,5,2), # west way
+			Rect2i(17,13,14,7), # central clearing
+			Rect2i(30,15,8,2), Rect2i(36,11,6,6), Rect2i(37,7,3,4), Rect2i(31,5,10,2), # east way
+			Rect2i(23,20,3,8), # the only trail south, the fallen tree lies across it
+			Rect2i(18,27,13,5), # south glade
+			Rect2i(23,32,2,4)], # to the stream
+		"water": [Rect2i(6,17,3,2)],
+		"path_to": Vector2i(24,35),
+		"light": [Rect2i(19,2,10,3), Rect2i(19,14,10,4), Rect2i(19,28,9,3)],
+		"leaves": [Rect2i(4,16,5,3), Rect2i(36,12,4,3)],
+		"landmarks": [["大樹 深緑", Vector2i(20,15)], ["苔岩 大", Vector2i(40,12)], ["苔の切り株", Vector2i(8,17)]],
 	},
 	# 沢（3.59b1）: entered from the north, two long ways round to the middle glade, one neck south.
 	"forest_stream": {

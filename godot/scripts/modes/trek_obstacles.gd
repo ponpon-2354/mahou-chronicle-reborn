@@ -17,7 +17,7 @@ const WATER := Rect2i(19, 26, 10, 3) # both ponds and the neck, as one mask for 
 
 static func apply(map: Node2D, area: String, flags: Dictionary) -> void:
 	if not flags.get("ch01.bond_crashed", false) or flags.get("ch01.bond_done", false): return
-	if area == "forest" and not flags.get("ch01.bond_log", false):
+	if area == "trek_forest" and not flags.get("ch01.bond_log", false):
 		_block(map, LOG)
 		_add(map, "FallenTree", _tree(), LOG)
 	elif area == "forest_stream":

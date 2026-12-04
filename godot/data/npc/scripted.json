@@ -12,7 +12,7 @@
   {"kind": "teacher_mira", "area": "cls_01", "cell": [12, 4], "when": "mira_brief"},
   {"kind": "companion_m", "area": "cls_01", "cell": [13, 6], "when": "before_lesson"},
   {"kind": "teacher_mira", "area": "cave_b3", "cell": [24, 4], "when": "mira_cave"},
-  {"kind": "npc.madou6", "area": "forest_heart", "cell": [18, 9], "art": "madou_kikai", "when": "bond_crash"},
+  {"kind": "npc.madou6", "area": "trek_heart", "cell": [21, 10], "art": "madou_kikai", "when": "bond_crash"},
   {"kind": "headmaster", "area": "hall_main", "cell": [15, 4], "when": "ceremony"},
   {"kind": "elena", "area": "hall_main", "cell": [17, 4], "when": "ceremony"},
   {"kind": "elena", "area": "dm_room", "cell": [10, 5], "when": "after_ceremony"}

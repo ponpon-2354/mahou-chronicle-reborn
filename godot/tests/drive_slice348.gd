@@ -42,26 +42,26 @@ func _run() -> void:
 	await _play_through("flight")
 	_check("flight: lines of Six, Ben and Chloe", _heard("bond.six_depart") and _heard("bond.six_trouble")
 		and _heard("bond.landed_ben") and _heard("bond.six_stop") and _heard("bond.landed_chloe"))
-	_check("crash site: forest_heart (15,9), got %s %s" % [main.field_map.area_id, main.field_map.cell],
-		main.field_map.area_id == "forest_heart" and main.field_map.cell == Vector2i(15, 9))
+	_check("crash site: trek_heart (18,10), got %s %s" % [main.field_map.area_id, main.field_map.cell],
+		main.field_map.area_id == "trek_heart" and main.field_map.cell == Vector2i(18, 10))
 	_check("crash site: three in the party", main.field_map.party_sprites.size() == 3
 		and GameState.data.is_present(1) and GameState.data.is_present(2))
 	_check("crash: flags and forest goal (%s)" % _goal(), _flag("ch01.bond_crashed") and not _flag("ch01.bond_done")
 		and _goal() == "森を抜けて学院を目指そう")
 	await _shot("crash_site")
 
-	await _field("forest_heart", Vector2i(18, 10))
+	await _field("trek_heart", Vector2i(21, 11))
 	_check("rebuilt map: still three, Six lies there", main.field_map.party_sprites.size() == 3
 		and main.field_map.npc_sprites.any(func(entry): return entry.kind == "npc.madou6"))
 	heard.clear()
 	main._on_field_interaction("npc", "npc.madou6")
 	await _wait(0.5)
 	_check("talking to Six", main.dialogue_box != null and main.dialogue_full_text.contains(DataDB.text("bond.six_stop")))
-	await _field("forest_heart", Vector2i(15, 9))
+	await _field("trek_heart", Vector2i(18, 10))
 	main.dialogue_box = null
 	main.field_command._use_return_feather()
 	await _wait(0.4)
-	_check("the return feather does not skip the walk home", main.field_map.area_id == "forest_heart"
+	_check("the return feather does not skip the walk home", main.field_map.area_id == "trek_heart"
 		and int(GameState.data.inventory["item.return_feather"]) == 1)
 	await _trek()
 
@@ -71,10 +71,10 @@ func _run() -> void:
 # Slice 3.59b1: from the crash site to the glade before the boss, along the real links and collision; then a lost fight.
 func _trek() -> void:
 	var fm = main.field_map
-	var at := Vector2i(15, 9)
+	var at := Vector2i(18, 10)
 	var steps := 0
 	var walkable := 0
-	var order := ["forest_heart", "forest_deep", "forest", "forest_stream", "forest_pass"]
+	var order := ["trek_heart", "trek_deep", "trek_forest", "forest_stream", "forest_pass"]
 	for i in range(order.size()):
 		await _helping_event(order[i], at)
 		await _field(order[i], at)
@@ -105,9 +105,9 @@ func _trek() -> void:
 		await _shot("trek_" + order[i])
 		at = arrive
 	_check("trek: %d walkable cells in all (about 2700), %d steps" % [walkable, steps], walkable >= 2400 and walkable <= 3000)
-	await _field("forest", Vector2i(24, 34))
+	await _field("trek_forest", Vector2i(24, 34))
 	await main._on_field_transition("forest_stream", Vector2i(24, 1))
-	_check("the south end of the entrance area leads to the stream", main.field_map.area_id == "forest_stream")
+	_check("the south end of the trek forest leads to the stream", main.field_map.area_id == "forest_stream")
 	await _field("forest_pass", Vector2i(24, 28))
 	for p in GameState.data.party:
 		p["poisoned"] = true
@@ -116,7 +116,7 @@ func _trek() -> void:
 	_lose_battle()
 	await _wait(2.5)
 	_check("wiped: wakes at the crash site, got %s %s" % [main.field_map.area_id, main.field_map.cell],
-		main.field_map.area_id == "forest_heart" and main.field_map.cell == Vector2i(15, 9))
+		main.field_map.area_id == "trek_heart" and main.field_map.cell == Vector2i(18, 10))
 	_check("wiped: everyone healed, three in the party, not done", main.field_map.party_sprites.size() == 3 and not _flag("ch01.bond_done")
 		and GameState.data.party.all(func(p): return p.hp == p.max_hp and not p.get("poisoned", false)))
 	main.dialogue_box = null
@@ -158,7 +158,7 @@ func _after_state() -> void:
 func _helping_event(area: String, entry: Vector2i) -> void:
 	# area: [event, cell before, step, flag, line keys, cell beyond]
 	var events := {
-		"forest": ["bond_log", Vector2i(24, 22), "down", "ch01.bond_log", ["bond.log_ben", "bond.log_chloe"], Vector2i(24, 35)],
+		"trek_forest": ["bond_log", Vector2i(24, 22), "down", "ch01.bond_log", ["bond.log_ben", "bond.log_chloe"], Vector2i(24, 35)],
 		"forest_stream": ["bond_river", Vector2i(24, 24), "down", "ch01.bond_river", ["bond.river_chloe"], Vector2i(24, 35)],
 		"forest_pass": ["bond_swarm", Vector2i(17, 27), "right", "ch01.bond_swarm", ["bond.swarm_ben"], Vector2i(24, 28)]}
 	if not events.has(area): return
@@ -178,7 +178,7 @@ func _helping_event(area: String, entry: Vector2i) -> void:
 		_lose_battle()
 		await _wait(2.5)
 		_check("swarm lost: wakes at the crash site, event dropped, got %s %s" % [main.field_map.area_id, main.field_map.cell],
-			main.field_map.area_id == "forest_heart" and main.field_map.cell == Vector2i(15, 9)
+			main.field_map.area_id == "trek_heart" and main.field_map.cell == Vector2i(18, 10)
 			and not main.runner.active and not _flag(data[3]))
 		main.dialogue_box = null
 		await _step_in(area, data)
@@ -207,7 +207,7 @@ func _boss_event() -> void:
 	_lose_battle()
 	await _wait(2.5)
 	_check("boss lost: wakes at the crash site, event dropped, got %s %s" % [main.field_map.area_id, main.field_map.cell],
-		main.field_map.area_id == "forest_heart" and main.field_map.cell == Vector2i(15, 9)
+		main.field_map.area_id == "trek_heart" and main.field_map.cell == Vector2i(18, 10)
 		and not main.runner.active and not _flag(data[3]))
 	main.dialogue_box = null
 	await _step_in("forest_pass", data)

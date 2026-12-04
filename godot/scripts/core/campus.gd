@@ -4,7 +4,7 @@ extends RefCounted
 
 const FreePeriod = preload("res://scripts/core/free_period.gd")
 
-const LEGACY_NAMES := {"tower": "星見の塔", "basement": "本館地下", "arena": "闘技場", "forest": "学院の森", "forest_deep": "学院の森 奥", "forest_heart": "学院の森 最奥", "forest_stream": "学院の森 沢", "forest_pass": "学院の森 峠道",
+const LEGACY_NAMES := {"tower": "星見の塔", "basement": "本館地下", "arena": "闘技場", "forest": "学院の森", "forest_deep": "学院の森 奥", "forest_heart": "学院の森 最奥", "forest_stream": "学院の森 沢", "forest_pass": "学院の森 峠道", "trek_heart": "学院の森 不時着地点", "trek_deep": "学院の森 深部", "trek_forest": "学院の森 踏破路",
 	"cave": "訓練洞窟 地下1階", "cave_b2": "訓練洞窟 地下2階", "cave_b3": "訓練洞窟 地下3階"}
 const OWN_ROOM := "d1_203"
 
@@ -135,7 +135,7 @@ static func boxes(page: int) -> Array:
 				["別館", Rect2(10, 59, 86, 15), ["an1_dining", "an_kitchen", "an2_shop"]], ["魔導工房", Rect2(40, 87, 56, 14), ["workshop"]],
 				["東庭", Rect2(290, 56, 92, 48), ["out_east"], 29],
 				["温室", Rect2(294, 59, 34, 14), ["greenhouse"]], ["訓練場", Rect2(332, 59, 46, 14), ["train"]], ["召喚獣舎", Rect2(294, 87, 56, 14), ["beast"]],
-				["学院の森", Rect2(386, 70, 28, 36), ["forest", "forest_deep", "forest_heart", "forest_stream", "forest_pass"]],
+				["学院の森", Rect2(386, 70, 28, 36), ["forest", "forest_deep", "forest_heart", "trek_heart", "trek_deep", "trek_forest", "forest_stream", "forest_pass"]],
 				# the cave door is on the upper part of the 前庭's east side; the way to the 東庭 leaves it lower down
 				["訓練洞窟", Rect2(290, 107, 60, 14), ["cave", "cave_b2", "cave_b3"]],
 			["飛空艇港", Rect2(302, 14, 84, 24), ["out_port", "port_guard"]]]

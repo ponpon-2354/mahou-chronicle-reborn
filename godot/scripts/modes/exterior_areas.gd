@@ -8,7 +8,7 @@ const Art = preload("res://scripts/core/exterior_art.gd")
 const CaveLayout = preload("res://scripts/modes/cave_layout.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
 const AirshipArt = preload("res://scripts/core/airship_art.gd")
-const AREAS := ["out_front", "out_gate", "out_yard", "out_west", "out_east", "out_dorm", "out_port", "forest", "forest_deep", "forest_heart", "forest_stream", "forest_pass", "cave", "cave_b2", "cave_b3"]
+const AREAS := ["out_front", "out_gate", "out_yard", "out_west", "out_east", "out_dorm", "out_port", "forest", "forest_deep", "forest_heart", "trek_heart", "trek_deep", "trek_forest", "forest_stream", "forest_pass", "cave", "cave_b2", "cave_b3"]
 
 const PAVE_EDGE := "境 石畳 縁石"
 const PAVE := "石畳 中庭の角石"
@@ -34,7 +34,7 @@ static func paint(map: Node2D, area: String, spec: Dictionary, size: Vector2i, s
 		"out_east": _east(cv, reserved, solids)
 		"out_dorm": _dorm(cv, reserved, solids)
 		"out_port": _port(cv)
-		"forest", "forest_deep", "forest_heart", "forest_stream", "forest_pass": _forest(cv, area, spec, reserved, solids)
+		"forest", "forest_deep", "forest_heart", "trek_heart", "trek_deep", "trek_forest", "forest_stream", "forest_pass": _forest(cv, area, spec, reserved, solids)
 		"cave", "cave_b2", "cave_b3": _cave(cv, area, spec, solids)
 	cv.finish()
 
