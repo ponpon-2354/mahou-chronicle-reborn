@@ -392,32 +392,35 @@ static func _dorm(cv: Canvas, reserved: Dictionary, solids: Dictionary) -> void:
 # A stone apron on a cliff above the forest. The large airship floats north of it at the gangway, far too big for the
 # screen (slice 3.50: its propellers under the keel hang down to the rail); the three small
 # ones lie east of their piers to the south. The large one is named so that the departure can fly it away.
+# Slice 3.61: two large berths and six small ones; the eastern berths stay empty.
 static func _port(cv: Canvas) -> void:
 	_sky(cv)
 	# the cliff under the apron
-	for x in range(0, 39 * 16):
+	for x in range(0, 79 * 16):
 		var depth := 26 + _hash(x / 6, 0, 41) % 9
 		for y in range(19 * 16, 19 * 16 + depth):
 			var k := _hash(x / 5, y / 4, 42) % 3
 			cv.ground.set_pixel(x, y, [Color("6d5f58"), Color("5b4e4d"), Color("7d6d62")][k].darkened(float(y - 19 * 16) / 60.0))
 		cv.ground.set_pixel(x, 19 * 16 + depth, OUTLINE)
-	var apron := Canvas.rects([_R(0,13,39,6)])
+	var apron := Canvas.rects([_R(0,13,79,6)])
 	cv.fill("石畳 大判", apron)
-	_pave(cv, [_R(0,14,38,3)])
-	cv.rect(0, 13 * 16, 39 * 16, 3, RIDGE)
-	cv.rect(0, 19 * 16 - 4, 39 * 16, 4, CURB)
-	cv.rect(39 * 16, 13 * 16, 2, 6 * 16, OUTLINE)
+	_pave(cv, [_R(0,14,78,3)])
+	cv.rect(0, 13 * 16, 79 * 16, 3, RIDGE)
+	cv.rect(0, 19 * 16 - 4, 79 * 16, 4, CURB)
+	cv.rect(79 * 16, 13 * 16, 2, 6 * 16, OUTLINE)
 	# Slice 3.72: the guard house where the 6th machine waits between flights.
 	_building(cv, _R(30,14,7,4), {"doors": [[33.0, "通用口 扉"]], "window": "硝子窓"})
 	# gangway and piers
 	_planks(cv, _R(19,11,3,2))
 	cv.rect(19 * 16, 10 * 16, 3 * 16, 16, Color("a97442")) # up to the boarding door, which the moored hull covers down to y 162
-	for x in [4, 17, 30]: _planks(cv, _R(x,19,2,7))
+	_planks(cv, _R(59,11,3,2)) # the empty large berth: the gangway ends at a rail over the sky
+	for x in [4, 17, 30, 43, 56, 69]: _planks(cv, _R(x,19,2,7))
 	# rails along the open edges, broken at the gangway and the piers
-	for span in [[0, 19], [22, 39]]: cv.run("木柵 横", span[0] * 16, span[1] * 16, 13 * 16 - 16, 20, false, cv.deco)
-	for span in [[0, 4], [6, 17], [19, 30], [32, 39]]: cv.run("木柵 横", span[0] * 16, span[1] * 16, 19 * 16 - 6, 20, false, cv.deco)
+	for span in [[0, 19], [22, 59], [62, 79]]: cv.run("木柵 横", span[0] * 16, span[1] * 16, 13 * 16 - 16, 20, false, cv.deco)
+	for span in [[0, 4], [6, 17], [19, 30], [32, 43], [45, 56], [58, 69], [71, 79]]: cv.run("木柵 横", span[0] * 16, span[1] * 16, 19 * 16 - 6, 20, false, cv.deco)
 	for x in [2, 3, 36, 37, 38]: cv.put("木箱", x * 16 + 8, 14 * 16 - 1, 14)
-	for x in [18, 22]: cv.put("石の門柱", x * 16 + 8, 13 * 16 + 4, 16)
+	cv.run("木柵 横", 59 * 16, 62 * 16, 11 * 16 - 16, 20, false, cv.deco)
+	for x in [18, 22, 58, 62]: cv.put("石の門柱", x * 16 + 8, 13 * 16 + 4, 16)
 	_ship(cv, "AirshipLarge", AirshipArt.large_frames(640, 392), 20 * 16 + 8, 11 * 16, 16)
 	# Slice 3.59d: the third small ship was lost in the forest; it is back in the second year (to be made then).
 	var gs: Node = cv.map._game_state()
@@ -459,7 +462,7 @@ static func _sky(cv: Canvas) -> void:
 	const HORIZON := 72
 	for y in range(HORIZON):
 		cv.ground.fill_rect(Rect2i(0, y, w, 1), Color("4a90dc").lerp(Color("cdeefa"), floorf(float(y) / HORIZON * 8.0) / 8.0))
-	for i in range(14):
+	for i in range(w / 50): # as dense on the wider port (slice 3.61) as before
 		var cx := _hash(i, 0, 51) % w
 		var cy := 8 + _hash(i, 1, 51) % 44
 		for p in range(4): cv.ground.fill_rect(Rect2i(cx + p * 11 - 20, cy - (p % 3) * 3, 22, 4 + (p % 2) * 3), Color(0.95, 0.98, 1.0))

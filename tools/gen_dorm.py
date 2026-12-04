@@ -310,12 +310,14 @@ def build_outside():
 
 
 def build_port():
-    """飛空艇港 (slice 3.44, 44x30): a stone apron over the sky, the gangway to the large airship north of it and
-    three piers for the small ones south of it. Everything not listed is sky or ship (solid)."""
-    g = [['#'] * 44 for _ in range(30)]
-    G.rect(g, 1, 13, 38, 18, '.')           # the apron
-    G.rect(g, 19, 11, 21, 12, '.')          # the gangway up to the large ship
-    for x in (4, 17, 30):                   # the piers
+    """飛空艇港 (slice 3.44, 84x30 since 3.61): a stone apron over the sky, two gangways for large airships north of it
+    and six piers for small ones south of it. The academy's ships use the west berths; the eastern ones are empty,
+    for visitors later in the story. Everything not listed is sky or ship (solid)."""
+    g = [['#'] * 84 for _ in range(30)]
+    G.rect(g, 1, 13, 78, 18, '.')           # the apron
+    for x in (19, 59):                      # the gangways: the academy's large ship, and an empty berth
+        G.rect(g, x, 11, x + 2, 12, '.')
+    for x in (4, 17, 30, 43, 56, 69):       # the piers
         G.rect(g, x, 19, x + 1, 25, '.')
     G.cells(g, [(0, 14), (0, 15), (0, 16)])  # back to the 寮エリア
     for x, y in ((2, 13), (3, 13), (36, 13), (37, 13), (38, 13)):

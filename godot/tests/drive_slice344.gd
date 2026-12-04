@@ -28,6 +28,10 @@ func _walk(direction: String, steps: int) -> void:
 		main.field_map.move_dir(direction)
 		await _wait(0.35)
 
+# The moored small ships, by node name.
+func _small_ships() -> Array:
+	return [1, 2, 3, 4, 5, 6].filter(func(i): return main.field_map.get_node_or_null("AirshipSmall%d" % i) != null)
+
 func _run() -> void:
 	main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
@@ -71,6 +75,26 @@ func _run() -> void:
 	await _shot("map")
 	main.field_command.close()
 	await _wait(0.2)
+
+	# Slice 3.61: six small berths and two large ones, all reachable on foot; only the academy's ships are moored.
+	await _field("out_port", Vector2i(2, 18))
+	await _walk("right", 41)
+	await _walk("down", 7)
+	_check("berths: along the apron to the 4th pier (%s)" % main.field_map.cell, main.field_map.cell == Vector2i(43, 25))
+	for x in [56, 69]:
+		await _field("out_port", Vector2i(x, 18))
+		await _walk("down", 7)
+		_check("berths: the pier at x %d (%s)" % [x, main.field_map.cell], main.field_map.cell == Vector2i(x, 25))
+	await _shot("port_east_piers")
+	await _field("out_port", Vector2i(60, 13))
+	await _walk("up", 3)
+	_check("berths: the empty large berth ends over the sky (%s)" % main.field_map.cell, main.field_map.cell == Vector2i(60, 11))
+	await _shot("port_east_gate")
+	_check("berths: one large ship and three small ones %s" % [_small_ships()], main.field_map.get_node_or_null("AirshipLarge") != null and _small_ships() == [1, 2, 3])
+	_party_of_three(term.merged({"ch01.term1_done": true, "ch01.bond_crashed": true}))
+	await _field("out_port", Vector2i(2, 15))
+	_check("berths: after the crash, two small ones %s" % [_small_ships()], _small_ships() == [1, 2])
+	_party_of_three(term.merged({"ch01.term1_done": true}))
 
 	# boarding, through to the room
 	await _field("out_port", Vector2i(20, 12))
