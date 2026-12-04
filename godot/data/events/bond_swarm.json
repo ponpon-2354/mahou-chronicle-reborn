@@ -1,0 +1,7 @@
+[
+  {"op": "together"},
+  {"op": "say", "speaker": "{m1}", "text_key": "bond.swarm_ben"},
+  {"op": "battle", "enemies": ["enemy.forest_wolf", "enemy.thorn_bird", "enemy.root_sprite", "enemy.forest_wolf"], "win_condition": {"type": "trek", "no_escape": true}},
+  {"op": "flag", "id": "ch01.bond_swarm", "value": true},
+  {"op": "autosave"}
+]

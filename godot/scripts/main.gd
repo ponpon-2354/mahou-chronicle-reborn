@@ -58,6 +58,7 @@ var battle_win := false
 var battle_flee_allowed := false
 # Slice 3.47: the fight of the tournament (win condition type "tournament"): a loss is not game over, it ends the match.
 var battle_tournament := false
+var battle_trek := false # slice 3.59b2: the fight against the swarm on the way home
 var battle_year_end_exam := false
 var battle_actor_cursor := 0
 var forest_steps := 0
@@ -877,6 +878,7 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 	battle_flee_allowed=condition.is_empty()
 	battle_tournament=str(condition.get("type",""))=="tournament"
 	battle_year_end_exam=bool(condition.get("year_end_exam",false))
+	battle_trek=str(condition.get("type",""))=="trek"
 	rescue.active=false
 	battle_actor_cursor=0
 	battle_turn_actor=""
@@ -904,7 +906,7 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 		var actor=_member_enemy(record) if record.has("member") else record.duplicate(true)
 		actor.id=str(id)
 		# the enemies of an area's encounter list are as strong as that place makes them (slice 3.40)
-		if condition.is_empty() and not record.has("member") and str(id) in DataDB.files.get("maps/encounters.json",{}).get(battle_return_area,[]):
+		if (condition.is_empty() or battle_trek) and not record.has("member") and str(id) in DataDB.files.get("maps/encounters.json",{}).get(battle_return_area,[]):
 			Encounter.strengthen(actor,_encounter_group(battle_return_area))
 		actor.max_hp=actor.hp
 		actor.is_enemy=true
@@ -1557,8 +1559,10 @@ func _party_wiped() -> void:
 		_leave_battle(_back_to_story)
 		return
 	# Slice 3.59b1: on the way home after the crash a lost fight is not game over; the three come to where they landed.
-	# A battle inside an event is left to that event (the boss and the helping scenes are later slices).
+	# A battle inside an event is left to that event (the boss is a later slice), except the swarm: that scene is
+	# dropped without its flag, so it happens again on the way back (slice 3.59b2).
 	var flags: Dictionary=GameState.data.flags
+	if battle_trek: runner.cancel()
 	if mock_return.is_empty() and not runner.active and flags.get("ch01.bond_crashed",false) and not flags.get("ch01.bond_done",false):
 		_leave_battle(_wake_at_crash_site)
 		return

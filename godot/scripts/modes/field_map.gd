@@ -14,6 +14,7 @@ const INTERIOR = preload("res://assets/tiles_interior_sfc.png")
 const FlightScene = preload("res://scripts/modes/flight_scene.gd")
 const ExteriorAreas = preload("res://scripts/modes/exterior_areas.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
+const TrekObstacles = preload("res://scripts/modes/trek_obstacles.gd")
 # Interior areas are *drawn* from the slice 3.9 atlases (res://assets/interior39, parts looked up by
 # name through InteriorArt). Collision still comes from the castle tile index computed in _build_map,
 # and furniture solids keep the footprint of the old object PNGs, so changing the look never changes
@@ -191,6 +192,8 @@ func setup(area: Variant = "out_front", spawn: Vector2i = Vector2i(-1,-1)) -> vo
 	RenderingServer.canvas_item_set_clip(get_canvas_item(), true)
 	_build_map()
 	_add_transfer_device()
+	var gs=_game_state()
+	if forest and gs!=null: TrekObstacles.apply(self,area_id,gs.data.flags)
 	if cell.x<0 or cell.y<0 or cell.x>=map_size.x or cell.y>=map_size.y or solids.has(cell): cell=spec.spawn
 	space_pairs()
 	call_deferred("_build_party_sprites")

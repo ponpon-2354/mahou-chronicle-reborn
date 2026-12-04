@@ -32,6 +32,9 @@
   {"id": "trigger.ev_chloe_shop", "event": "ev_chloe_shop", "area": "an2_shop", "min_electives": 3, "require_flags": ["ch01.free_started", "ch01.chloe_ev1"], "forbid_flags": ["ch01.chloe_ev2", "ch01.exam_announced"]},
   {"id": "trigger.bond_call", "event": "bond_call", "area": "meeting", "require_flags": ["ch01.tournament_done"], "forbid_flags": ["ch01.bond_called", "ch01.bond_done"]},
   {"id": "trigger.bond_flight", "event": "bond_flight", "area": "out_port", "require_flags": ["ch01.bond_ready"], "forbid_flags": ["ch01.bond_crashed", "ch01.bond_done"]},
+  {"id": "trigger.bond_log", "event": "bond_log", "area": "forest", "rect": [23, 23, 3, 1], "require_flags": ["ch01.bond_crashed"], "forbid_flags": ["ch01.bond_log", "ch01.bond_done"]},
+  {"id": "trigger.bond_river", "event": "bond_river", "area": "forest_stream", "rect": [21, 25, 6, 1], "require_flags": ["ch01.bond_crashed"], "forbid_flags": ["ch01.bond_river", "ch01.bond_done"]},
+  {"id": "trigger.bond_swarm", "event": "bond_swarm", "area": "forest_pass", "rect": [18, 24, 12, 5], "require_flags": ["ch01.bond_crashed"], "forbid_flags": ["ch01.bond_swarm", "ch01.bond_done"]},
   {"id": "trigger.report", "event": "report", "area": "cls_01", "require_flags": ["ch01.exam.passed"], "forbid_flags": ["ch01.report_done"]},
   {"id": "trigger.term_end", "event": "term_end", "area": "hall_main", "require_flags": ["ch01.report_done", "ch01.term_rested"], "forbid_flags": ["ch01.term1_done"]},
   {"id": "forest_return", "area": "forest", "rect": [20, 25, 10, 10], "require_flags": ["ch01.exam.passed"], "forbid_flags": ["ch01.forest_resolved", "ch01.report_done"], "event": "forest_return"}
