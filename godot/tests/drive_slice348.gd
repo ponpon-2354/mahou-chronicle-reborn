@@ -76,6 +76,7 @@ func _trek() -> void:
 	var walkable := 0
 	var order := ["forest_heart", "forest_deep", "forest", "forest_stream", "forest_pass"]
 	for i in range(order.size()):
+		await _helping_event(order[i], at)
 		await _field(order[i], at)
 		fm = main.field_map
 		var goal := Vector2i(24, 28) # before the boss
@@ -109,10 +110,11 @@ func _trek() -> void:
 	_check("the south end of the entrance area leads to the stream", main.field_map.area_id == "forest_stream")
 	await _field("forest_pass", Vector2i(24, 28))
 	for p in GameState.data.party:
-		p.hp = 0
 		p["poisoned"] = true
-	main._party_wiped()
-	await _wait(2.0)
+	main._enter_battle(["enemy.forest_wolf"], {}) # a random fight, lost
+	await _to_battle()
+	_lose_battle()
+	await _wait(2.5)
 	_check("wiped: wakes at the crash site, got %s %s" % [main.field_map.area_id, main.field_map.cell],
 		main.field_map.area_id == "forest_heart" and main.field_map.cell == Vector2i(15, 9))
 	_check("wiped: everyone healed, three in the party, not done", main.field_map.party_sprites.size() == 3 and not _flag("ch01.bond_done")
@@ -121,6 +123,85 @@ func _trek() -> void:
 	GameState.data.flags["ch01.bond_done"] = true
 	await _field("forest", Vector2i(24, 34))
 	_check("after the event the entrance area leads back to the 東庭", main.field_map.transitions[Vector2i(24, 35)][0] == "out_east")
+
+# Slice 3.59b2: the helping event of the area, stepped into on foot. Once done it does not come again.
+func _helping_event(area: String, entry: Vector2i) -> void:
+	# area: [event, cell before, step, flag, line keys, cell beyond]
+	var events := {
+		"forest": ["bond_log", Vector2i(24, 22), "down", "ch01.bond_log", ["bond.log_ben", "bond.log_chloe"], Vector2i(24, 35)],
+		"forest_stream": ["bond_river", Vector2i(24, 24), "down", "ch01.bond_river", ["bond.river_chloe"], Vector2i(24, 35)],
+		"forest_pass": ["bond_swarm", Vector2i(17, 27), "right", "ch01.bond_swarm", ["bond.swarm_ben"], Vector2i(24, 28)]}
+	if not events.has(area): return
+	var data: Array = events[area]
+	await _field(area, entry)
+	if area != "forest_pass":
+		_check("%s: the way is shut before it" % data[0], not _reaches(entry, data[5]))
+		await _field(area, data[1])
+		await _wait(2.5) # the place name goes away
+		await _shot(data[0] + "_before")
+	await _step_in(area, data)
+	if area == "forest_pass":
+		await _to_battle()
+		_check("swarm: four enemies, no running away (%d)" % main.battle_core.enemies.size(),
+			main.battle_core.enemies.size() == 4 and main.battle_core.no_escape and not main.battle_flee_allowed)
+		await _shot("swarm_battle")
+		_lose_battle()
+		await _wait(2.5)
+		_check("swarm lost: wakes at the crash site, event dropped, got %s %s" % [main.field_map.area_id, main.field_map.cell],
+			main.field_map.area_id == "forest_heart" and main.field_map.cell == Vector2i(15, 9)
+			and not main.runner.active and not _flag(data[3]))
+		main.dialogue_box = null
+		await _step_in(area, data)
+		await _to_battle()
+		for enemy in main.battle_core.enemies: enemy.hp = 0
+		main.battle_win = true
+		main._finish_battle_action()
+	await _play_through(data[0])
+	await _wait(0.8)
+	_check("%s: lines said, flag set" % data[0], data[4].all(func(key): return _heard_named(key)) and _flag(data[3]))
+	await _shot(data[0] + "_after")
+	if area != "forest_pass": _check("%s: the way is open after it" % data[0], _reaches(entry, data[5]))
+	heard.clear()
+	await _step_in(area, data, false)
+	_check("%s: does not come again" % data[0], not main.runner.active)
+
+func _step_in(area: String, data: Array, expect := true) -> void:
+	await _field(area, data[1])
+	main.dialogue_box = null
+	main.field_map.steps = 0
+	main.field_map.move_dir(data[2])
+	await _wait(0.6)
+	if expect: _check("%s: stepping in starts it (%s)" % [data[0], main.runner.current_event],
+		main.runner.active and main.runner.current_event == data[0])
+
+func _to_battle() -> void:
+	for i in range(600):
+		await _wait(0.05)
+		if main.dialogue_box != null:
+			main.dialogue_visible_chars = main.dialogue_full_text.length(); main.dialogue_body.text = main.dialogue_full_text
+			main._dialogue_tap()
+		elif main.battle_core != null and not main.battle_turn_actor.is_empty() and is_instance_valid(main.battle_stage):
+			await _wait(1.0)
+			return
+	_check("swarm: the battle starts", false)
+
+func _reaches(from: Vector2i, to: Vector2i) -> bool:
+	var fm = main.field_map
+	var seen := {from: true}
+	var queue: Array[Vector2i] = [from]
+	while not queue.is_empty():
+		var c: Vector2i = queue.pop_front()
+		for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var n: Vector2i = c + d
+			if n.x < 0 or n.y < 0 or n.x >= fm.map_size.x or n.y >= fm.map_size.y or fm.solids.has(n) or seen.has(n): continue
+			seen[n] = true
+			queue.append(n)
+	return seen.has(to)
+
+func _heard_named(key: String) -> bool:
+	var text := DataDB.text(key)
+	for i in range(3): text = text.replace("{m%d}" % i, str(GameState.data.party[i].name))
+	return heard.any(func(line): return line[1] == text)
 
 func _enter(area: String, spawn: Vector2i) -> void:
 	main.dialogue_box = null
