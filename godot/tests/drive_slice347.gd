@@ -93,9 +93,11 @@ func _select_tournament() -> void:
 	_check("ready state starts selection", main.tournament_waiting())
 	main._on_field_interaction("lab", "mock_device")
 	await _drain_event()
+	var selected_line := DataDB.text("tournament.selected")
+	for i in GameState.data.party.size(): selected_line = selected_line.replace("{m%d}" % i, str(GameState.data.party[i].name))
 	_check("selection announces 50 and selects the three", GameState.data.flags.get("ch01.tm_selected", false)
 		and heard_lines.has(DataDB.text("tournament.select"))
-		and heard_lines.has(DataDB.text("tournament.selected")))
+		and heard_lines.has(selected_line))
 	_check("arena has the judge and no student sprites on the stands",
 		main.field_map.area_id == "arena"
 		and main.field_map.npc_sprites.any(func(n): return n.kind == "teacher_mira")
