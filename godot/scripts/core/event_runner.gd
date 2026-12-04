@@ -16,6 +16,7 @@ signal fade_requested(to: String, seconds: float)
 signal bgm_requested(track: String)
 signal actor_enter_requested(actor: String, from: Vector2i, to: Vector2i, face: String, leaves: bool)
 signal gather_requested(spec: Dictionary)
+signal arena_entrance_requested(who: String)
 signal stage_requested(id: String, override: Dictionary)
 signal fx_requested(kind: String, from: String, to: String, power: float)
 var active := false
@@ -121,6 +122,8 @@ func _next() -> void:
 				var from: Array=cmd.get("from",[0,0]); var to: Array=cmd.get("to",[0,0])
 				waiting=true; actor_enter_requested.emit(str(cmd.get("actor","")),Vector2i(int(from[0]),int(from[1])),Vector2i(int(to[0]),int(to[1])),str(cmd.get("face","")),bool(cmd.get("exit",false))); return
 			"gather": waiting=true; gather_requested.emit(cmd); return
+			# Slice 3.64: a tournament opponent comes in through the arena gate.
+			"arena_entrance": waiting=true; arena_entrance_requested.emit(str(cmd.get("who",""))); return
 			"stage": stage_requested.emit(str(cmd.get("id","")),cmd)
 			# Slice 3.69d: under a black fade, the crowd leaves before the field is seen again (the scene is over from here).
 			"clear_stage": GameState.data.scene_together=false; stage_clear_requested.emit()

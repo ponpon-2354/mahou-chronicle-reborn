@@ -1,4 +1,6 @@
 [
+  {"op": "gather", "hero": [13, 8], "face": "right", "talk": "fixed"},
+  {"op": "arena_entrance", "who": "npc.rikka"},
   {
     "op": "say",
     "speaker": "ミラ先生",

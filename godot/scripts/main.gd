@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice363-arena-rebuild-20261203"
+const BUILD_ID = "slice364-arena-entrance-20261203"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -151,6 +151,7 @@ func _ready() -> void:
 	SceneRouter.mode_requested.connect(_on_mode); runner=Runner.new(); add_child(runner); runner.say.connect(_show_say); runner.choice_requested.connect(_show_choice); runner.battle_requested.connect(_enter_battle); runner.finished.connect(_on_event_finished)
 	runner.goto_requested.connect(_on_goto_requested); runner.sleep_requested.connect(_on_sleep_requested); runner.actor_enter_requested.connect(_on_actor_enter_requested)
 	runner.gather_requested.connect(_on_gather_requested)
+	runner.arena_entrance_requested.connect(_on_arena_entrance_requested)
 	runner.together_requested.connect(func(): if is_instance_valid(field_map): field_map.rebuild_party())
 	runner.caption_requested.connect(_on_caption_requested); runner.days_requested.connect(_on_days_requested)
 	runner.fade_requested.connect(_on_fade_requested); runner.stage_clear_requested.connect(_on_stage_clear_requested); runner.bgm_requested.connect(_on_bgm_requested)
@@ -420,6 +421,10 @@ func _on_gather_requested(spec: Dictionary) -> void:
 		if is_instance_valid(field_map):
 			var walk: Tween=field_map.gather(spec)
 			if walk!=null: await walk.finished
+	runner.async_done()
+
+func _on_arena_entrance_requested(who: String) -> void:
+	if not route_test and is_instance_valid(field_map): await field_map.arena_entrance(who).finished
 	runner.async_done()
 
 # Deferred: on a new map the party sprites are built deferred too, and they must exist first.

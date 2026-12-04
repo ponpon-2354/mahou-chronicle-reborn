@@ -54,7 +54,7 @@ const INTERIOR_FURN := {
 }
 const WALKS = [preload("res://assets/sprites/sfc/hero_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_m_walk_sfc.png"), preload("res://assets/sprites/sfc/companion_f_walk_sfc.png")]
 const NPCS = {"teacher_m": preload("res://assets/sprites/sfc/npc_teacher_m_sfc.png"), "teacher_f": preload("res://assets/sprites/sfc/npc_teacher_f_sfc.png"), "headmaster": preload("res://assets/sprites/sfc/npc_headmaster_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_sfc.png"), "teacher_mira": preload("res://assets/sprites/sfc/npc_teacher_mira_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_sfc.png"), "student_m2": preload("res://assets/sprites/sfc/npc_student_m2_sfc.png"), "student_f2": preload("res://assets/sprites/sfc/npc_student_f2_sfc.png"), "shopkeeper": preload("res://assets/sprites/sfc/npc_shopkeeper_sfc.png")}
-const NPC_WALKS = {"teacher_m": preload("res://assets/sprites/sfc/npc_teacher_m_walk_sfc.png"), "teacher_f": preload("res://assets/sprites/sfc/npc_teacher_f_walk_sfc.png"), "headmaster": preload("res://assets/sprites/sfc/npc_headmaster_walk_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_walk_sfc.png"), "teacher_mira": preload("res://assets/sprites/sfc/npc_teacher_mira_walk_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_walk_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_walk_sfc.png"), "student_m2": preload("res://assets/sprites/sfc/npc_student_m2_walk_sfc.png"), "gareth_unhooded": preload("res://assets/sprites/sfc/npc_gareth_unhooded_walk_sfc.png"), "student_f2": preload("res://assets/sprites/sfc/npc_student_f2_walk_sfc.png"), "shopkeeper": preload("res://assets/sprites/sfc/npc_shopkeeper_walk_sfc.png"), "madou_kikai": preload("res://assets/sprites/sfc/npc_madou_kikai_walk_sfc.png")}
+const NPC_WALKS = {"teacher_m": preload("res://assets/sprites/sfc/npc_teacher_m_walk_sfc.png"), "teacher_f": preload("res://assets/sprites/sfc/npc_teacher_f_walk_sfc.png"), "headmaster": preload("res://assets/sprites/sfc/npc_headmaster_walk_sfc.png"), "elena": preload("res://assets/sprites/sfc/npc_elena_walk_sfc.png"), "teacher_mira": preload("res://assets/sprites/sfc/npc_teacher_mira_walk_sfc.png"), "student_m": preload("res://assets/sprites/sfc/npc_student_m_walk_sfc.png"), "student_f": preload("res://assets/sprites/sfc/npc_student_f_walk_sfc.png"), "student_m2": preload("res://assets/sprites/sfc/npc_student_m2_walk_sfc.png"), "gareth_unhooded": preload("res://assets/sprites/sfc/npc_gareth_unhooded_walk_sfc.png"), "student_f2": preload("res://assets/sprites/sfc/npc_student_f2_walk_sfc.png"), "shopkeeper": preload("res://assets/sprites/sfc/npc_shopkeeper_walk_sfc.png"), "madou_kikai": preload("res://assets/sprites/sfc/npc_madou_kikai_walk_sfc.png"), "student_luke": preload("res://assets/sprites/sfc/npc_student_luke_walk_sfc.png")}
 # One sheet cell per frame (3 columns of steps x 4 rows of directions). Every figure stands on the bottom row of
 # its cell; the art is wider than a tile and overlaps the neighbours (drawing only: cells and collision are 1 tile).
 const CHAR_CELL := Vector2i(24,36)
@@ -881,6 +881,51 @@ func spawn_actor(kind: String, from: Vector2i, to: Vector2i, face: String = "", 
 		elif not face.is_empty(): _set_row(actor, int(FACE_ROWS[face]))
 		elif is_instance_valid(leader): _look_at(actor, leader.position))
 	return tween
+
+# Slice 3.64: the opponent of a tournament match comes out of the east gate of the arena (painted in ARENA_ART,
+# doorway x 413..451, y 96..175) and walks along the red carpet to face the hero. `who` is a students.json id or a
+# companion. The doors are drawn open over the picture while they come out, and close behind them.
+const ARENA_GATE_PIXEL := Vector2(432, 144)
+const ARENA_FOE_CELL := Vector2i(16, 8)
+func arena_entrance(who: String) -> Tween:
+	var kind := who
+	var art := ""
+	var tint := Color.WHITE
+	for s in JSON.parse_string(FileAccess.get_file_as_string("res://data/npc/students.json")):
+		if str(s.id) == who:
+			art = str(s.art)
+			var t: Array = s.get("tint", [1.0, 1.0, 1.0])
+			tint = Color(float(t[0]), float(t[1]), float(t[2]))
+	var doorway := _open_gate()
+	var actor := _actor_sprite(kind, art)
+	actor.position = ARENA_GATE_PIXEL
+	actor.modulate = Color(0, 0, 0, 0) # unseen, then a shadow in the doorway, then in the light
+	add_child(actor)
+	_set_row(actor, int(FACE_ROWS["left"]))
+	var goal := _pos(ARENA_FOE_CELL)
+	event_actors[who] = {"sprite": actor, "to": goal, "gone": false}
+	var tween := create_tween()
+	tween.tween_property(doorway, "modulate:a", 1.0, 0.4)
+	tween.tween_property(actor, "modulate", tint, 0.5)
+	_walk_sprite(tween, actor, [ARENA_GATE_PIXEL, goal], 0.18)
+	tween.tween_property(doorway, "modulate:a", 0.0, 0.4)
+	tween.tween_callback(doorway.queue_free)
+	return tween
+
+# The dark passage behind the double door, with the two leaves swung to the sides. Above the arena picture,
+# below the people.
+func _open_gate() -> Node2D:
+	var gate := Node2D.new(); gate.name = "OpenGate"; gate.z_index = -1; gate.modulate.a = 0.0
+	var hole := Polygon2D.new(); hole.color = Color("1d1418")
+	hole.polygon = PackedVector2Array([Vector2(413,175), Vector2(413,114), Vector2(417,105), Vector2(424,99), Vector2(432,96),
+		Vector2(440,99), Vector2(447,105), Vector2(451,114), Vector2(451,175)])
+	gate.add_child(hole)
+	for x in [413, 446]:
+		var leaf := Polygon2D.new(); leaf.color = Color("865434")
+		leaf.polygon = PackedVector2Array([Vector2(x,114), Vector2(x+5,108), Vector2(x+5,175), Vector2(x,175)])
+		gate.add_child(leaf)
+	add_child(gate)
+	return gate
 
 # Appends a walk along `points` (pixels) to the tween: each leg is walked facing the way it goes.
 func _walk_sprite(tween: Tween, sprite: Sprite2D, points: Array, seconds_per_cell: float) -> void:
