@@ -58,7 +58,8 @@ const NPC_WALKS = {"teacher_m": preload("res://assets/sprites/sfc/npc_teacher_m_
 # One sheet cell per frame (3 columns of steps x 4 rows of directions). Every figure stands on the bottom row of
 # its cell; the art is wider than a tile and overlaps the neighbours (drawing only: cells and collision are 1 tile).
 const CHAR_CELL := Vector2i(24,36)
-const NPC_CELL := {"headmaster": Vector2i(30,42), "student_m": Vector2i(32,42)} # all other characters are CHAR_CELL
+const PARTY_CELL := Vector2i(32,42) # slice 3.87: the party trio uses the redesigned 32x42 sheets
+const NPC_CELL := {"headmaster": Vector2i(32,42), "student_m": Vector2i(32,42), "student_f": Vector2i(32,42), "student_m2": Vector2i(32,42), "student_f2": Vector2i(32,42), "student_luke": Vector2i(32,42), "teacher_m": Vector2i(32,42), "teacher_f": Vector2i(32,42), "teacher_mira": Vector2i(32,42), "elena": Vector2i(32,42), "gareth_unhooded": Vector2i(32,42)} # all other characters are CHAR_CELL
 const CHEST := Vector2(0, -15) # from the feet; spell effects start and end here
 const OBJECTS = {"desk": preload("res://assets/objects/desk.png"), "counter": preload("res://assets/objects/counter.png"), "pillar": preload("res://assets/objects/pillar.png"), "candelabra": preload("res://assets/objects/candelabra.png"), "banner": preload("res://assets/objects/banner.png"), "blackboard": preload("res://assets/objects/blackboard.png"), "bed_dq": preload("res://assets/objects/bed_dq.png"), "dresser": preload("res://assets/objects/dresser.png"), "mirror_stand": preload("res://assets/objects/mirror_stand.png"), "bookshelf_tall": preload("res://assets/objects/bookshelf_tall.png"), "chair": preload("res://assets/objects/chair.png"), "sink": preload("res://assets/objects/sink.png"), "jar": preload("res://assets/objects/jar.png"), "barrel": preload("res://assets/objects/barrel.png"), "crate": preload("res://assets/objects/crate.png"), "plant_pot": preload("res://assets/objects/plant_pot.png"), "table_set": preload("res://assets/objects/table_set.png"), "stove": preload("res://assets/objects/stove.png"), "lectern": preload("res://assets/objects/lectern.png"), "chest": preload("res://assets/objects/chest.png"), "rock": preload("res://assets/objects/rock.png"), "quest_board": preload("res://assets/objects/quest_board.png"), "mock_device": preload("res://assets/objects/mock_device.png")}
 const GOLEM = preload("res://assets/sprites/ai/enemy_exam_construct_field.png") # the battle art, made small (slice 3.39)
@@ -290,7 +291,7 @@ func _build_party_sprites() -> void:
 	var count := 0
 	for i in range(3):
 		if not gs.data.is_present(i): continue
-		var sprite := Sprite2D.new(); sprite.texture=WALKS[i]; sprite.region_enabled=true; sprite.region_rect=Rect2(CHAR_CELL.x,CHAR_CELL.y,CHAR_CELL.x,CHAR_CELL.y); sprite.offset=_feet_offset(CHAR_CELL); sprite.position=_pos(cell); add_child(sprite)
+		var sprite := Sprite2D.new(); sprite.texture=WALKS[i]; sprite.region_enabled=true; sprite.region_rect=Rect2(PARTY_CELL.x,PARTY_CELL.y,PARTY_CELL.x,PARTY_CELL.y); sprite.offset=_feet_offset(PARTY_CELL); sprite.position=_pos(cell); add_child(sprite)
 		party_sprites.append(sprite)
 		if i == 0: leader=sprite
 		else: followers.append(sprite)
@@ -820,7 +821,7 @@ func _actor_sprite(kind: String, art: String = "") -> Sprite2D:
 	if kind=="black_fang": # one still picture, no walk sheet
 		sprite.texture=BLACK_FANG; sprite.scale=Vector2.ONE*0.5; sprite.offset=_feet_offset(Vector2i(BLACK_FANG.get_size()))
 	elif kind in ["companion_m","companion_f"]:
-		sprite.texture=WALKS[1 if kind=="companion_m" else 2]; sprite.region_enabled=true; sprite.region_rect=Rect2(CHAR_CELL.x,0,CHAR_CELL.x,CHAR_CELL.y); sprite.offset=_feet_offset(CHAR_CELL)
+		sprite.texture=WALKS[1 if kind=="companion_m" else 2]; sprite.region_enabled=true; sprite.region_rect=Rect2(PARTY_CELL.x,0,PARTY_CELL.x,PARTY_CELL.y); sprite.offset=_feet_offset(PARTY_CELL)
 	else:
 		var key:=art if art!="" else kind.replace("freshman","student")
 		# Slice 3.70: the wind takes Gareth's hood in the wolf fight. "gareth" walks on only after that fight;
@@ -1383,7 +1384,7 @@ func _facing_row() -> int:
 
 func _face_sprites() -> void:
 	var row=_facing_row()
-	for sprite in party_sprites: sprite.set_meta("row", row); sprite.region_rect=Rect2(CHAR_CELL.x,row*CHAR_CELL.y,CHAR_CELL.x,CHAR_CELL.y)
+	for sprite in party_sprites: sprite.set_meta("row", row); sprite.region_rect=Rect2(PARTY_CELL.x,row*PARTY_CELL.y,PARTY_CELL.x,PARTY_CELL.y)
 
 func _row_of(sprite: Sprite2D) -> int:
 	return int(sprite.get_meta("row", _facing_row()))
@@ -1415,7 +1416,7 @@ func _process(delta: float) -> void:
 		idle_step=step_idx
 		var idle_frame: int=[1,0,1,2][step_idx]
 		if not walking:
-			for sprite in party_sprites: if is_instance_valid(sprite): sprite.region_rect=Rect2(idle_frame*CHAR_CELL.x,_row_of(sprite)*CHAR_CELL.y,CHAR_CELL.x,CHAR_CELL.y)
+			for sprite in party_sprites: if is_instance_valid(sprite): sprite.region_rect=Rect2(idle_frame*PARTY_CELL.x,_row_of(sprite)*PARTY_CELL.y,PARTY_CELL.x,PARTY_CELL.y)
 		for entry in npc_sprites:
 			var ns: Sprite2D=entry.sprite
 			if is_instance_valid(ns): ns.region_rect=Rect2(idle_frame*entry.cell.x,int(entry.row)*entry.cell.y,entry.cell.x,entry.cell.y)
@@ -1431,7 +1432,7 @@ func _process(delta: float) -> void:
 		elapsed+=delta
 		if elapsed>0.6: walking=false
 		var frame=[1,0,1,2][int(elapsed/0.075)%4]
-		for sprite in [leader]+followers: sprite.region_rect=Rect2(frame*CHAR_CELL.x,_row_of(sprite)*CHAR_CELL.y,CHAR_CELL.x,CHAR_CELL.y)
+		for sprite in [leader]+followers: sprite.region_rect=Rect2(frame*PARTY_CELL.x,_row_of(sprite)*PARTY_CELL.y,PARTY_CELL.x,PARTY_CELL.y)
 	if pending_transition:
 		pending_elapsed+=delta
 		if pending_elapsed>2.0: complete_transition()
