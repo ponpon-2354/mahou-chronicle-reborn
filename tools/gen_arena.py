@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Slice 3.63a: paints the whole arena field (30x17 tiles) as one picture, a stone coliseum after the
 Dragon Quest IV tournament: raised flagstone stage, terraces packed with a painted crowd, the headmaster's /
-judges' box in the north and two great gates. Only the look: walkable cells are computed in field_map.gd."""
+judges' box in the north and two great gates. Only the look: walkable cells are computed in field_map.gd.
+Slice 3.63b: the arena battle background (bg_arena) is painted below with the same stone, colours and crowd."""
 import math
 import random
 from pathlib import Path
@@ -340,3 +341,132 @@ for x in (88, 391):
 OUT.parent.mkdir(parents=True, exist_ok=True)
 img.save(OUT)
 print("wrote", OUT)
+
+
+# --- slice 3.63b: battle background, the same coliseum seen from the stage -----------------------
+BW, BH = 480, 270
+BG_OUT = OUT.parent.parent / "battle_sfc/backgrounds/bg_arena.png"
+img = Image.new("RGB", (BW, BH))
+d = ImageDraw.Draw(img)   # spectator(), star() and hanging() draw through this global
+
+# sky and clouds
+for y in range(30):
+    d.line([(0, y), (BW, y)], fill=(70 + y * 3, 118 + y * 3, 190 + y * 2))
+for x, y in ((58, 9), (178, 6), (322, 11), (432, 7)):
+    for dx, dy, r in ((-9, 2, 5), (0, 0, 8), (10, 2, 6)):
+        d.ellipse([x + dx - r, y + dy - r // 2, x + dx + r, y + dy + r // 2 + 1], fill=(238, 240, 246))
+
+# top of the outer wall: crenels and arches
+d.rectangle([0, 18, BW, 43], fill=STONE[2])
+d.line([(0, 18), (BW, 18)], fill=STONE[0], width=2)
+for x in range(2, BW, 24):
+    d.rectangle([x, 13, x + 11, 18], fill=STONE[1], outline=INK)
+for x in range(8, BW, 24):
+    d.pieslice([x, 22, x + 13, 35], 180, 360, fill=INK)
+    d.rectangle([x, 29, x + 13, 40], fill=INK)
+    d.arc([x - 2, 20, x + 15, 37], 180, 360, fill=STONE[0], width=2)
+
+# terraces packed with the crowd, cut by stairs
+for tier in range(5):
+    y = 42 + tier * 13
+    d.rectangle([0, y, BW, y + 12], fill=STONE[2])
+    d.rectangle([0, y + 10, BW, y + 11], fill=STONE[1])
+    d.line([(0, y + 12), (BW, y + 12)], fill=STONE[4])
+    for x in range(3 + tier % 2 * 4, BW + 4, 9):
+        if rng.random() > 0.04:
+            spectator(x, y + 8)
+for x in (132, 348):
+    d.rectangle([x - 8, 42, x + 7, 107], fill=STONE[3])
+    for y in range(42, 108, 5):
+        d.line([(x - 7, y), (x + 6, y)], fill=STONE[0], width=2)
+
+# headmaster's / judges' box: the field picture's box itself, behind the opponent
+box = Image.open(OUT).crop((156, 0, 324, 47))
+img.paste(box, (156, 40))
+d.rectangle([156, 87, 323, 107], fill=STONE[2], outline=INK)
+for x in (168, 306):
+    d.rectangle([x, 88, x + 5, 107], fill=STONE[1], outline=INK)
+
+# wall around the ground
+d.rectangle([0, 106, BW, 130], fill=STONE[2])
+d.rectangle([0, 105, BW, 108], fill=STONE[0], outline=INK)
+for row, y in enumerate(range(109, 130, 7)):
+    d.line([(0, y), (BW, y)], fill=STONE[3])
+    for x in range(row % 2 * 9, BW, 18):
+        d.line([(x, y), (x, y + 6)], fill=STONE[3])
+for x in (168, 312):
+    hanging(x, 109)
+
+
+def battle_gate(gx):
+    """Great gate: towers, arch and double door; (gx, 130) is the middle of the threshold."""
+    d.rectangle([gx - 34, 56, gx + 33, 130], fill=STONE[2], outline=INK)
+    for y in range(64, 130, 9):
+        d.line([(gx - 33, y), (gx + 32, y)], fill=STONE[3])
+    for tx in (gx - 38, gx + 25):
+        d.rectangle([tx, 48, tx + 12, 130], fill=STONE[1], outline=INK)
+        d.line([(tx + 2, 50), (tx + 2, 129)], fill=STONE[0], width=2)
+        for x in (tx, tx + 8):
+            d.rectangle([x, 43, x + 4, 48], fill=STONE[0], outline=INK)
+        d.rectangle([tx + 3, 60, tx + 9, 86], fill=BLUE[1], outline=INK)
+        star(tx + 6, 71, 3, GOLD[0])
+    for x in range(gx - 22, gx + 20, 12):
+        d.rectangle([x, 50, x + 7, 56], fill=STONE[0], outline=INK)
+    d.pieslice([gx - 23, 66, gx + 22, 112], 180, 360, fill=STONE[0], outline=INK)
+    d.rectangle([gx - 23, 89, gx + 22, 130], fill=STONE[0], outline=INK)
+    d.pieslice([gx - 18, 71, gx + 17, 107], 180, 360, fill=WOOD[1], outline=INK)
+    d.rectangle([gx - 18, 89, gx + 17, 130], fill=WOOD[1])
+    for x in range(gx - 18, gx + 18, 6):
+        h = int(math.sqrt(max(0, 17 ** 2 - (x - gx) ** 2)))
+        d.line([(x, 89 - h), (x, 130)], fill=WOOD[2])
+        d.line([(x + 1, 89 - h), (x + 1, 130)], fill=WOOD[0])
+    for y in (90, 114):
+        d.rectangle([gx - 18, y, gx + 17, y + 4], fill=IRON[1], outline=INK)
+        for x in range(gx - 15, gx + 17, 6):
+            d.point((x, y + 2), fill=IRON[0])
+    d.line([(gx, 72), (gx, 130)], fill=INK, width=2)
+    for x in (gx - 6, gx + 6):
+        d.ellipse([x - 3, 101, x + 2, 107], outline=GOLD[0])
+    d.polygon([(gx - 8, 53), (gx + 7, 53), (gx + 7, 64), (gx, 71), (gx - 8, 64)], fill=BLUE[1], outline=GOLD[1])
+    star(gx, 60, 5, GOLD[0])
+
+
+battle_gate(62)
+battle_gate(418)
+
+# sand ground
+d.rectangle([0, 131, BW, BH], fill=SAND[1])
+d.rectangle([0, 131, BW, 133], fill=SAND[2])
+for _ in range(2400):
+    d.point((rng.randrange(BW), rng.randrange(134, BH)), fill=rng.choice((SAND[0], SAND[2])))
+
+# the raised flagstone stage in perspective, emblem in the middle
+top = [(112, 138), (368, 138), (452, 166), (500, 280), (-20, 280), (28, 166)]
+d.polygon([(x, y + 6) for x, y in top], fill=SAND[2])
+pave = Image.new("RGB", (BW, BH), PAVE[1])
+p = ImageDraw.Draw(pave)
+y, h = 138, 7
+while y < BH:
+    for i in range(-12, 12):  # joints run towards a vanishing point behind the box
+        x0, x1 = (240 + (i + (y // 3 % 2) * 0.5) * 34 * (v - 70) / 100 for v in (y, y + h))
+        w0, w1 = (34 * (v - 70) / 100 for v in (y, y + h))
+        p.polygon([(x0, y), (x0 + w0, y), (x1 + w1, y + h), (x1, y + h)], fill=rng.choice(PAVE))
+        p.line([(x0, y), (x1, y + h)], fill=STONE[2])
+    p.line([(0, y), (BW, y)], fill=STONE[2])
+    y, h = y + h, h + 3
+mask = Image.new("L", (BW, BH), 0)
+ImageDraw.Draw(mask).polygon(top, fill=255)
+img.paste(pave, (0, 0), mask)
+d.line(top + top[:1], fill=INK)
+for dy, col in ((2, STONE[0]), (5, GOLD[1])):
+    d.line([(28 + dy, 166 + dy // 2), (112 + dy, 138 + dy), (368 - dy, 138 + dy), (452 - dy, 166 + dy // 2)], fill=col)
+for rx, ry, col in ((150, 45, STONE[3]), (143, 42, STONE[0]), (88, 25, STONE[3])):
+    d.ellipse([240 - rx, 188 - ry, 240 + rx, 188 + ry], outline=col, width=2)
+pts = []
+for i in range(10):
+    a, k = -math.pi / 2 + i * math.pi / 5, 1 if i % 2 == 0 else 0.45
+    pts.append((240 + 66 * k * math.cos(a), 188 + 20 * k * math.sin(a)))
+d.polygon(pts, fill=GOLD[1], outline=GOLD[2])
+
+img.save(BG_OUT)
+print("wrote", BG_OUT)
