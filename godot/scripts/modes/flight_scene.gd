@@ -9,7 +9,6 @@ const GROUND_TOP := 108
 
 var layers: Array = [] # [texture, y, pixels a second]
 var ship: Array = []
-var shadow: Texture2D
 var clock := 0.0
 
 # Slice 3.77a: the crash, timed in seconds from start_crash(): smoke, then the heel and the shaking, then the fall
@@ -34,11 +33,8 @@ func _init(small := false) -> void:
 	ship = AirshipArt.frames(256, 152, 2) if small else AirshipArt.large_frames(400, 246)
 	if small: ship_at = Vector2(110, 52)
 	layers = [[_mountains(Color("9dbcd8"), 64, 3), 70, 6.0], [_mountains(Color("6f94ac"), 40, 5), 94, 14.0], [_ground(), GROUND_TOP, 70.0]]
-	var img := Image.create(240, 30, false, Image.FORMAT_RGBA8)
-	for y in range(30):
-		for x in range(240):
-			if Vector2((x - 120) / 120.0, (y - 15) / 15.0).length() < 1.0: img.set_pixel(x, y, Color(0.05, 0.12, 0.08, 0.35))
-	shadow = ImageTexture.create_from_image(img)
+	# Slice 3.82 (Chiba, 2026-12-05): no shadow under the ship. One right below it reads as a very low
+	# flight; a ship seen from far off casts none that the eye can pick out.
 
 # The ordinary flight goes on from where it is and turns into the crash.
 func start_crash() -> void:
@@ -74,7 +70,6 @@ func _draw() -> void:
 		draw_rect(Rect2(-margin, y, VIEW.x + margin * 2.0, 15), Color("4a90dc").lerp(Color("cdeefa"), minf(y / 105.0, 1.0)))
 	for layer in layers: _slide(layer[0], layer[1], layer[2], travel)
 	var ship_pos := _ship_pos(clock)
-	draw_texture(shadow, Vector2(120, 232).lerp(Vector2(ship_pos.x + ship[0].get_size().x / 2.0 - 120.0, 232), fall))
 	var half: Vector2 = ship[0].get_size() / 2.0
 	var turning := clock
 	if t >= TILT_AT: turning = crash_at + TILT_AT + (travel - crash_at - TILT_AT) * 0.35 # the engine falters

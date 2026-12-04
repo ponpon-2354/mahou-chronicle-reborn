@@ -20,7 +20,7 @@ func _run() -> void:
 	await main._on_event_finished("tournament_round6")
 	_check("after the tournament: alone, goal is the meeting room (%s)" % _goal(),
 		main.field_map.party_sprites.size() == 1 and _goal() == "教員会議室へ行こう")
-	await _enter("out_port", Vector2i(20, 17))
+	await _enter("out_port", Vector2i(52, 17))
 	_check("the port does nothing before the call", not main.runner.active)
 
 	await _enter("meeting", Vector2i(11, 8))
@@ -29,7 +29,7 @@ func _run() -> void:
 	_check("call: Mira explains the errand", _heard("bond.call") and _heard("bond.errand") and _heard("bond.chosen") and _heard("bond.tomorrow"))
 	_check("call: flags and dorm goal (%s)" % _goal(), _flag("ch01.bond_called") and not _flag("ch01.bond_ready")
 		and not _flag("ch01.bond_done") and _goal() == "寮で休んで、出発の朝を迎えよう")
-	await _enter("out_port", Vector2i(20, 17))
+	await _enter("out_port", Vector2i(52, 17))
 	_check("the port does nothing before sleeping", not main.runner.active)
 
 	await _field("d1_203", Vector2i(2, 3))
@@ -37,7 +37,7 @@ func _run() -> void:
 	await _play_through("sleep")
 	_check("sleep: ready, goal is the port (%s)" % _goal(), _flag("ch01.bond_ready") and _goal() == "飛空艇港へ行こう")
 
-	await _enter("out_port", Vector2i(20, 17))
+	await _enter("out_port", Vector2i(52, 17))
 	_check("the port starts the departure", main.runner.current_event == "bond_flight")
 	var crash := {}
 	_watch_crash(crash)
@@ -155,7 +155,7 @@ func _end_event() -> void:
 func _after_state() -> void:
 	for year in [1, 2]:
 		GameState.data.year = year
-		await _field("out_port", Vector2i(20, 17))
+		await _field("out_port", Vector2i(52, 17))
 		var third: Node = main.field_map.find_child("AirshipSmall3", true, false)
 		_check("year %d: small ships at the port" % year, main.field_map.find_child("AirshipSmall2", true, false) != null
 			and (third == null) == (year == 1))

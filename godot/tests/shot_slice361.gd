@@ -18,14 +18,14 @@ func _run() -> void:
 	add_child(main)
 	await _wait(1.0)
 	_party_of_three({"ch01.term1_done": true})
-	await _look(Vector2(328, 140), 0.72, "port_large")
+	await _look(Vector2(840, 140), 0.72, "port_large")
 	await _look(Vector2(328, 370), 0.9, "port_small")
 	var width: int = (await _width()) * 16
 	await _look(Vector2(width / 2.0, 210), 480.0 / width, "port_all")
-	await _field("out_port", Vector2i(20, 12))
+	await _field("out_port", Vector2i(52, 12))
 	await _shot("port_gate")
 	for small in [false, true]:
-		await _field("out_port", Vector2i(20, 15))
+		await _field("out_port", Vector2i(52, 15))
 		main.field_map._fly_airship(small)
 		await _wait(2.5)
 		await _shot("flight_small" if small else "flight_large")

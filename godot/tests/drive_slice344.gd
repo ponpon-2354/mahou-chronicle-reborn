@@ -51,9 +51,11 @@ func _run() -> void:
 	_check("walk: and back (%s %s)" % [main.field_map.area_id, main.field_map.cell], main.field_map.area_id == "out_dorm" and main.field_map.cell == Vector2i(63, 28))
 	await _walk("right", 1)
 	await _wait(0.8)
-	await _walk("right", 19)
-	await _walk("up", 4)
-	_check("walk: up the gangway to the gate (%s)" % main.field_map.cell, main.field_map.cell == Vector2i(20, 11))
+	await _walk("right", 28) # along the apron to the guard house, then around it on the south row
+	await _walk("down", 3)
+	await _walk("right", 23)
+	await _walk("up", 7)
+	_check("walk: up the gangway to the gate (%s)" % main.field_map.cell, main.field_map.cell == Vector2i(52, 11))
 	var line: Array = await _talk()
 	_check("before term1_done: only a line %s" % [line], line.size() == 1 and line[0].contains(DataDB.text("port.closed")) and not main.runner.active and not GameState.data.flags.has("ch01.second_term"))
 
@@ -62,7 +64,7 @@ func _run() -> void:
 	await _field("out_port", Vector2i(2, 15))
 	_check("term done: goal is the airship (%s)" % _goal(), _goal() == "飛空艇乗り場へ行こう")
 	await _shot("port_west")
-	await _field("out_port", Vector2i(20, 16))
+	await _field("out_port", Vector2i(52, 16))
 	await _shot("port_ships")
 	main.field_command.show_map(0)
 	await _wait(0.2)
@@ -86,9 +88,9 @@ func _run() -> void:
 		await _walk("down", 7)
 		_check("berths: the pier at x %d (%s)" % [x, main.field_map.cell], main.field_map.cell == Vector2i(x, 25))
 	await _shot("port_east_piers")
-	await _field("out_port", Vector2i(60, 13))
+	await _field("out_port", Vector2i(150, 13))
 	await _walk("up", 3)
-	_check("berths: the empty large berth ends over the sky (%s)" % main.field_map.cell, main.field_map.cell == Vector2i(60, 11))
+	_check("berths: the empty large berth ends over the sky (%s)" % main.field_map.cell, main.field_map.cell == Vector2i(150, 11))
 	await _shot("port_east_gate")
 	_check("berths: one large ship and three small ones %s" % [_small_ships()], main.field_map.get_node_or_null("AirshipLarge") != null and _small_ships() == [1, 2, 3])
 	_party_of_three(term.merged({"ch01.term1_done": true, "ch01.bond_crashed": true}))
@@ -97,7 +99,7 @@ func _run() -> void:
 	_party_of_three(term.merged({"ch01.term1_done": true}))
 
 	# boarding, through to the room
-	await _field("out_port", Vector2i(20, 12))
+	await _field("out_port", Vector2i(52, 12))
 	main.field_map.move_dir("up")
 	await _wait(0.5)
 	var day := int(GameState.data.day)
@@ -167,7 +169,7 @@ func _run() -> void:
 	_check("after: the autosave has the second term, the day and the hall", saved != null and saved.flags.get("ch01.second_term", false) and int(saved.day) == day + 30 and saved.area == "hall_main")
 
 	# back at the port in the second term: nothing starts again
-	await _field("out_port", Vector2i(20, 12))
+	await _field("out_port", Vector2i(52, 12))
 	main.field_map.move_dir("up")
 	await _wait(0.5)
 	line = await _talk()
