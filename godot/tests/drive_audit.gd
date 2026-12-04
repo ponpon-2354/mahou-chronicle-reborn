@@ -33,7 +33,7 @@ func _run() -> void:
 	for path in ["res://data/maps/honkan.json", "res://data/maps/annex.json", "res://data/maps/dorm.json"]:
 		for rec in JSON.parse_string(FileAccess.get_file_as_string(path)):
 			honkan_ids.append(str(rec.id))
-	var all_areas: Array = ["out_front", "tower", "basement"] + ForestLayout.AREAS + CaveLayout.AREAS + honkan_ids
+	var all_areas: Array = ["out_front", "tower", "basement"] + ForestLayout.AREAS + ForestLayout.TREK_AREAS + CaveLayout.AREAS + honkan_ids
 	for area in all_areas:
 		fm.setup(area)
 		await get_tree().process_frame

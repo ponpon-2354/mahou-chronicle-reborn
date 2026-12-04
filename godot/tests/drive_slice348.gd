@@ -63,12 +63,64 @@ func _run() -> void:
 	await _wait(0.4)
 	_check("the return feather does not skip the walk home", main.field_map.area_id == "forest_heart"
 		and int(GameState.data.inventory["item.return_feather"]) == 1)
-	await _field("forest", Vector2i(24, 34))
-	await main._on_field_transition("out_east", Vector2i(39, 28))
-	_check("the way out of the forest is closed for now", main.field_map.area_id == "forest")
+	await _trek()
 
 	print("Slice 3.59a drive done: ", failures, " failure(s)")
 	get_tree().quit(1 if failures > 0 else 0)
+
+# Slice 3.59b1: from the crash site to the glade before the boss, along the real links and collision; then a lost fight.
+func _trek() -> void:
+	var fm = main.field_map
+	var at := Vector2i(15, 9)
+	var steps := 0
+	var walkable := 0
+	var order := ["forest_heart", "forest_deep", "forest", "forest_stream", "forest_pass"]
+	for i in range(order.size()):
+		await _field(order[i], at)
+		fm = main.field_map
+		var goal := Vector2i(24, 28) # before the boss
+		var arrive := at
+		for t in fm.transitions:
+			if i + 1 < order.size() and str(fm.transitions[t][0]) == order[i + 1]:
+				goal = t
+				arrive = fm.transitions[t][1]
+		var distance := {fm.cell: 0}
+		var queue: Array[Vector2i] = [fm.cell]
+		while not queue.is_empty():
+			var c: Vector2i = queue.pop_front()
+			for d in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+				var n: Vector2i = c + d
+				if n.x < 0 or n.y < 0 or n.x >= fm.map_size.x or n.y >= fm.map_size.y or fm.solids.has(n) or distance.has(n): continue
+				distance[n] = distance[c] + 1
+				queue.append(n)
+		var here := 0
+		for y in range(fm.map_size.y):
+			for x in range(fm.map_size.x):
+				if not fm.solids.has(Vector2i(x, y)): here += 1
+		walkable += here
+		steps += int(distance.get(goal, 0))
+		_check("trek %s: %d walkable, %d steps to %s" % [order[i], here, int(distance.get(goal, 0)), goal], distance.has(goal))
+		_check("trek %s: encounters are set" % order[i], not DataDB.files.get("maps/encounters.json", {}).get(order[i], []).is_empty())
+		await _shot("trek_" + order[i])
+		at = arrive
+	_check("trek: %d walkable cells in all (about 2700), %d steps" % [walkable, steps], walkable >= 2400 and walkable <= 3000)
+	await _field("forest", Vector2i(24, 34))
+	await main._on_field_transition("forest_stream", Vector2i(24, 1))
+	_check("the south end of the entrance area leads to the stream", main.field_map.area_id == "forest_stream")
+	await _field("forest_pass", Vector2i(24, 28))
+	for p in GameState.data.party:
+		p.hp = 0
+		p["poisoned"] = true
+	main._party_wiped()
+	await _wait(2.0)
+	_check("wiped: wakes at the crash site, got %s %s" % [main.field_map.area_id, main.field_map.cell],
+		main.field_map.area_id == "forest_heart" and main.field_map.cell == Vector2i(15, 9))
+	_check("wiped: everyone healed, three in the party, not done", main.field_map.party_sprites.size() == 3 and not _flag("ch01.bond_done")
+		and GameState.data.party.all(func(p): return p.hp == p.max_hp and not p.get("poisoned", false)))
+	main.dialogue_box = null
+	GameState.data.flags["ch01.bond_done"] = true
+	await _field("forest", Vector2i(24, 34))
+	_check("after the event the entrance area leads back to the 東庭", main.field_map.transitions[Vector2i(24, 35)][0] == "out_east")
 
 func _enter(area: String, spawn: Vector2i) -> void:
 	main.dialogue_box = null

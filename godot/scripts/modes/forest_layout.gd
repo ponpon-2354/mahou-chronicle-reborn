@@ -5,6 +5,8 @@ extends RefCounted
 # The areas are linked by one cell in the north / south edge; the way back from the golem is the way in, southwards.
 
 const AREAS := ["forest", "forest_deep", "forest_heart"]
+# Slice 3.59b1: walked only on the way home after the crash, south of the entrance area (see field_map.gd).
+const TREK_AREAS := ["forest_stream", "forest_pass"]
 
 const FLOORS := {
 	# 入口: the entrance glade, one trail to the central clearing, two ways round to the north.
@@ -51,7 +53,43 @@ const FLOORS := {
 		"leaves": [Rect2i(4,13,4,3), Rect2i(5,16,4,3)],
 		"landmarks": [["紋様の立石 光", Vector2i(10,3)], ["紋様の立石 光", Vector2i(20,3)], ["紋様の立石", Vector2i(8,8)], ["紋様の立石", Vector2i(22,8)], ["苔岩 大", Vector2i(12,15)]],
 	},
+	# 沢（3.59b1）: entered from the north, two long ways round to the middle glade, one neck south.
+	"forest_stream": {
+		"floor": [
+			Rect2i(23,0,2,5), Rect2i(17,4,14,6), # from the entrance area, upper glade
+			Rect2i(8,6,9,2), Rect2i(3,4,8,10), Rect2i(5,14,3,4), Rect2i(3,18,12,7), # west way
+			Rect2i(31,6,6,2), Rect2i(36,4,9,11), Rect2i(40,15,3,4), Rect2i(33,19,12,6), # east way
+			Rect2i(15,21,4,2), Rect2i(28,21,5,2), Rect2i(18,16,11,10), # middle glade
+			Rect2i(23,26,2,4), # the neck
+			Rect2i(16,29,16,5), Rect2i(23,34,2,2), # lower glade, to the pass
+			Rect2i(6,25,2,4), Rect2i(3,28,11,6), # dead end: south-west hollow
+			Rect2i(40,25,2,4), Rect2i(34,28,11,6)], # dead end: south-east hollow
+		"water": [Rect2i(19,26,4,3), Rect2i(25,26,4,3)],
+		"path_to": Vector2i(24,35),
+		"light": [Rect2i(19,5,10,4), Rect2i(20,18,7,5), Rect2i(19,30,10,3)],
+		"leaves": [Rect2i(3,28,5,4), Rect2i(38,4,6,4), Rect2i(34,30,5,3)],
+		"landmarks": [["大樹 深緑", Vector2i(14,13)], ["苔岩 大", Vector2i(33,14)], ["苔の枯れ木", Vector2i(12,27)], ["苔の切り株", Vector2i(31,27)]],
+	},
+	# 峠道（3.59b1）: ledges that turn back and forth, then the glade before the boss and the boss's clearing.
+	"forest_pass": {
+		"floor": [
+			Rect2i(23,0,2,5), Rect2i(18,4,12,5), # from the stream
+			Rect2i(10,5,8,3), Rect2i(3,3,8,10), Rect2i(5,13,29,3), # west way, first ledge
+			Rect2i(30,5,7,3), Rect2i(36,3,9,10), Rect2i(38,13,5,4), Rect2i(32,13,6,3), # east way
+			Rect2i(35,16,4,4), Rect2i(6,19,38,3), # second ledge
+			Rect2i(4,19,9,8), Rect2i(8,26,11,3), # west way down
+			Rect2i(34,22,10,6), Rect2i(29,26,6,3), # east way down
+			Rect2i(18,24,12,5), # glade before the boss
+			Rect2i(23,29,2,2), Rect2i(15,31,18,4), # the neck, the boss's clearing
+			Rect2i(3,29,9,5), Rect2i(9,28,2,1), # dead end: west shelf
+			Rect2i(37,28,2,2), Rect2i(35,30,10,4)], # dead end: east shelf
+		"water": [],
+		"path_to": Vector2i(24,32),
+		"light": [Rect2i(20,5,8,3), Rect2i(20,25,8,3), Rect2i(18,31,12,3)],
+		"leaves": [Rect2i(3,3,4,4), Rect2i(40,9,5,4), Rect2i(4,30,5,3)],
+		"landmarks": [["苔岩 大", Vector2i(15,11)], ["苔岩 大", Vector2i(27,18)], ["苔の枯れ木", Vector2i(30,11)], ["紋様の立石", Vector2i(21,30)], ["紋様の立石", Vector2i(27,30)]],
+	},
 }
 
 static func is_forest(area: String) -> bool:
-	return AREAS.has(area)
+	return AREAS.has(area) or TREK_AREAS.has(area)

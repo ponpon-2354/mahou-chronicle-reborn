@@ -20,6 +20,19 @@
     "enemy.root_sprite",
     "enemy.rock_beetle"
   ],
+  "forest_stream": [
+    "enemy.forest_wolf",
+    "enemy.moss_slime",
+    "enemy.thorn_bird",
+    "enemy.root_sprite",
+    "enemy.mushroomling"
+  ],
+  "forest_pass": [
+    "enemy.forest_wolf",
+    "enemy.thorn_bird",
+    "enemy.root_sprite",
+    "enemy.rock_beetle"
+  ],
   "cave": [
     "enemy.rock_beetle",
     "enemy.mushroomling",

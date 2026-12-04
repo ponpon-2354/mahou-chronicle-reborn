@@ -289,9 +289,6 @@ func _on_field_transition(area: String, spawn: Vector2i) -> void:
 	# entrance is one step from the edge, short of the trigger).
 	if from_area=="forest" and area=="out_east" and _rescue_due():
 		field_map.cell-=field_map.facing; field_map.history.pop_front(); field_map.complete_transition(); runner.run("forest_return"); return
-	# Slice 3.59a: the way out of the forest after the crash is not made yet (3.59b-d); the party stays inside.
-	if from_area=="forest" and area=="out_east" and GameState.data.flags.get("ch01.bond_crashed",false) and not GameState.data.flags.get("ch01.bond_done",false):
-		field_map.cell-=field_map.facing; field_map.history.pop_front(); field_map.complete_transition(); _say_once("",DataDB.text("bond.no_exit")); return
 	await _fade_to(area,spawn)
 	if from_area=="cave" and area=="out_front" and GameState.data.flags.get("ch01.cave_done",false) and not GameState.data.flags.get("ch01.cave_return_talked",false):
 		runner.run("cave_return")
@@ -1340,7 +1337,7 @@ func _battle_background_path(enemies: Array) -> String:
 	if not mock_return.is_empty() or battle_return_area=="arena": return BATTLE_ART_DIR+"backgrounds/bg_arena.png"
 	for enemy in enemies:
 		if str(enemy.id).begins_with("enemy.exam_construct"): return BATTLE_ART_DIR+"backgrounds/bg_forest.png"
-	var by_area={"forest":"bg_forest","forest_deep":"bg_forest","forest_heart":"bg_forest","cave":"bg_cave","cave_b2":"bg_cave","cave_b3":"bg_cave","out_front":"bg_courtyard","out_yard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
+	var by_area={"forest":"bg_forest","forest_deep":"bg_forest","forest_heart":"bg_forest","forest_stream":"bg_forest","forest_pass":"bg_forest","cave":"bg_cave","cave_b2":"bg_cave","cave_b3":"bg_cave","out_front":"bg_courtyard","out_yard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
 	return BATTLE_ART_DIR+"backgrounds/%s.png" % by_area.get(battle_return_area,"bg_academy")
 
 # Teacher mock opponents are the 24x36 front pictures; they are shown at a whole 2x so the pixels stay crisp.
@@ -1559,8 +1556,20 @@ func _party_wiped() -> void:
 		GameState.data.flags["ch01.tm_lost"]=true
 		_leave_battle(_back_to_story)
 		return
+	# Slice 3.59b1: on the way home after the crash a lost fight is not game over; the three come to where they landed.
+	# A battle inside an event is left to that event (the boss and the helping scenes are later slices).
+	var flags: Dictionary=GameState.data.flags
+	if mock_return.is_empty() and not runner.active and flags.get("ch01.bond_crashed",false) and not flags.get("ch01.bond_done",false):
+		_leave_battle(_wake_at_crash_site)
+		return
 	if mock_return.is_empty(): _leave_battle(_game_over)
 	else: _end_mock_battle(false)
+
+func _wake_at_crash_site() -> void:
+	GameState.heal_party()
+	for p in GameState.data.party: p["poisoned"]=false
+	_clear(); _setup_field_map("forest_heart",Vector2i(15,9)); GameState.data.location="forest"
+	_say_once(str(GameState.data.party[1].name),DataDB.text("bond.landed_ben"))
 
 func _restore_battle_field() -> void:
 	_clear()

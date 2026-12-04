@@ -159,7 +159,13 @@ func show_map(page := -1) -> void:
 	if FreePeriod.active(GameState.data.flags): _label(column, FreePeriod.summary(GameState.data.flags, GameState.data.quests)).add_theme_font_size_override("font_size", 10)
 	# inside the forest the way to the goal leads on to the golem, not back to the entrance area (slice 3.40)
 	var aim := "forest_heart" if str(goal.area) == "forest" and ForestLayout.is_forest(here) else str(goal.area)
-	var route: Array = Campus.route(main.field_map._table, here, aim) if is_instance_valid(main.field_map) else []
+	var table: Dictionary = main.field_map._table if is_instance_valid(main.field_map) else {}
+	# Slice 3.59b1: on the way home after the crash the goal is the far end of the pass, through the stream.
+	if GameState.data.flags.get("ch01.bond_crashed", false) and not GameState.data.flags.get("ch01.bond_done", false) and ForestLayout.is_forest(here) and not table.is_empty():
+		aim = "forest_pass"
+		table = table.duplicate(true)
+		table.forest.transitions[Vector2i(24, 35)] = ["forest_stream", Vector2i(24, 1)]
+	var route: Array = Campus.route(table, here, aim) if not table.is_empty() else []
 	var where := "現在地：%s" % Campus.area_name(here)
 	if route.size() > 1: where += "　→ 次は「%s」へ" % Campus.area_name(str(route[1]))
 	elif aim == here: where += "（目的地）"
