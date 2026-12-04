@@ -22,6 +22,8 @@ const CRASH_SECONDS := 6.8
 const PUFF_EVERY := 0.07
 var crash_at := -1.0 # the clock when the crash began; below zero in an ordinary flight
 var treetops: Texture2D
+# Slice 3.79: how far the screen reaches past each side of the 480 picture (a screen wider than 16:9).
+var margin := 0.0
 
 # small: the school's small ship (slice 3.59a) instead of the great one.
 var ship_at := Vector2(36, 4)
@@ -51,7 +53,14 @@ func _process(delta: float) -> void:
 	clock += delta
 	queue_redraw()
 
+# Measured from the screen itself, so it holds whatever the window and wherever the picture was placed.
+func _side_margin() -> float:
+	var to_local := get_global_transform_with_canvas().affine_inverse()
+	var screen := get_viewport_rect().size
+	return maxf(0.0, ceilf(maxf(-(to_local * Vector2.ZERO).x, (to_local * screen).x - VIEW.x)))
+
 func _draw() -> void:
+	margin = _side_margin()
 	var t := crash_time()
 	var travel := minf(clock, crash_at + IMPACT_AT) if t >= 0.0 else clock # the land stops going by at the blow
 	var fall := clampf((t - FALL_AT) / (IMPACT_AT - FALL_AT), 0.0, 1.0)
@@ -62,7 +71,7 @@ func _draw() -> void:
 		view = Transform2D(0.0, Vector2(1.04, 1.04), 0.0, Vector2(VIEW) * -0.02 + Vector2(sin(t * 71.0) * 8.0, cos(t * 53.0) * 5.0) * jolt)
 	draw_set_transform_matrix(view)
 	for y in range(0, VIEW.y, 15):
-		draw_rect(Rect2(0, y, VIEW.x, 15), Color("4a90dc").lerp(Color("cdeefa"), minf(y / 105.0, 1.0)))
+		draw_rect(Rect2(-margin, y, VIEW.x + margin * 2.0, 15), Color("4a90dc").lerp(Color("cdeefa"), minf(y / 105.0, 1.0)))
 	for layer in layers: _slide(layer[0], layer[1], layer[2], travel)
 	var ship_pos := _ship_pos(clock)
 	draw_texture(shadow, Vector2(120, 232).lerp(Vector2(ship_pos.x + ship[0].get_size().x / 2.0 - 120.0, 232), fall))
@@ -75,7 +84,7 @@ func _draw() -> void:
 	if t >= SMOKE_AT: _smoke(t)
 	# thin clouds passing in front
 	for i in range(3):
-		var x := fposmod(i * 230.0 - travel * 190.0, VIEW.x + 200.0) - 100.0
+		var x := fposmod(i * 230.0 - travel * 190.0 + margin, VIEW.x + 200.0 + margin * 2.0) - 100.0 - margin
 		for p in range(4): draw_rect(Rect2(x + p * 16, 30 + i * 85 - (p % 3) * 4 - fall * 130.0, 34, 7 + (p % 2) * 4), Color(1, 1, 1, 0.55))
 	if t >= FALL_AT:
 		# the near treetops come up to meet the ship, which sinks behind them
@@ -139,8 +148,10 @@ func _dust(age: float) -> void:
 
 func _slide(texture: Texture2D, y: float, speed: float, travel: float) -> void:
 	var x := -floorf(fposmod(travel * speed, float(VIEW.x)))
-	draw_texture(texture, Vector2(x, y))
-	draw_texture(texture, Vector2(x + VIEW.x, y))
+	while x > -margin: x -= VIEW.x
+	while x < VIEW.x + margin:
+		draw_texture(texture, Vector2(x, y))
+		x += VIEW.x
 
 # The crowns of the wood the ship comes down in, near the eye; it joins itself at the screen's width.
 static func _treetops() -> Texture2D:
