@@ -1,247 +1,227 @@
 extends RefCounted
-# Slice 3.44: the school's airships as code-painted pixel art, seen from the side and a little from above: a wooden
-# hull with white rails, masts with flat propellers on top and a small one at the stern (bow to the right).
-# frames() returns three pictures with the propellers turned; the hull's lowest row is the picture's last.
-# Slice 3.50: large_frames() is the great ship for a thousand people (airship-design-ref.jpg): a wooden sailing hull
-# many times a person's height, tall masts with flat propellers, rigging, and propellers hung under the keel.
+# The school's airships as code-painted pixel art, seen from the side: balloon airships (slice 3.61a,
+# airship-design-ref3.jpg). frames() is the small ship (a white balloon with green bands, one propeller);
+# large_frames() is the great ship for a thousand people (blue band and gold winged emblem, decks of windows, a castle
+# aft, two propellers). Both return three pictures with the propellers turned.
+# Everything is painted with the bow to the left, as in the reference, and mirrored at the end: the ships fly east.
 
 const OUTLINE := Color("231c26")
-const DECK := Color("c98f55")
-const DECK_LINE := Color("a8713f")
-const RAIL := Color("ece7dc")
-const RAIL_SHADE := Color("a9a5b4")
-const WOOD := Color("8d5430")
-const WOOD_LIGHT := Color("a96a3c")
+const CREAM := Color("ede3cf")
+const CREAM_LIGHT := Color("fbf6ea")
+const CREAM_SHADE := Color("bfb3a6")
+const WOOD := Color("a96a3c")
 const WOOD_DARK := Color("643a27")
-const GLASS := Color("8fd0f0")
+const KEEL := Color("453a46")
+const KEEL_DARK := Color("302835")
 const GOLD := Color("e8b94c")
+const GOLD_DARK := Color("a97c34")
+const BLUE := Color("3c5a9c")
+const GREEN := Color("4f7a4a")
+const GLASS := Color("6fb4ec")
+const BLADE := Color("8a7a72")
+const BLADE_SHADE := Color("5c5058")
 
 static var _cache: Dictionary = {}
 
-static func frames(width: int, height: int, masts: int) -> Array:
-	var key := "%d_%d_%d" % [width, height, masts]
+# The small ship. The gondola's keel is the picture's last row. (The third argument is no longer used.)
+static func frames(width: int, height: int, _masts: int) -> Array:
+	var key := "small_%d_%d" % [width, height]
 	if not _cache.has(key):
-		var out: Array = []
-		for k in range(3): out.append(ImageTexture.create_from_image(_paint(width, height, masts, k)))
-		_cache[key] = out
+		var s := Vector2(width, height)
+		var prop := [[Vector2(0.935, 0.36) * s, height * 0.24]]
+		_cache[key] = _turned(_paint_small(width, height), prop)
 	return _cache[key]
 
-static func _paint(w: int, h: int, masts: int, frame: int) -> Image:
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var deck_y := int(h * 0.45) # the deck's far rail; the propellers live above it
-	var deck_h := maxi(8, int(h * 0.14))
-	var hull_h := h - deck_y - 1
-	var blade := int(w * (0.36 / masts))
-	# ---- hull, column by column: a raised stern on the left, a rising pointed bow on the right ----
-	for x in range(2, w - 1):
-		var t := float(x) / float(w - 1)
-		var top := deck_y
-		if t < 0.17: top = deck_y - int(h * 0.09)
-		elif t > 0.84: top = deck_y - int((t - 0.84) / 0.16 * h * 0.12)
-		var bottom := h - 2
-		if t < 0.14: bottom -= int(pow((0.14 - t) / 0.14, 2.0) * hull_h * 0.45)
-		elif t > 0.68: bottom -= int(pow((t - 0.68) / 0.32, 1.7) * hull_h * 0.72)
-		var side := top + deck_h
-		for y in range(top, bottom + 1):
-			var c := WOOD
-			if y < top + 2: c = RAIL
-			elif y < side: c = DECK_LINE if (x % 9 == 0 or (y - top) % 4 == 0) else DECK
-			elif y < side + 3: c = RAIL if y < side + 2 else RAIL_SHADE
-			elif y > bottom - 3: c = RAIL_SHADE
-			else:
-				var plank := (y - side) % 6
-				c = WOOD_DARK if plank == 5 or (x + (y - side) / 6 * 13) % 23 == 0 else WOOD_LIGHT if plank == 0 else WOOD
-				if y > bottom - hull_h * 0.2: c = c.darkened(0.18)
-			img.set_pixel(x, y, c)
-		# posts of the near rail
-		if x % 7 == 0: img.fill_rect(Rect2i(x, side - 3, 2, 3), RAIL)
-		img.set_pixel(x, side - 4, RAIL_SHADE)
-	# deck houses
-	for part in [[0.04, 0.1], [0.43, 0.13]]:
-		var box := Rect2i(int(w * float(part[0])), deck_y - int(h * 0.13), int(w * float(part[1])), int(h * 0.17))
-		_box(img, box, WOOD_LIGHT)
-		img.fill_rect(Rect2i(box.position.x - 1, box.position.y - 2, box.size.x + 2, 3), RAIL)
-		for x in range(box.position.x + 3, box.end.x - 4, 8): _box(img, Rect2i(x, box.position.y + 4, 5, 5), GLASS)
-	# windows along the side
-	var row_y := deck_y + deck_h + maxi(5, int(hull_h * 0.16))
-	for x in range(int(w * 0.14), int(w * 0.8), 14):
-		_box(img, Rect2i(x, row_y, 6, 6), GOLD)
-	# the school's emblem near the bow
-	var r := maxi(5, h / 14)
-	var emblem := Vector2i(int(w * 0.83), deck_y + deck_h + r + 2)
-	_disc(img, emblem.x, emblem.y, r, OUTLINE)
-	_disc(img, emblem.x, emblem.y, r - 1, RAIL)
-	_disc(img, emblem.x, emblem.y, r / 2, Color("3c5fb0"))
-	_outline(img)
-	# ---- masts and propellers ----
-	var hubs: Array = [0.27, 0.72] if masts == 2 else [0.2, 0.5, 0.78]
-	for i in range(masts):
-		var x := int(w * float(hubs[i]))
-		var hub_y := int(h * 0.13) + 2
-		_box(img, Rect2i(x - 3, hub_y, 6, deck_y - hub_y + 4), WOOD_DARK)
-		_box(img, Rect2i(x - 5, deck_y - 4, 10, 8), WOOD)
-		# four flat blades, a third of a quarter turn further in each frame
-		for k in range(4):
-			var a := TAU * k / 4.0 + TAU / 12.0 * frame + 0.25 + i * 0.4
-			var tip := Vector2(x + cos(a) * blade, hub_y + sin(a) * blade * 0.3)
-			_blade(img, Vector2(x, hub_y), tip, maxf(2.0, h / 40.0))
-		_disc(img, x, hub_y, maxi(3, h / 28), OUTLINE)
-		_disc(img, x, hub_y, maxi(2, h / 28 - 1), GOLD)
-	# stern propeller
-	var s := maxi(6, h / 9)
-	var at := Vector2(s * 0.5 + 1, deck_y + hull_h * 0.45)
-	for k in range(2):
-		var a := PI * k + PI / 3.0 * frame + 0.4
-		_blade(img, at, at + Vector2(cos(a) * s * 0.35, sin(a) * s), 2.0)
-	_disc(img, int(at.x), int(at.y), 3, OUTLINE)
-	return img
-
-# ---- the great ship (slice 3.50) ----
-# Everything is placed by fractions of the picture; windows, planks and rails keep their pixel size, so the ship reads
-# as huge.
-const ROPE := Color("4a3a30")
-const BLADE := Color("c9c6cc")
-const MASTS := [[0.12, 0.13, 0.13], [0.33, 0.035, 0.17], [0.65, 0.085, 0.15], [0.8, 0.19, 0.11]] # x, hub y, blade
-const UNDER := [0.2, 0.74]
-
+# The great ship. Its boarding door stands at the middle, its floor at 0.923 of the height (the port's gangway).
 static func large_frames(width: int, height: int) -> Array:
 	var key := "large_%d_%d" % [width, height]
 	if not _cache.has(key):
-		var base := _paint_large(width, height)
-		var out: Array = []
-		for k in range(3):
-			var img := base.duplicate() as Image
-			_large_props(img, k)
-			out.append(ImageTexture.create_from_image(img))
-		_cache[key] = out
+		var s := Vector2(width, height)
+		var props := [[Vector2(0.945, 0.49) * s, height * 0.14], [Vector2(0.945, 0.78) * s, height * 0.13]]
+		_cache[key] = _turned(_paint_large(width, height), props)
 	return _cache[key]
 
-# The hull's upper and lower edge in column x.
-static func _hull(w: int, h: int, x: int) -> Vector2i:
-	var t := clampf((x - w * 0.02) / (w * 0.86), 0.0, 1.0)
-	var top := h * 0.434 + sin(t * PI) * h * 0.012
-	if t < 0.2: top = h * 0.31
-	elif t < 0.23: top = lerpf(h * 0.31, top, (t - 0.2) / 0.03)
-	elif t > 0.8: top = lerpf(top, h * 0.36, minf((t - 0.8) / 0.04, 1.0))
-	var bottom := h * 0.923
-	if t < 0.18: bottom -= pow((0.18 - t) / 0.18, 2.0) * h * 0.22
-	elif t > 0.66: bottom -= pow((t - 0.66) / 0.34, 2.2) * h * 0.47
-	return Vector2i(int(top), int(bottom))
+# props: [hub, radius]. Four blades seen almost edge on, a third of a quarter turn further in each frame.
+static func _turned(base: Image, props: Array) -> Array:
+	var out: Array = []
+	for frame in range(3):
+		var img := base.duplicate() as Image
+		for prop in props:
+			var hub: Vector2 = prop[0]
+			var r: float = prop[1]
+			for k in range(4):
+				var a := TAU * k / 4.0 + TAU / 12.0 * frame + 0.3
+				var end := hub + Vector2(cos(a) * r * 0.42, sin(a) * r)
+				var side := (end - hub).orthogonal().normalized() * maxf(2.0, r / 7.0)
+				_poly(img, [hub, hub.lerp(end, 0.75) + side, end + side * 0.4, end - side * 0.4, hub.lerp(end, 0.75) - side], BLADE if cos(a) > 0.0 else BLADE_SHADE)
+			var boss := maxi(2, int(r / 7.0))
+			_disc(img, int(hub.x), int(hub.y), boss + 1, OUTLINE)
+			_disc(img, int(hub.x), int(hub.y), boss, GOLD)
+		img.flip_x()
+		out.append(ImageTexture.create_from_image(img))
+	return out
+
+# The balloon from x0 (the pointed nose) to x1, around the line cy, `half` high above and below it.
+static func _half_at(t: float, half: float) -> float:
+	if t < 0.3: return half * pow(sin(t / 0.3 * PI / 2.0), 0.75)
+	if t > 0.7: return half * (1.0 - 0.5 * pow((t - 0.7) / 0.3, 2.0))
+	return half
+
+static func _balloon(img: Image, x0: int, x1: int, cy: float, half: float, ribs: int) -> void:
+	for x in range(x0, x1 + 1):
+		var h := _half_at(float(x - x0) / (x1 - x0), half)
+		var top := int(cy - h)
+		var bottom := int(cy + h)
+		for y in range(top, bottom + 1):
+			var f := (y - cy) / maxf(h, 1.0) # -1 at the top, 1 at the bottom
+			var c := CREAM_LIGHT if f < -0.45 else CREAM if f < 0.25 else CREAM_SHADE
+			if f > 0.7: c = CREAM_SHADE.darkened(0.15)
+			if (x - x0) % ribs == ribs / 2: c = GOLD if f < 0.25 else GOLD_DARK
+			elif absf(f - 0.05) * h < 0.6: c = CREAM_SHADE
+			if y == top or y == bottom or x == x1: c = OUTLINE
+			_dot(img, x, y, c)
+
+# A band round the balloon between x0 and x1 (the balloon's own span is a..b), edged in gold.
+static func _band(img: Image, x0: int, x1: int, a: int, b: int, cy: float, half: float, color: Color, edge: int) -> void:
+	for x in range(x0, x1 + 1):
+		var h := _half_at(float(x - a) / (b - a), half)
+		for y in range(int(cy - h) + 1, int(cy + h)):
+			var c := color if y < cy + h * 0.3 else color.darkened(0.2)
+			if x - x0 < edge or x1 - x < edge: c = GOLD
+			_dot(img, x, y, c)
+
+# The school's crest: an upright sword between two spread wings, `r` from the middle to the sword's point.
+static func _emblem(img: Image, cx: int, cy: int, r: int, c := GOLD) -> void:
+	var at := Vector2(cx, cy)
+	for side in [-1.0, 1.0]:
+		# one wing: up and out to its tip, then three feather points stepping back down to the root
+		var wing := PackedVector2Array()
+		for p in [Vector2(0.14, -0.1), Vector2(0.55, -0.3), Vector2(1.0, -0.85), Vector2(0.92, -0.25), Vector2(0.68, -0.14), Vector2(0.82, 0.12), Vector2(0.52, 0.12), Vector2(0.6, 0.42), Vector2(0.14, 0.4)]:
+			wing.append(at + p * Vector2(side * r, r))
+		for y in range(cy - r, cy + r + 1):
+			for x in range(cx - r, cx + r + 1):
+				if Geometry2D.is_point_in_polygon(Vector2(x, y), wing): _dot(img, x, y, c)
+	_line(img, at + Vector2(0, -r), at + Vector2(0, r), maxi(1, r / 7), c)
+	_line(img, at + Vector2(-r * 0.22, -r * 0.55), at + Vector2(r * 0.22, -r * 0.55), maxi(1, r / 8), c)
+
+# Windows of fixed pixel size, evenly along a row.
+static func _windows(img: Image, x0: int, x1: int, y: int, size: Vector2i, step: int) -> void:
+	for x in range(x0, x1 - size.x + 1, step):
+		_box(img, Rect2i(x, y, size.x, size.y), GLASS)
+
+# A storey: cream wall, a blue roof with a gold eave, a row of windows (or more where it is tall).
+static func _storey(img: Image, r: Rect2i) -> void:
+	_box(img, r, CREAM)
+	_box(img, Rect2i(r.position.x - 3, r.position.y - 2, r.size.x + 6, 5), BLUE)
+	img.fill_rect(Rect2i(r.position.x - 3, r.position.y + 2, r.size.x + 6, 1), GOLD)
+	for y in range(r.position.y + 5, r.end.y - 7, 12): _windows(img, r.position.x + 4, r.end.x - 3, y, Vector2i(5, 7), 8)
 
 static func _paint_large(w: int, h: int) -> Image:
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	var deck := int(h * 0.434)
-	# bowsprit and its stays, behind the hull
-	var tip := Vector2(w - 3, h * 0.24)
-	_line(img, Vector2(w * 0.83, h * 0.43), tip, 7, OUTLINE)
-	_line(img, Vector2(w * 0.83, h * 0.43), tip, 4, WOOD_LIGHT)
-	_line(img, tip, Vector2(w * 0.855, h * 0.55), 1, ROPE)
-	# masts, their yards and the rigging (the deck houses and hull cover the lower ends)
-	for i in range(MASTS.size()):
-		var x := int(w * float(MASTS[i][0]))
-		var hub := int(h * float(MASTS[i][1]))
-		var arm := int(w * float(MASTS[i][2]) * 0.5)
-		for yard in [0.35, 0.68]:
-			var y := int(lerpf(hub, deck, yard))
-			var half := int(arm * (0.5 + yard * 0.5))
-			_line(img, Vector2(x - half, y), Vector2(x + half, y), 3, WOOD_DARK)
-			_line(img, Vector2(x - half, y), Vector2(x, y - h * 0.09), 1, ROPE)
-			_line(img, Vector2(x + half, y), Vector2(x, y - h * 0.09), 1, ROPE)
-			_line(img, Vector2(x - half, y), Vector2(x - half - arm * 0.3, deck), 1, ROPE)
-			_line(img, Vector2(x + half, y), Vector2(x + half + arm * 0.3, deck), 1, ROPE)
-		img.fill_rect(Rect2i(x - 6, hub, 12, deck - hub + 8), OUTLINE)
-		img.fill_rect(Rect2i(x - 5, hub, 10, deck - hub + 8), WOOD)
-		img.fill_rect(Rect2i(x - 3, hub, 3, deck - hub + 8), WOOD_LIGHT)
-		for y in range(hub + 18, deck, 22): img.fill_rect(Rect2i(x - 6, y, 12, 3), GOLD)
-	_line(img, Vector2(w * 0.65, h * 0.085), tip, 1, ROPE)
-	_line(img, Vector2(w * 0.8, h * 0.19), tip, 1, ROPE)
-	for i in range(MASTS.size() - 1):
-		_line(img, Vector2(w * float(MASTS[i][0]), h * float(MASTS[i][1]) + 10), Vector2(w * float(MASTS[i + 1][0]), h * float(MASTS[i + 1][1]) + 10), 1, ROPE)
-	# the tall deck house amidships and a cabin on the stern castle
-	for house in [[0.42, 0.14, 0.29, deck + 8], [0.455, 0.07, 0.235, int(h * 0.29) + 2], [0.045, 0.11, 0.24, int(h * 0.31) + 4]]:
-		var box := Rect2i(int(w * float(house[0])), int(h * float(house[2])), int(w * float(house[1])), 0)
-		box.size.y = int(house[3]) - box.position.y
-		_box(img, box, WOOD_LIGHT)
-		for x in range(box.position.x + 5, box.end.x - 3, 10): img.fill_rect(Rect2i(x, box.position.y + 1, 2, box.size.y - 2), WOOD_DARK)
-		for y in range(box.position.y + 8, box.end.y - 10, 16):
-			for x in range(box.position.x + 7, box.end.x - 9, 10): _box(img, Rect2i(x, y, 6, 8), GOLD)
-		_box(img, Rect2i(box.position.x - 4, box.position.y - 5, box.size.x + 8, 7), RAIL)
-	# the hull, column by column
-	for x in range(int(w * 0.02), int(w * 0.88) + 1):
-		var e := _hull(w, h, x)
-		var tall := float(e.y - e.x)
-		for y in range(e.x, e.y + 1):
-			var c := WOOD
-			var down := y - deck
-			if posmod(down, 7) == 0: c = WOOD_DARK
-			elif posmod(down, 7) == 1: c = WOOD_LIGHT
-			elif (x + posmod(down / 7, 5) * 17) % 41 == 0: c = WOOD_DARK
-			var f := (y - e.x) / tall
-			if y < e.x + 3: c = RAIL
-			elif y < e.x + 11: c = DECK_LINE if y > e.x + 8 else DECK
-			elif absf(f - 0.31) * tall < 3.5 or absf(f - 0.74) * tall < 3.5: c = WOOD_DARK
-			elif absf(f - 0.31) * tall < 5.0 or absf(f - 0.74) * tall < 5.0: c = GOLD
-			elif y > e.y - 5: c = GOLD if y < e.y - 3 else WOOD_DARK
-			if f > 0.76: c = c.darkened(0.22)
-			elif f > 0.52: c = c.darkened(0.08)
-			img.set_pixel(x, y, c)
-		# the railing standing on the deck edge
-		img.fill_rect(Rect2i(x, e.x - 8, 1, 2), RAIL)
-		if x % 6 == 0: img.fill_rect(Rect2i(x, e.x - 6, 2, 6), RAIL_SHADE)
-	# deck upon deck of windows: hundreds of them
-	var door_x := w / 2
-	for row in [[0.17, 5, 7, 13], [0.45, 5, 7, 13], [0.6, 4, 4, 16]]:
-		for x in range(int(w * 0.05), int(w * 0.84), int(row[3])):
-			var e := _hull(w, h, x + 2)
-			var y := e.x + int((e.y - e.x) * float(row[0]))
-			if absi(x - door_x) < 22 and float(row[0]) > 0.4: continue
-			if x > w * 0.76 and float(row[0]) > 0.3: continue
-			_box(img, Rect2i(x, y, int(row[1]) + 1, int(row[2]) + 1), GOLD if float(row[0]) < 0.5 else GLASS)
-	# the stern gallery
-	for k in range(3):
-		var y := int(h * (0.36 + k * 0.085))
-		img.fill_rect(Rect2i(int(w * 0.022), y + 15, int(w * 0.1), 4), RAIL)
-		for x in range(int(w * 0.03), int(w * 0.11), 13): _box(img, Rect2i(x, y, 9, 14), GLASS)
-	# the school's emblem near the bow
-	var emblem := Vector2i(int(w * 0.81), int(h * 0.485))
-	var r := h / 22
-	_disc(img, emblem.x, emblem.y, r, OUTLINE)
-	_disc(img, emblem.x, emblem.y, r - 2, GOLD)
-	_disc(img, emblem.x, emblem.y, r - 4, RAIL)
-	_disc(img, emblem.x, emblem.y, r / 2, Color("3c5fb0"))
+	var s := Vector2(w, h)
+	var at := func(u: float, v: float) -> Vector2: return Vector2(u, v) * s
+	var rect := func(u0: float, v0: float, u1: float, v1: float) -> Rect2i:
+		return Rect2i(int(u0 * w), int(v0 * h), int((u1 - u0) * w), int((v1 - v0) * h))
+	# tail fin with the crest
+	_poly(img, [at.call(0.79, 0.4), at.call(0.875, 0.08), at.call(0.985, 0.08), at.call(0.96, 0.4)], GOLD)
+	_poly(img, [at.call(0.815, 0.38), at.call(0.883, 0.105), at.call(0.965, 0.105), at.call(0.942, 0.38)], BLUE)
+	_emblem(img, int(w * 0.9), int(h * 0.215), h / 16)
+	# the balloon, its gold nose and the blue band
+	var a := int(w * 0.035)
+	var b := int(w * 0.85)
+	var cy := h * 0.50
+	var half := h * 0.19
+	_balloon(img, a, b, cy, half, maxi(20, w / 12))
+	_poly(img, [at.call(0.004, 0.5), at.call(0.1, 0.405), at.call(0.075, 0.5), at.call(0.1, 0.595)], GOLD)
+	_band(img, int(w * 0.31), int(w * 0.48), a, b, cy, half, BLUE, maxi(3, w / 130))
+	_emblem(img, int(w * 0.395), int(h * 0.515), int(h * 0.115))
+	# the two engines aft and the beams that carry them
+	for v in [0.49, 0.78]:
+		_box(img, rect.call(0.80, v - 0.065, 0.905, v + 0.065), CREAM_SHADE)
+		img.fill_rect(rect.call(0.805, v - 0.05, 0.9, v - 0.02), CREAM_LIGHT)
+		for u in [0.815, 0.85, 0.885]: _box(img, rect.call(u, v - 0.072, u + 0.014, v + 0.072), GOLD)
+		_box(img, rect.call(0.905, v - 0.025, 0.945, v + 0.025), GOLD_DARK)
+	# the castle aft, storey on storey, and its spire
+	_line(img, at.call(0.70, 0.17), at.call(0.70, 0.035), 3, GOLD)
+	_disc(img, int(w * 0.70), int(h * 0.075), maxi(2, h / 90), GOLD)
+	for tier in [[0.675, 0.14, 0.725, 0.2], [0.645, 0.2, 0.755, 0.27], [0.615, 0.27, 0.79, 0.35], [0.585, 0.35, 0.82, 0.45], [0.555, 0.45, 0.835, 0.56]]:
+		_storey(img, rect.call(tier[0], tier[1], tier[2], tier[3]))
+	# the hull under the balloon: a pale upper deck, a wooden band, the dark lower decks
+	var keel := int(h * 0.923)
+	var shape := [at.call(0.025, 0.655), at.call(0.855, 0.655), at.call(0.85, 0.76), at.call(0.77, 0.865), Vector2(w * 0.68, keel), Vector2(w * 0.28, keel), at.call(0.19, 0.865), at.call(0.11, 0.78)]
+	_poly(img, shape, KEEL)
+	_poly(img, [at.call(0.025, 0.655), at.call(0.855, 0.655), at.call(0.853, 0.755), at.call(0.095, 0.755)], WOOD)
+	for v in [0.66, 0.748]:
+		_line(img, at.call(0.035 if v < 0.7 else 0.095, v), at.call(0.85, v), 4, GOLD)
+	for v in [0.84, 0.885]:
+		_line(img, at.call(0.2, v), at.call(0.74, v), 2, KEEL_DARK)
+	_windows(img, int(w * 0.12), int(w * 0.79), int(h * 0.685), Vector2i(6, 8), 10)
+	# deck houses standing on the hull, in front of the balloon's belly
+	for house in [[0.2, 0.6, 0.31], [0.31, 0.62, 0.5], [0.52, 0.575, 0.7]]:
+		_storey(img, rect.call(house[0], house[1], house[2], 0.66))
+		for u in [house[0] + 0.01, house[2] - 0.025]:
+			_poly(img, [at.call(u - 0.004, house[1] - 0.008), at.call(u + 0.008, house[1] - 0.045), at.call(u + 0.02, house[1] - 0.008)], BLUE)
+	# rails along the upper deck
+	for x in range(int(w * 0.04), int(w * 0.84), 6): img.fill_rect(Rect2i(x, int(h * 0.655) - 5, 1, 5), GOLD_DARK)
+	img.fill_rect(rect.call(0.04, 0.655, 0.84, 0.658).grow_individual(0, 6, 0, -1), GOLD)
+	# galleries slung on the hull's side, and the pods under it
+	for g in [[0.19, 0.775, 0.4, 0.855], [0.58, 0.775, 0.76, 0.855]]:
+		var box: Rect2i = rect.call(g[0], g[1], g[2], g[3])
+		_box(img, box, CREAM)
+		img.fill_rect(Rect2i(box.position.x, box.position.y, box.size.x, 3), GOLD)
+		img.fill_rect(Rect2i(box.position.x, box.end.y - 4, box.size.x, 3), GOLD)
+		_windows(img, box.position.x + 5, box.end.x - 4, box.position.y + (box.size.y - 9) / 2, Vector2i(6, 9), 10)
+	_windows(img, int(w * 0.23), int(w * 0.42), int(h * 0.878), Vector2i(4, 5), 14)
+	_windows(img, int(w * 0.58), int(w * 0.7), int(h * 0.878), Vector2i(4, 5), 14)
 	# the boarding door, a little taller than a person
-	var floor_y := _hull(w, h, door_x).y
-	_box(img, Rect2i(door_x - 17, floor_y - 46, 34, 46), GOLD)
-	_box(img, Rect2i(door_x - 13, floor_y - 42, 26, 42), Color("3a2620"))
-	# shafts of the propellers under the keel
-	for u in UNDER:
-		var x := int(w * float(u))
-		var from := _hull(w, h, x).y - 2
-		_box(img, Rect2i(x - 12, from, 24, 7), WOOD_DARK)
-		_box(img, Rect2i(x - 4, from + 5, 9, int(h * 0.968) - from - 5), WOOD_LIGHT)
+	var door_x := w / 2
+	_box(img, Rect2i(door_x - 17, keel - 46, 34, 47), GOLD)
+	_box(img, Rect2i(door_x - 13, keel - 42, 26, 43), Color("3a2620"))
 	_outline(img)
 	return img
 
-# Flat four-bladed propellers on the masts and under the keel, a third of a quarter turn on in each frame.
-static func _large_props(img: Image, frame: int) -> void:
-	var w := img.get_width()
-	var h := img.get_height()
-	var props: Array = []
-	for m in MASTS: props.append([Vector2(w * float(m[0]), maxf(h * float(m[1]), 12.0)), w * float(m[2]), 0.18])
-	for u in UNDER: props.append([Vector2(w * float(u), h * 0.962), w * 0.075, 0.2])
-	for i in range(props.size()):
-		var hub: Vector2 = props[i][0]
-		var blade: float = props[i][1]
-		for k in range(4):
-			var a := TAU * k / 4.0 + TAU / 12.0 * frame + 0.25 + i * 0.4
-			var end := hub + Vector2(cos(a) * blade, sin(a) * minf(blade * float(props[i][2]), h * 0.03))
-			var side := Vector2(0, maxf(2.0, blade / 18.0))
-			_line(img, hub, hub.lerp(end, 0.25), 3, OUTLINE)
-			var shape := PackedVector2Array([hub.lerp(end, 0.2), end - side, end + side])
-			_triangle(img, shape, BLADE if sin(a) > 0.0 else RAIL_SHADE)
-			for n in range(3): _line(img, shape[n], shape[(n + 1) % 3], 1, OUTLINE)
-		_disc(img, int(hub.x), int(hub.y), 7, OUTLINE)
-		_disc(img, int(hub.x), int(hub.y), 5, GOLD)
+static func _paint_small(w: int, h: int) -> Image:
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var s := Vector2(w, h)
+	var at := func(u: float, v: float) -> Vector2: return Vector2(u, v) * s
+	# tail fins above and below
+	for fin in [[0.34, 0.03, 0.06], [0.42, 0.74, 0.71]]:
+		var root: float = fin[0]
+		_poly(img, [at.call(0.73, root), at.call(0.82, fin[1]), at.call(0.95, fin[1]), at.call(0.89, root)], GOLD)
+		_poly(img, [at.call(0.77, root), at.call(0.83, fin[2]), at.call(0.92, fin[2]), at.call(0.87, root)], GREEN)
+	# the balloon with two pairs of green bands and the crest between them
+	var a := int(w * 0.045)
+	var b := int(w * 0.82)
+	var cy := h * 0.36
+	var half := h * 0.29
+	_balloon(img, a, b, cy, half, w * 2) # too small for ribs
+	for u in [0.2, 0.29, 0.57, 0.66]: _band(img, int(w * u), int(w * u) + maxi(3, w / 28), a, b, cy, half, GREEN, 1)
+	_emblem(img, int(w * 0.45), int(cy), int(h * 0.17), GOLD_DARK)
+	_poly(img, [at.call(0.0, 0.36), at.call(0.1, 0.27), at.call(0.08, 0.36), at.call(0.1, 0.45)], GOLD)
+	# the engine
+	_box(img, Rect2i(int(w * 0.8), int(cy) - 6, int(w * 0.09), 13), CREAM_SHADE)
+	_box(img, Rect2i(int(w * 0.83), int(cy) - 7, 3, 15), GOLD)
+	_box(img, Rect2i(int(w * 0.885), int(cy) - 2, int(w * 0.05), 5), GOLD_DARK)
+	# the little hull on two struts
+	for u in [0.28, 0.62]: _line(img, at.call(u, 0.6), at.call(u, 0.72), 2, WOOD_DARK)
+	_poly(img, [at.call(0.16, 0.7), at.call(0.75, 0.7), at.call(0.68, 0.86), at.call(0.58, 0.92), at.call(0.32, 0.92), at.call(0.24, 0.85)], WOOD)
+	img.fill_rect(Rect2i(int(w * 0.17), int(h * 0.7), int(w * 0.57), 2), GOLD)
+	_windows(img, int(w * 0.26), int(w * 0.44), int(h * 0.76), Vector2i(4, 5), 6)
+	_box(img, Rect2i(int(w * 0.47), int(h * 0.64), int(w * 0.2), int(h * 0.19)), CREAM)
+	_windows(img, int(w * 0.485), int(w * 0.665), int(h * 0.67), Vector2i(5, 7), 6)
+	_box(img, Rect2i(int(w * 0.36), int(h * 0.9), int(w * 0.2), h - int(h * 0.9)), KEEL)
+	_outline(img)
+	return img
+
+# A filled polygon with a dark rim.
+static func _poly(img: Image, points: Array, c: Color) -> void:
+	var shape := PackedVector2Array(points)
+	var box := Rect2(shape[0], Vector2.ZERO)
+	for p in shape: box = box.expand(p)
+	for y in range(int(box.position.y), int(box.end.y) + 1):
+		for x in range(int(box.position.x), int(box.end.x) + 1):
+			if Geometry2D.is_point_in_polygon(Vector2(x, y), shape): _dot(img, x, y, c)
+	for i in range(shape.size()): _line(img, shape[i], shape[(i + 1) % shape.size()], 1, OUTLINE)
 
 static func _line(img: Image, from: Vector2, to: Vector2, thick: int, c: Color) -> void:
 	var steps := int(maxf(absf(to.x - from.x), absf(to.y - from.y))) + 1
@@ -249,12 +229,6 @@ static func _line(img: Image, from: Vector2, to: Vector2, thick: int, c: Color) 
 		var p := from.lerp(to, float(i) / steps)
 		for dx in range(thick):
 			for dy in range(thick): _dot(img, int(p.x) - thick / 2 + dx, int(p.y) - thick / 2 + dy, c)
-
-static func _triangle(img: Image, points: PackedVector2Array, c: Color) -> void:
-	var box := Rect2(points[0], Vector2.ZERO).expand(points[1]).expand(points[2])
-	for y in range(int(box.position.y), int(box.end.y) + 1):
-		for x in range(int(box.position.x), int(box.end.x) + 1):
-			if Geometry2D.is_point_in_polygon(Vector2(x, y), points): _dot(img, x, y, c)
 
 static func _dot(img: Image, x: int, y: int, c: Color) -> void:
 	if x >= 0 and y >= 0 and x < img.get_width() and y < img.get_height(): img.set_pixel(x, y, c)
@@ -267,16 +241,6 @@ static func _disc(img: Image, cx: int, cy: int, r: int, c: Color) -> void:
 	for y in range(-r, r + 1):
 		for x in range(-r, r + 1):
 			if x * x + y * y <= r * r + r / 2: _dot(img, cx + x, cy + y, c)
-
-# A blade widening toward its tip: dark rim first, pale face over it.
-static func _blade(img: Image, from: Vector2, to: Vector2, thick: float) -> void:
-	var steps := int(from.distance_to(to)) + 1
-	for pass_no in range(2):
-		for i in range(steps + 1):
-			var t := float(i) / steps
-			var p := from.lerp(to, t)
-			var r := int(round(lerpf(1.0, thick, t))) - pass_no
-			_disc(img, int(p.x), int(p.y), maxi(r, 0) + (1 if pass_no == 0 else 0), OUTLINE if pass_no == 0 else RAIL)
 
 static func _outline(img: Image) -> void:
 	var src := img.duplicate() as Image
