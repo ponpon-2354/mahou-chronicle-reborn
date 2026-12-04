@@ -49,6 +49,10 @@ func _run() -> void:
 	_check("crash: flags and forest goal (%s)" % _goal(), _flag("ch01.bond_crashed") and not _flag("ch01.bond_done")
 		and _goal() == "森を抜けて学院を目指そう")
 	await _shot("crash_site")
+	_check("crash site: the wreck is there and solid, the landing cells and Six are clear", _wreck_there()
+		and main.field_map.solids.has(Vector2i(14, 8))
+		and [Vector2i(17, 10), Vector2i(18, 10), Vector2i(19, 10), Vector2i(17, 15)].all(func(c): return not main.field_map.solids.has(c))
+		and _reaches(Vector2i(18, 10), Vector2i(11, 8)) and _reaches(Vector2i(18, 10), Vector2i(18, 3)))
 
 	await _field("trek_heart", Vector2i(21, 11))
 	_check("rebuilt map: still three, Six lies there", main.field_map.party_sprites.size() == 3
@@ -126,6 +130,10 @@ func _trek() -> void:
 	await _field("forest", Vector2i(24, 34))
 	_check("after the event the entrance area leads back to the 東庭", main.field_map.transitions[Vector2i(24, 35)][0] == "out_east")
 	await _after_state()
+	await _field("trek_heart", Vector2i(18, 10))
+	await _wait(2.5)
+	_check("after the rescue the wreck is gone", not _wreck_there() and not main.field_map.solids.has(Vector2i(14, 8)))
+	await _shot("after_rescue")
 
 # Slice 3.59d: the look-out, the rescue, the infirmary and the exam notice, stepped into on foot.
 func _end_event() -> void:
@@ -284,6 +292,9 @@ func _play_through(label: String) -> void:
 		elif not main.runner.active:
 			return
 	_check("%s: event finishes" % label, false)
+
+func _wreck_there() -> bool:
+	return main.field_map.find_child("Wreck", false, false) != null
 
 func _flag(id: String) -> bool:
 	return GameState.data.flags.get(id, false)

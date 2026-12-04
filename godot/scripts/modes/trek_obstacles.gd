@@ -8,8 +8,10 @@ extends RefCounted
 # bridge is that same band picture, frozen over the neck only.
 
 const Art = preload("res://scripts/core/exterior_art.gd")
+const AirshipArt = preload("res://scripts/core/airship_art.gd")
 
 const TILE := 16
+const WRECK := Rect2i(12, 6, 5, 4) # slice 3.77b: the crashed small ship, north-west of where the three landed
 const LOG := Rect2i(23, 24, 3, 1)
 const RIVER := Rect2i(23, 26, 2, 3)
 const BAND := Rect2i(22, 26, 4, 3) # the neck plus the pond columns facing it (their inner shores go away)
@@ -17,7 +19,10 @@ const WATER := Rect2i(19, 26, 10, 3) # both ponds and the neck, as one mask for 
 
 static func apply(map: Node2D, area: String, flags: Dictionary) -> void:
 	if not flags.get("ch01.bond_crashed", false) or flags.get("ch01.bond_done", false): return
-	if area == "trek_forest" and not flags.get("ch01.bond_log", false):
+	if area == "trek_heart":
+		_block(map, WRECK)
+		_add_wreck(map)
+	elif area == "trek_forest" and not flags.get("ch01.bond_log", false):
 		_block(map, LOG)
 		_add(map, "FallenTree", _tree(), LOG)
 	elif area == "forest_stream":
@@ -48,6 +53,16 @@ static func _aim(map: Node2D, rect: Rect2i) -> void:
 	aim.position = (Vector2(rect.position) + Vector2(rect.size) / 2.0) * TILE + Vector2(0, 8)
 	map.add_child(aim)
 	map.stage_points["obstacle"] = aim
+
+# Y-sorted by its foot. No _aim: no event casts anything at it.
+static func _add_wreck(map: Node2D) -> void:
+	var sprite := Sprite2D.new()
+	sprite.name = "Wreck"
+	sprite.texture = ImageTexture.create_from_image(AirshipArt.wreck_small())
+	sprite.centered = false
+	sprite.position = Vector2(WRECK.position.x, WRECK.end.y) * TILE
+	sprite.offset = Vector2(0, -WRECK.size.y * TILE)
+	map.add_child(sprite)
 
 static func _tree() -> Image:
 	var image := Image.create(LOG.size.x * TILE, TILE, false, Image.FORMAT_RGBA8)
