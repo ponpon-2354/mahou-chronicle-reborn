@@ -58,7 +58,7 @@ var battle_win := false
 var battle_flee_allowed := false
 # Slice 3.47: the fight of the tournament (win condition type "tournament"): a loss is not game over, it ends the match.
 var battle_tournament := false
-var battle_trek := false # slice 3.59b2: the fight against the swarm on the way home
+var battle_trek := false # slices 3.59b2/c: a story fight on the way home (the swarm, the elder treant)
 var battle_year_end_exam := false
 var battle_actor_cursor := 0
 var forest_steps := 0
@@ -1323,6 +1323,7 @@ func _enemy_texture_path(enemy_id: String) -> String:
 		"enemy.teacher_mira": return "res://assets/sprites/sfc/npc_teacher_mira_sfc.png"
 		"enemy.teacher_elena": return "res://assets/sprites/sfc/npc_elena_sfc.png"
 		"enemy.black_fang": return BATTLE_ART_DIR+"enemies/enemy_black_fang.png"
+		"enemy.elder_treant": return BATTLE_ART_DIR+"enemies/enemy_elder_treant.png"
 	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.forest_lord":"enemy_forest_lord.png","enemy.exam_construct":"enemy_exam_construct.png","enemy.exam_construct_term":"enemy_exam_construct.png"}
 	return BATTLE_ART_DIR+"enemies/"+images.get(enemy_id,"enemy_moss_slime.png")
 
@@ -1559,8 +1560,8 @@ func _party_wiped() -> void:
 		_leave_battle(_back_to_story)
 		return
 	# Slice 3.59b1: on the way home after the crash a lost fight is not game over; the three come to where they landed.
-	# A battle inside an event is left to that event (the boss is a later slice), except the swarm: that scene is
-	# dropped without its flag, so it happens again on the way back (slice 3.59b2).
+	# A battle inside an event is left to that event, except the "trek" ones (the swarm, the elder treant): that scene
+	# is dropped without its flag, so it happens again on the way back (slices 3.59b2, 3.59c).
 	var flags: Dictionary=GameState.data.flags
 	if battle_trek: runner.cancel()
 	if mock_return.is_empty() and not runner.active and flags.get("ch01.bond_crashed",false) and not flags.get("ch01.bond_done",false):

@@ -1,0 +1,7 @@
+[
+  {"op": "together"},
+  {"op": "say", "speaker": "{m2}", "text_key": "bond.boss_chloe"},
+  {"op": "battle", "enemies": ["enemy.elder_treant"], "win_condition": {"type": "trek", "no_escape": true}},
+  {"op": "flag", "id": "ch01.bond_boss", "value": true},
+  {"op": "autosave"}
+]

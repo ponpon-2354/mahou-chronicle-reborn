@@ -245,6 +245,35 @@
     "placeholder": true
   },
   {
+    "id": "enemy.elder_treant",
+    "name": "森の古老トレント",
+    "hp": 300,
+    "mp": 0,
+    "attack": 26,
+    "attack_max": 30,
+    "group_attack": {
+      "name": "じならし",
+      "power": 17,
+      "power_max": 20,
+      "every": 3
+    },
+    "even_round_actions": 2,
+    "defense": 5,
+    "mdef": 4,
+    "speed": 5,
+    "exp": 60,
+    "gold": 0,
+    "resistances": {
+      "fire": 1.25
+    },
+    "traits": [
+      "boss",
+      "plant"
+    ],
+    "draft": false,
+    "placeholder": false
+  },
+  {
     "id": "enemy.black_fang",
     "name": "黒牙の大狼",
     "hp": 999,
