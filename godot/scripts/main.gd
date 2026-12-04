@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice372-madou-kikai-20261204"
+const BUILD_ID = "slice359-airship-event-20261203"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -230,6 +230,10 @@ func _on_event_finished(event_id: String) -> void:
 		return
 	if event_id=="exam_year1" and GameState.data.flags.get("ch01.year_end_exam_passed",false):
 		runner.run("year1_end")
+		return
+	# Slice 3.59d: after the talk in the infirmary Mira announces the year-end exam.
+	if event_id=="bond_end":
+		runner.run("bond_exam_notice")
 		return
 	if event_id=="year1_end":
 		SceneRouter.go("chapter1_end")
@@ -460,6 +464,8 @@ func _on_field_interaction(kind: String, id: String) -> void:
 		"npc":
 			var names={"freshman_m":"新入生","freshman_f":"新入生"}
 			if id=="npc.madou6" and flags.get("ch01.bond_crashed",false) and not flags.get("ch01.bond_done",false): _say_once("魔導機械六号",DataDB.text("bond.six_stop"))
+			# Slice 3.59d: broken in the crash, it is under repair in the guard room until the second year.
+			elif id=="npc.madou6" and flags.get("ch01.bond_crashed",false) and GameState.data.year<2: start_talk([{"speaker":"","text":DataDB.text("bond.six_repair")},{"speaker":"魔導機械六号","text":DataDB.text("bond.six_stop")}],Callable())
 			elif id.begins_with("npc."): _talk_student(id)
 			elif id=="companion_m": _say_once("",DataDB.text("companion.m1.before"))
 			elif id=="elena" or id=="headmaster": _talk_fixed(id)

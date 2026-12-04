@@ -122,9 +122,37 @@ func _trek() -> void:
 	main.dialogue_box = null
 	await _boss_event()
 	main.dialogue_box = null
-	GameState.data.flags["ch01.bond_done"] = true
+	await _end_event()
 	await _field("forest", Vector2i(24, 34))
 	_check("after the event the entrance area leads back to the 東庭", main.field_map.transitions[Vector2i(24, 35)][0] == "out_east")
+	await _after_state()
+
+# Slice 3.59d: the look-out, the rescue, the infirmary and the exam notice, stepped into on foot.
+func _end_event() -> void:
+	heard.clear()
+	await _step_in("forest_pass", ["bond_end", Vector2i(24, 32), "down"])
+	await _play_through("end")
+	_check("end: pass, rescue and infirmary lines", ["bond.pass_alice", "bond.pass_ben", "bond.pass_chloe", "bond.collapse",
+		"bond.rescue_elena", "bond.wake_search", "bond.wake_found", "bond.wake_errand", "bond.exam", "bond.promise", "bond.next"]
+		.all(func(key): return _heard_named(key)))
+	_check("end: the exam notice follows", ["bond.notice_gather", "bond.notice_date", "bond.notice_wait"].all(func(key): return _heard_named(key)))
+	_check("end: bond done and notice flags, alone again (goal %s)" % _goal(), _flag("ch01.bond_done")
+		and _flag("ch01.year_end_notice_done") and main.field_map.party_sprites.size() == 1)
+
+# Slice 3.59d: until the second year one small ship is gone and Six is under repair.
+func _after_state() -> void:
+	for year in [1, 2]:
+		GameState.data.year = year
+		await _field("out_port", Vector2i(20, 17))
+		var third: Node = main.field_map.find_child("AirshipSmall3", true, false)
+		_check("year %d: small ships at the port" % year, main.field_map.find_child("AirshipSmall2", true, false) != null
+			and (third == null) == (year == 1))
+	GameState.data.year = 1
+	await _field("port_guard", Vector2i(5, 4))
+	main.dialogue_box = null
+	main._on_field_interaction("npc", "npc.madou6")
+	await _wait(0.2)
+	_check("guard room: Six is under repair", main.dialogue_box != null and main.dialogue_full_text.contains(DataDB.text("bond.six_repair")))
 
 # Slice 3.59b2: the helping event of the area, stepped into on foot. Once done it does not come again.
 func _helping_event(area: String, entry: Vector2i) -> void:
@@ -239,7 +267,8 @@ func _enter(area: String, spawn: Vector2i) -> void:
 	await _wait(0.4)
 
 func _play_through(label: String) -> void:
-	var shot_keys := ["bond.errand", "bond.six_depart", "bond.six_trouble", "bond.landed_chloe"]
+	var shot_keys := ["bond.errand", "bond.six_depart", "bond.six_trouble", "bond.landed_chloe",
+		"bond.pass_alice", "bond.collapse", "bond.rescue_elena", "bond.wake_search"]
 	for i in range(1500):
 		await _wait(0.05)
 		if main.dialogue_box != null:

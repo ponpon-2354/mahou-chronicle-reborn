@@ -419,7 +419,10 @@ static func _port(cv: Canvas) -> void:
 	for x in [2, 3, 36, 37, 38]: cv.put("木箱", x * 16 + 8, 14 * 16 - 1, 14)
 	for x in [18, 22]: cv.put("石の門柱", x * 16 + 8, 13 * 16 + 4, 16)
 	_ship(cv, "AirshipLarge", AirshipArt.large_frames(640, 392), 20 * 16 + 8, 11 * 16, 16)
-	for i in range(3):
+	# Slice 3.59d: the third small ship was lost in the forest; it is back in the second year (to be made then).
+	var gs: Node = cv.map._game_state()
+	var lost: bool = gs != null and gs.data.flags.get("ch01.bond_crashed", false) and gs.data.year < 2
+	for i in range(2 if lost else 3):
 		var left: int = [6, 19, 32][i] * 16 + 4
 		_ship(cv, "AirshipSmall%d" % (i + 1), AirshipArt.frames(128, 76, 2), left + 64, 25 * 16 + i % 2 * 6)
 		# mooring rope from the pier

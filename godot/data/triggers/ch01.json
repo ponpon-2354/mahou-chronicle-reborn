@@ -36,6 +36,7 @@
   {"id": "trigger.bond_river", "event": "bond_river", "area": "forest_stream", "rect": [21, 25, 6, 1], "require_flags": ["ch01.bond_crashed"], "forbid_flags": ["ch01.bond_river", "ch01.bond_done"]},
   {"id": "trigger.bond_swarm", "event": "bond_swarm", "area": "forest_pass", "rect": [18, 24, 12, 5], "require_flags": ["ch01.bond_crashed"], "forbid_flags": ["ch01.bond_swarm", "ch01.bond_done"]},
   {"id": "trigger.bond_boss", "event": "bond_boss", "area": "forest_pass", "rect": [15, 31, 18, 4], "require_flags": ["ch01.bond_crashed"], "forbid_flags": ["ch01.bond_boss", "ch01.bond_done"]},
+  {"id": "trigger.bond_end", "event": "bond_end", "area": "forest_pass", "rect": [15, 33, 18, 2], "require_flags": ["ch01.bond_crashed", "ch01.bond_boss"], "forbid_flags": ["ch01.bond_done"]},
   {"id": "trigger.report", "event": "report", "area": "cls_01", "require_flags": ["ch01.exam.passed"], "forbid_flags": ["ch01.report_done"]},
   {"id": "trigger.term_end", "event": "term_end", "area": "hall_main", "require_flags": ["ch01.report_done", "ch01.term_rested"], "forbid_flags": ["ch01.term1_done"]},
   {"id": "forest_return", "area": "forest", "rect": [20, 25, 10, 10], "require_flags": ["ch01.exam.passed"], "forbid_flags": ["ch01.forest_resolved", "ch01.report_done"], "event": "forest_return"}

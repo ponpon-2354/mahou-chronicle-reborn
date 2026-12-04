@@ -5,4 +5,4 @@
 - 医務室の締め → ch01.bond_done → main.gd が bond_exam_notice を呼ぶ
 - イベント後：港の小型艇2艇、守衛室の6号は修理中（year<2 の間）
 ## 状況
-- [ ] イベント実装  - [ ] イベント後の状態・BUILD_ID  - [ ] テスト  - [ ] 報告書
+- [x] イベント実装（3b7b9f8）  - [x] イベント後の状態・BUILD_ID  - [x] テスト（drive_slice349 の失敗2件は既存）  - [x] 報告書（slice359-report.md）
