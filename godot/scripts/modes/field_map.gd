@@ -11,6 +11,7 @@ const ARENA_ART = preload("res://assets/arena/arena_field.png") # painted by too
 const INTERIOR = preload("res://assets/tiles_interior_sfc.png")
 # Slice 3.15: outdoor areas, the forest and the cave are painted from the exterior atlases. Only the
 # drawing differs: solids, doors, places and NPCs are still computed here.
+const PassView = preload("res://scripts/modes/pass_view.gd")
 const FlightScene = preload("res://scripts/modes/flight_scene.gd")
 const ExteriorAreas = preload("res://scripts/modes/exterior_areas.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
@@ -1184,6 +1185,8 @@ func play_fx(effect: String, from_id: String, to_id: String, strength: float) ->
 	if effect == "airship_depart": return _depart_airship()
 	if effect == "airship_flight": return _fly_airship()
 	if effect == "airship_small_flight": return _fly_airship(true)
+	if effect == "pass_view": return _show_pass_view()
+	if effect == "collapse": return _collapse_party()
 	var start := point_of(from_id)
 	var tween: Tween
 	var longest := 0.0
@@ -1236,6 +1239,25 @@ func _fly_airship(small := false) -> Tween:
 	AudioManager.sfx("airship")
 	var tween := create_tween()
 	tween.tween_interval(4.0)
+	return tween
+
+# Slice 3.59d: the academy seen from the pass. The picture stays until the map is rebuilt.
+func _show_pass_view() -> Tween:
+	var scene: Node2D = PassView.new()
+	add_child(scene)
+	if camera != null:
+		camera.force_update_scroll()
+		scene.global_position = (camera.get_screen_center_position() - Vector2(PassView.VIEW) / 2.0).round()
+	var tween := create_tween()
+	tween.tween_interval(1.5)
+	return tween
+
+# Slice 3.59d: the party is spent and lies down where it stands (until the map is rebuilt).
+func _collapse_party() -> Tween:
+	var tween := create_tween()
+	tween.tween_interval(0.1)
+	for sprite in party_sprites:
+		if is_instance_valid(sprite): tween.parallel().tween_property(sprite, "rotation", PI / 2.0, 0.4)
 	return tween
 
 # The hand-feel of a lesson blow: the picture jolts when it lands, and a sound goes with it.

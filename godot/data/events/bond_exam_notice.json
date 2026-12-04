@@ -8,5 +8,6 @@
   {"op": "flag", "id": "ch01.year_end_notice_done", "value": true},
   {"op": "fade", "to": "black", "seconds": 0.6},
   {"op": "clear_stage"},
-  {"op": "fade", "to": "clear", "seconds": 0.6}
+  {"op": "fade", "to": "clear", "seconds": 0.6},
+  {"op": "autosave"}
 ]
