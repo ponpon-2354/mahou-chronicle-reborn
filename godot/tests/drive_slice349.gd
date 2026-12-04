@@ -38,9 +38,9 @@ func _exam_route() -> void:
 	_check("the second-term free period remains solo before the exam",
 		not GameState.data.is_present(1) and not GameState.data.is_present(2)
 		and main.field_map.party_sprites.size() == 1)
-	_check("arena reuses Mira and the tournament spectators",
+	_check("arena reuses the tournament layout: Mira, no student sprites on the stands",
 		main.field_map.npc_sprites.any(func(n): return n.kind == "teacher_mira")
-		and main.field_map.npc_sprites.size() >= 11)
+		and not main.field_map.npc_sprites.any(func(n): return str(n.kind).begins_with("npc.mob")))
 
 	_teacher_action_rules()
 	main._talk_mira()

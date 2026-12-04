@@ -96,10 +96,10 @@ func _select_tournament() -> void:
 	_check("selection announces 50 and selects the three", GameState.data.flags.get("ch01.tm_selected", false)
 		and heard_lines.has(DataDB.text("tournament.select"))
 		and heard_lines.has(DataDB.text("tournament.selected")))
-	_check("arena is dressed with the judge and spectators",
+	_check("arena has the judge and no student sprites on the stands",
 		main.field_map.area_id == "arena"
 		and main.field_map.npc_sprites.any(func(n): return n.kind == "teacher_mira")
-		and main.field_map.npc_sprites.size() >= 11)
+		and not main.field_map.npc_sprites.any(func(n): return str(n.kind).begins_with("npc.mob")))
 	if tournament_route == "win": await _shot("arena")
 
 func _start_round(round_number: int) -> void:
