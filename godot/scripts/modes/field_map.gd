@@ -1225,6 +1225,7 @@ func play_fx(effect: String, from_id: String, to_id: String, strength: float) ->
 	if effect == "airship_depart": return _depart_airship()
 	if effect == "airship_flight": return _fly_airship()
 	if effect == "airship_small_flight": return _fly_airship(true)
+	if effect == "airship_small_crash": return _crash_airship()
 	if effect == "pass_view": return _show_pass_view()
 	if effect == "collapse": return _collapse_party()
 	var start := point_of(from_id)
@@ -1279,6 +1280,17 @@ func _fly_airship(small := false) -> Tween:
 	AudioManager.sfx("airship")
 	var tween := create_tween()
 	tween.tween_interval(4.0)
+	return tween
+
+# Slice 3.77a: the small ship's flight (the picture already up, or a new one) smokes, heels over and comes down.
+func _crash_airship() -> Tween:
+	if get_node_or_null("FlightScene") == null: _fly_airship(true).kill()
+	get_node("FlightScene").start_crash()
+	AudioManager.sfx("airship")
+	var tween := create_tween()
+	tween.tween_interval(FlightScene.IMPACT_AT)
+	tween.tween_callback(AudioManager.sfx.bind("hit"))
+	tween.tween_interval(FlightScene.CRASH_SECONDS - FlightScene.IMPACT_AT)
 	return tween
 
 # Slice 3.59d: the academy seen from the pass. The picture stays until the map is rebuilt.

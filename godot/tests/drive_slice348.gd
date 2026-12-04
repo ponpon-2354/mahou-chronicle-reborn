@@ -39,7 +39,11 @@ func _run() -> void:
 
 	await _enter("out_port", Vector2i(20, 17))
 	_check("the port starts the departure", main.runner.current_event == "bond_flight")
+	var crash := {}
+	_watch_crash(crash)
 	await _play_through("flight")
+	_check("flight: the crash movie plays through after Six's warning (%s)" % [crash],
+		crash.get("after_trouble", false) and crash.get("seen", 0.0) > 6.0)
 	_check("flight: lines of Six, Ben and Chloe", _heard("bond.six_depart") and _heard("bond.six_trouble")
 		and _heard("bond.landed_ben") and _heard("bond.six_stop") and _heard("bond.landed_chloe"))
 	_check("crash site: trek_heart (18,10), got %s %s" % [main.field_map.area_id, main.field_map.cell],
@@ -292,6 +296,21 @@ func _play_through(label: String) -> void:
 		elif not main.runner.active:
 			return
 	_check("%s: event finishes" % label, false)
+
+# Slice 3.77a: follows the flight picture beside _play_through, noting how far the crash got and taking pictures.
+func _watch_crash(seen: Dictionary) -> void:
+	var shots := [["1_flight", -1.0], ["2_smoke_start", 1.0], ["3_smoke_thick", 1.9], ["4_tilt", 3.0], ["5_fall", 4.6], ["6_impact", 5.65], ["7_dust", 6.4]]
+	while not _flag("ch01.bond_crashed"):
+		await get_tree().process_frame
+		var scene = main.field_map.get_node_or_null("FlightScene")
+		if scene == null: continue
+		var t: float = scene.crash_time()
+		if t >= 0.0:
+			if not seen.has("after_trouble"): seen["after_trouble"] = _heard("bond.six_trouble")
+			seen["seen"] = maxf(seen.get("seen", 0.0), t)
+		if shots.is_empty() or main.dialogue_box != null: continue
+		var due: bool = t >= shots[0][1] if shots[0][1] >= 0.0 else t < 0.0 and scene.clock > 2.0
+		if due: await _shot("crash_" + shots.pop_front()[0])
 
 func _wreck_there() -> bool:
 	return main.field_map.find_child("Wreck", false, false) != null

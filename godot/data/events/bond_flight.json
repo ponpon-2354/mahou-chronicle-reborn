@@ -5,6 +5,7 @@
   {"op": "say", "speaker": "魔導機械六号", "text_key": "bond.six_depart"},
   {"op": "fx", "kind": "airship_small_flight"},
   {"op": "say", "speaker": "魔導機械六号", "text_key": "bond.six_trouble"},
+  {"op": "fx", "kind": "airship_small_crash"},
   {"op": "fade", "to": "black", "seconds": 0.8},
   {"op": "say", "speaker": "", "text_key": "bond.crash"},
   {"op": "flag", "id": "ch01.bond_crashed", "value": true},
