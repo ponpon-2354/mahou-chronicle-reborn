@@ -120,6 +120,8 @@ func _trek() -> void:
 	_check("wiped: everyone healed, three in the party, not done", main.field_map.party_sprites.size() == 3 and not _flag("ch01.bond_done")
 		and GameState.data.party.all(func(p): return p.hp == p.max_hp and not p.get("poisoned", false)))
 	main.dialogue_box = null
+	await _boss_event()
+	main.dialogue_box = null
 	GameState.data.flags["ch01.bond_done"] = true
 	await _field("forest", Vector2i(24, 34))
 	_check("after the event the entrance area leads back to the 東庭", main.field_map.transitions[Vector2i(24, 35)][0] == "out_east")
@@ -165,6 +167,34 @@ func _helping_event(area: String, entry: Vector2i) -> void:
 	await _step_in(area, data, false)
 	_check("%s: does not come again" % data[0], not main.runner.active)
 
+# Slice 3.59c: the elder treant, in the clearing south of the end of the trek. Lost once, then won.
+func _boss_event() -> void:
+	var data := ["bond_boss", Vector2i(24, 30), "down", "ch01.bond_boss", ["bond.boss_chloe"]]
+	heard.clear()
+	await _step_in("forest_pass", data)
+	await _to_battle()
+	_check("boss: the elder treant alone, no running away", main.battle_core.enemies.size() == 1
+		and str(main.battle_core.enemies[0].name) == "森の古老トレント" and main.battle_core.no_escape and not main.battle_flee_allowed)
+	await _shot("boss_battle")
+	_lose_battle()
+	await _wait(2.5)
+	_check("boss lost: wakes at the crash site, event dropped, got %s %s" % [main.field_map.area_id, main.field_map.cell],
+		main.field_map.area_id == "forest_heart" and main.field_map.cell == Vector2i(15, 9)
+		and not main.runner.active and not _flag(data[3]))
+	main.dialogue_box = null
+	await _step_in("forest_pass", data)
+	await _to_battle()
+	for enemy in main.battle_core.enemies: enemy.hp = 0
+	main.battle_win = true
+	main._finish_battle_action()
+	await _play_through(data[0])
+	await _wait(0.8)
+	_check("bond_boss: line said, flag set", _heard_named(data[4][0]) and _flag(data[3]))
+	_check("bond_boss: the way back up to the pass is open", _reaches(main.field_map.cell, Vector2i(24, 28)))
+	await _shot("boss_after")
+	await _step_in("forest_pass", data, false)
+	_check("bond_boss: does not come again", not main.runner.active)
+
 func _step_in(area: String, data: Array, expect := true) -> void:
 	await _field(area, data[1])
 	main.dialogue_box = null
@@ -183,7 +213,7 @@ func _to_battle() -> void:
 		elif main.battle_core != null and not main.battle_turn_actor.is_empty() and is_instance_valid(main.battle_stage):
 			await _wait(1.0)
 			return
-	_check("swarm: the battle starts", false)
+	_check("the battle starts", false)
 
 func _reaches(from: Vector2i, to: Vector2i) -> bool:
 	var fm = main.field_map
