@@ -1,0 +1,49 @@
+{
+ "actors": [
+  {
+   "id": "elena",
+   "art": "elena",
+   "cell": [
+    52,
+    14
+   ],
+   "face": "up"
+  },
+  {
+   "id": "student_m",
+   "art": "student_m",
+   "cell": [
+    50,
+    13
+   ],
+   "face": "up"
+  },
+  {
+   "id": "student_f",
+   "art": "student_f",
+   "cell": [
+    54,
+    13
+   ],
+   "face": "up"
+  },
+  {
+   "id": "student_m2",
+   "art": "student_m2",
+   "cell": [
+    51,
+    15
+   ],
+   "face": "up"
+  },
+  {
+   "id": "student_f2",
+   "art": "student_f2",
+   "cell": [
+    53,
+    15
+   ],
+   "face": "up"
+  }
+ ]
+}

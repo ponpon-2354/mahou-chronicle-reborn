@@ -1,0 +1,45 @@
+[
+ {
+  "op": "stage",
+  "id": "arrival"
+ },
+ {
+  "op": "gather",
+  "hero": [
+   52,
+   12
+  ],
+  "party": [],
+  "face": "down"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "opening_arrival.n01"
+ },
+ {
+  "op": "say",
+  "speaker": "エレナ",
+  "text_key": "opening_arrival.el01"
+ },
+ {
+  "op": "say",
+  "speaker": "エレナ",
+  "text_key": "opening_arrival.el02"
+ },
+ {
+  "op": "say",
+  "speaker": "エレナ",
+  "text_key": "opening_arrival.el03"
+ },
+ {
+  "op": "say",
+  "speaker": "エレナ",
+  "text_key": "opening_arrival.el04"
+ },
+ {
+  "op": "fade",
+  "to": "black",
+  "seconds": 0.8
+ }
+]

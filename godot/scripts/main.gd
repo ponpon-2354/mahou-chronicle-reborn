@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice382-flight-distance-20261205"
+const BUILD_ID = "slice404-opening-movie-20261206"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -217,6 +217,15 @@ func _field_blocked() -> bool:
 
 func _on_event_finished(event_id: String) -> void:
 	ambient.cooldown=AmbientTalk.COOLDOWN_SECONDS
+	if event_id=="opening_arrival":
+		# The arrival event ended under a black fade: cut to the hall, lift the curtain, begin the ceremony.
+		fade_curtain=null
+		_clear(); ambient.reset(); _setup_field_map("hall_main",Vector2i(15,9))
+		var dark:=_make_curtain(); dark.modulate.a=1.0
+		var lift:=create_tween(); lift.tween_property(dark,"modulate:a",0.0,0.8)
+		lift.finished.connect(func(): if is_instance_valid(dark): dark.queue_free())
+		runner.run("opening")
+		return
 	if event_id=="opening":
 		runner.run("tour")
 		return
@@ -670,8 +679,35 @@ func show_create() -> void:
 	_button("入学式へ",func():
 		var names=[]; for e in edits: names.append(e.text.strip_edges() if not e.text.strip_edges().is_empty() else "生徒")
 		GameState.new_game(names,[color_pick,(color_pick+1)%3,(color_pick+2)%3],["easy","normal","hard"][difficulty.selected])
-		_clear(); ambient.reset(); _setup_field_map("hall_main",Vector2i(15,9)); runner.run("opening"))
+		if route_test:
+			_clear(); ambient.reset(); _setup_field_map("hall_main",Vector2i(15,9)); runner.run("opening")
+		else: _run_prologue())
 	_button("戻る",show_title)
+# Slice 4.04: a new game opens with a caption on black (the airship's sound starts under it), the arrival movie, and
+# the welcome at the port; then a dark cut to the entrance ceremony. A failed or missing movie only skips the picture.
+var prologue_running := false
+func _run_prologue() -> void:
+	if prologue_running: return
+	prologue_running=true
+	AudioManager.stop_bgm(); _clear()
+	var curtain:=_make_curtain(); curtain.modulate.a=1.0; fade_curtain=curtain
+	var label:=Label.new(); label.text=DataDB.text("prologue.caption"); label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size",20); label.add_theme_color_override("font_color",Color.WHITE); curtain.add_child(label)
+	var movie:=IntroMovie.new(); add_child(movie)
+	movie.start_audio()
+	await get_tree().create_timer(3.0).timeout
+	await movie.play_video()
+	movie.cleanup(); movie.queue_free()
+	_clear(); ambient.reset(); _setup_field_map("out_port",Vector2i(52,12))
+	curtain=_make_curtain(); curtain.modulate.a=1.0; fade_curtain=curtain
+	var tween:=create_tween(); tween.tween_property(curtain,"modulate:a",0.0,0.8)
+	tween.finished.connect(func():
+		if is_instance_valid(curtain): curtain.queue_free()
+		if fade_curtain==curtain: fade_curtain=null)
+	prologue_running=false
+	runner.run("opening_arrival")
+
 func show_school() -> void:
 	_clear(); _setup_field_map("out_front"); GameState.data.location="school"
 func show_forest() -> void:
