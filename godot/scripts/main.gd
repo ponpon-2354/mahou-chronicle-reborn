@@ -222,8 +222,7 @@ func _on_event_finished(event_id: String) -> void:
 		fade_curtain=null
 		_clear(); ambient.reset(); _setup_field_map("hall_main",Vector2i(15,9))
 		var dark:=_make_curtain(); dark.modulate.a=1.0
-		var lift:=create_tween(); lift.tween_property(dark,"modulate:a",0.0,0.8)
-		lift.finished.connect(func(): if is_instance_valid(dark): dark.queue_free())
+		var lift:=create_tween(); lift.bind_node(dark); lift.tween_property(dark,"modulate:a",0.0,0.8); lift.tween_callback(dark.queue_free)
 		runner.run("opening")
 		return
 	if event_id=="opening":
@@ -694,17 +693,14 @@ func _run_prologue() -> void:
 	var label:=Label.new(); label.text=DataDB.text("prologue.caption"); label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER; label.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_size_override("font_size",20); label.add_theme_color_override("font_color",Color.WHITE); curtain.add_child(label)
-	var movie:=IntroMovie.new(); add_child(movie)
+	var movie: Node=preload("res://scripts/ui/intro_movie.gd").new(); add_child(movie)
 	movie.start_audio()
 	await get_tree().create_timer(3.0).timeout
 	await movie.play_video()
 	movie.cleanup(); movie.queue_free()
 	_clear(); ambient.reset(); _setup_field_map("out_port",Vector2i(52,12))
 	curtain=_make_curtain(); curtain.modulate.a=1.0; fade_curtain=curtain
-	var tween:=create_tween(); tween.tween_property(curtain,"modulate:a",0.0,0.8)
-	tween.finished.connect(func():
-		if is_instance_valid(curtain): curtain.queue_free()
-		if fade_curtain==curtain: fade_curtain=null)
+	var tween:=create_tween(); tween.bind_node(curtain); tween.tween_property(curtain,"modulate:a",0.0,0.8); tween.tween_callback(curtain.queue_free)
 	prologue_running=false
 	runner.run("opening_arrival")
 

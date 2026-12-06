@@ -1,4 +1,3 @@
-class_name IntroMovie
 extends Node
 # Slice 4.04: the arrival movie that opens a new game. Web only: a <video> laid over the canvas (the mp4 sits next
 # to index.html, outside the pck). The airship sound starts early, under the caption, from a second element; the
