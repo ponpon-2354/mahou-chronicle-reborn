@@ -248,6 +248,37 @@ for rec in honkan:
     for y, row in enumerate(rec['grid']):
         for x, ch in enumerate(row):
             if ch in SOLID - {'#'} and (x, y) not in covered: err(f"maps {rec['id']}", f'solid {ch!r} at {(x, y)} has no object')
+
+# Slice 4.00: uniform/grade/place consistency (a student must look their grade and live in their grade's dorm).
+ART_BAND = {'student_m': (1, 2), 'student_f': (1, 2), 'student_m2': (3, 4), 'student_f2': (3, 4),
+            'student_m3': (5, 6), 'student_f3': (5, 6), 'student_luke': (1, 2)}
+_students = {}
+for _f in ('students', 'campus'):
+    for _s in load(DATA / 'npc' / f'{_f}.json') or []:
+        _students[_s['id']] = _s
+def _check_student(sid, area, where):
+    s = _students.get(sid)
+    if not s or s.get('grade') is None: return
+    g = int(s['grade']); art = str(s.get('art', ''))
+    if art in ART_BAND and not (ART_BAND[art][0] <= g <= ART_BAND[art][1]) and sid != 'npc.gareth':
+        err(where, f'{sid} grade {g} wears {art}')
+    if area and len(area) > 1 and area[0] == 'd' and area[1].isdigit() and g != int(area[1]):
+        err(where, f'{sid} grade {g} placed in dorm {area}')
+for _s in _students.values():
+    for _st, _p in (_s.get('places') or {}).items(): _check_student(_s['id'], str(_p.get('area', '')), 'npc places')
+    if _s.get('area'): _check_student(_s['id'], str(_s['area']), 'npc residents')
+for _path in sorted((DATA / 'ambient').glob('*.json')):
+    for _rec in load(_path) or []:
+        for _m in _rec.get('members') or []: _check_student('npc.' + str(_m.get('who', '')), str(_rec.get('area', '')), 'ambient scenes')
+for _path in sorted((DATA / 'stages').glob('*.json')):
+    _d = load(_path) or {}
+    for _a in _d.get('actors') or []:
+        _s = _students.get('npc.' + str(_a.get('id')))
+        if _s and _a.get('art') and _a['art'] != _s.get('art'): err(f'stages/{_path.stem}', f"actor {_a['id']} art {_a['art']} != data art {_s.get('art')}")
+        if 'tint' in _a and str(_a.get('art', '')).startswith('student'): err(f'stages/{_path.stem}', f"actor {_a['id']} has a tint")
+for _e in load(DATA / 'npc' / 'scripted.json') or []:
+    if str(_e.get('kind', '')).startswith('freshman') and _e.get('art') in ('student_m2', 'student_f2', 'student_m3', 'student_f3'):
+        err('npc/scripted', f"freshman wears {_e['art']}")
 for line in WARNINGS+ERRORS: print(line)
 print(f'Validation: {len(ERRORS)} error(s), {len(WARNINGS)} warning(s).')
 if ERRORS: sys.exit(1)

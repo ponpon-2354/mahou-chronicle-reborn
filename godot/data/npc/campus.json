@@ -706,8 +706,8 @@
   "art": "student_m",
   "area": "d2_f1",
   "cell": [
-   15,
-   16
+   29,
+   17
   ],
   "grade": 2
  },
@@ -717,8 +717,8 @@
   "art": "student_f",
   "area": "d2_f1",
   "cell": [
-   16,
-   16
+   22,
+   3
   ],
   "grade": 2
  },
@@ -728,8 +728,8 @@
   "art": "student_m2",
   "area": "d3_f1",
   "cell": [
-   15,
-   16
+   29,
+   17
   ],
   "grade": 3
  },
@@ -739,8 +739,8 @@
   "art": "student_m2",
   "area": "d3_f1",
   "cell": [
-   16,
-   16
+   22,
+   3
   ],
   "grade": 3
  },
@@ -750,8 +750,8 @@
   "art": "student_m2",
   "area": "d3_f1",
   "cell": [
-   16,
-   2
+   1,
+   17
   ],
   "grade": 3
  },
@@ -761,8 +761,8 @@
   "art": "student_m2",
   "area": "d3_f2",
   "cell": [
-   13,
-   8
+   1,
+   2
   ],
   "grade": 3
  },
@@ -770,10 +770,10 @@
   "id": "npc.hina",
   "name": "ヒナ",
   "art": "student_f2",
-  "area": "d3_rw",
+  "area": "d3_rm",
   "cell": [
    4,
-   5
+   2
   ],
   "grade": 3
  },
@@ -783,8 +783,8 @@
   "art": "student_f2",
   "area": "d3_rw",
   "cell": [
-   5,
-   6
+   4,
+   2
   ],
   "grade": 3
  },
@@ -792,10 +792,10 @@
   "id": "npc.mei",
   "name": "メイ",
   "art": "student_f2",
-  "area": "lib_main",
+  "area": "an1_dining",
   "cell": [
-   30,
-   13
+   39,
+   2
   ],
   "grade": 3
  },
@@ -803,10 +803,10 @@
   "id": "npc.sakura",
   "name": "サクラ",
   "art": "student_f2",
-  "area": "cls_05",
+  "area": "greenhouse",
   "cell": [
-   11,
-   7
+   19,
+   1
   ],
   "grade": 3
  },
@@ -814,10 +814,10 @@
   "id": "npc.rin",
   "name": "リン",
   "art": "student_f2",
-  "area": "an1_dining",
+  "area": "lib_main",
   "cell": [
-   16,
-   6
+   1,
+   29
   ],
   "grade": 3
  },
@@ -827,8 +827,8 @@
   "art": "student_m2",
   "area": "d4_f1",
   "cell": [
-   15,
-   16
+   29,
+   17
   ],
   "grade": 4
  },
@@ -838,8 +838,8 @@
   "art": "student_m2",
   "area": "d4_f1",
   "cell": [
-   16,
-   16
+   22,
+   3
   ],
   "grade": 4
  },
@@ -849,8 +849,8 @@
   "art": "student_m2",
   "area": "d4_f1",
   "cell": [
-   16,
-   2
+   1,
+   17
   ],
   "grade": 4
  },
@@ -860,8 +860,8 @@
   "art": "student_m2",
   "area": "d4_f2",
   "cell": [
-   13,
-   8
+   1,
+   2
   ],
   "grade": 4
  },
@@ -872,7 +872,7 @@
   "area": "d4_rm",
   "cell": [
    4,
-   5
+   2
   ],
   "grade": 4
  },
@@ -880,10 +880,10 @@
   "id": "npc.yusuke",
   "name": "ユウスケ",
   "art": "student_m2",
-  "area": "d4_rm",
+  "area": "d4_rw",
   "cell": [
-   5,
-   6
+   4,
+   2
   ],
   "grade": 4
  },
@@ -891,10 +891,10 @@
   "id": "npc.hiroto",
   "name": "ヒロト",
   "art": "student_m2",
-  "area": "m2_hall",
+  "area": "beast",
   "cell": [
-   9,
-   9
+   19,
+   1
   ],
   "grade": 4
  },
@@ -904,8 +904,8 @@
   "art": "student_m2",
   "area": "lib_main",
   "cell": [
-   10,
-   14
+   1,
+   1
   ],
   "grade": 4
  },
@@ -913,10 +913,10 @@
   "id": "npc.kana",
   "name": "カナ",
   "art": "student_f2",
-  "area": "cls_07",
+  "area": "lib_upper",
   "cell": [
-   11,
-   7
+   39,
+   1
   ],
   "grade": 4
  },
@@ -924,10 +924,10 @@
   "id": "npc.yuki",
   "name": "ユキ",
   "art": "student_f2",
-  "area": "an1_dining",
+  "area": "m1_lobby",
   "cell": [
-   25,
-   6
+   29,
+   2
   ],
   "grade": 4
  },
@@ -935,9 +935,9 @@
   "id": "npc.maho",
   "name": "マホ",
   "art": "student_f2",
-  "area": "m2_hall",
+  "area": "m1_east",
   "cell": [
-   22,
+   1,
    9
   ],
   "grade": 4
@@ -946,10 +946,10 @@
   "id": "npc.sayaka",
   "name": "サヤカ",
   "art": "student_f2",
-  "area": "lib_main",
+  "area": "m1_west",
   "cell": [
-   29,
-   12
+   73,
+   9
   ],
   "grade": 4
  },
@@ -957,10 +957,10 @@
   "id": "npc.nana",
   "name": "ナナ",
   "art": "student_f2",
-  "area": "cls_07",
+  "area": "m1_north",
   "cell": [
-   6,
-   9
+   29,
+   11
   ],
   "grade": 4
  },
@@ -968,10 +968,10 @@
   "id": "npc.misaki",
   "name": "ミサキ",
   "art": "student_f2",
-  "area": "an1_dining",
+  "area": "m2_hall",
   "cell": [
-   24,
-   5
+   29,
+   15
   ],
   "grade": 4
  },
@@ -979,10 +979,10 @@
   "id": "npc.eri",
   "name": "エリ",
   "art": "student_f2",
-  "area": "m2_hall",
+  "area": "m2_east",
   "cell": [
-   10,
-   10
+   73,
+   9
   ],
   "grade": 4
  },
@@ -992,8 +992,8 @@
   "art": "student_m3",
   "area": "d5_f1",
   "cell": [
-   15,
-   16
+   29,
+   17
   ],
   "grade": 5
  },
@@ -1003,8 +1003,8 @@
   "art": "student_m3",
   "area": "d5_f1",
   "cell": [
-   16,
-   16
+   22,
+   3
   ],
   "grade": 5
  },
@@ -1014,8 +1014,8 @@
   "art": "student_m3",
   "area": "d5_f1",
   "cell": [
-   16,
-   2
+   1,
+   17
   ],
   "grade": 5
  },
@@ -1025,8 +1025,8 @@
   "art": "student_m3",
   "area": "d5_f2",
   "cell": [
-   13,
-   8
+   1,
+   2
   ],
   "grade": 5
  },
@@ -1037,7 +1037,7 @@
   "area": "d5_rm",
   "cell": [
    4,
-   5
+   2
   ],
   "grade": 5
  },
@@ -1045,10 +1045,10 @@
   "id": "npc.takeru",
   "name": "タケル",
   "art": "student_m3",
-  "area": "d5_rm",
+  "area": "d5_rw",
   "cell": [
-   5,
-   6
+   4,
+   2
   ],
   "grade": 5
  },
@@ -1056,10 +1056,10 @@
   "id": "npc.shin",
   "name": "シン",
   "art": "student_m3",
-  "area": "lib_main",
+  "area": "beast",
   "cell": [
-   9,
-   15
+   16,
+   11
   ],
   "grade": 5
  },
@@ -1069,8 +1069,8 @@
   "art": "student_m3",
   "area": "lib_upper",
   "cell": [
-   13,
-   7
+   27,
+   13
   ],
   "grade": 5
  },
@@ -1078,10 +1078,10 @@
   "id": "npc.akane",
   "name": "アカネ",
   "art": "student_f3",
-  "area": "m2_hall",
+  "area": "m1_east",
   "cell": [
-   21,
-   10
+   73,
+   9
   ],
   "grade": 5
  },
@@ -1089,10 +1089,10 @@
   "id": "npc.kaede",
   "name": "カエデ",
   "art": "student_f3",
-  "area": "out_front",
+  "area": "m1_west",
   "cell": [
-   16,
-   28
+   47,
+   2
   ],
   "grade": 5
  },
@@ -1100,10 +1100,10 @@
   "id": "npc.suzu",
   "name": "スズ",
   "art": "student_f3",
-  "area": "lib_main",
+  "area": "m1_north",
   "cell": [
-   32,
-   15
+   21,
+   2
   ],
   "grade": 5
  },
@@ -1111,10 +1111,10 @@
   "id": "npc.tsubaki",
   "name": "ツバキ",
   "art": "student_f3",
-  "area": "lib_upper",
+  "area": "m2_hall",
   "cell": [
-   28,
-   7
+   24,
+   2
   ],
   "grade": 5
  },
@@ -1122,10 +1122,10 @@
   "id": "npc.haruka",
   "name": "ハルカ",
   "art": "student_f3",
-  "area": "m2_hall",
+  "area": "m2_east",
   "cell": [
-   22,
-   8
+   1,
+   9
   ],
   "grade": 5
  },
@@ -1133,10 +1133,10 @@
   "id": "npc.midori",
   "name": "ミドリ",
   "art": "student_f3",
-  "area": "out_front",
+  "area": "m2_west",
   "cell": [
-   26,
-   27
+   73,
+   9
   ],
   "grade": 5
  },
@@ -1144,10 +1144,10 @@
   "id": "npc.yukari",
   "name": "ユカリ",
   "art": "student_f3",
-  "area": "lib_main",
+  "area": "cls_02",
   "cell": [
-   32,
-   16
+   1,
+   11
   ],
   "grade": 5
  },
@@ -1155,10 +1155,10 @@
   "id": "npc.satsuki",
   "name": "サツキ",
   "art": "student_f3",
-  "area": "lib_upper",
+  "area": "cls_03",
   "cell": [
    13,
-   8
+   11
   ],
   "grade": 5
  },
@@ -1168,8 +1168,8 @@
   "art": "student_m3",
   "area": "d6_f1",
   "cell": [
-   15,
-   16
+   29,
+   17
   ],
   "grade": 6
  },
@@ -1179,8 +1179,8 @@
   "art": "student_m3",
   "area": "d6_f1",
   "cell": [
-   16,
-   16
+   22,
+   3
   ],
   "grade": 6
  },
@@ -1190,8 +1190,8 @@
   "art": "student_m3",
   "area": "d6_f1",
   "cell": [
-   16,
-   2
+   1,
+   17
   ],
   "grade": 6
  },
@@ -1201,8 +1201,8 @@
   "art": "student_m3",
   "area": "d6_f2",
   "cell": [
-   13,
-   8
+   1,
+   2
   ],
   "grade": 6
  },
@@ -1213,7 +1213,7 @@
   "area": "d6_rm",
   "cell": [
    4,
-   5
+   2
   ],
   "grade": 6
  },
@@ -1221,10 +1221,10 @@
   "id": "npc.kazuya",
   "name": "カズヤ",
   "art": "student_m3",
-  "area": "d6_rm",
+  "area": "d6_rw",
   "cell": [
-   5,
-   6
+   4,
+   2
   ],
   "grade": 6
  },
@@ -1234,8 +1234,8 @@
   "art": "student_m3",
   "area": "lib_upper",
   "cell": [
-   28,
-   8
+   21,
+   2
   ],
   "grade": 6
  },
@@ -1243,10 +1243,10 @@
   "id": "npc.ken",
   "name": "ケン",
   "art": "student_m3",
-  "area": "m2_hall",
+  "area": "m1_east",
   "cell": [
-   11,
-   11
+   18,
+   2
   ],
   "grade": 6
  },
@@ -1254,10 +1254,10 @@
   "id": "npc.isamu",
   "name": "イサム",
   "art": "student_m3",
-  "area": "hall_main",
+  "area": "m1_west",
   "cell": [
-   7,
-   14
+   1,
+   9
   ],
   "grade": 6
  },
@@ -1265,10 +1265,10 @@
   "id": "npc.chiyo",
   "name": "チヨ",
   "art": "student_f3",
-  "area": "lib_main",
+  "area": "m1_north",
   "cell": [
-   12,
-   12
+   14,
+   11
   ],
   "grade": 6
  },
@@ -1276,10 +1276,10 @@
   "id": "npc.hana",
   "name": "ハナ",
   "art": "student_f3",
-  "area": "lib_upper",
+  "area": "m2_hall",
   "cell": [
-   27,
-   6
+   17,
+   11
   ],
   "grade": 6
  },
@@ -1287,10 +1287,10 @@
   "id": "npc.kiku",
   "name": "キク",
   "art": "student_f3",
-  "area": "m2_hall",
+  "area": "m2_east",
   "cell": [
-   20,
-   11
+   54,
+   2
   ],
   "grade": 6
  },
@@ -1298,10 +1298,10 @@
   "id": "npc.ume",
   "name": "ウメ",
   "art": "student_f3",
-  "area": "hall_main",
+  "area": "m2_west",
   "cell": [
-   24,
-   13
+   50,
+   2
   ],
   "grade": 6
  },
@@ -1309,10 +1309,10 @@
   "id": "npc.tae",
   "name": "タエ",
   "art": "student_f3",
-  "area": "lib_main",
+  "area": "cls_02",
   "cell": [
-   10,
-   17
+   2,
+   2
   ],
   "grade": 6
  },
@@ -1320,10 +1320,10 @@
   "id": "npc.noriko",
   "name": "ノリコ",
   "art": "student_f3",
-  "area": "lib_upper",
+  "area": "cls_03",
   "cell": [
-   14,
-   9
+   11,
+   2
   ],
   "grade": 6
  },
@@ -1331,10 +1331,10 @@
   "id": "npc.fumi",
   "name": "フミ",
   "art": "student_f3",
-  "area": "m2_hall",
+  "area": "cls_04",
   "cell": [
-   12,
-   12
+   2,
+   2
   ],
   "grade": 6
  },
@@ -1342,10 +1342,10 @@
   "id": "npc.ayame",
   "name": "アヤメ",
   "art": "student_f3",
-  "area": "hall_main",
+  "area": "cls_05",
   "cell": [
-   8,
-   15
+   1,
+   11
   ],
   "grade": 6
  }

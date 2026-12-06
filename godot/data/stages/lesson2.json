@@ -47,16 +47,11 @@
     7
    ],
    "face": "up",
-   "seat": true,
-   "tint": [
-    0.9,
-    1.0,
-    0.95
-   ]
+   "seat": true
   },
   {
    "id": "student_a",
-   "art": "student_f2",
+   "art": "student_f",
    "cell": [
     5,
     7
@@ -72,42 +67,27 @@
     7
    ],
    "face": "up",
-   "seat": true,
-   "tint": [
-    0.9,
-    0.95,
-    1.0
-   ]
+   "seat": true
   },
   {
    "id": "student_c",
-   "art": "student_m2",
+   "art": "student_m",
    "cell": [
     12,
     7
    ],
    "face": "up",
-   "seat": true,
-   "tint": [
-    0.85,
-    0.95,
-    0.85
-   ]
+   "seat": true
   },
   {
    "id": "student_d",
-   "art": "student_f2",
+   "art": "student_f",
    "cell": [
     11,
     9
    ],
    "face": "up",
-   "seat": true,
-   "tint": [
-    1.0,
-    0.9,
-    0.9
-   ]
+   "seat": true
   }
  ],
  "props": [

@@ -31,16 +31,11 @@
     11,
     10
    ],
-   "face": "up",
-   "tint": [
-    1.0,
-    0.85,
-    0.7
-   ]
+   "face": "up"
   },
   {
    "id": "neri",
-   "art": "student_f2",
+   "art": "student_f",
    "cell": [
     19,
     10
@@ -54,30 +49,20 @@
     12,
     10
    ],
-   "face": "up",
-   "tint": [
-    1.0,
-    0.92,
-    0.85
-   ]
+   "face": "up"
   },
   {
    "id": "s2",
-   "art": "student_m2",
+   "art": "student_m",
    "cell": [
     18,
     10
    ],
-   "face": "up",
-   "tint": [
-    0.85,
-    0.95,
-    0.85
-   ]
+   "face": "up"
   },
   {
    "id": "s3",
-   "art": "student_m2",
+   "art": "student_m",
    "cell": [
     11,
     8
@@ -86,17 +71,12 @@
   },
   {
    "id": "s4",
-   "art": "student_f2",
+   "art": "student_f",
    "cell": [
     13,
     8
    ],
-   "face": "up",
-   "tint": [
-    1.0,
-    0.9,
-    0.9
-   ]
+   "face": "up"
   },
   {
    "id": "s5",
@@ -105,12 +85,7 @@
     15,
     8
    ],
-   "face": "up",
-   "tint": [
-    0.9,
-    0.95,
-    1.0
-   ]
+   "face": "up"
   },
   {
    "id": "s6",

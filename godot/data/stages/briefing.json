@@ -18,16 +18,11 @@
     3,
     4
    ],
-   "face": "right",
-   "tint": [
-    1.0,
-    0.85,
-    0.7
-   ]
+   "face": "right"
   },
   {
    "id": "neri",
-   "art": "student_f2",
+   "art": "student_f",
    "cell": [
     12,
     4
