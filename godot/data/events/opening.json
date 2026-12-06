@@ -81,7 +81,7 @@
  },
  {
   "op": "say",
-  "speaker": "2年の先輩",
+  "speaker": "エレナ",
   "text_key": "opening.senior01"
  },
  {
@@ -292,7 +292,7 @@
  },
  {
   "op": "say",
-  "speaker": "2年の先輩",
+  "speaker": "おしゃべりな新入生",
   "text_key": "opening.senior02"
  },
  {
