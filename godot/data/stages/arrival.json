@@ -29,7 +29,7 @@
   },
   {
    "id": "student_m2",
-   "art": "student_m2",
+   "art": "student_m",
    "cell": [
     51,
     15
@@ -38,7 +38,7 @@
   },
   {
    "id": "student_f2",
-   "art": "student_f2",
+   "art": "student_f",
    "cell": [
     53,
     15

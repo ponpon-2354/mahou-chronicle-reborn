@@ -88,7 +88,7 @@
  {
   "id": "npc.gareth",
   "name": "ガレス",
-  "art": "student_m2",
+  "art": "gareth_unhooded",
   "places": {
    "s1": {
     "area": "out_front",

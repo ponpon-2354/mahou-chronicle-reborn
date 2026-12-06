@@ -260,7 +260,7 @@ def _check_student(sid, area, where):
     s = _students.get(sid)
     if not s or s.get('grade') is None: return
     g = int(s['grade']); art = str(s.get('art', ''))
-    if art in ART_BAND and not (ART_BAND[art][0] <= g <= ART_BAND[art][1]) and sid != 'npc.gareth':
+    if art in ART_BAND and not (ART_BAND[art][0] <= g <= ART_BAND[art][1]):
         err(where, f'{sid} grade {g} wears {art}')
     if area and len(area) > 1 and area[0] == 'd' and area[1].isdigit() and g != int(area[1]):
         err(where, f'{sid} grade {g} placed in dorm {area}')
