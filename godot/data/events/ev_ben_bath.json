@@ -1,35 +1,200 @@
 [
-  {"op": "stage", "id": "ev_ben_bath"},
-  {"op": "gather", "hero": [7, 7], "face": "left"},
-  {"op": "say", "speaker": "", "text_key": "ev.ben_bath.n_open"},
-  {"op": "say", "speaker": "{m1}", "text_key": "ev.ben_bath.letter"},
-  {"op": "say", "speaker": "{m1}", "text_key": "ev.ben_bath.cried"},
-  {"op": "say", "speaker": "{m1}", "text_key": "ev.ben_bath.great"},
-  {"op": "say", "speaker": "{m1}", "text_key": "ev.ben_bath.afraid"},
-  {"op": "say", "speaker": "{m0}", "text_key": "ev.ben_bath.unusual"},
-  {"op": "say", "speaker": "{m0}", "text_key": "ev.ben_bath.cave"},
-  {"op": "say", "speaker": "{m0}", "text_key": "ev.ben_bath.water"},
-  {"op": "say", "speaker": "{m0}", "text_key": "ev.ben_bath.front"},
-  {"op": "say", "speaker": "{m1}", "text_key": "ev.ben_bath.together"},
-  {"op": "actor_enter", "actor": "student_m2", "from": [10, 9], "to": [10, 8]},
-  {"op": "actor_enter", "actor": "student_m2", "from": [10, 8], "to": [8, 8], "face": "left"},
-  {"op": "say", "speaker": "すりむいた生徒", "text_key": "ev.ben_bath.hurt"},
-  {"op": "say", "speaker": "{m1}", "text_key": "ev.ben_bath.sit"},
-  {"op": "say", "speaker": "", "text_key": "ev.ben_bath.n_tired"},
-  {"op": "say", "speaker": "{m1}", "text_key": "ev.ben_bath.circle"},
-  {"op": "fx", "kind": "heal", "from": "companion_m", "to": "student_m2+hero", "power": 1.2},
-  {"op": "say", "speaker": "", "text_key": "ev.ben_bath.n_circle"},
-  {"op": "say", "speaker": "すりむいた生徒", "text_key": "ev.ben_bath.thanks"},
-  {"op": "say", "speaker": "{m1}", "text_key": "ev.ben_bath.again"},
-  {"op": "fx", "kind": "aura", "from": "companion_m", "to": "student_m2+hero", "power": 1.4},
-  {"op": "say", "speaker": "", "text_key": "ev.ben_bath.n_high"},
-  {"op": "if", "condition": {"member": 1, "spell": "spell.heal"}, "then": [], "else": [{"op": "say", "speaker": "", "text_key": "ev.ben_bath.learned_heal"}]},
-  {"op": "learn", "member": 1, "spells": ["spell.heal", "spell.heal_circle", "spell.multi_boost"]},
-  {"op": "say", "speaker": "", "text_key": "ev.ben_bath.learned"},
-  {"op": "say", "speaker": "", "text_key": "ev.ben_bath.effect"},
-  {"op": "say", "speaker": "{m1}", "text_key": "ev.ben_bath.first"},
-  {"op": "say", "speaker": "", "text_key": "ev.ben_bath.n_bread"},
-  {"op": "say", "speaker": "{m1}", "text_key": "ev.ben_bath.share"},
-  {"op": "flag", "id": "ch01.ben_ev2", "value": true},
-  {"op": "autosave"}
+ {
+  "op": "stage",
+  "id": "ev_ben_bath"
+ },
+ {
+  "op": "gather",
+  "hero": [
+   7,
+   7
+  ],
+  "face": "left"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "ev.ben_bath.n_open"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "ev.ben_bath.letter"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "ev.ben_bath.cried"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "ev.ben_bath.great"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "ev.ben_bath.afraid"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "ev.ben_bath.unusual"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "ev.ben_bath.cave"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "ev.ben_bath.water"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "ev.ben_bath.front"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "ev.ben_bath.together"
+ },
+ {
+  "op": "actor_enter",
+  "actor": "student_m",
+  "from": [
+   10,
+   9
+  ],
+  "to": [
+   10,
+   8
+  ]
+ },
+ {
+  "op": "actor_enter",
+  "actor": "student_m",
+  "from": [
+   10,
+   8
+  ],
+  "to": [
+   8,
+   8
+  ],
+  "face": "left"
+ },
+ {
+  "op": "say",
+  "speaker": "すりむいた生徒",
+  "text_key": "ev.ben_bath.hurt"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "ev.ben_bath.sit"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "ev.ben_bath.n_tired"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "ev.ben_bath.circle"
+ },
+ {
+  "op": "fx",
+  "kind": "heal",
+  "from": "companion_m",
+  "to": "student_m+hero",
+  "power": 1.2
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "ev.ben_bath.n_circle"
+ },
+ {
+  "op": "say",
+  "speaker": "すりむいた生徒",
+  "text_key": "ev.ben_bath.thanks"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "ev.ben_bath.again"
+ },
+ {
+  "op": "fx",
+  "kind": "aura",
+  "from": "companion_m",
+  "to": "student_m+hero",
+  "power": 1.4
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "ev.ben_bath.n_high"
+ },
+ {
+  "op": "if",
+  "condition": {
+   "member": 1,
+   "spell": "spell.heal"
+  },
+  "then": [],
+  "else": [
+   {
+    "op": "say",
+    "speaker": "",
+    "text_key": "ev.ben_bath.learned_heal"
+   }
+  ]
+ },
+ {
+  "op": "learn",
+  "member": 1,
+  "spells": [
+   "spell.heal",
+   "spell.heal_circle",
+   "spell.multi_boost"
+  ]
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "ev.ben_bath.learned"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "ev.ben_bath.effect"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "ev.ben_bath.first"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "ev.ben_bath.n_bread"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "ev.ben_bath.share"
+ },
+ {
+  "op": "flag",
+  "id": "ch01.ben_ev2",
+  "value": true
+ },
+ {
+  "op": "autosave"
+ }
 ]

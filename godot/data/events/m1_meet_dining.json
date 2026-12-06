@@ -1,14 +1,79 @@
 [
-  {"op": "gather", "hero": [19, 15], "face": "right"},
-  {"op": "actor_enter", "actor": "companion_m", "from": [27, 15], "to": [20, 15]},
-  {"op": "actor_enter", "actor": "student_f2", "from": [27, 15], "to": [21, 15]},
-  {"op": "say", "speaker": "赤いスカーフの少年", "text_key": "m1b.01"},
-  {"op": "say", "speaker": "赤いスカーフの少年", "text_key": "m1b.02"},
-  {"op": "say", "speaker": "", "text_key": "m1b.n01"},
-  {"op": "say", "speaker": "赤いスカーフの少年", "text_key": "m1b.03"},
-  {"op": "say", "speaker": "{m0}", "text_key": "m1b.04"},
-  {"op": "say", "speaker": "赤いスカーフの少年", "text_key": "m1b.05"},
-  {"op": "say", "speaker": "", "text_key": "m1b.n02"},
-  {"op": "say", "speaker": "赤いスカーフの少年", "text_key": "m1b.06"},
-  {"op": "flag", "id": "ch01.m1_met_dining", "value": true}
+ {
+  "op": "gather",
+  "hero": [
+   19,
+   15
+  ],
+  "face": "right"
+ },
+ {
+  "op": "actor_enter",
+  "actor": "companion_m",
+  "from": [
+   27,
+   15
+  ],
+  "to": [
+   20,
+   15
+  ]
+ },
+ {
+  "op": "actor_enter",
+  "actor": "student_f",
+  "from": [
+   27,
+   15
+  ],
+  "to": [
+   21,
+   15
+  ]
+ },
+ {
+  "op": "say",
+  "speaker": "赤いスカーフの少年",
+  "text_key": "m1b.01"
+ },
+ {
+  "op": "say",
+  "speaker": "赤いスカーフの少年",
+  "text_key": "m1b.02"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "m1b.n01"
+ },
+ {
+  "op": "say",
+  "speaker": "赤いスカーフの少年",
+  "text_key": "m1b.03"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "m1b.04"
+ },
+ {
+  "op": "say",
+  "speaker": "赤いスカーフの少年",
+  "text_key": "m1b.05"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "m1b.n02"
+ },
+ {
+  "op": "say",
+  "speaker": "赤いスカーフの少年",
+  "text_key": "m1b.06"
+ },
+ {
+  "op": "flag",
+  "id": "ch01.m1_met_dining",
+  "value": true
+ }
 ]
