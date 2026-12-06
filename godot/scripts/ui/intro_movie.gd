@@ -49,5 +49,39 @@ return 'ok';""")
 		if st == "ended" or st == "error": return
 		if secs > FAILSAFE or (st == "starting" and secs > START_TIMEOUT): return
 
+# Slice 4.05: play any sidecar mp4 fullscreen with its own sound (the Elena duel). Called right after the tap that
+# advanced the last line, so the browser still counts it as part of that tap and allows sound. Returns true when the
+# picture played to the end (or was cut by the failsafe after playing); false when it never started, so the caller
+# can fall back to the in-battle effect.
+func play_sidecar(src: String, failsafe: float) -> bool:
+	if not available(): return false
+	var r := _js("""
+var w=window; if(w.__mv){try{w.__mv.v.remove();}catch(e){}}
+var v=document.createElement('video'); v.src=new URL('%s',document.baseURI).href; v.preload='auto';
+v.setAttribute('playsinline',''); v.playsInline=true;
+v.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;object-fit:contain;background:#000;z-index:2147483000;pointer-events:none;opacity:0;transition:opacity .3s';
+document.body.appendChild(v);
+var s={v:v,state:'starting'}; w.__mv=s;
+v.onplaying=function(){if(s.state==='starting')s.state='playing';};
+v.onended=function(){s.state='ended';}; v.onerror=function(){if(s.state!=='playing')s.state='error';};
+requestAnimationFrame(function(){v.style.opacity='1';});
+var p=v.play();
+if(p&&p.catch)p.catch(function(){v.muted=true;var q=v.play();if(q&&q.catch)q.catch(function(){s.state='error';});});
+return 'ok';""" % src)
+	if r == "error": return false
+	var t0 := Time.get_ticks_msec()
+	var played := false
+	while true:
+		await get_tree().create_timer(0.25).timeout
+		var st := _js("return window.__mv?window.__mv.state:'error';")
+		var secs := (Time.get_ticks_msec() - t0) / 1000.0
+		if st == "playing": played = true
+		if st == "ended": break
+		if st == "error": played = false; break
+		if secs > failsafe: break
+		if st == "starting" and secs > START_TIMEOUT: played = false; break
+	_js("var s=window.__mv; if(s){try{s.v.pause();s.v.remove();}catch(e){} window.__mv=null;} return 'ok';")
+	return played
+
 func cleanup() -> void:
 	_js("var s=window.__arr; if(s){try{s.a.pause();s.v.pause();s.v.remove();s.a.remove();}catch(e){} window.__arr=null;} return 'ok';")

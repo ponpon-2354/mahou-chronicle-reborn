@@ -7,6 +7,7 @@ extends Node
 # which never beats the wolf. He is scripted and stays until the end.
 const Battle = preload("res://scripts/core/battle_core.gd")
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
+const IntroMovie = preload("res://scripts/ui/intro_movie.gd")
 const ELENA_WALK = preload("res://assets/sprites/sfc/npc_elena_walk_sfc.png")
 const GARETH_WALK = preload("res://assets/sprites/sfc/npc_student_m2_walk_sfc.png")
 const GARETH_UNHOODED = preload("res://assets/sprites/sfc/npc_gareth_unhooded_battle_back.png")
@@ -159,6 +160,24 @@ func _arrival() -> void:
 	var held := int(wolf.hp)
 	var events: Array = _cast_hellfire()
 	main.battle_held_hp[str(wolf.id)] = held # it stands until the fire lands
+	# Slice 4.05: on the web, the duel movie IS Elena's Hellfire. Everything up to her lines stays as it was; the
+	# picture cuts in right after them. If the movie cannot play, the in-battle effect below runs instead.
+	if IntroMovie.available():
+		var track := AudioManager.current_track
+		AudioManager.stop_bgm()
+		var movie: Node = IntroMovie.new()
+		add_child(movie)
+		var shown: bool = await movie.play_sidecar("elena_duel.mp4", 14.0)
+		movie.queue_free()
+		if not shown and track != "": AudioManager.play_track(track)
+		if shown:
+			if _gone(stage, token): return
+			main._battle_message("%sは 灰に なった！" % wolf.name)
+			await _wait(1.4)
+			if _gone(stage, token): return
+			active = false
+			main._leave_battle(main._back_to_story if main.runner.waiting else main._restore_battle_field)
+			return
 	main._battle_message("エレナの ヘルファイア！")
 	var hand := elena_node.position + Vector2(elena_node.size.x / 2.0, 20.0)
 	SpellFx.play(stage, "hellfire", hand, wolf_node.position + wolf_node.size / 2.0, 1.0, HELLFIRE_SECONDS)
