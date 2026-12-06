@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice410-chloe-audit-20261207"
+const BUILD_ID = "slice411-save-slots-20261207"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -712,8 +712,11 @@ func show_cave() -> void:
 	_clear(); _setup_field_map("cave"); GameState.data.location="cave"
 func show_load() -> void:
 	_clear(); _label("つづきから",23)
-	for slot in ["save_manual_1","save_manual_2","save_manual_3","save_auto"]:
-		var b=_button(SaveManager.slot_text(slot,"スロット%s" % slot.right(1) if slot!="save_auto" else "オートセーブ"),func(): resume_slot(slot))
+	var load_slots: Array = []
+	for i in 10: load_slots.append("save_manual_%d" % (i + 1))
+	load_slots.append("save_auto")
+	for slot in load_slots:
+		var b=_button(SaveManager.slot_text(slot,"オートセーブ" if slot=="save_auto" else "スロット%d" % int(slot.trim_prefix("save_manual_"))),func(): resume_slot(slot))
 		b.custom_minimum_size.y=50
 	_button("タイトルへ",show_title)
 # Loads a slot and returns to the saved place: the area and cell it was saved at (an old save has none: the

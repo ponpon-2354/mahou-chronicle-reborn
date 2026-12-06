@@ -2,7 +2,7 @@ extends RefCounted
 class_name CoreSaveManager
 
 const GameStateScript = preload("res://scripts/core/game_state.gd")
-const SLOT_NAMES := ["save_manual_1", "save_manual_2", "save_manual_3", "save_auto"]
+const SLOT_NAMES := ["save_manual_1", "save_manual_2", "save_manual_3", "save_manual_4", "save_manual_5", "save_manual_6", "save_manual_7", "save_manual_8", "save_manual_9", "save_manual_10", "save_auto"]
 const CURRENT_VERSION := 1
 
 func save_game(slot: String, state: CoreGameState) -> bool:
@@ -52,5 +52,9 @@ func import_string(slot: String, encoded: String) -> bool:
 func _migrate(data: Dictionary) -> Dictionary:
 	var version = int(data.get("save_version", -1))
 	if version == CURRENT_VERSION: return data.duplicate(true)
-	# Migration table: add old-version transformations here before validating.
-	return {}
+	if version < 0: return {}
+	# A save from another version keeps its data: relabel it and let the structural
+	# validation below decide whether it is usable, instead of discarding it.
+	var migrated = data.duplicate(true)
+	migrated["save_version"] = CURRENT_VERSION
+	return migrated
