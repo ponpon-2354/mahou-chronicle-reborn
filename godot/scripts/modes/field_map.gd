@@ -151,7 +151,7 @@ var focus_id := "" # everyone looks at this one (the guide of the tour)
 var fixed_facing := false # the scene sets every facing itself
 var last_speaker: Sprite2D
 var talk_partner: Sprite2D # the person the player is talking to outside events
-const SPEAKERS := {"金髪の少年": "companion_m", "茶色の髪の少女": "companion_f", "ミラ先生": "teacher_mira", "エレナ": "elena", "アルベルト": "headmaster",
+const SPEAKERS := {"赤いスカーフの少年": "companion_m", "月の飾りの少女": "companion_f", "ミラ先生": "teacher_mira", "エレナ": "elena", "アルベルト": "headmaster",
 	"丸顔の新入生": "student_m", "丸顔の生徒": "student_m", "店主": "shopkeeper", "すりむいた生徒": "student_m2", "おしゃべりな新入生": "student_f", "負けん気の強い生徒": "roy", "小声の生徒": "neri"}
 
 

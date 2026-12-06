@@ -3,7 +3,7 @@
   {"op": "actor_enter", "actor": "companion_f", "from": [6, 5], "to": [6, 3], "face": "down"},
   {"op": "say", "speaker": "", "text_key": "m2lib.n01"},
   {"op": "say", "speaker": "", "text_key": "m2lib.n02"},
-  {"op": "say", "speaker": "茶色の髪の少女", "text_key": "m2lib.01"},
+  {"op": "say", "speaker": "月の飾りの少女", "text_key": "m2lib.01"},
   {"op": "say", "speaker": "", "text_key": "m2lib.n03"},
   {"op": "flag", "id": "ch01.m2_seen_library", "value": true}
 ]

@@ -13,7 +13,7 @@
   {"op": "say", "speaker": "", "text_key": "opening.n03"},
   {"op": "wait", "seconds": 0.8},
   {"op": "actor_enter", "actor": "companion_m", "from": [26, 15], "to": [21, 11], "face": "up"},
-  {"op": "say", "speaker": "金髪の少年", "text_key": "opening.late01"},
+  {"op": "say", "speaker": "赤いスカーフの少年", "text_key": "opening.late01"},
   {"op": "say", "speaker": "エレナ", "text_key": "opening.late02"},
   {"op": "say", "speaker": "", "text_key": "opening.late03"},
   {"op": "wait", "seconds": 1.2},
