@@ -1,395 +1,404 @@
 [
-  {
-    "id": "npc.toma",
-    "name": "トマ",
-    "art": "student_m",
-    "places": {
-      "s1": {
-        "area": "an1_dining",
-        "cell": [
-          13,
-          10
-        ]
-      },
-      "s2": {
-        "area": "an2_shop",
-        "cell": [
-          13,
-          7
-        ]
-      },
-      "s3": {
-        "area": "an1_dining",
-        "cell": [
-          13,
-          10
-        ]
-      },
-      "s4": {
-        "area": "forest",
-        "cell": [
-          26,
-          33
-        ]
-      },
-      "s5": {
-        "area": "an1_dining",
-        "cell": [
-          13,
-          10
-        ]
-      }
-    }
-  },
-  {
-    "id": "npc.rikka",
-    "name": "リッカ",
-    "art": "student_f",
-    "places": {
-      "s1": {
-        "area": "m1_lobby",
-        "cell": [
-          13,
-          9
-        ]
-      },
-      "s2": {
-        "area": "an1_dining",
-        "cell": [
-          13,
-          10
-        ]
-      },
-      "s3": {
-        "area": "d1_f2",
-        "cell": [
-          18,
-          10
-        ]
-      },
-      "s4": {
-        "area": "an1_dining",
-        "cell": [
-          13,
-          10
-        ]
-      },
-      "s5": {
-        "area": "m1_lobby",
-        "cell": [
-          13,
-          9
-        ]
-      }
-    }
-  },
-  {
-    "id": "npc.gareth",
-    "name": "ガレス",
-    "art": "student_m2",
-    "places": {
-      "s1": {
-        "area": "out_front",
-        "cell": [
-          13,
-          10
-        ]
-      },
-      "s2": {
-        "area": "out_front",
-        "cell": [
-          24,
-          9
-        ]
-      },
-      "s3": {
-        "area": "m1_lobby",
-        "cell": [
-          13,
-          9
-        ]
-      },
-      "s4": {
-        "area": "out_front",
-        "cell": [
-          13,
-          10
-        ]
-      },
-      "s5": {
-        "area": "forest",
-        "cell": [
-          26,
-          33
-        ]
-      }
-    }
-  },
-  {
-    "id": "npc.neri",
-    "name": "ネリ",
-    "art": "student_f2",
-    "places": {
-      "s1": {
-        "area": "d1_f2",
-        "cell": [
-          18,
-          10
-        ]
-      },
-      "s2": {
-        "area": "cls_01",
-        "cell": [
-          13,
-          7
-        ]
-      },
-      "s3": {
-        "area": "m2_hall",
-        "cell": [
-          9,
-          4
-        ]
-      },
-      "s4": {
-        "area": "m1_lobby",
-        "cell": [
-          13,
-          9
-        ]
-      },
-      "s5": {
-        "area": "out_front",
-        "cell": [
-          13,
-          10
-        ]
-      }
-    }
-  },
-  {
-    "id": "npc.roy",
-    "name": "ロイ",
-    "art": "student_m",
-    "places": {
-      "s1": {
-        "area": "cls_01",
-        "cell": [
-          13,
-          7
-        ]
-      },
-      "s2": {
-        "area": "m1_lobby",
-        "cell": [
-          13,
-          9
-        ]
-      },
-      "s3": {
-        "area": "out_front",
-        "cell": [
-          13,
-          10
-        ]
-      },
-      "s4": {
-        "area": "an2_shop",
-        "cell": [
-          13,
-          7
-        ]
-      },
-      "s5": {
-        "area": "d1_f2",
-        "cell": [
-          18,
-          10
-        ]
-      }
-    },
-    "tint": [
-      1.0,
-      0.85,
-      0.7
+ {
+  "id": "npc.toma",
+  "name": "トマ",
+  "art": "student_m",
+  "places": {
+   "s1": {
+    "area": "an1_dining",
+    "cell": [
+     13,
+     10
     ]
-  },
-  {
-    "id": "npc.sera",
-    "name": "セラ",
-    "art": "student_f2",
-    "places": {
-      "s1": {
-        "area": "m2_hall",
-        "cell": [
-          9,
-          4
-        ]
-      },
-      "s2": {
-        "area": "m2_hall",
-        "cell": [
-          9,
-          4
-        ]
-      },
-      "s3": {
-        "area": "cls_01",
-        "cell": [
-          13,
-          7
-        ]
-      },
-      "s4": {
-        "area": "m2_hall",
-        "cell": [
-          9,
-          4
-        ]
-      },
-      "s5": {
-        "area": "m2_hall",
-        "cell": [
-          9,
-          4
-        ]
-      }
-    },
-    "tint": [
-      0.8,
-      0.85,
-      1.0
+   },
+   "s2": {
+    "area": "an2_shop",
+    "cell": [
+     13,
+     7
     ]
-  },
-  {
-    "id": "npc.mob_a",
-    "name": "生徒",
-    "art": "student_m2",
-    "places": {
-      "s1": {
-        "area": "an2_shop",
-        "cell": [
-          13,
-          7
-        ]
-      },
-      "s2": {
-        "area": "out_front",
-        "cell": [
-          13,
-          10
-        ]
-      },
-      "s3": {
-        "area": "an2_shop",
-        "cell": [
-          13,
-          7
-        ]
-      },
-      "s4": {
-        "area": "cls_01",
-        "cell": [
-          13,
-          7
-        ]
-      },
-      "s5": {
-        "area": "cls_01",
-        "cell": [
-          13,
-          7
-        ]
-      }
-    },
-    "tint": [
-      0.85,
-      0.95,
-      0.85
+   },
+   "s3": {
+    "area": "an1_dining",
+    "cell": [
+     13,
+     10
     ]
+   },
+   "s4": {
+    "area": "forest",
+    "cell": [
+     26,
+     33
+    ]
+   },
+   "s5": {
+    "area": "an1_dining",
+    "cell": [
+     13,
+     10
+    ]
+   }
   },
-  {
-    "id": "npc.mob_b",
-    "name": "生徒",
-    "art": "student_f",
-    "places": {
-      "s1": {
-        "area": "out_front",
-        "cell": [
-          16,
-          9
-        ]
-      },
-      "s2": {
-        "area": "d1_f2",
-        "cell": [
-          18,
-          10
-        ]
-      },
-      "s3": {
-        "area": "out_front",
-        "cell": [
-          16,
-          9
-        ]
-      },
-      "s4": {
-        "area": "d1_f2",
-        "cell": [
-          18,
-          10
-        ]
-      },
-      "s5": {
-        "area": "an2_shop",
-        "cell": [
-          13,
-          7
-        ]
-      }
-    }
+  "grade": 1
+ },
+ {
+  "id": "npc.rikka",
+  "name": "リッカ",
+  "art": "student_f",
+  "places": {
+   "s1": {
+    "area": "m1_lobby",
+    "cell": [
+     13,
+     9
+    ]
+   },
+   "s2": {
+    "area": "an1_dining",
+    "cell": [
+     13,
+     10
+    ]
+   },
+   "s3": {
+    "area": "d1_f2",
+    "cell": [
+     18,
+     10
+    ]
+   },
+   "s4": {
+    "area": "an1_dining",
+    "cell": [
+     13,
+     10
+    ]
+   },
+   "s5": {
+    "area": "m1_lobby",
+    "cell": [
+     13,
+     9
+    ]
+   }
   },
-  {
-    "id": "npc.luke",
-    "name": "ルーク",
-    "art": "student_luke",
-    "places": {
-      "s1": {
-        "area": "cls_01",
-        "cell": [
-          11,
-          7
-        ]
-      },
-      "s2": {
-        "area": "m1_lobby",
-        "cell": [
-          11,
-          9
-        ]
-      },
-      "s3": {
-        "area": "out_front",
-        "cell": [
-          11,
-          10
-        ]
-      },
-      "s4": {
-        "area": "an2_shop",
-        "cell": [
-          11,
-          7
-        ]
-      },
-      "s5": {
-        "area": "d1_f2",
-        "cell": [
-          16,
-          10
-        ]
-      }
-    }
-  }
+  "grade": 1
+ },
+ {
+  "id": "npc.gareth",
+  "name": "ガレス",
+  "art": "student_m2",
+  "places": {
+   "s1": {
+    "area": "out_front",
+    "cell": [
+     13,
+     10
+    ]
+   },
+   "s2": {
+    "area": "out_front",
+    "cell": [
+     24,
+     9
+    ]
+   },
+   "s3": {
+    "area": "m1_lobby",
+    "cell": [
+     13,
+     9
+    ]
+   },
+   "s4": {
+    "area": "out_front",
+    "cell": [
+     13,
+     10
+    ]
+   },
+   "s5": {
+    "area": "forest",
+    "cell": [
+     26,
+     33
+    ]
+   }
+  },
+  "grade": 2
+ },
+ {
+  "id": "npc.neri",
+  "name": "ネリ",
+  "art": "student_f2",
+  "places": {
+   "s1": {
+    "area": "d1_f2",
+    "cell": [
+     18,
+     10
+    ]
+   },
+   "s2": {
+    "area": "cls_01",
+    "cell": [
+     13,
+     7
+    ]
+   },
+   "s3": {
+    "area": "m2_hall",
+    "cell": [
+     9,
+     4
+    ]
+   },
+   "s4": {
+    "area": "m1_lobby",
+    "cell": [
+     13,
+     9
+    ]
+   },
+   "s5": {
+    "area": "out_front",
+    "cell": [
+     13,
+     10
+    ]
+   }
+  },
+  "grade": 1
+ },
+ {
+  "id": "npc.roy",
+  "name": "ロイ",
+  "art": "student_m",
+  "places": {
+   "s1": {
+    "area": "cls_01",
+    "cell": [
+     13,
+     7
+    ]
+   },
+   "s2": {
+    "area": "m1_lobby",
+    "cell": [
+     13,
+     9
+    ]
+   },
+   "s3": {
+    "area": "out_front",
+    "cell": [
+     13,
+     10
+    ]
+   },
+   "s4": {
+    "area": "an2_shop",
+    "cell": [
+     13,
+     7
+    ]
+   },
+   "s5": {
+    "area": "d1_f2",
+    "cell": [
+     18,
+     10
+    ]
+   }
+  },
+  "tint": [
+   1.0,
+   0.85,
+   0.7
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.sera",
+  "name": "セラ",
+  "art": "student_f2",
+  "places": {
+   "s1": {
+    "area": "m2_hall",
+    "cell": [
+     9,
+     4
+    ]
+   },
+   "s2": {
+    "area": "m2_hall",
+    "cell": [
+     9,
+     4
+    ]
+   },
+   "s3": {
+    "area": "cls_01",
+    "cell": [
+     13,
+     7
+    ]
+   },
+   "s4": {
+    "area": "m2_hall",
+    "cell": [
+     9,
+     4
+    ]
+   },
+   "s5": {
+    "area": "m2_hall",
+    "cell": [
+     9,
+     4
+    ]
+   }
+  },
+  "tint": [
+   0.8,
+   0.85,
+   1.0
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.mob_a",
+  "name": "生徒",
+  "art": "student_m2",
+  "places": {
+   "s1": {
+    "area": "an2_shop",
+    "cell": [
+     13,
+     7
+    ]
+   },
+   "s2": {
+    "area": "out_front",
+    "cell": [
+     13,
+     10
+    ]
+   },
+   "s3": {
+    "area": "an2_shop",
+    "cell": [
+     13,
+     7
+    ]
+   },
+   "s4": {
+    "area": "cls_01",
+    "cell": [
+     13,
+     7
+    ]
+   },
+   "s5": {
+    "area": "cls_01",
+    "cell": [
+     13,
+     7
+    ]
+   }
+  },
+  "tint": [
+   0.85,
+   0.95,
+   0.85
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.mob_b",
+  "name": "生徒",
+  "art": "student_f",
+  "places": {
+   "s1": {
+    "area": "out_front",
+    "cell": [
+     16,
+     9
+    ]
+   },
+   "s2": {
+    "area": "d1_f2",
+    "cell": [
+     18,
+     10
+    ]
+   },
+   "s3": {
+    "area": "out_front",
+    "cell": [
+     16,
+     9
+    ]
+   },
+   "s4": {
+    "area": "d1_f2",
+    "cell": [
+     18,
+     10
+    ]
+   },
+   "s5": {
+    "area": "an2_shop",
+    "cell": [
+     13,
+     7
+    ]
+   }
+  },
+  "grade": 1
+ },
+ {
+  "id": "npc.luke",
+  "name": "ルーク",
+  "art": "student_luke",
+  "places": {
+   "s1": {
+    "area": "cls_01",
+    "cell": [
+     11,
+     7
+    ]
+   },
+   "s2": {
+    "area": "m1_lobby",
+    "cell": [
+     11,
+     9
+    ]
+   },
+   "s3": {
+    "area": "out_front",
+    "cell": [
+     11,
+     10
+    ]
+   },
+   "s4": {
+    "area": "an2_shop",
+    "cell": [
+     11,
+     7
+    ]
+   },
+   "s5": {
+    "area": "d1_f2",
+    "cell": [
+     16,
+     10
+    ]
+   }
+  },
+  "grade": 1
+ }
 ]

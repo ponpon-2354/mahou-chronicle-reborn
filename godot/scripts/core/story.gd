@@ -31,6 +31,11 @@ static func talk_stage(flags: Dictionary) -> String:
 static func is_teacher(id: String) -> bool:
 	return DataDB.files.get("npc/teachers.json", []).any(func(t): return str(t.id) == id)
 
+static func student_grade(id: String) -> int:
+	for s in DataDB.files.get("npc/students.json", []) + DataDB.files.get("npc/campus.json", []):
+		if str(s.id) == id: return int(s.get("grade", 1))
+	return 1
+
 static func student_name(short_id: String) -> String:
 	for s in DataDB.files.get("npc/students.json", []):
 		if str(s.id) == "npc." + short_id: return str(s.name)

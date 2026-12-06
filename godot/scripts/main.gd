@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice393-dialogue-looks-20261206"
+const BUILD_ID = "slice394-roster-20261206"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -529,7 +529,8 @@ func _npc_line_key(id: String) -> String:
 	var flags: Dictionary = GameState.data.flags
 	var phase := Story.term2_phase(flags)
 	if phase == "": return ambient.personal_key(id, Story.stage(flags))
-	return _term2_key(id.trim_prefix("npc."), phase, "teacher" if Story.is_teacher(id) else "student")
+	var kind := "teacher" if Story.is_teacher(id) else ("upper" if Story.student_grade(id) >= 2 else "student")
+	return _term2_key(id.trim_prefix("npc."), phase, kind)
 
 # Slice 3.65: the NPC's individual lines of the phase (npc2.<id>.<phase>.<n>); without any, the generic pool
 # of slice 3.60 (term2pool, lines from ~/workspace/mahou-story-design/npc-dialogue-drafts-term2.md).

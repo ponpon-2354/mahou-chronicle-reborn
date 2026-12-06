@@ -1,65 +1,1932 @@
 [
-  {"id": "npc.anna", "name": "アンナ", "art": "student_f", "area": "m1_lobby", "cell": [7, 16], "tint": [0.95, 0.9, 1.0]},
-  {"id": "npc.dean", "name": "ディーン", "art": "student_m2", "area": "m1_lobby", "cell": [23, 16], "tint": [0.85, 0.9, 1.0]},
-  {"id": "npc.marco", "name": "マルコ", "art": "student_m", "area": "m1_west", "cell": [18, 5], "tint": [1.0, 0.95, 0.85]},
-  {"id": "npc.fina", "name": "フィーナ", "art": "student_f2", "area": "m1_east", "cell": [40, 5], "tint": [1.0, 0.9, 0.9]},
-  {"id": "npc.yohan", "name": "ヨハン", "art": "student_m2", "area": "m1_north", "cell": [7, 4], "tint": [0.9, 1.0, 0.9]},
-  {"id": "npc.clara", "name": "クララ", "art": "student_f", "area": "m2_hall", "cell": [7, 6], "tint": [0.95, 0.95, 1.0]},
-  {"id": "npc.will", "name": "ウィル", "art": "student_m", "area": "m2_west", "cell": [23, 4], "tint": [0.85, 0.95, 1.0]},
-  {"id": "npc.mina", "name": "ミナ", "art": "student_f2", "area": "m2_east", "cell": [30, 4], "tint": [1.0, 0.92, 0.82]},
-  {"id": "npc.kurt", "name": "クルト", "art": "student_m", "area": "cls_01", "cell": [3, 7], "face": "down", "tint": [1.0, 0.8, 0.75]},
-  {"id": "npc.lena", "name": "レーナ", "art": "student_f", "area": "cls_02", "cell": [12, 3], "face": "down", "tint": [0.9, 1.0, 0.95]},
-  {"id": "npc.noel", "name": "ノエル", "art": "student_m2", "area": "cls_03", "cell": [2, 3], "face": "left", "tint": [0.95, 0.85, 1.0]},
-  {"id": "npc.hilda", "name": "ヒルダ", "art": "student_f2", "area": "cls_04", "cell": [10, 9], "face": "down", "tint": [0.85, 0.9, 1.0]},
-  {"id": "npc.otto", "name": "オットー", "art": "student_m", "area": "cls_05", "cell": [13, 5], "face": "left", "tint": [0.9, 0.85, 0.75]},
-  {"id": "npc.priya", "name": "プリヤ", "art": "student_f", "area": "cls_06", "cell": [5, 5], "face": "down", "tint": [0.85, 1.0, 0.85]},
-  {"id": "npc.stella", "name": "ステラ", "art": "student_f2", "area": "cls_07", "cell": [2, 11], "face": "left", "tint": [0.8, 0.85, 1.0]},
-  {"id": "npc.leon", "name": "レオン", "art": "student_m2", "area": "cls_08", "cell": [11, 7], "face": "down", "tint": [1.0, 0.85, 1.0]},
-  {"id": "npc.teo", "name": "テオ", "art": "student_m", "area": "cls_09", "cell": [13, 10], "face": "down", "tint": [0.9, 0.95, 1.0]},
-  {"id": "npc.maya", "name": "マヤ", "art": "student_f", "area": "cls_10", "cell": [4, 3], "face": "down", "tint": [1.0, 0.95, 0.85]},
-  {"id": "npc.lutz", "name": "ルッツ", "art": "student_m2", "area": "lib_main", "cell": [17, 12], "tint": [0.95, 0.9, 0.8]},
-  {"id": "npc.emma", "name": "エマ", "art": "student_f", "area": "lib_main", "cell": [22, 9], "tint": [0.9, 0.95, 1.0]},
-  {"id": "npc.oscar", "name": "オスカー", "art": "student_m", "area": "lib_main", "cell": [30, 16], "tint": [0.8, 0.9, 0.85]},
-  {"id": "npc.vera", "name": "ヴェラ", "art": "student_f2", "area": "lib_upper", "cell": [10, 7], "tint": [0.9, 0.85, 0.95]},
-  {"id": "npc.kevin", "name": "ケビン", "art": "student_m", "area": "an1_dining", "cell": [23, 10], "tint": [1.0, 0.9, 0.8]},
-  {"id": "npc.lily", "name": "リリィ", "art": "student_f", "area": "an1_dining", "cell": [28, 16], "tint": [1.0, 0.9, 0.95]},
-  {"id": "npc.derek", "name": "デリク", "art": "student_m2", "area": "an1_dining", "cell": [9, 20], "tint": [0.85, 0.85, 1.0]},
-  {"id": "npc.patty", "name": "パティ", "art": "student_f2", "area": "an2_shop", "cell": [7, 12], "tint": [0.95, 1.0, 0.85]},
-  {"id": "npc.mitch", "name": "ミッチ", "art": "student_m", "area": "an2_shop", "cell": [26, 11], "tint": [0.9, 0.9, 0.75]},
-  {"id": "npc.bruno", "name": "ブルーノ", "art": "student_m2", "area": "out_yard", "cell": [13, 13], "tint": [1.0, 0.8, 0.7]},
-  {"id": "npc.siena", "name": "シエナ", "art": "student_f", "area": "out_yard", "cell": [47, 17], "tint": [0.8, 0.95, 1.0]},
-  {"id": "npc.kai", "name": "カイ", "art": "student_m", "area": "out_yard", "cell": [49, 32], "tint": [0.85, 1.0, 0.85]},
-  {"id": "npc.mona", "name": "モナ", "art": "student_f2", "area": "out_yard", "cell": [11, 33], "tint": [1.0, 0.85, 0.9]},
-  {"id": "npc.jonas", "name": "ジョナス", "art": "student_m", "area": "out_front", "cell": [8, 27], "tint": [0.9, 0.9, 1.0]},
-  {"id": "npc.nina", "name": "ニーナ", "art": "student_f", "area": "out_front", "cell": [32, 27], "tint": [1.0, 0.95, 0.9]},
-  {"id": "npc.lotte", "name": "ロッテ", "art": "student_f2", "area": "out_east", "cell": [28, 22], "tint": [0.9, 1.0, 0.9]},
-  {"id": "npc.gustav", "name": "グスタフ", "art": "student_m", "area": "out_west", "cell": [12, 23], "tint": [1.0, 0.9, 0.75]},
-  {"id": "npc.lise", "name": "リーゼ", "art": "student_f", "area": "greenhouse", "cell": [6, 9], "tint": [0.85, 1.0, 0.8]},
-  {"id": "npc.dominic", "name": "ドミニク", "art": "student_m2", "area": "train", "cell": [8, 11], "tint": [0.95, 0.85, 0.75]},
-  {"id": "npc.aira", "name": "アイラ", "art": "student_f", "area": "train", "cell": [22, 11], "tint": [0.9, 0.85, 1.0]},
-  {"id": "npc.yuri", "name": "ユーリ", "art": "student_m", "area": "beast", "cell": [6, 8], "tint": [0.9, 0.9, 0.8]},
-  {"id": "npc.ralph", "name": "ラルフ", "art": "student_m2", "area": "workshop", "cell": [12, 9], "tint": [0.85, 0.8, 0.75]},
-  {"id": "npc.cecil", "name": "セシル", "art": "student_f2", "area": "chapel", "cell": [4, 13], "tint": [0.95, 0.95, 1.0]},
-  {"id": "npc.ethan", "name": "イーサン", "art": "student_m", "area": "tower", "cell": [7, 5], "tint": [0.8, 0.85, 1.0]},
-  {"id": "npc.helen", "name": "ヘレン", "art": "student_f", "area": "out_dorm", "cell": [27, 15], "tint": [1.0, 0.9, 0.85]},
-  {"id": "npc.max", "name": "マックス", "art": "student_m2", "area": "out_dorm", "cell": [40, 45], "tint": [0.85, 0.95, 0.9]},
-  {"id": "npc.sophie", "name": "ソフィ", "art": "student_f", "area": "d1_f1", "cell": [8, 9], "tint": [0.95, 0.9, 1.0]},
-  {"id": "npc.billy", "name": "ビリー", "art": "student_m", "area": "d1_f1", "cell": [22, 9], "tint": [1.0, 0.9, 0.75]},
-  {"id": "npc.allen", "name": "アレン", "art": "student_m2", "area": "d1_2m", "cell": [20, 5], "tint": [0.9, 1.0, 1.0]},
-  {"id": "npc.miria", "name": "ミリア", "art": "student_f2", "area": "d1_2w", "cell": [23, 5], "tint": [1.0, 0.92, 0.95]},
-  {"id": "npc.colette", "name": "コレット", "art": "student_f", "area": "d1_2study", "cell": [5, 6], "tint": [0.85, 0.9, 0.95]},
-  {"id": "npc.rex", "name": "レックス", "art": "student_m", "area": "d2_f1", "cell": [8, 9], "tint": [0.75, 0.9, 1.0]},
-  {"id": "npc.flora", "name": "フローラ", "art": "student_f", "area": "d3_f1", "cell": [8, 9], "tint": [1.0, 0.9, 0.7]},
-  {"id": "npc.zack", "name": "ザック", "art": "student_m2", "area": "d4_f1", "cell": [8, 9], "tint": [1.0, 0.8, 0.7]},
-  {"id": "npc.olivia", "name": "オリビア", "art": "student_f2", "area": "d5_f1", "cell": [8, 9], "tint": [0.85, 0.8, 1.0]},
-  {"id": "npc.gray", "name": "グレイ", "art": "student_m", "area": "d6_f1", "cell": [8, 9], "tint": [0.85, 0.85, 0.85]},
-  {"id": "npc.danny", "name": "ダニー", "art": "student_m2", "area": "bath_lobby", "cell": [7, 5], "tint": [1.0, 0.85, 0.85]},
-  {"id": "npc.adele", "name": "アデル", "art": "student_f", "area": "council", "cell": [2, 3], "tint": [0.95, 0.9, 0.8]},
-  {"id": "npc.pete", "name": "ピート", "art": "student_m", "area": "infirmary", "cell": [5, 6], "tint": [0.9, 1.0, 1.0]},
-  {"id": "npc.madou1", "name": "魔導機械一号", "art": "madou_kikai", "area": "an_kitchen", "cell": [3, 2], "face": "up"},
-  {"id": "npc.madou2", "name": "魔導機械二号", "art": "madou_kikai", "area": "an_kitchen", "cell": [12, 6], "face": "up"},
-  {"id": "npc.madou3", "name": "魔導機械三号", "art": "madou_kikai", "area": "guard", "cell": [5, 3], "face": "down"},
-  {"id": "npc.madou4", "name": "魔導機械四号", "art": "madou_kikai", "area": "hm_room", "cell": [3, 3], "face": "up"},
-  {"id": "npc.madou5", "name": "魔導機械五号", "art": "madou_kikai", "area": "dm_room", "cell": [2, 3], "face": "left"},
-  {"id": "npc.madou6", "name": "魔導機械六号", "art": "madou_kikai", "area": "port_guard", "cell": [5, 3], "face": "down"}
+ {
+  "id": "npc.anna",
+  "name": "アンナ",
+  "art": "student_f",
+  "area": "m1_lobby",
+  "cell": [
+   7,
+   16
+  ],
+  "tint": [
+   0.95,
+   0.9,
+   1.0
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.dean",
+  "name": "ディーン",
+  "art": "student_m2",
+  "area": "m1_lobby",
+  "cell": [
+   23,
+   16
+  ],
+  "tint": [
+   0.85,
+   0.9,
+   1.0
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.marco",
+  "name": "マルコ",
+  "art": "student_m",
+  "area": "m1_west",
+  "cell": [
+   18,
+   5
+  ],
+  "tint": [
+   1.0,
+   0.95,
+   0.85
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.fina",
+  "name": "フィーナ",
+  "art": "student_f2",
+  "area": "m1_east",
+  "cell": [
+   40,
+   5
+  ],
+  "tint": [
+   1.0,
+   0.9,
+   0.9
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.yohan",
+  "name": "ヨハン",
+  "art": "student_m2",
+  "area": "m1_north",
+  "cell": [
+   7,
+   4
+  ],
+  "tint": [
+   0.9,
+   1.0,
+   0.9
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.clara",
+  "name": "クララ",
+  "art": "student_f",
+  "area": "m2_hall",
+  "cell": [
+   7,
+   6
+  ],
+  "tint": [
+   0.95,
+   0.95,
+   1.0
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.will",
+  "name": "ウィル",
+  "art": "student_m",
+  "area": "m2_west",
+  "cell": [
+   23,
+   4
+  ],
+  "tint": [
+   0.85,
+   0.95,
+   1.0
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.mina",
+  "name": "ミナ",
+  "art": "student_f2",
+  "area": "m2_east",
+  "cell": [
+   30,
+   4
+  ],
+  "tint": [
+   1.0,
+   0.92,
+   0.82
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.kurt",
+  "name": "クルト",
+  "art": "student_m",
+  "area": "cls_01",
+  "cell": [
+   3,
+   7
+  ],
+  "face": "down",
+  "tint": [
+   1.0,
+   0.8,
+   0.75
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.lena",
+  "name": "レーナ",
+  "art": "student_f",
+  "area": "cls_02",
+  "cell": [
+   12,
+   3
+  ],
+  "face": "down",
+  "tint": [
+   0.9,
+   1.0,
+   0.95
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.noel",
+  "name": "ノエル",
+  "art": "student_m2",
+  "area": "cls_03",
+  "cell": [
+   2,
+   3
+  ],
+  "face": "left",
+  "tint": [
+   0.95,
+   0.85,
+   1.0
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.hilda",
+  "name": "ヒルダ",
+  "art": "student_f2",
+  "area": "cls_04",
+  "cell": [
+   10,
+   9
+  ],
+  "face": "down",
+  "tint": [
+   0.85,
+   0.9,
+   1.0
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.otto",
+  "name": "オットー",
+  "art": "student_m",
+  "area": "cls_05",
+  "cell": [
+   13,
+   5
+  ],
+  "face": "left",
+  "tint": [
+   0.9,
+   0.85,
+   0.75
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.priya",
+  "name": "プリヤ",
+  "art": "student_f",
+  "area": "cls_06",
+  "cell": [
+   5,
+   5
+  ],
+  "face": "down",
+  "tint": [
+   0.85,
+   1.0,
+   0.85
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.stella",
+  "name": "ステラ",
+  "art": "student_f2",
+  "area": "cls_07",
+  "cell": [
+   2,
+   11
+  ],
+  "face": "left",
+  "tint": [
+   0.8,
+   0.85,
+   1.0
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.leon",
+  "name": "レオン",
+  "art": "student_m2",
+  "area": "cls_08",
+  "cell": [
+   11,
+   7
+  ],
+  "face": "down",
+  "tint": [
+   1.0,
+   0.85,
+   1.0
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.teo",
+  "name": "テオ",
+  "art": "student_m",
+  "area": "cls_09",
+  "cell": [
+   13,
+   10
+  ],
+  "face": "down",
+  "tint": [
+   0.9,
+   0.95,
+   1.0
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.maya",
+  "name": "マヤ",
+  "art": "student_f",
+  "area": "cls_10",
+  "cell": [
+   4,
+   3
+  ],
+  "face": "down",
+  "tint": [
+   1.0,
+   0.95,
+   0.85
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.lutz",
+  "name": "ルッツ",
+  "art": "student_m2",
+  "area": "lib_main",
+  "cell": [
+   17,
+   12
+  ],
+  "tint": [
+   0.95,
+   0.9,
+   0.8
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.emma",
+  "name": "エマ",
+  "art": "student_f",
+  "area": "lib_main",
+  "cell": [
+   22,
+   9
+  ],
+  "tint": [
+   0.9,
+   0.95,
+   1.0
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.oscar",
+  "name": "オスカー",
+  "art": "student_m",
+  "area": "lib_main",
+  "cell": [
+   30,
+   16
+  ],
+  "tint": [
+   0.8,
+   0.9,
+   0.85
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.vera",
+  "name": "ヴェラ",
+  "art": "student_f2",
+  "area": "lib_upper",
+  "cell": [
+   10,
+   7
+  ],
+  "tint": [
+   0.9,
+   0.85,
+   0.95
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.kevin",
+  "name": "ケビン",
+  "art": "student_m",
+  "area": "an1_dining",
+  "cell": [
+   23,
+   10
+  ],
+  "tint": [
+   1.0,
+   0.9,
+   0.8
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.lily",
+  "name": "リリィ",
+  "art": "student_f",
+  "area": "an1_dining",
+  "cell": [
+   28,
+   16
+  ],
+  "tint": [
+   1.0,
+   0.9,
+   0.95
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.derek",
+  "name": "デリク",
+  "art": "student_m2",
+  "area": "an1_dining",
+  "cell": [
+   9,
+   20
+  ],
+  "tint": [
+   0.85,
+   0.85,
+   1.0
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.patty",
+  "name": "パティ",
+  "art": "student_f2",
+  "area": "an2_shop",
+  "cell": [
+   7,
+   12
+  ],
+  "tint": [
+   0.95,
+   1.0,
+   0.85
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.mitch",
+  "name": "ミッチ",
+  "art": "student_m",
+  "area": "an2_shop",
+  "cell": [
+   26,
+   11
+  ],
+  "tint": [
+   0.9,
+   0.9,
+   0.75
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.bruno",
+  "name": "ブルーノ",
+  "art": "student_m2",
+  "area": "out_yard",
+  "cell": [
+   13,
+   13
+  ],
+  "tint": [
+   1.0,
+   0.8,
+   0.7
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.siena",
+  "name": "シエナ",
+  "art": "student_f",
+  "area": "out_yard",
+  "cell": [
+   47,
+   17
+  ],
+  "tint": [
+   0.8,
+   0.95,
+   1.0
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.kai",
+  "name": "カイ",
+  "art": "student_m",
+  "area": "out_yard",
+  "cell": [
+   49,
+   32
+  ],
+  "tint": [
+   0.85,
+   1.0,
+   0.85
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.mona",
+  "name": "モナ",
+  "art": "student_f2",
+  "area": "out_yard",
+  "cell": [
+   11,
+   33
+  ],
+  "tint": [
+   1.0,
+   0.85,
+   0.9
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.jonas",
+  "name": "ジョナス",
+  "art": "student_m",
+  "area": "out_front",
+  "cell": [
+   8,
+   27
+  ],
+  "tint": [
+   0.9,
+   0.9,
+   1.0
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.nina",
+  "name": "ニーナ",
+  "art": "student_f",
+  "area": "out_front",
+  "cell": [
+   32,
+   27
+  ],
+  "tint": [
+   1.0,
+   0.95,
+   0.9
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.lotte",
+  "name": "ロッテ",
+  "art": "student_f2",
+  "area": "out_east",
+  "cell": [
+   28,
+   22
+  ],
+  "tint": [
+   0.9,
+   1.0,
+   0.9
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.gustav",
+  "name": "グスタフ",
+  "art": "student_m",
+  "area": "out_west",
+  "cell": [
+   12,
+   23
+  ],
+  "tint": [
+   1.0,
+   0.9,
+   0.75
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.lise",
+  "name": "リーゼ",
+  "art": "student_f",
+  "area": "greenhouse",
+  "cell": [
+   6,
+   9
+  ],
+  "tint": [
+   0.85,
+   1.0,
+   0.8
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.dominic",
+  "name": "ドミニク",
+  "art": "student_m2",
+  "area": "train",
+  "cell": [
+   8,
+   11
+  ],
+  "tint": [
+   0.95,
+   0.85,
+   0.75
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.aira",
+  "name": "アイラ",
+  "art": "student_f",
+  "area": "train",
+  "cell": [
+   22,
+   11
+  ],
+  "tint": [
+   0.9,
+   0.85,
+   1.0
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.yuri",
+  "name": "ユーリ",
+  "art": "student_m",
+  "area": "beast",
+  "cell": [
+   6,
+   8
+  ],
+  "tint": [
+   0.9,
+   0.9,
+   0.8
+  ]
+ },
+ {
+  "id": "npc.ralph",
+  "name": "ラルフ",
+  "art": "student_m2",
+  "area": "workshop",
+  "cell": [
+   12,
+   9
+  ],
+  "tint": [
+   0.85,
+   0.8,
+   0.75
+  ]
+ },
+ {
+  "id": "npc.cecil",
+  "name": "セシル",
+  "art": "student_f2",
+  "area": "chapel",
+  "cell": [
+   4,
+   13
+  ],
+  "tint": [
+   0.95,
+   0.95,
+   1.0
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.ethan",
+  "name": "イーサン",
+  "art": "student_m",
+  "area": "tower",
+  "cell": [
+   7,
+   5
+  ],
+  "tint": [
+   0.8,
+   0.85,
+   1.0
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.helen",
+  "name": "ヘレン",
+  "art": "student_f",
+  "area": "out_dorm",
+  "cell": [
+   27,
+   15
+  ],
+  "tint": [
+   1.0,
+   0.9,
+   0.85
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.max",
+  "name": "マックス",
+  "art": "student_m2",
+  "area": "out_dorm",
+  "cell": [
+   40,
+   45
+  ],
+  "tint": [
+   0.85,
+   0.95,
+   0.9
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.sophie",
+  "name": "ソフィ",
+  "art": "student_f",
+  "area": "d1_f1",
+  "cell": [
+   8,
+   9
+  ],
+  "tint": [
+   0.95,
+   0.9,
+   1.0
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.billy",
+  "name": "ビリー",
+  "art": "student_m",
+  "area": "d1_f1",
+  "cell": [
+   22,
+   9
+  ],
+  "tint": [
+   1.0,
+   0.9,
+   0.75
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.allen",
+  "name": "アレン",
+  "art": "student_m2",
+  "area": "d1_2m",
+  "cell": [
+   20,
+   5
+  ],
+  "tint": [
+   0.9,
+   1.0,
+   1.0
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.miria",
+  "name": "ミリア",
+  "art": "student_f2",
+  "area": "d1_2w",
+  "cell": [
+   23,
+   5
+  ],
+  "tint": [
+   1.0,
+   0.92,
+   0.95
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.colette",
+  "name": "コレット",
+  "art": "student_f",
+  "area": "d1_2study",
+  "cell": [
+   5,
+   6
+  ],
+  "tint": [
+   0.85,
+   0.9,
+   0.95
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.rex",
+  "name": "レックス",
+  "art": "student_m",
+  "area": "d2_f1",
+  "cell": [
+   8,
+   9
+  ],
+  "tint": [
+   0.75,
+   0.9,
+   1.0
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.flora",
+  "name": "フローラ",
+  "art": "student_f",
+  "area": "d3_f1",
+  "cell": [
+   8,
+   9
+  ],
+  "tint": [
+   1.0,
+   0.9,
+   0.7
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.zack",
+  "name": "ザック",
+  "art": "student_m2",
+  "area": "d4_f1",
+  "cell": [
+   8,
+   9
+  ],
+  "tint": [
+   1.0,
+   0.8,
+   0.7
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.olivia",
+  "name": "オリビア",
+  "art": "student_f2",
+  "area": "d5_f1",
+  "cell": [
+   8,
+   9
+  ],
+  "tint": [
+   0.85,
+   0.8,
+   1.0
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.gray",
+  "name": "グレイ",
+  "art": "student_m",
+  "area": "d6_f1",
+  "cell": [
+   8,
+   9
+  ],
+  "tint": [
+   0.85,
+   0.85,
+   0.85
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.danny",
+  "name": "ダニー",
+  "art": "student_m2",
+  "area": "bath_lobby",
+  "cell": [
+   7,
+   5
+  ],
+  "tint": [
+   1.0,
+   0.85,
+   0.85
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.adele",
+  "name": "アデル",
+  "art": "student_f",
+  "area": "council",
+  "cell": [
+   2,
+   3
+  ],
+  "tint": [
+   0.95,
+   0.9,
+   0.8
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.pete",
+  "name": "ピート",
+  "art": "student_m",
+  "area": "infirmary",
+  "cell": [
+   5,
+   6
+  ],
+  "tint": [
+   0.9,
+   1.0,
+   1.0
+  ],
+  "grade": 1
+ },
+ {
+  "id": "npc.madou1",
+  "name": "魔導機械一号",
+  "art": "madou_kikai",
+  "area": "an_kitchen",
+  "cell": [
+   3,
+   2
+  ],
+  "face": "up"
+ },
+ {
+  "id": "npc.madou2",
+  "name": "魔導機械二号",
+  "art": "madou_kikai",
+  "area": "an_kitchen",
+  "cell": [
+   12,
+   6
+  ],
+  "face": "up"
+ },
+ {
+  "id": "npc.madou3",
+  "name": "魔導機械三号",
+  "art": "madou_kikai",
+  "area": "guard",
+  "cell": [
+   5,
+   3
+  ],
+  "face": "down"
+ },
+ {
+  "id": "npc.madou4",
+  "name": "魔導機械四号",
+  "art": "madou_kikai",
+  "area": "hm_room",
+  "cell": [
+   3,
+   3
+  ],
+  "face": "up"
+ },
+ {
+  "id": "npc.madou5",
+  "name": "魔導機械五号",
+  "art": "madou_kikai",
+  "area": "dm_room",
+  "cell": [
+   2,
+   3
+  ],
+  "face": "left"
+ },
+ {
+  "id": "npc.madou6",
+  "name": "魔導機械六号",
+  "art": "madou_kikai",
+  "area": "port_guard",
+  "cell": [
+   5,
+   3
+  ],
+  "face": "down"
+ },
+ {
+  "id": "npc.haruto",
+  "name": "ハルト",
+  "art": "student_m",
+  "area": "d2_f1",
+  "cell": [
+   15,
+   16
+  ],
+  "tint": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.yui",
+  "name": "ユイ",
+  "art": "student_f",
+  "area": "d2_f1",
+  "cell": [
+   16,
+   16
+  ],
+  "tint": [
+   0.95,
+   0.97,
+   1.05
+  ],
+  "grade": 2
+ },
+ {
+  "id": "npc.sora",
+  "name": "ソラ",
+  "art": "student_m2",
+  "area": "d3_f1",
+  "cell": [
+   15,
+   16
+  ],
+  "tint": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.ren",
+  "name": "レン",
+  "art": "student_m2",
+  "area": "d3_f1",
+  "cell": [
+   16,
+   16
+  ],
+  "tint": [
+   0.95,
+   0.97,
+   1.05
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.kaito",
+  "name": "カイト",
+  "art": "student_m2",
+  "area": "d3_f1",
+  "cell": [
+   16,
+   2
+  ],
+  "tint": [
+   1.05,
+   0.98,
+   0.95
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.yuma",
+  "name": "ユウマ",
+  "art": "student_m2",
+  "area": "d3_f2",
+  "cell": [
+   13,
+   8
+  ],
+  "tint": [
+   0.97,
+   1.03,
+   0.98
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.hina",
+  "name": "ヒナ",
+  "art": "student_f2",
+  "area": "d3_rw",
+  "cell": [
+   4,
+   5
+  ],
+  "tint": [
+   1.02,
+   1.0,
+   0.94
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.aoi",
+  "name": "アオイ",
+  "art": "student_f2",
+  "area": "d3_rw",
+  "cell": [
+   5,
+   6
+  ],
+  "tint": [
+   0.94,
+   0.96,
+   1.02
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.mei",
+  "name": "メイ",
+  "art": "student_f2",
+  "area": "lib_main",
+  "cell": [
+   30,
+   13
+  ],
+  "tint": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.sakura",
+  "name": "サクラ",
+  "art": "student_f2",
+  "area": "cls_05",
+  "cell": [
+   11,
+   7
+  ],
+  "tint": [
+   0.95,
+   0.97,
+   1.05
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.rin",
+  "name": "リン",
+  "art": "student_f2",
+  "area": "an1_dining",
+  "cell": [
+   16,
+   6
+  ],
+  "tint": [
+   1.05,
+   0.98,
+   0.95
+  ],
+  "grade": 3
+ },
+ {
+  "id": "npc.takumi",
+  "name": "タクミ",
+  "art": "student_m2",
+  "area": "d4_f1",
+  "cell": [
+   15,
+   16
+  ],
+  "tint": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.sho",
+  "name": "ショウ",
+  "art": "student_m2",
+  "area": "d4_f1",
+  "cell": [
+   16,
+   16
+  ],
+  "tint": [
+   0.95,
+   0.97,
+   1.05
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.daichi",
+  "name": "ダイチ",
+  "art": "student_m2",
+  "area": "d4_f1",
+  "cell": [
+   16,
+   2
+  ],
+  "tint": [
+   1.05,
+   0.98,
+   0.95
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.kenta",
+  "name": "ケンタ",
+  "art": "student_m2",
+  "area": "d4_f2",
+  "cell": [
+   13,
+   8
+  ],
+  "tint": [
+   0.97,
+   1.03,
+   0.98
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.ryo",
+  "name": "リョウ",
+  "art": "student_m2",
+  "area": "d4_rm",
+  "cell": [
+   4,
+   5
+  ],
+  "tint": [
+   1.02,
+   1.0,
+   0.94
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.yusuke",
+  "name": "ユウスケ",
+  "art": "student_m2",
+  "area": "d4_rm",
+  "cell": [
+   5,
+   6
+  ],
+  "tint": [
+   0.94,
+   0.96,
+   1.02
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.hiroto",
+  "name": "ヒロト",
+  "art": "student_m2",
+  "area": "m2_hall",
+  "cell": [
+   9,
+   9
+  ],
+  "tint": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.gaku",
+  "name": "ガク",
+  "art": "student_m2",
+  "area": "lib_main",
+  "cell": [
+   10,
+   14
+  ],
+  "tint": [
+   0.95,
+   0.97,
+   1.05
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.kana",
+  "name": "カナ",
+  "art": "student_f2",
+  "area": "cls_07",
+  "cell": [
+   11,
+   7
+  ],
+  "tint": [
+   1.05,
+   0.98,
+   0.95
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.yuki",
+  "name": "ユキ",
+  "art": "student_f2",
+  "area": "an1_dining",
+  "cell": [
+   25,
+   6
+  ],
+  "tint": [
+   0.97,
+   1.03,
+   0.98
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.maho",
+  "name": "マホ",
+  "art": "student_f2",
+  "area": "m2_hall",
+  "cell": [
+   22,
+   9
+  ],
+  "tint": [
+   1.02,
+   1.0,
+   0.94
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.sayaka",
+  "name": "サヤカ",
+  "art": "student_f2",
+  "area": "lib_main",
+  "cell": [
+   29,
+   12
+  ],
+  "tint": [
+   0.94,
+   0.96,
+   1.02
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.nana",
+  "name": "ナナ",
+  "art": "student_f2",
+  "area": "cls_07",
+  "cell": [
+   6,
+   9
+  ],
+  "tint": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.misaki",
+  "name": "ミサキ",
+  "art": "student_f2",
+  "area": "an1_dining",
+  "cell": [
+   24,
+   5
+  ],
+  "tint": [
+   0.95,
+   0.97,
+   1.05
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.eri",
+  "name": "エリ",
+  "art": "student_f2",
+  "area": "m2_hall",
+  "cell": [
+   10,
+   10
+  ],
+  "tint": [
+   1.05,
+   0.98,
+   0.95
+  ],
+  "grade": 4
+ },
+ {
+  "id": "npc.seiji",
+  "name": "セイジ",
+  "art": "student_m3",
+  "area": "d5_f1",
+  "cell": [
+   15,
+   16
+  ],
+  "tint": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.hayato",
+  "name": "ハヤト",
+  "art": "student_m3",
+  "area": "d5_f1",
+  "cell": [
+   16,
+   16
+  ],
+  "tint": [
+   0.95,
+   0.97,
+   1.05
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.riku",
+  "name": "リク",
+  "art": "student_m3",
+  "area": "d5_f1",
+  "cell": [
+   16,
+   2
+  ],
+  "tint": [
+   1.05,
+   0.98,
+   0.95
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.sota",
+  "name": "ソウタ",
+  "art": "student_m3",
+  "area": "d5_f2",
+  "cell": [
+   13,
+   8
+  ],
+  "tint": [
+   0.97,
+   1.03,
+   0.98
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.kei",
+  "name": "ケイ",
+  "art": "student_m3",
+  "area": "d5_rm",
+  "cell": [
+   4,
+   5
+  ],
+  "tint": [
+   1.02,
+   1.0,
+   0.94
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.takeru",
+  "name": "タケル",
+  "art": "student_m3",
+  "area": "d5_rm",
+  "cell": [
+   5,
+   6
+  ],
+  "tint": [
+   0.94,
+   0.96,
+   1.02
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.shin",
+  "name": "シン",
+  "art": "student_m3",
+  "area": "lib_main",
+  "cell": [
+   9,
+   15
+  ],
+  "tint": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.daisuke",
+  "name": "ダイスケ",
+  "art": "student_m3",
+  "area": "lib_upper",
+  "cell": [
+   13,
+   7
+  ],
+  "tint": [
+   0.95,
+   0.97,
+   1.05
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.akane",
+  "name": "アカネ",
+  "art": "student_f3",
+  "area": "m2_hall",
+  "cell": [
+   21,
+   10
+  ],
+  "tint": [
+   1.05,
+   0.98,
+   0.95
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.kaede",
+  "name": "カエデ",
+  "art": "student_f3",
+  "area": "out_front",
+  "cell": [
+   16,
+   28
+  ],
+  "tint": [
+   0.97,
+   1.03,
+   0.98
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.suzu",
+  "name": "スズ",
+  "art": "student_f3",
+  "area": "lib_main",
+  "cell": [
+   32,
+   15
+  ],
+  "tint": [
+   1.02,
+   1.0,
+   0.94
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.tsubaki",
+  "name": "ツバキ",
+  "art": "student_f3",
+  "area": "lib_upper",
+  "cell": [
+   28,
+   7
+  ],
+  "tint": [
+   0.94,
+   0.96,
+   1.02
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.haruka",
+  "name": "ハルカ",
+  "art": "student_f3",
+  "area": "m2_hall",
+  "cell": [
+   22,
+   8
+  ],
+  "tint": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.midori",
+  "name": "ミドリ",
+  "art": "student_f3",
+  "area": "out_front",
+  "cell": [
+   26,
+   27
+  ],
+  "tint": [
+   0.95,
+   0.97,
+   1.05
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.yukari",
+  "name": "ユカリ",
+  "art": "student_f3",
+  "area": "lib_main",
+  "cell": [
+   32,
+   16
+  ],
+  "tint": [
+   1.05,
+   0.98,
+   0.95
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.satsuki",
+  "name": "サツキ",
+  "art": "student_f3",
+  "area": "lib_upper",
+  "cell": [
+   13,
+   8
+  ],
+  "tint": [
+   0.97,
+   1.03,
+   0.98
+  ],
+  "grade": 5
+ },
+ {
+  "id": "npc.tetsuya",
+  "name": "テツヤ",
+  "art": "student_m3",
+  "area": "d6_f1",
+  "cell": [
+   15,
+   16
+  ],
+  "tint": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.nobo",
+  "name": "ノボル",
+  "art": "student_m3",
+  "area": "d6_f1",
+  "cell": [
+   16,
+   16
+  ],
+  "tint": [
+   0.95,
+   0.97,
+   1.05
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.makoto",
+  "name": "マコト",
+  "art": "student_m3",
+  "area": "d6_f1",
+  "cell": [
+   16,
+   2
+  ],
+  "tint": [
+   1.05,
+   0.98,
+   0.95
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.hideki",
+  "name": "ヒデキ",
+  "art": "student_m3",
+  "area": "d6_f2",
+  "cell": [
+   13,
+   8
+  ],
+  "tint": [
+   0.97,
+   1.03,
+   0.98
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.atsushi",
+  "name": "アツシ",
+  "art": "student_m3",
+  "area": "d6_rm",
+  "cell": [
+   4,
+   5
+  ],
+  "tint": [
+   1.02,
+   1.0,
+   0.94
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.kazuya",
+  "name": "カズヤ",
+  "art": "student_m3",
+  "area": "d6_rm",
+  "cell": [
+   5,
+   6
+  ],
+  "tint": [
+   0.94,
+   0.96,
+   1.02
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.toru",
+  "name": "トオル",
+  "art": "student_m3",
+  "area": "lib_upper",
+  "cell": [
+   28,
+   8
+  ],
+  "tint": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.ken",
+  "name": "ケン",
+  "art": "student_m3",
+  "area": "m2_hall",
+  "cell": [
+   11,
+   11
+  ],
+  "tint": [
+   0.95,
+   0.97,
+   1.05
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.isamu",
+  "name": "イサム",
+  "art": "student_m3",
+  "area": "hall_main",
+  "cell": [
+   7,
+   14
+  ],
+  "tint": [
+   1.05,
+   0.98,
+   0.95
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.chiyo",
+  "name": "チヨ",
+  "art": "student_f3",
+  "area": "lib_main",
+  "cell": [
+   12,
+   12
+  ],
+  "tint": [
+   0.97,
+   1.03,
+   0.98
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.hana",
+  "name": "ハナ",
+  "art": "student_f3",
+  "area": "lib_upper",
+  "cell": [
+   27,
+   6
+  ],
+  "tint": [
+   1.02,
+   1.0,
+   0.94
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.kiku",
+  "name": "キク",
+  "art": "student_f3",
+  "area": "m2_hall",
+  "cell": [
+   20,
+   11
+  ],
+  "tint": [
+   0.94,
+   0.96,
+   1.02
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.ume",
+  "name": "ウメ",
+  "art": "student_f3",
+  "area": "hall_main",
+  "cell": [
+   24,
+   13
+  ],
+  "tint": [
+   1.0,
+   1.0,
+   1.0
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.tae",
+  "name": "タエ",
+  "art": "student_f3",
+  "area": "lib_main",
+  "cell": [
+   10,
+   17
+  ],
+  "tint": [
+   0.95,
+   0.97,
+   1.05
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.noriko",
+  "name": "ノリコ",
+  "art": "student_f3",
+  "area": "lib_upper",
+  "cell": [
+   14,
+   9
+  ],
+  "tint": [
+   1.05,
+   0.98,
+   0.95
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.fumi",
+  "name": "フミ",
+  "art": "student_f3",
+  "area": "m2_hall",
+  "cell": [
+   12,
+   12
+  ],
+  "tint": [
+   0.97,
+   1.03,
+   0.98
+  ],
+  "grade": 6
+ },
+ {
+  "id": "npc.ayame",
+  "name": "アヤメ",
+  "art": "student_f3",
+  "area": "hall_main",
+  "cell": [
+   8,
+   15
+  ],
+  "tint": [
+   1.02,
+   1.0,
+   0.94
+  ],
+  "grade": 6
+ }
 ]
