@@ -353,4 +353,6 @@ func show_save_slots() -> void:
 	_focus_first(list)
 
 func _save(slot: String) -> void:
-	main._toast("保存しました" if SaveManager.save_slot(slot) else "保存できませんでした")
+	var ok: bool = SaveManager.save_slot(slot)
+	main._toast("保存しました" if ok else "保存できませんでした")
+	if ok: show_save_slots()  # 一覧の表示を保存直後の状態に更新する
