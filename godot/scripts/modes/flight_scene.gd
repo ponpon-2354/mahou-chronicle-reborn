@@ -25,12 +25,12 @@ var treetops: Texture2D
 var margin := 0.0
 
 # small: the school's small ship (slice 3.59a) instead of the great one.
-var ship_at := Vector2(36, 4)
+var ship_at := Vector2(110, 22) # slice 3.82: the great ship is seen from afar, 220x135 mid-sky
 
 func _init(small := false) -> void:
 	name = "FlightScene"
 	z_index = 300 # over the field; the dialogue and the curtain are on a CanvasLayer above
-	ship = AirshipArt.frames(256, 152, 2) if small else AirshipArt.large_frames(400, 246)
+	ship = AirshipArt.frames(256, 152, 2) if small else AirshipArt.large_frames(220, 135)
 	if small: ship_at = Vector2(110, 52)
 	layers = [[_mountains(Color("9dbcd8"), 64, 3), 70, 6.0], [_mountains(Color("6f94ac"), 40, 5), 94, 14.0], [_ground(), GROUND_TOP, 70.0]]
 	# Slice 3.82 (Chiba, 2026-12-05): no shadow under the ship. One right below it reads as a very low
