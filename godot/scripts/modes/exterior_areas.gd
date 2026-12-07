@@ -435,7 +435,12 @@ static func _port(cv: Canvas) -> void:
 		# Slice 4.26: the ships hang 36px lower than 3.78 left them. Their balloons reached up to the apron's
 		# walking rows, so anyone crossing the apron stood inside the balloon's picture and looked as if they
 		# were riding on top of it. Lowered, the balloon's top stays below the apron's south edge.
-		_ship(cv, "AirshipSmall%d" % (i + 1), AirshipArt.frames(256, 152, 2), left + 64, 13 * 16, (25 - 13) * 16 + i % 2 * 6 + 36)
+		# Slice 4.29: the sort line moves from the apron's edge to the balloon's equator (the picture does not
+		# move: the hang shrinks by the same amount). Chiba's point: a ship floating beside the pier stands
+		# IN FRONT of anyone on the pier's far side or at the apron's edge, so the balloon must draw over
+		# them; only someone on the near side of the equator line draws over the balloon. Sorting at the
+		# apron made every pier walker draw over the whole balloon, feet at its middle -- riding on it.
+		_ship(cv, "AirshipSmall%d" % (i + 1), AirshipArt.frames(256, 152, 2), left + 64, 339 + i % 2 * 6, 97)
 		# mooring rope from the pier
 		cv.rect(left - 5, 23 * 16 + 36, 14, 2, Color("c8b48a"), cv.deco)
 
