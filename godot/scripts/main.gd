@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice426-airship-fixes-20261208"
+const BUILD_ID = "slice427-roy-black-fix-20261208"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -1440,11 +1440,10 @@ func _enemy_texture_path(enemy_id: String) -> String:
 	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.exam_construct":"enemy_exam_construct.png","enemy.exam_construct_term":"enemy_exam_construct.png"}
 	return BATTLE_ART_DIR+"enemies/"+images.get(enemy_id,"enemy_moss_slime.png")
 
-# A tournament student with a tint on the map (students.json) keeps it in battle: Roy shares Toma's picture.
-func _battle_enemy_tint(enemy_id: String) -> Color:
-	if enemy_id == "enemy.tm_roy":
-		for s in DataDB.files.get("npc/students.json", []):
-			if str(s.id) == "npc.roy": return Color(float(s.tint[0]), float(s.tint[1]), float(s.tint[2]))
+# Students used to be told apart by a colour tint; slice 3.95 abolished tints with the new character
+# art, and students.json no longer carries any. This lookup stayed behind and read the missing key,
+# which errored and left Roy's battle picture modulated black. Everyone fights in their true colours.
+func _battle_enemy_tint(_enemy_id: String) -> Color:
 	return Color.WHITE
 
 # Battle background by place. A mock battle is always in the arena; the exam construct fight
