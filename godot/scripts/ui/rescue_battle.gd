@@ -9,7 +9,7 @@ const Battle = preload("res://scripts/core/battle_core.gd")
 const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const IntroMovie = preload("res://scripts/ui/intro_movie.gd")
 const ELENA_WALK = preload("res://assets/sprites/sfc/npc_elena_walk_sfc.png")
-const GARETH_WALK = preload("res://assets/sprites/sfc/npc_student_m2_walk_sfc.png")
+const GARETH_WALK = preload("res://assets/sprites/sfc/npc_gareth_unhooded_walk_sfc.png")
 const GARETH := {"id": "guest.gareth", "name": "ガレス", "level": 14, "hp": 120, "mp": 60, "magic": 40, "defense": 20, "speed": 60, "spells": ["spell.heal_circle", "spell.fire_2"]}
 const GARETH_FEET := Vector2(330, 176) # in front of the party, right of the wolf
 const ELENA := {"id": "guest.elena", "name": "エレナ", "level": 60, "hp": 999, "mp": 999, "magic": 99, "defense": 99, "speed": 99, "spells": ["spell.hellfire"]}
@@ -194,7 +194,7 @@ func resolve_at_once() -> void:
 func _add_guest_sprite(stage: Control, node_name: String, sheet: Texture2D, feet: Vector2, from_x: float) -> TextureRect:
 	var back := AtlasTexture.new()
 	back.atlas = sheet
-	back.region = Rect2(24, 3 * 36, 24, 36) # standing, seen from behind
+	back.region = Rect2(32, 3 * 43, 32, 43) # standing, seen from behind (the 32x43 walk sheet's back row)
 	var node := TextureRect.new()
 	node.name = node_name
 	node.texture = back
