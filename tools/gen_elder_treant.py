@@ -1,127 +1,272 @@
 #!/usr/bin/env python3
-"""Slice 3.59c: the old treant of the forest (128x124): a wide leaf crown, a trunk with an old face,
-a moss beard, two branch arms and spreading roots. Same output on every run (fixed seed)."""
+"""The old treant of the forest (128x124), redrawn as an SFC-style sprite.
+
+Every shape is painted into a *part map* first (one id per shape, later ids in front). Each part then gets
+3-4 step shading from its own outline (light from the upper left: lit rim, mid body, two shadow steps),
+bark parts get twisted grooves, leaf clumps get leaf speckles, and the whole figure gets a dark ink outline.
+Same output on every run (fixed seed).
+"""
 import math
 import random
 from pathlib import Path
+
+import numpy as np
 from PIL import Image, ImageDraw
 
 ART = Path(__file__).resolve().parents[1] / 'godot' / 'assets' / 'battle_sfc' / 'enemies'
 W, H = 128, 124
-INK = (22, 12, 14, 255)
-BARK = [(52, 32, 26, 255), (86, 54, 36, 255), (122, 82, 48, 255), (160, 116, 66, 255), (196, 156, 94, 255)]
-LEAF = [(20, 50, 36, 255), (34, 82, 44, 255), (58, 118, 50, 255), (98, 156, 58, 255), (164, 196, 82, 255)]
-MOSS = [(70, 96, 70, 255), (112, 138, 96, 255), (160, 180, 128, 255), (204, 214, 166, 255)]
-GLOW = [(150, 90, 12, 255), (244, 178, 36, 255), (255, 238, 150, 255)]
+INK = (24, 14, 12)
+# tone 0 = deepest shadow ... tone 4 = lit rim
+PAL = {
+    'bark': [(50, 30, 22), (82, 52, 34), (116, 78, 46), (150, 108, 62), (190, 148, 90)],
+    'barkd': [(40, 24, 20), (64, 40, 28), (92, 62, 40), (120, 86, 52), (152, 114, 70)],  # arms/roots behind
+    'leaf': [(18, 48, 34), (30, 78, 42), (52, 112, 48), (90, 150, 56), (156, 194, 80)],
+    'leafd': [(14, 36, 30), (22, 58, 38), (36, 84, 44), (60, 112, 50), (96, 140, 60)],  # rear crown
+    'lichen': [(56, 72, 52), (92, 112, 74), (132, 150, 100), (172, 186, 136), (212, 220, 178)],
+    'moss': [(52, 84, 40), (82, 116, 46), (116, 150, 58), (156, 184, 76), (200, 214, 120)],
+    'hole': [(16, 8, 8), (30, 16, 12), (44, 24, 16), (58, 34, 22), (70, 42, 26)],
+    'cap': [(120, 46, 22), (176, 78, 30), (222, 124, 48), (246, 170, 80), (255, 214, 140)],
+    'stem': [(140, 120, 96), (180, 162, 132), (214, 200, 170), (236, 226, 200), (250, 244, 226)],
+}
 rng = random.Random(359)
-out = Image.new('RGBA', (W, H))
-d = ImageDraw.Draw(out)
 
-def clump(cx, cy, r):
-    """A ragged tuft of leaves: dark edge underneath, lit upper left, small leaf strokes."""
-    def leaf(x, y, tone):
-        d.polygon([(x-2, y), (x, y-2), (x+2, y), (x, y+2)], fill=LEAF[tone])
-    d.ellipse([cx-r+1, cy-r+1, cx+r-1, cy+r-1], fill=LEAF[1])
-    for k in range(r * 2):
-        a = 2 * math.pi * k / (r * 2)
-        x, y = cx + round(math.cos(a) * (r - 1)), cy + round(math.sin(a) * (r - 1))
-        leaf(x, y, 0 if math.sin(a) > 0.2 else 2 if math.cos(a) < 0.3 else 1)
-    for _ in range(r * r // 5):
-        x, y = cx + rng.randint(-r+2, r-2), cy + rng.randint(-r+2, r-2)
-        if (x-cx)**2 + (y-cy)**2 > (r-2)**2: continue
-        lit = (x - cx) + (y - cy)
-        tone = 4 if lit < -r else 3 if lit < 0 else 2 if lit < r//2 else 0
-        d.line([(x, y), (x+1, y)], fill=LEAF[tone])
-        d.point((x, y+1), fill=LEAF[max(0, tone-1)])
+parts = Image.new('I', (W, H), 0)
+pd = ImageDraw.Draw(parts)
+MAT = [None]          # MAT[id] = material name
 
-def limb(points, tone=2):
-    """A wooden shape with an outline, a lit left edge and a shaded right edge."""
-    mask = Image.new('1', (W, H))
-    ImageDraw.Draw(mask).polygon(points, fill=1)
-    m = mask.load()
-    px = out.load()
-    inside = lambda x, y: 0 <= x < W and 0 <= y < H and m[x, y]
-    for y in range(H):
-        for x in range(W):
-            if not m[x, y]: continue
-            if not (inside(x-1, y) and inside(x+1, y) and inside(x, y-1) and inside(x, y+1)): px[x, y] = INK
-            elif not (inside(x-3, y) and inside(x, y-3)): px[x, y] = BARK[tone+1]
-            elif not (inside(x+4, y) and inside(x, y+3)): px[x, y] = BARK[tone-1]
-            else: px[x, y] = BARK[tone]
-    # grain: broken vertical strokes
-    xs, ys = [p[0] for p in points], [p[1] for p in points]
-    for _ in range((max(xs)-min(xs)) * (max(ys)-min(ys)) // 55):
-        x, y = rng.randint(min(xs), max(xs)), rng.randint(min(ys), max(ys))
-        length = rng.randint(2, 6)
-        if all(inside(x+i, y+j) for i in (-2, 2) for j in (-1, length+1)):
-            for j in range(length):
-                px[x, y+j] = BARK[tone-1]
-                if j: px[x-1, y+j] = BARK[tone+1]
 
-# the crown behind everything
-for cx, cy, r in [(40,20,15),(64,14,14),(88,20,15),(22,30,13),(106,30,13),(50,30,14),(78,30,14),(12,42,10),(116,42,10),(32,40,11),(96,40,11)]:
-    clump(cx, cy, r)
-edge = out.copy().load(); px = out.load()
+def new_part(mat):
+    MAT.append(mat)
+    return len(MAT) - 1
+
+
+def bez(p0, p1, p2, t):
+    a = (1 - t) ** 2
+    b = 2 * (1 - t) * t
+    c = t * t
+    return (a * p0[0] + b * p1[0] + c * p2[0], a * p0[1] + b * p1[1] + c * p2[1])
+
+
+def tube(mat, p0, p1, p2, r0, r1, pid=None):
+    """A bent limb: circles stamped along a quadratic curve, thick at p0 and thin at p2."""
+    pid = pid or new_part(mat)
+    n = 40
+    for i in range(n + 1):
+        t = i / n
+        x, y = bez(p0, p1, p2, t)
+        r = r0 + (r1 - r0) * t
+        if r < 0.9:
+            pd.point((round(x), round(y)), fill=pid)
+        else:
+            pd.ellipse([x - r, y - r, x + r, y + r], fill=pid)
+    return pid
+
+
+def blob(mat, cx, cy, r, rough=0.14, ry=None):
+    """A ragged round clump."""
+    pid = new_part(mat)
+    ry = ry or r
+    pts = []
+    for k in range(28):
+        a = k / 28 * math.tau
+        f = 1 + rough * (rng.random() * 2 - 1)
+        pts.append((cx + math.cos(a) * r * f, cy + math.sin(a) * ry * f))
+    pd.polygon(pts, fill=pid)
+    return pid
+
+
+def poly(mat, pts):
+    pid = new_part(mat)
+    pd.polygon(pts, fill=pid)
+    return pid
+
+
+# ---------------------------------------------------------------- shapes, back to front
+# rear crown (darker, sits behind everything)
+for cx, cy, r in [(30, 28, 15), (98, 28, 15), (64, 19, 15), (46, 17, 12), (82, 17, 12), (16, 42, 10), (112, 42, 10)]:
+    blob('leafd', cx, cy, r)
+# antler branches poking out of the crown
+for p0, p1, p2, r0 in [((48, 26), (30, 16), (12, 4), 3.2), ((80, 26), (98, 16), (116, 4), 3.2),
+                       ((30, 16), (28, 8), (32, 1), 2.0), ((98, 16), (100, 8), (96, 1), 2.0),
+                       ((20, 9), (12, 10), (5, 14), 1.6), ((108, 9), (116, 10), (123, 14), 1.6),
+                       ((58, 18), (52, 8), (50, 1), 2.0), ((70, 18), (76, 8), (78, 1), 2.0)]:
+    tube('barkd', p0, p1, p2, r0, 0.8)
+# roots behind the trunk
+for p0, p1, p2, r0 in [((52, 100), (40, 112), (24, 121), 5), ((76, 100), (90, 112), (106, 121), 5)]:
+    tube('barkd', p0, p1, p2, r0, 1.5)
+# arms: shoulder -> elbow -> twig hand
+LARM = tube('bark', (46, 56), (18, 54), (14, 82), 8.5, 5)
+RARM = tube('bark', (82, 56), (110, 54), (114, 82), 8.5, 5)
+for hx, hy, side in [(14, 82, -1), (114, 82, 1)]:
+    for dx, dy in [(-9, 16), (-4, 22), (2, 23), (7, 18)]:
+        tube('bark', (hx, hy), (hx + dx * side * 0.4, hy + dy * 0.6), (hx + dx * side, hy + dy), 3.6, 0.8)
+    blob('bark', hx, hy + 4, 6, rough=0.1, ry=5)
+    # thumb twig
+    tube('bark', (hx, hy - 2), (hx + 8 * side, hy + 2), (hx + 11 * side, hy + 8), 2.0, 0.9)
+# trunk body: wide shoulders, slight twist, flaring base
+TRUNK = poly('bark', [(44, 28), (84, 28), (90, 44), (88, 60), (84, 74), (88, 90), (96, 104), (84, 108),
+                      (64, 106), (44, 108), (32, 104), (40, 90), (44, 74), (40, 60), (38, 44)])
+# front roots / feet
+for p0, p1, p2, r0 in [((48, 102), (40, 114), (30, 123), 5.5), ((60, 104), (58, 114), (54, 123), 5),
+                       ((70, 104), (74, 114), (78, 123), 5), ((80, 102), (90, 114), (100, 123), 5.5)]:
+    tube('bark', p0, p1, p2, r0, 1.8)
+# front crown: the leafy 'hair' over the head and shoulders
+for cx, cy, r in [(22, 44, 11), (106, 44, 11), (36, 34, 13), (92, 34, 13), (52, 24, 13), (76, 24, 13),
+                  (64, 30, 12), (30, 52, 8), (98, 52, 8)]:
+    blob('leaf', cx, cy, r)
+# brow ridges (heavy, over the eyes) and the knot of the nose
+BROWL = poly('bark', [(44, 50), (50, 46), (60, 49), (62, 55), (56, 54), (46, 55)])
+BROWR = poly('bark', [(84, 50), (78, 46), (68, 49), (66, 55), (72, 54), (82, 55)])
+NOSE = poly('bark', [(61, 54), (67, 54), (69, 66), (66, 70), (60, 70), (58, 66)])
+# eye hollows and the mouth hollow
+EYEL = blob('hole', 52, 58, 5, rough=0.05, ry=3)
+EYER = blob('hole', 76, 58, 5, rough=0.05, ry=3)
+MOUTH = poly('hole', [(50, 76), (56, 73), (64, 75), (72, 73), (78, 76), (75, 84), (64, 87), (53, 84)])
+# moss beard hanging from the lips, and moss on shoulders, arms and roots
+blob('lichen', 64, 86, 14, rough=0.1, ry=4)
+x0 = 50
+while x0 <= 78:
+    ln = 8 + rng.randint(0, 8) + int(14 * (1 - abs(x0 - 64) / 15))
+    sway = rng.choice((-3, -2, 2, 3))
+    tube('lichen', (x0, 85), (x0 + sway, 85 + ln * 0.5), (x0 + (x0 - 64) * 0.15, 85 + ln), 2.3, 0.6)
+    x0 += rng.choice((2, 3, 3, 4))
+for cx, cy, r, ry in [(26, 59, 5, 3), (102, 59, 5, 3), (15, 70, 3, 2), (113, 70, 3, 2), (42, 106, 4, 2),
+                      (88, 106, 4, 2), (60, 108, 3, 2)]:
+    blob('moss', cx, cy, r, rough=0.25, ry=ry)
+# a cluster of mushrooms on the left root
+for cx, cy, r in [(36, 110, 4), (42, 114, 3)]:
+    tube('stem', (cx, cy), (cx, cy + 2), (cx, cy + 4), 1.2, 1.2)
+    blob('cap', cx, cy - 1, r, rough=0.05, ry=r * 0.6)
+
+# ---------------------------------------------------------------- shading
+P = np.array(parts, dtype=np.int32)
+pad = 8
+PP = np.pad(P, pad, constant_values=-1)
+
+
+def shifted(dx, dy):
+    return PP[pad + dy:pad + dy + H, pad + dx:pad + dx + W]
+
+
+# s = steps toward the light (upper left) before leaving the part, t = steps away from it
+s = np.full((H, W), 7)
+t = np.full((H, W), 7)
+for k in range(6, 0, -1):
+    s = np.where(shifted(-k, -k) != P, k, s)
+    t = np.where(shifted(k, k) != P, k, t)
+# also treat straight left / up as lit sides, right / down as shadow sides
+for k in (2, 1):
+    s = np.where((shifted(-k, 0) != P) | (shifted(0, -k) != P), np.minimum(s, k), s)
+    t = np.where((shifted(k, 0) != P) | (shifted(0, k) != P), np.minimum(t, k), t)
+
+tone = np.full((H, W), 2)
+tone = np.where(s <= 3, 3, tone)
+tone = np.where(t <= 3, 1, tone)
+tone = np.where(s <= 1, 4, tone)
+tone = np.where(t <= 1, 0, tone)
+
+mat = np.empty((H, W), dtype=object)
 for y in range(H):
     for x in range(W):
-        if not edge[x, y][3] and any(0 <= x+i < W and 0 <= y+j < H and edge[x+i, y+j][3] for i, j in ((1,0),(-1,0),(0,1),(0,-1))): px[x, y] = INK
-# dead branches above the leaves
-for line in [[(36,34),(22,18),(20,4)], [(23,19),(9,13),(6,6)], [(92,34),(106,18),(108,3)], [(105,19),(119,14),(123,7)], [(60,22),(56,8),(50,2)], [(58,13),(68,3)]]:
-    d.line(line, fill=INK, width=5, joint='curve')
-    d.line(line, fill=BARK[3], width=3, joint='curve')
-    d.line([(x-1, y) for x, y in line], fill=BARK[4], width=1)
-# arms: thick boughs that end in long twig fingers
-limb([(40,48),(24,44),(10,52),(4,70),(2,92),(10,100),(20,94),(18,74),(26,64),(42,68)])
-limb([(88,48),(104,44),(118,52),(124,70),(126,92),(118,100),(108,94),(110,74),(102,64),(86,68)])
-for x, dx in [(4,-2),(9,0),(15,2),(20,3)]:
-    limb([(x,90),(x+5,90),(x+4+dx,104),(x+1+dx,114),(x+dx,102)], 2)
-    limb([(103+x-4,90),(108+x-4,90),(107+x-4+dx,102),(106+x-4+dx,114),(103+x-4+dx,104)], 2)
-# roots
-limb([(40,92),(30,104),(18,112),(22,120),(36,114),(48,104),(52,96)], 1)
-limb([(88,92),(98,104),(110,112),(106,120),(92,114),(80,104),(76,96)], 1)
-limb([(52,98),(46,112),(40,122),(54,122),(60,108),(64,100)], 1)
-limb([(76,98),(82,112),(88,122),(74,122),(68,108),(64,100)], 1)
-# the trunk
-limb([(44,30),(56,24),(72,24),(84,30),(92,48),(88,64),(92,84),(90,100),(76,106),(64,100),(52,106),(38,100),(36,84),(40,64),(36,48)])
-# a hollow low in the trunk with the old light of the forest
-d.ellipse([56,86,72,101], fill=INK); d.ellipse([59,89,69,99], fill=GLOW[0]); d.ellipse([61,90,67,97], fill=GLOW[1]); d.rectangle([63,92,64,94], fill=GLOW[2])
-# the face: a heavy brow, deep eyes, a knot of a nose, a mouth lost in the beard
-d.polygon([(42,40),(54,34),(64,41),(74,34),(86,40),(84,48),(72,45),(64,50),(56,45),(44,48)], fill=BARK[3], outline=INK)
-d.line([(43,40),(54,35),(63,41)], fill=BARK[4]); d.line([(66,41),(74,35),(85,40)], fill=BARK[4])
-for ex in (47, 71):
-    d.polygon([(ex,47),(ex+10,47),(ex+9,54),(ex+1,54)], fill=INK)
-    d.rectangle([ex+2,49,ex+8,52], fill=GLOW[1]); d.rectangle([ex+4,49,ex+6,51], fill=GLOW[2])
-    d.line([(ex+2,52),(ex+8,52)], fill=GLOW[0])
-    d.line([(ex,56),(ex+4,58),(ex+10,56)], fill=BARK[0])
-d.polygon([(61,48),(67,48),(70,64),(64,70),(58,64)], fill=BARK[3], outline=INK)
-d.line([(62,49),(60,64)], fill=BARK[4], width=2); d.line([(68,57),(69,64),(64,68)], fill=BARK[1])
-d.polygon([(52,70),(64,73),(76,70),(72,78),(56,78)], fill=INK)
-# the beard and brows of moss: one mass under the mouth, combed into hanging locks
-def lock(x, y, tip, width):
-    d.polygon([(x-width, y), (x+width, y), tip], fill=MOSS[1], outline=INK)
-    d.line([(x-width+2, y+1), (tip[0]-1, tip[1]-4)], fill=MOSS[2])
-    d.line([(x+width-2, y+1), (tip[0]+1, tip[1]-4)], fill=MOSS[0])
-for x, tip in [(46,(38,88)),(82,(90,88)),(52,(46,97)),(76,(82,97)),(59,(55,90)),(69,(73,90))]: lock(x, 72, tip, 5)
-lock(64, 76, (64,86), 5)
-for sign in (-1, 1):  # moustache and eyebrows
-    d.polygon([(64+sign*2,66),(64+sign*14,68),(64+sign*24,82),(64+sign*12,74),(64+sign*3,72)], fill=MOSS[2], outline=INK)
-    d.line([(64+sign*4,68),(64+sign*13,70),(64+sign*20,78)], fill=MOSS[3])
-    d.polygon([(64+sign*5,45),(64+sign*15,41),(64+sign*24,44),(64+sign*27,58),(64+sign*20,48),(64+sign*14,46)], fill=MOSS[2], outline=INK)
-    d.line([(64+sign*7,44),(64+sign*15,43),(64+sign*22,45)], fill=MOSS[3])
+        mat[y, x] = MAT[P[y, x]] if P[y, x] else None
 
-# leaf tufts on the shoulders and elbows, over the arms
-for cx, cy, r in [(26,46,9),(102,46,9),(14,56,7),(114,56,7),(40,32,9),(88,32,9),(54,24,8),(74,24,8),(64,22,7)]: clump(cx, cy, r)
-# hanging vines, moss patches, shelf mushrooms
-for x, y, n in [(14,62,22),(30,52,20),(98,52,24),(114,62,18)]:
-    for i in range(n):
-        d.point((x + (i//4) % 2, y+i), fill=LEAF[2])
-        if i % 4 == 2: d.line([(x-1, y+i), (x-2, y+i+1)], fill=LEAF[3])
-for x, y in [(42,84),(80,90),(46,60),(8,80),(116,78),(30,110),(96,112),(82,62)]:
-    d.line([(x,y),(x+5,y)], fill=LEAF[2]); d.line([(x+1,y-1),(x+3,y-1)], fill=LEAF[3]); d.line([(x+1,y+1),(x+4,y+1)], fill=LEAF[0])
-for x, y, w in [(36,76,9),(38,83,6),(86,74,8)]:
-    d.chord([x,y-4,x+w,y+4], 180, 360, fill=(214,150,76,255), outline=INK); d.line([(x+2,y-3),(x+w-3,y-3)], fill=(250,214,140,255))
-# drifting motes
-for x, y in [(4,26),(124,26),(8,40),(121,108),(34,66),(96,70)]:
-    d.point((x,y), fill=GLOW[2])
-    for dx, dy in ((1,0),(-1,0),(0,1),(0,-1)): d.point((x+dx,y+dy), fill=GLOW[1])
-out.save(ART / 'enemy_elder_treant.png')
+# bark grooves: twisting vertical cracks (darker line with a lit lip on its left)
+for y in range(H):
+    for x in range(W):
+        m = mat[y, x]
+        if m not in ('bark', 'barkd') or tone[y, x] in (0, 4):
+            continue
+        g = (x + 3.2 * math.sin(y * 0.16 + x * 0.05) + y * 0.18) % 7
+        if g < 1:
+            tone[y, x] = max(1, tone[y, x] - 1)
+        elif g < 2 and tone[y, x] < 3:
+            tone[y, x] += 1
+# knots on the trunk
+for kx, ky in [(46, 86), (82, 66), (74, 94)]:
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            if P[ky + dy, kx + dx] == TRUNK:
+                tone[ky + dy, kx + dx] = 0 if (dx, dy) == (0, 0) else (1 if dx + dy > 0 else 3)
+# leaf speckles: little leaf flecks, lit ones on the upper half of a clump, dark ones on the lower
+for y in range(1, H - 1):
+    for x in range(1, W - 1):
+        if mat[y, x] in ('leaf', 'leafd') and 1 <= tone[y, x] <= 3 and rng.random() < 0.22:
+            if s[y, x] < t[y, x]:
+                tone[y, x] = min(4, tone[y, x] + 1)
+            else:
+                tone[y, x] = max(0, tone[y, x] - 1)
+        elif mat[y, x] == 'moss' and 1 <= tone[y, x] <= 3 and rng.random() < 0.18:
+            tone[y, x] = tone[y, x] + rng.choice((-1, 1))
+
+img = np.zeros((H, W, 4), dtype=np.uint8)
+for y in range(H):
+    for x in range(W):
+        m = mat[y, x]
+        if m:
+            img[y, x] = (*PAL[m][tone[y, x]], 255)
+
+# separators: where a part sits behind a part drawn in front, darken its edge
+for y in range(H):
+    for x in range(W):
+        p = P[y, x]
+        if not p:
+            continue
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            q = PP[pad + y + dy, pad + x + dx]
+            if q > p:
+                same = MAT[q][:4] == MAT[p][:4]
+                img[y, x, :3] = PAL[MAT[p]][0] if same else INK
+                break
+# outer ink outline
+for y in range(H):
+    for x in range(W):
+        if P[y, x] and any(PP[pad + y + dy, pad + x + dx] <= 0 for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            img[y, x, :3] = INK
+
+out = Image.fromarray(img, 'RGBA').copy()
+px = out.load()
+
+# glowing eyes: hot core in the hollow, amber ring, a faint glow on the brow and cheeks around them
+for ex in (52, 76):
+    ey = 58
+    for dx in range(-3, 4):
+        px[ex + dx, ey] = (250, 200, 60, 255)
+    for dx in range(-2, 3):
+        px[ex + dx, ey - 1] = (232, 150, 36, 255)
+        px[ex + dx, ey + 1] = (200, 110, 28, 255)
+    for dx in (-1, 0, 1):
+        px[ex + dx, ey] = (255, 246, 190, 255)
+    px[ex, ey] = (255, 255, 240, 255)
+    for gx, gy in [(-5, 3), (-4, 4), (4, 4), (5, 3), (-6, 1), (6, 1)]:
+        r, g, b, a = px[ex + gx, ey + gy]
+        if a and (r, g, b) != INK:
+            px[ex + gx, ey + gy] = (min(255, r + 50), min(255, g + 32), b, 255)
+# splintered wooden teeth in the mouth
+for tx, top in [(54, True), (59, True), (64, True), (69, True), (74, True), (57, False), (66, False), (71, False)]:
+    if top:
+        px[tx, 76] = PAL['bark'][3] + (255,)
+        px[tx, 77] = PAL['bark'][2] + (255,)
+    else:
+        px[tx, 84] = PAL['bark'][2] + (255,)
+        px[tx, 83] = PAL['bark'][1] + (255,)
+# hanging vines from the crown
+for vx, y0, ln in [(24, 54, 22), (38, 46, 12), (90, 46, 12), (104, 54, 22)]:
+    for i in range(ln):
+        x = vx + round(math.sin(i * 0.5) * 0.8)
+        y = y0 + i
+        if px[x, y][3] == 0:
+            px[x, y] = (*PAL['leaf'][0], 255)
+        else:
+            px[x, y] = (*PAL['leaf'][3 if i % 3 else 4], 255)
+        if i % 4 == 2 and px[x + 1, y][3]:
+            px[x + 1, y] = (*PAL['leaf'][2], 255)
+# drifting spores around the old one
+for sx, sy in [(8, 30), (120, 28), (6, 96), (122, 92), (26, 6), (104, 4)]:
+    px[sx, sy] = (255, 236, 150, 255)
+    for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        if px[sx + dx, sy + dy][3] == 0:
+            px[sx + dx, sy + dy] = (220, 170, 70, 160)
+
+if __name__ == '__main__':
+    out.save(ART / 'enemy_elder_treant.png')
+    print('saved', ART / 'enemy_elder_treant.png', out.size)
