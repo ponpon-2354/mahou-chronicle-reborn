@@ -1,343 +1,343 @@
 [
-  {
-    "id": "spell.fire_1",
-    "name": "ファイア",
-    "mp_cost": 3,
-    "power": 8,
-    "magic_base": 10,
-    "magic_coef": 0.7,
-    "element": "fire",
-    "target": "single",
-    "description_key": "spell.fire.description",
-    "draft": false,
-    "placeholder": true
+ {
+  "id": "spell.fire_1",
+  "name": "ファイア",
+  "mp_cost": 3,
+  "power": 8,
+  "magic_base": 10,
+  "magic_coef": 0.7,
+  "element": "fire",
+  "target": "single",
+  "description_key": "spell.fire.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.aqua",
+  "name": "アクア",
+  "mp_cost": 3,
+  "power": 9,
+  "magic_base": 10,
+  "magic_coef": 0.7,
+  "element": "water",
+  "target": "single",
+  "description_key": "spell.aqua.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.heal",
+  "name": "ヒール",
+  "mp_cost": 4,
+  "power": 20,
+  "power_max": 28,
+  "magic_base": 10,
+  "magic_coef": 1.0,
+  "element": "heal",
+  "target": "ally",
+  "description_key": "spell.heal.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.power_up",
+  "name": "パワーアップ",
+  "mp_cost": 4,
+  "power": 1.5,
+  "mods": {
+   "attack": 2
   },
-  {
-    "id": "spell.aqua",
-    "name": "アクア",
-    "mp_cost": 3,
-    "power": 9,
-    "magic_base": 10,
-    "magic_coef": 0.7,
-    "element": "water",
-    "target": "single",
-    "description_key": "spell.aqua.description",
-    "draft": false,
-    "placeholder": true
+  "element": "buff_attack",
+  "target": "self",
+  "description_key": "spell.power_up.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.fire_2",
+  "name": "ファイラ",
+  "mp_cost": 6,
+  "power": 14,
+  "magic_base": 10,
+  "magic_coef": 0.9,
+  "element": "fire",
+  "target": "single",
+  "description_key": "spell.fire.description",
+  "draft": false,
+  "placeholder": false
+ },
+ {
+  "id": "spell.wind_bird",
+  "name": "ウィンド",
+  "mp_cost": 3,
+  "power": 11,
+  "magic_base": 10,
+  "magic_coef": 0.7,
+  "element": "wind",
+  "target": "single",
+  "description_key": "spell.wind_bird.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.shield",
+  "name": "シールド",
+  "mp_cost": 4,
+  "power": 0,
+  "mods": {
+   "defense": 2
   },
-  {
-    "id": "spell.heal",
-    "name": "ヒール",
-    "mp_cost": 4,
-    "power": 15,
-    "power_max": 25,
-    "magic_base": 10,
-    "magic_coef": 1.0,
-    "element": "heal",
-    "target": "ally",
-    "description_key": "spell.heal.description",
-    "draft": false,
-    "placeholder": true
+  "element": "buff",
+  "target": "ally",
+  "description_key": "spell.shield.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.barrier",
+  "name": "バリア",
+  "mp_cost": 3,
+  "power": 0,
+  "mods": {
+   "mdef": 2
   },
-  {
-    "id": "spell.power_up",
-    "name": "パワーアップ",
-    "mp_cost": 4,
-    "power": 1.5,
-    "mods": {
-      "attack": 2
-    },
-    "element": "buff_attack",
-    "target": "self",
-    "description_key": "spell.power_up.description",
-    "draft": false,
-    "placeholder": true
+  "element": "buff",
+  "target": "ally",
+  "description_key": "spell.barrier.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.multi_barrier",
+  "name": "マルチ・バリア",
+  "mp_cost": 5,
+  "power": 0,
+  "mods": {
+   "mdef": 1
   },
-  {
-    "id": "spell.fire_2",
-    "name": "ファイラ",
-    "mp_cost": 6,
-    "power": 14,
-    "magic_base": 10,
-    "magic_coef": 0.9,
-    "element": "fire",
-    "target": "single",
-    "description_key": "spell.fire.description",
-    "draft": false,
-    "placeholder": false
+  "element": "buff",
+  "target": "all_allies",
+  "description_key": "spell.multi_barrier.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.soften",
+  "name": "ウィーク",
+  "mp_cost": 4,
+  "power": 0,
+  "mods": {
+   "defense": -2
   },
-  {
-    "id": "spell.wind_bird",
-    "name": "ウィンド",
-    "mp_cost": 3,
-    "power": 11,
-    "magic_base": 10,
-    "magic_coef": 0.7,
-    "element": "wind",
-    "target": "single",
-    "description_key": "spell.wind_bird.description",
-    "draft": false,
-    "placeholder": true
+  "element": "debuff",
+  "target": "single",
+  "description_key": "spell.soften.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.mana_share",
+  "name": "マナシェア",
+  "mp_cost": 8,
+  "power": 8,
+  "element": "restore_mp",
+  "target": "ally",
+  "description_key": "spell.mana_share.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.foresight",
+  "name": "ヘイスト",
+  "mp_cost": 5,
+  "power": 0,
+  "mods": {
+   "speed": 1,
+   "defense": 1
   },
-  {
-    "id": "spell.shield",
-    "name": "シールド",
-    "mp_cost": 4,
-    "power": 0,
-    "mods": {
-      "defense": 2
-    },
-    "element": "buff",
-    "target": "ally",
-    "description_key": "spell.shield.description",
-    "draft": false,
-    "placeholder": true
+  "element": "buff",
+  "target": "all_allies",
+  "description_key": "spell.foresight.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.mirage",
+  "name": "ヘイズ",
+  "mp_cost": 5,
+  "power": 0,
+  "mods": {
+   "attack": -2
   },
-  {
-    "id": "spell.barrier",
-    "name": "バリア",
-    "mp_cost": 3,
-    "power": 0,
-    "mods": {
-      "mdef": 2
-    },
-    "element": "buff",
-    "target": "ally",
-    "description_key": "spell.barrier.description",
-    "draft": false,
-    "placeholder": true
+  "element": "debuff",
+  "target": "single",
+  "description_key": "spell.mirage.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.cheer",
+  "name": "エール",
+  "mp_cost": 4,
+  "power": 0,
+  "mods": {
+   "attack": 2
   },
-  {
-    "id": "spell.multi_barrier",
-    "name": "マルチ・バリア",
-    "mp_cost": 5,
-    "power": 0,
-    "mods": {
-      "mdef": 1
-    },
-    "element": "buff",
-    "target": "all_allies",
-    "description_key": "spell.multi_barrier.description",
-    "draft": false,
-    "placeholder": true
+  "element": "buff",
+  "target": "ally",
+  "description_key": "spell.cheer.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.protect",
+  "name": "マルチ・シールド",
+  "mp_cost": 6,
+  "power": 0,
+  "mods": {
+   "defense": 1
   },
-  {
-    "id": "spell.soften",
-    "name": "ウィーク",
-    "mp_cost": 4,
-    "power": 0,
-    "mods": {
-      "defense": -2
-    },
-    "element": "debuff",
-    "target": "single",
-    "description_key": "spell.soften.description",
-    "draft": false,
-    "placeholder": true
+  "element": "buff",
+  "target": "all_allies",
+  "description_key": "spell.protect.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.heal_high",
+  "name": "ハイヒール",
+  "mp_cost": 8,
+  "power": 45,
+  "power_max": 58,
+  "magic_base": 10,
+  "magic_coef": 1.5,
+  "element": "heal",
+  "target": "ally",
+  "description_key": "spell.heal_high.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.heal_circle",
+  "name": "マルチ・ヒール",
+  "mp_cost": 9,
+  "power": 20,
+  "power_max": 26,
+  "magic_base": 10,
+  "magic_coef": 0.8,
+  "element": "heal",
+  "target": "all_allies",
+  "description_key": "spell.heal_circle.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.ice_needle",
+  "name": "アイス",
+  "mp_cost": 3,
+  "power": 12,
+  "magic_base": 10,
+  "magic_coef": 0.7,
+  "element": "ice",
+  "target": "single",
+  "description_key": "spell.ice_needle.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.slow",
+  "name": "スロウ",
+  "mp_cost": 3,
+  "power": 0,
+  "mods": {
+   "speed": -2
   },
-  {
-    "id": "spell.mana_share",
-    "name": "マナシェア",
-    "mp_cost": 8,
-    "power": 8,
-    "element": "restore_mp",
-    "target": "ally",
-    "description_key": "spell.mana_share.description",
-    "draft": false,
-    "placeholder": true
+  "element": "debuff",
+  "target": "single",
+  "description_key": "spell.slow.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.power_down",
+  "name": "ダウン",
+  "mp_cost": 5,
+  "power": 0,
+  "mods": {
+   "magic": -2
   },
-  {
-    "id": "spell.foresight",
-    "name": "ヘイスト",
-    "mp_cost": 5,
-    "power": 0,
-    "mods": {
-      "speed": 1,
-      "defense": 1
-    },
-    "element": "buff",
-    "target": "all_allies",
-    "description_key": "spell.foresight.description",
-    "draft": false,
-    "placeholder": true
+  "element": "debuff",
+  "target": "single",
+  "description_key": "spell.power_down.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.armor_break",
+  "name": "マルチダウン",
+  "mp_cost": 4,
+  "power": 0,
+  "mods": {
+   "mdef": -1
   },
-  {
-    "id": "spell.mirage",
-    "name": "ヘイズ",
-    "mp_cost": 5,
-    "power": 0,
-    "mods": {
-      "attack": -2
-    },
-    "element": "debuff",
-    "target": "single",
-    "description_key": "spell.mirage.description",
-    "draft": false,
-    "placeholder": true
+  "element": "debuff",
+  "target": "all",
+  "description_key": "spell.armor_break.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.thunder",
+  "name": "サンダー",
+  "mp_cost": 5,
+  "power": 12,
+  "magic_base": 10,
+  "magic_coef": 0.7,
+  "element": "thunder",
+  "target": "all",
+  "description_key": "spell.thunder.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.boost",
+  "name": "ブースト",
+  "mp_cost": 4,
+  "power": 0,
+  "mods": {
+   "magic": 2
   },
-  {
-    "id": "spell.cheer",
-    "name": "エール",
-    "mp_cost": 4,
-    "power": 0,
-    "mods": {
-      "attack": 2
-    },
-    "element": "buff",
-    "target": "ally",
-    "description_key": "spell.cheer.description",
-    "draft": false,
-    "placeholder": true
+  "element": "buff",
+  "target": "ally",
+  "description_key": "spell.boost.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.multi_boost",
+  "name": "マルチ・ブースト",
+  "mp_cost": 4,
+  "power": 0,
+  "mods": {
+   "magic": 1
   },
-  {
-    "id": "spell.protect",
-    "name": "マルチ・シールド",
-    "mp_cost": 6,
-    "power": 0,
-    "mods": {
-      "defense": 1
-    },
-    "element": "buff",
-    "target": "all_allies",
-    "description_key": "spell.protect.description",
-    "draft": false,
-    "placeholder": true
-  },
-  {
-    "id": "spell.heal_high",
-    "name": "マルチ・ヒール",
-    "mp_cost": 8,
-    "power": 35,
-    "power_max": 45,
-    "magic_base": 10,
-    "magic_coef": 1.5,
-    "element": "heal",
-    "target": "ally",
-    "description_key": "spell.heal_high.description",
-    "draft": false,
-    "placeholder": true
-  },
-  {
-    "id": "spell.heal_circle",
-    "name": "ヒールサークル",
-    "mp_cost": 9,
-    "power": 10,
-    "power_max": 16,
-    "magic_base": 10,
-    "magic_coef": 0.5,
-    "element": "heal",
-    "target": "all_allies",
-    "description_key": "spell.heal_circle.description",
-    "draft": false,
-    "placeholder": true
-  },
-  {
-    "id": "spell.ice_needle",
-    "name": "アイス",
-    "mp_cost": 3,
-    "power": 12,
-    "magic_base": 10,
-    "magic_coef": 0.7,
-    "element": "ice",
-    "target": "single",
-    "description_key": "spell.ice_needle.description",
-    "draft": false,
-    "placeholder": true
-  },
-  {
-    "id": "spell.slow",
-    "name": "スロウ",
-    "mp_cost": 3,
-    "power": 0,
-    "mods": {
-      "speed": -2
-    },
-    "element": "debuff",
-    "target": "single",
-    "description_key": "spell.slow.description",
-    "draft": false,
-    "placeholder": true
-  },
-  {
-    "id": "spell.power_down",
-    "name": "ダウン",
-    "mp_cost": 5,
-    "power": 0,
-    "mods": {
-      "magic": -2
-    },
-    "element": "debuff",
-    "target": "single",
-    "description_key": "spell.power_down.description",
-    "draft": false,
-    "placeholder": true
-  },
-  {
-    "id": "spell.armor_break",
-    "name": "マルチダウン",
-    "mp_cost": 4,
-    "power": 0,
-    "mods": {
-      "mdef": -1
-    },
-    "element": "debuff",
-    "target": "all",
-    "description_key": "spell.armor_break.description",
-    "draft": false,
-    "placeholder": true
-  },
-  {
-    "id": "spell.thunder",
-    "name": "サンダー",
-    "mp_cost": 5,
-    "power": 12,
-    "magic_base": 10,
-    "magic_coef": 0.7,
-    "element": "thunder",
-    "target": "all",
-    "description_key": "spell.thunder.description",
-    "draft": false,
-    "placeholder": true
-  },
-  {
-    "id": "spell.boost",
-    "name": "ブースト",
-    "mp_cost": 4,
-    "power": 0,
-    "mods": {
-      "magic": 2
-    },
-    "element": "buff",
-    "target": "ally",
-    "description_key": "spell.boost.description",
-    "draft": false,
-    "placeholder": true
-  },
-  {
-    "id": "spell.multi_boost",
-    "name": "マルチ・ブースト",
-    "mp_cost": 4,
-    "power": 0,
-    "mods": {
-      "magic": 1
-    },
-    "element": "buff",
-    "target": "all_allies",
-    "description_key": "spell.multi_boost.description",
-    "draft": false,
-    "placeholder": true
-  },
-  {
-    "id": "spell.hellfire",
-    "name": "ヘルファイア",
-    "mp_cost": 30,
-    "power": 999,
-    "magic_base": 10,
-    "magic_coef": 3.0,
-    "element": "fire",
-    "target": "single",
-    "description_key": "spell.hellfire.description",
-    "draft": false,
-    "placeholder": false
-  }
+  "element": "buff",
+  "target": "all_allies",
+  "description_key": "spell.multi_boost.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "spell.hellfire",
+  "name": "ヘルファイア",
+  "mp_cost": 30,
+  "power": 999,
+  "magic_base": 10,
+  "magic_coef": 3.0,
+  "element": "fire",
+  "target": "single",
+  "description_key": "spell.hellfire.description",
+  "draft": false,
+  "placeholder": false
+ }
 ]

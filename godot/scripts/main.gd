@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice419-spell-menu-20261207"
+const BUILD_ID = "slice420-heal-family-20261207"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -1123,7 +1123,7 @@ func _show_spell_categories() -> void:
 func _show_spell_menu(category := "") -> void:
 	_clear_battle_menu()
 	var member=_battle_actor(battle_turn_actor)
-	# Slice 419: inside a kind, spells stand in lineage order （ファイア→ファイラ, ヒール→マルチ・ヒール);
+	# Slice 419: inside a kind, spells stand in lineage order （ファイア→ファイラ, ヒール→ハイヒール→マルチ・ヒール);
 	# an empty category keeps the old all-spells list (older tests open it directly).
 	var known:Array=[]
 	var learn:=0

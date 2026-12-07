@@ -228,7 +228,7 @@ func _spell_checks() -> void:
 
 	# healing
 	core = _battle()
-	var ranges := {"spell.heal":[19, 29], "spell.heal_high":[41, 51], "spell.heal_circle":[12, 18]}
+	var ranges := {"spell.heal":[24, 32], "spell.heal_high":[51, 64], "spell.heal_circle":[23, 29]}
 	for id in ranges:
 		var low := 999; var high := 0
 		for i in 1500:
@@ -236,16 +236,16 @@ func _spell_checks() -> void:
 			low = mini(low, v); high = maxi(high, v)
 		_check("Lv5 %s heals %s (got %d..%d)" % [id, str(ranges[id]), low, high], [low, high] == ranges[id])
 	var events := _cast(core, "p1", "spell.heal_high", "p2")
-	_check("heal high: one ally, 8 MP", events.size() == 1 and core.party[2].hp >= 51 and core.party[2].hp <= 61 and core.party[0].hp == 10 and core.party[1].mp == 44)
+	_check("heal high: one ally, 8 MP", events.size() == 1 and core.party[2].hp >= 61 and core.party[2].hp <= 74 and core.party[0].hp == 10 and core.party[1].mp == 44)
 	var different := false
 	var all_in_range := true
 	for i in 20:
 		core = _battle(); core.rng.seed = i
 		events = _cast(core, "p1", "spell.heal_circle")
 		var amounts: Array = events.map(func(e): return e.amount)
-		if events.size() != 3 or core.party[1].mp != 43 or not amounts.all(func(a): return a >= 12 and a <= 18): all_in_range = false
+		if events.size() != 3 or core.party[1].mp != 43 or not amounts.all(func(a): return a >= 23 and a <= 29): all_in_range = false
 		elif amounts[0] != amounts[1] or amounts[1] != amounts[2]: different = true
-	_check("heal circle: every ally once, 12..18 each, 9 MP once", all_in_range)
+	_check("heal circle: every ally once, 23..29 each, 9 MP once", all_in_range)
 	_check("heal circle rolls for each target", different)
 	core = _battle(); core.party[2].hp = 0; core.party[0].hp = 99
 	events = _cast(core, "p1", "spell.heal_circle")
@@ -362,7 +362,7 @@ func _boost_checks() -> void:
 		core.party[1].hp = 1
 		var healed: int = _cast(core, "p0", "spell.heal", "p1")[0].amount
 		low = mini(low, healed); high = maxi(high, healed)
-	_check("boosted magic also raises healing in battle (27..37; got %d..%d)" % [low, high], [low, high] == [27, 37])
+	_check("boosted magic also raises healing in battle (32..40; got %d..%d)" % [low, high], [low, high] == [32, 40])
 	var again = BattleCoreScript.new()
 	again.setup(core.party, [core.enemies[0]], 1)
 	_check("boost ends with the battle", _stat(again.party[0], "magic") == 14)

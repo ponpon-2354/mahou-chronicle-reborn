@@ -17,7 +17,7 @@ const STAGE_RATES := {-3: 0.4, -2: 0.6, -1: 0.8, 0: 1.0, 1: 1.2, 2: 1.4, 3: 1.6}
 const GUARD_DAMAGE_RATES := {-3: 1.6, -2: 1.4, -1: 1.2, 0: 1.0, 1: 0.8, 2: 0.6, 3: 0.4} # defense, mdef
 
 # Slice 419 (Chiba, 2026-12-07): the spell menu first asks for a kind （攻撃/回復/強化/弱体化） and,
-# inside a kind, spells of one lineage stand together （ファイア→ファイラ→…, ヒール→マルチ・ヒール→…).
+# inside a kind, spells of one lineage stand together （ファイア→ファイラ→…, ヒール→ハイヒール→マルチ・ヒール).
 # The kind follows from the element; the display order is this table. A spell missing from the
 # table keeps its learn order, after the listed ones.
 const SPELL_ORDER := ["spell.fire_1", "spell.fire_2", "spell.hellfire", "spell.aqua", "spell.ice_needle", "spell.wind_bird", "spell.thunder", "spell.heal", "spell.heal_high", "spell.heal_circle", "spell.mana_share", "spell.boost", "spell.multi_boost", "spell.shield", "spell.protect", "spell.barrier", "spell.multi_barrier", "spell.foresight", "spell.power_up", "spell.cheer", "spell.soften", "spell.mirage", "spell.slow", "spell.power_down", "spell.armor_break"]
