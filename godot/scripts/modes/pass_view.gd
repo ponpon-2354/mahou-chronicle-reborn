@@ -3,7 +3,7 @@ extends Node2D
 # mountains, the forest below and the academy small in the distance. It goes when the map is rebuilt.
 # Opus graphics pass: repainted SFC-style - banded and dithered sky, lit cloud streaks, two mountain ranges with
 # lit and shaded slopes, layered forest crowns with mist between the rows, the academy small and far off on its rise
-# (laid out as on the site plan: a school, not a castle), the port cliff with its airships, and a shaded rock ledge
+# (laid out as on the site plan: a school, not a castle), the port beside the academy with its airships, and a shaded rock ledge
 # in front. The sun sets on the left, so faces
 # turned left catch warm light and faces turned right fall into shadow.
 
@@ -221,8 +221,8 @@ func _forest(rng: RandomNumberGenerator, from: int, to: int) -> void:
 # ------------------------------------------------------------------ the academy's rise
 # The campus as on the site plan (design.md ch.1), seen from the south and from above: the front court with the
 # chapel (west) and the star-gazing tower (east), the main hall, the annexe to the west and the greenhouse to the
-# east, the field behind the hall and the six dorms with the bathhouse at the back. The port is a separate cliff
-# in the forest to the east, with the great ship and a small one moored.
+# east, the field behind the hall and the six dorms with the bathhouse at the back. The port is a clearing in the forest to the east,
+# at the same ground level as the academy, with the great ship and a small one moored.
 const CX := 314          # the campus axis: gate, hall door, field and dorm square
 const BACK := 112        # far edge of the cleared rise
 const FRONT := 153       # near edge (the hedge and the gate)
@@ -429,22 +429,24 @@ func _academy() -> void:
 	_house(CX - 40, 152, 11, 6, 5, 3, RF)
 	_px(CX - 35, 147, Color(LAMP[1])); _px(CX - 35, 148, Color(LAMP[2])); _px(CX - 36, 148, Color(LAMP[1]))
 	_col(CX - 42, 139, 142, Color(ST[0])); _px(CX - 42, 138, Color("e8c060"))
-	# the star-gazing tower on the east of the court: one slender shaft with an observatory dome
+	# the star-gazing tower on the east of the court: a modest shaft, its gallery only a little above the hall's
+	# ridge (133), with the observatory dome on top
 	var tx := CX + 31
+	var tt := 128
 	for i in 5:
 		var k := 0 if i == 0 else (1 if i < 3 else (2 if i == 3 else 3))
-		_col(tx + i, 111, 152, Color(ST[k]))
-	for y in range(114, 152, 3):
+		_col(tx + i, tt, 152, Color(ST[k]))
+	for y in range(tt + 3, 152, 3):
 		_span(tx + 1, tx + 5, y, Color(ST[2]).lerp(Color(ST[3]), 0.4))
-	for y in [118, 127, 136]:
+	for y in [tt + 5, tt + 13]:
 		_px(tx + 2, y, Color(LAMP[1])); _px(tx + 2, y + 1, Color(LAMP[2]))
-	_span(tx - 1, tx + 6, 111, Color(ST[0]))      # gallery
-	_span(tx - 1, tx + 6, 112, Color(ST[4]))
-	_ellipse(Vector2(tx + 2.5, 109), 3.5, 2, Color("5e9a8e"))   # copper-green dome
-	_span(tx, tx + 2, 108, Color("9cd0bc")); _px(tx + 3, 108, Color("3c6e68"))
-	_px(tx + 3, 109, Color("fff2b0"))                           # the open slit, lamplit
-	_col(tx + 2, 104, 107, Color("e8c060"))
-	_px(tx + 4, 106, Color("c8a050"))                           # telescope peeking out
+	_span(tx - 1, tx + 6, tt, Color(ST[0]))       # gallery
+	_span(tx - 1, tx + 6, tt + 1, Color(ST[4]))
+	_ellipse(Vector2(tx + 2.5, tt - 2), 3.5, 2, Color("5e9a8e"))   # copper-green dome
+	_span(tx, tx + 2, tt - 3, Color("9cd0bc")); _px(tx + 3, tt - 3, Color("3c6e68"))
+	_px(tx + 3, tt - 2, Color("fff2b0"))                           # the open slit, lamplit
+	_col(tx + 2, tt - 6, tt - 4, Color("e8c060"))
+	_px(tx + 4, tt - 5, Color("c8a050"))                           # telescope peeking out
 	# hedges along the near edge, broken at the gate; gate posts with lamps
 	for x in range(CX - 66, CX + 71):
 		if absi(x - CX) <= 5: continue
@@ -456,45 +458,27 @@ func _academy() -> void:
 		_col(gp, FRONT - 4, FRONT + 1, Color(ST[1]))
 		_px(gp, FRONT - 5, Color(LAMP[0])); _px(gp, FRONT - 4, Color(LAMP[2]))
 
-# ------------------------------------------------------------------ the port on its cliff
-func _cliff_top(x: float) -> float:
-	if x < 390 or x > 436: return 999.0
-	if x < 397: return 104.0 + (397 - x) * (4.0 + float(int(x) % 3))
-	if x > 428: return 104.0 + (x - 428) * (3.0 + float(int(x) % 2) * 2.0)
-	return 104.0
-
+# ------------------------------------------------------------------ the port beside the academy
 func _port() -> void:
 	var x0 := 397
 	var x1 := 428
-	var top := 104
-	# the crag: vertical facets (lit toward the sun, shadow on the far side), ledges with grass, dark clefts
-	var lit := Color("c8a890"); var mid := Color("8e7670"); var dk := Color("5e4c58"); var deep := Color("3e3242")
-	for x in range(390, 437):
-		var t := _cliff_top(x)
-		if t > 200: continue
-		var f := (x - 390) / 46.0
-		var facet := int(x * 0.37 + sin(x * 0.9) * 1.3) % 3
-		var c := mid
-		if f < 0.3: c = lit if facet != 2 else mid
-		elif f < 0.62: c = mid if facet != 0 else lit.lerp(mid, 0.5)
-		else: c = dk if facet != 1 else mid.lerp(dk, 0.5)
-		_col(x, t, 200, c)
-		_px(x, t, Color("f0c8a0") if f < 0.6 else mid)
-		# ledges every dozen rows: shadow under a lit lip, a few tufts of grass
-		for ly in [118, 131, 146, 160]:
-			var ly2: int = ly + int(sin(x * 0.4) * 1.5)
-			if ly2 > t + 2 and sin(x * 0.23 + ly * 0.7) > 0.1:
-				_px(x, ly2, c.lightened(0.18))
-				_px(x, ly2 + 1, deep if f > 0.5 else dk)
-				if (x * 7 + ly) % 5 == 0: _px(x, ly2 - 1, Color("5e8a44"))
-		# clefts
-		if (x * 13) % 17 == 0:
-			_col(x, t + 3 + (x % 5), t + 14 + (x % 9), deep)
-		# grit
-		for y in range(int(t) + 3, 200, 5):
-			if (x * 3 + y * 7) % 13 == 0: _px(x, y, c.darkened(0.2))
-		# the foot goes dark into the forest
-		_col(x, 166, 200, c.darkened(0.3))
+	var top := 150
+	# a flat clearing on the hill at the academy's own ground level (the academy bases stand at y 152):
+	# the hill's own grass, a short cut of earth under the quay, and an uneven lower edge that the
+	# foreground forest rows (drawn after this) overlap -- no cliff (Chiba, 2026-12-08)
+	for x in range(388, 440):
+		var edge := 0
+		if x < 394: edge = 394 - x
+		elif x > 433: edge = x - 433
+		var gy := top + edge * 2
+		var bottom := 163 + int(sin(x * 0.55) * 2.0) + (x * 7) % 3
+		_col(x, gy, bottom, Color("5e8a44") if (x % 3) else Color("547e3c"))
+		_col(x, gy, gy + 2, Color("6a9048"))
+		if x >= x0 and x <= x1 + 9:
+			_col(x, top + 2, top + 4, Color("7a6248") if (x % 4) else Color("6a543c"))
+		for y in range(gy + 4, bottom, 5):
+			if (x * 3 + y * 7) % 9 == 0: _px(x, y, Color("4e7c40"))
+			if (x * 5 + y * 3) % 13 == 0: _px(x, y, Color("6a9048"))
 	# grass lip and the paved quay on top
 	_span(x0, x1 + 1, top - 1, Color("6a9048"))
 	_span(x0 + 1, x1, top, Color("c8b896"))
@@ -507,7 +491,7 @@ func _port() -> void:
 	# mooring mast with its beacon
 	_col(x0 + 5, top - 15, top, Color("6a5040"))
 	_px(x0 + 5, top - 16, Color(LAMP[0])); _px(x0 + 4, top - 15, Color(LAMP[1])); _px(x0 + 6, top - 15, Color(LAMP[1]))
-	# wooden pier out over the drop, with a strut under it
+	# wooden deck out over the slope, with a strut under it
 	_span(x1, x1 + 9, top, Color("a96a3c"))
 	_span(x1, x1 + 9, top + 1, Color("643a27"))
 	draw_line(Vector2(x1 + 7, top + 2), Vector2(x1 + 1, top + 8), Color("643a27"), 1.0)
@@ -515,7 +499,7 @@ func _port() -> void:
 	var small := _mini("small", 24, 14)
 	draw_texture(small, Vector2(x0 - 6, top - 31))
 	draw_line(Vector2(x0 + 5, top - 14), Vector2(x0 + 4, top - 18), Color("3a3040"), 1.0)
-	# the great ship alongside the pier: its door floor (0.923 of its height) level with the planks
+	# the great ship alongside the deck: its door floor (0.923 of its height) level with the planks
 	draw_texture(_mini("large", 50, 31), Vector2(x1 + 1, top - roundf(31 * 0.923)))
 
 # The ships are painted at full size by AirshipArt and shrunk here (box filter, hard alpha), so the far ones keep
