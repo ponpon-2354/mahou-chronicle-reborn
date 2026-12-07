@@ -192,7 +192,10 @@ func show_spells(caster: int) -> void:
 	var header := ["%sのじゅもん" % p.name, "MP %d/%d" % [p.mp, p.max_mp], "フィールドで使えるのは回復呪文だけです"]
 	if p.spells.is_empty(): header.append("まだ呪文を覚えていません")
 	var list := _open(header)
-	for sid in p.spells:
+	# Slice 419: same lineage order as the battle menu （ヒール→マルチ・ヒール→ヒールサークル).
+	var ordered: Array = p.spells.duplicate()
+	ordered.sort_custom(func(a, b): return BattleCore.spell_order_index(str(a)) < BattleCore.spell_order_index(str(b)))
+	for sid in ordered:
 		var record := DataDB.get_record(str(sid))
 		if record.is_empty(): continue
 		var cost := Gear.mp_cost(p, int(record.get("mp_cost", 0)))

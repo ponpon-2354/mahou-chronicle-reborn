@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice418-npc-spread-20261207"
+const BUILD_ID = "slice419-spell-menu-20261207"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -1020,7 +1020,7 @@ func _battle_action(kind: String) -> void:
 		"attack":
 			_submit_battle_command({"type":"attack","target_id":"","power":int(_battle_actor(battle_turn_actor).get("attack",12))})
 		"spell":
-			_show_spell_menu()
+			_show_spell_categories()
 		"defend":
 			if int(_battle_actor(battle_turn_actor).get("mp",0))>=2:
 				_submit_battle_command({"type":"defend"})
@@ -1077,7 +1077,14 @@ func _land_blow() -> void:
 
 func _show_target_menu(targets: Array) -> void:
 	_clear_battle_menu()
-	var list=_battle_menu_grid(2)
+	# Slice 419: the companions stand in one row of three, so the third never needs a scroll;
+	# the window grows upward when a list still needs a second row (four foes).
+	var columns:=2
+	if not targets.is_empty() and not bool(targets[0].get("is_enemy",false)): columns=mini(3,targets.size())
+	var rows:=clampi(ceili(targets.size()/float(columns)),1,BATTLE_SPELL_ROWS)
+	var height:=maxf(BATTLE_COMMAND_RECT.size.y,rows*28.0+10.0)
+	var rect:=Rect2(BATTLE_COMMAND_RECT.position.x,BATTLE_COMMAND_RECT.end.y-height,BATTLE_COMMAND_RECT.size.x,height)
+	var list=_battle_menu_grid(columns,rect,0.94 if rows>1 else BATTLE_WINDOW_ALPHA)
 	for index in range(targets.size()):
 		var target=targets[index]
 		var button=_battle_button(str(target.get("name",target.id)),func():
@@ -1086,19 +1093,56 @@ func _show_target_menu(targets: Array) -> void:
 		)
 		list.add_child(button)
 
-func _show_spell_menu() -> void:
+# Slice 419: じゅもん first asks for a kind; only kinds this member can actually cast are offered.
+func _show_spell_categories() -> void:
 	_clear_battle_menu()
 	var member=_battle_actor(battle_turn_actor)
-	var known:Array=member.get("spells",[]).filter(func(id): return not DataDB.get_record(str(id)).is_empty())
+	var kinds:Array=[]
+	for spell_id in member.get("spells",[]):
+		var spell=DataDB.get_record(str(spell_id))
+		if spell.is_empty() or (battle_core.no_escape and Battle.is_escape({"element":spell.element})):
+			continue
+		var kind:=Battle.spell_category(spell)
+		if not kinds.has(kind): kinds.append(kind)
+	var labels={"attack":"攻撃","recover":"回復","buff":"強化","debuff":"弱体化"}
+	var ordered:Array=["attack","recover","buff","debuff"].filter(func(k): return kinds.has(k))
+	# the kinds and "もどる", rows of 28 in a window with 12 of margins; the bottom edge stays where it is
+	var rows:=clampi(ceili((ordered.size()+1)/float(BATTLE_SPELL_COLUMNS)),1,BATTLE_SPELL_ROWS)
+	var height:=maxf(BATTLE_COMMAND_RECT.size.y,rows*28.0+10.0)
+	var rect:=Rect2(BATTLE_COMMAND_RECT.position.x,BATTLE_COMMAND_RECT.end.y-height,BATTLE_COMMAND_RECT.size.x,height)
+	var list=_battle_menu_grid(BATTLE_SPELL_COLUMNS,rect,0.94 if rows>1 else BATTLE_WINDOW_ALPHA)
+	if ordered.is_empty():
+		var label=Label.new()
+		label.text="つかえる じゅもんがない"
+		list.add_child(label)
+	for kind in ordered:
+		var picked:=str(kind)
+		list.add_child(_battle_button(str(labels[picked]),func(): _show_spell_menu(picked)))
+	list.add_child(_battle_button("もどる",_show_battle_commands))
+
+func _show_spell_menu(category := "") -> void:
+	_clear_battle_menu()
+	var member=_battle_actor(battle_turn_actor)
+	# Slice 419: inside a kind, spells stand in lineage order （ファイア→ファイラ, ヒール→マルチ・ヒール);
+	# an empty category keeps the old all-spells list (older tests open it directly).
+	var known:Array=[]
+	var learn:=0
+	for spell_id in member.get("spells",[]):
+		learn+=1
+		var spell=DataDB.get_record(str(spell_id))
+		if spell.is_empty() or (battle_core.no_escape and Battle.is_escape({"element":spell.element})):
+			continue
+		if not category.is_empty() and Battle.spell_category(spell)!=category:
+			continue
+		known.append([Battle.spell_order_index(str(spell_id)),learn,str(spell_id)])
+	known.sort_custom(func(a,b): return a[0]<b[0] if a[0]!=b[0] else a[1]<b[1])
 	# the spells and "もどる", rows of 28 in a window with 12 of margins; the bottom edge stays where it is
 	var rows:=clampi(ceili((known.size()+1)/float(BATTLE_SPELL_COLUMNS)),1,BATTLE_SPELL_ROWS)
 	var height:=maxf(BATTLE_COMMAND_RECT.size.y,rows*28.0+10.0)
 	var rect:=Rect2(BATTLE_COMMAND_RECT.position.x,BATTLE_COMMAND_RECT.end.y-height,BATTLE_COMMAND_RECT.size.x,height)
 	var list=_battle_menu_grid(BATTLE_SPELL_COLUMNS,rect,0.94 if rows>1 else BATTLE_WINDOW_ALPHA)
-	for spell_id in member.get("spells",[]):
-		var spell=DataDB.get_record(str(spell_id))
-		if spell.is_empty() or (battle_core.no_escape and Battle.is_escape({"element":spell.element})):
-			continue
+	for entry in known:
+		var spell=DataDB.get_record(str(entry[2]))
 		var cost:=Gear.mp_cost(member,int(spell.get("mp_cost",0)))
 		var command:=Battle.spell_command(spell)
 		var button=_battle_button("%s MP%d" % [spell.name,cost],func(): _submit_battle_command(command.duplicate(true)))
@@ -1109,7 +1153,9 @@ func _show_spell_menu() -> void:
 		var label=Label.new()
 		label.text="つかえる じゅもんがない"
 		list.add_child(label)
-	list.add_child(_battle_button("もどる",_show_battle_commands))
+	var back:Callable=_show_battle_commands
+	if not category.is_empty(): back=_show_spell_categories
+	list.add_child(_battle_button("もどる",back))
 
 func _shares_mp(cmd: Dictionary) -> bool:
 	return str(cmd.get("type",""))=="spell" and str(cmd.get("element",""))=="restore_mp"

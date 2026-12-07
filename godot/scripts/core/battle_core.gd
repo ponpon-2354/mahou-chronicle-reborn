@@ -16,6 +16,24 @@ const STAGE_RATES := {-3: 0.4, -2: 0.6, -1: 0.8, 0: 1.0, 1: 1.2, 2: 1.4, 3: 1.6}
 # (Chiba, 2026-12-04): +1 x0.8, +2 x0.6, +3 x0.4; lowered stages take more (x1.2 / x1.4 / x1.6).
 const GUARD_DAMAGE_RATES := {-3: 1.6, -2: 1.4, -1: 1.2, 0: 1.0, 1: 0.8, 2: 0.6, 3: 0.4} # defense, mdef
 
+# Slice 419 (Chiba, 2026-12-07): the spell menu first asks for a kind （攻撃/回復/強化/弱体化） and,
+# inside a kind, spells of one lineage stand together （ファイア→ファイラ→…, ヒール→マルチ・ヒール→…).
+# The kind follows from the element; the display order is this table. A spell missing from the
+# table keeps its learn order, after the listed ones.
+const SPELL_ORDER := ["spell.fire_1", "spell.fire_2", "spell.hellfire", "spell.aqua", "spell.ice_needle", "spell.wind_bird", "spell.thunder", "spell.heal", "spell.heal_high", "spell.heal_circle", "spell.mana_share", "spell.boost", "spell.multi_boost", "spell.shield", "spell.protect", "spell.barrier", "spell.multi_barrier", "spell.foresight", "spell.power_up", "spell.cheer", "spell.soften", "spell.mirage", "spell.slow", "spell.power_down", "spell.armor_break"]
+
+static func spell_category(record: Dictionary) -> String:
+	var element := str(record.get("element", ""))
+	if element in ["heal", "restore_mp"]: return "recover"
+	if element in ["buff", "buff_attack"]: return "buff"
+	if element == "debuff": return "debuff"
+	return "attack"
+
+static func spell_order_index(spell_id: String) -> int:
+	var i := SPELL_ORDER.find(spell_id)
+	if i >= 0: return i
+	return 1000
+
 var party: Array = []
 var enemies: Array = []
 # Slice 3.41: people who fight beside the party for one battle. Not in `party`: they are never written back to the save.

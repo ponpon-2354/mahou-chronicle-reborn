@@ -205,7 +205,7 @@
   },
   {
     "id": "spell.heal_high",
-    "name": "ハイヒール",
+    "name": "マルチ・ヒール",
     "mp_cost": 8,
     "power": 35,
     "power_max": 45,
