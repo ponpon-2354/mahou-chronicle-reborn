@@ -183,8 +183,46 @@ func _number_twins() -> void:
 static func kind_of(actor: Dictionary) -> String:
 	return str(actor.get("kind", actor.get("id", "")))
 
-func start_round() -> void:
+# Slice 4.32: returns the round's opening events (a boss calling a helper, Chiba's treant spec).
+# Slice 4.32: every `summon_every`-th round, an enemy with `summons` calls one more of that kind,
+# up to `summon_max` alive at once. The called one takes the caller's left first, then its right
+# (the enemies array order is the screen order). The record to build it from rides on the caller
+# as `summon_record` (the screen attaches it at battle start; the rules never read data files).
+func _try_summon(summoner: Dictionary) -> Dictionary:
+	var kind := str(summoner.get("summons", ""))
+	if kind == "": return {}
+	var every := int(summoner.get("summon_every", 3))
+	if every <= 0 or round_number % every != 0: return {}
+	var alive := 0
+	for e in enemies:
+		if str(e.get("summoned_by", "")) == str(summoner.id) and int(e.hp) > 0: alive += 1
+	if alive >= int(summoner.get("summon_max", 2)): return {}
+	var record: Dictionary = summoner.get("summon_record", {})
+	if record.is_empty(): return {}
+	var actor := record.duplicate(true)
+	summoner["summon_count"] = int(summoner.get("summon_count", 0)) + 1
+	actor["id"] = "%s@s%d" % [str(record.get("id", "enemy")), int(summoner.summon_count)]
+	actor["kind"] = str(record.get("id", ""))
+	actor["max_hp"] = int(actor.get("hp", 1))
+	if not actor.has("mdef"): actor["mdef"] = int(actor.get("defense", 0))
+	actor["guard_rate"] = 0.0
+	actor["stages"] = {}
+	actor["is_enemy"] = true
+	actor["summoned_by"] = str(summoner.id)
+	var sidx := enemies.find(summoner)
+	var insert_at := sidx if alive == 0 else sidx + 2
+	insert_at = clampi(insert_at, 0, enemies.size())
+	enemies.insert(insert_at, actor)
+	_combatants.append(actor)
+	return {"type": "summon", "actor_id": str(summoner.id), "target_id": str(actor.id), "enemy_index": insert_at, "name": str(actor.get("name", ""))}
+
+func start_round() -> Array:
 	round_number += 1
+	var opening: Array = []
+	for enemy in enemies.duplicate(): # a copy: calling a helper grows the array itself
+		if int(enemy.hp) > 0:
+			var ev := _try_summon(enemy)
+			if not ev.is_empty(): opening.append(ev)
 	turn_order.clear()
 	for actor in _combatants:
 		if int(actor.hp) > 0:
@@ -205,6 +243,7 @@ func start_round() -> void:
 				turn_order.append(str(enemy.id))
 	turn_order.sort_custom(func(a, b): return _speed(a) > _speed(b))
 	turn_cursor = 0
+	return opening
 
 func next_actor_id() -> String:
 	while turn_cursor < turn_order.size():
@@ -233,6 +272,8 @@ func enemy_command(actor: Dictionary) -> Dictionary:
 	var target_id = str(targets[rng.randi_range(0, targets.size() - 1)].id)
 	# Slice 3.58d1: `ai` is how a tournament opponent fights ("attack_only", "debuff", "smart"); `items` comes on top.
 	var ai := str(actor.get("ai", "smart" if bool(actor.get("smart", false)) else ""))
+	if ai == "boss":
+		return _boss_command(actor, target_id)
 	if ai == "attack_only":
 		return {"type": "attack", "target_id": target_id, "power": _roll(actor, "attack", "attack_max"), "element": "physical"}
 	if ai != "":
@@ -253,6 +294,32 @@ func enemy_command(actor: Dictionary) -> Dictionary:
 		actor["actions_taken"] = int(actor.get("actions_taken", 0)) + 1
 		if int(actor.actions_taken) % int(group.every) == 0:
 			return {"type": "attack", "target": "all", "power": _roll(group, "power", "power_max"), "element": "physical", "move": str(group.name)}
+	return {"type": "attack", "target_id": target_id, "power": _roll(actor, "attack", "attack_max"), "element": "physical"}
+
+# Slice 4.32: a boss (Chiba's treant spec). It heals itself with its heal spell once hurt past
+# `heal_below`, at most `heal_limit` times a battle; its group attack keeps its own rhythm; the
+# rest of the time it mixes its attack spell in at `attack_spell_chance` and otherwise strikes.
+func _boss_command(actor: Dictionary, target_id: String) -> Dictionary:
+	var book: Array = actor.get("book", [])
+	var hp_ratio := float(actor.hp) / maxf(1.0, float(actor.get("max_hp", 1)))
+	if int(actor.get("heals_used", 0)) < int(actor.get("heal_limit", 0)):
+		for spell in book:
+			if str(spell.get("id", "")) == str(actor.get("heal_spell", "")) and hp_ratio <= float(actor.get("heal_below", 0.5)) and int(actor.get("mp", 0)) >= int(spell.get("mp_cost", 0)):
+				actor["heals_used"] = int(actor.get("heals_used", 0)) + 1
+				var heal_cmd := spell_command(spell)
+				heal_cmd["target_id"] = str(actor.id)
+				return heal_cmd
+	var group: Dictionary = actor.get("group_attack", {})
+	if not group.is_empty():
+		actor["actions_taken"] = int(actor.get("actions_taken", 0)) + 1
+		if int(actor.actions_taken) % int(group.every) == 0:
+			return {"type": "attack", "target": "all", "power": _roll(group, "power", "power_max"), "element": "physical", "move": str(group.name)}
+	if rng.randf() < float(actor.get("attack_spell_chance", 0.0)):
+		for spell in book:
+			if smart_category(spell) == "damage" and int(actor.get("mp", 0)) >= int(spell.get("mp_cost", 0)):
+				var spell_cmd := spell_command(spell)
+				spell_cmd["target_id"] = target_id
+				return spell_cmd
 	return {"type": "attack", "target_id": target_id, "power": _roll(actor, "attack", "attack_max"), "element": "physical"}
 
 # Slice 3.47: a smart enemy (a tournament opponent) casts from its own book (`book`: the spell records it knows) by

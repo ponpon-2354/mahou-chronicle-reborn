@@ -117,7 +117,8 @@
       "enum": [
         "attack_only",
         "debuff",
-        "smart"
+        "smart",
+        "boss"
       ]
     },
     "items": {
@@ -153,6 +154,34 @@
       "additionalProperties": {
         "type": "number"
       }
+    },
+    "heal_spell": {
+      "type": "string"
+    },
+    "heal_limit": {
+      "type": "number",
+      "minimum": 0
+    },
+    "heal_below": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "attack_spell_chance": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "summons": {
+      "type": "string"
+    },
+    "summon_every": {
+      "type": "number",
+      "minimum": 1
+    },
+    "summon_max": {
+      "type": "number",
+      "minimum": 0
     }
   },
   "required": [

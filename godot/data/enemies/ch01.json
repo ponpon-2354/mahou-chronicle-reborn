@@ -242,7 +242,7 @@
     "id": "enemy.elder_treant",
     "name": "森の古老トレント",
     "hp": 300,
-    "mp": 0,
+    "mp": 60,
     "attack": 26,
     "attack_max": 30,
     "group_attack": {
@@ -266,7 +266,20 @@
       "plant"
     ],
     "draft": false,
-    "placeholder": false
+    "placeholder": false,
+    "magic": 18,
+    "ai": "boss",
+    "spells": [
+      "spell.heal_high",
+      "spell.wind_bird"
+    ],
+    "heal_spell": "spell.heal_high",
+    "heal_limit": 2,
+    "heal_below": 0.55,
+    "attack_spell_chance": 0.4,
+    "summons": "enemy.root_sprite",
+    "summon_every": 3,
+    "summon_max": 2
   },
   {
     "id": "enemy.black_fang",

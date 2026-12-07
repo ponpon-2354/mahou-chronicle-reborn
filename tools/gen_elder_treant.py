@@ -95,41 +95,37 @@ for p0, p1, p2, r0 in [((48, 26), (30, 16), (12, 4), 3.2), ((80, 26), (98, 16), 
 for p0, p1, p2, r0 in [((52, 100), (40, 112), (24, 121), 5), ((76, 100), (90, 112), (106, 121), 5)]:
     tube('barkd', p0, p1, p2, r0, 1.5)
 # arms: shoulder -> elbow -> twig hand
-LARM = tube('bark', (46, 56), (18, 54), (14, 82), 8.5, 5)
-RARM = tube('bark', (82, 56), (110, 54), (114, 82), 8.5, 5)
-for hx, hy, side in [(14, 82, -1), (114, 82, 1)]:
-    for dx, dy in [(-9, 16), (-4, 22), (2, 23), (7, 18)]:
-        tube('bark', (hx, hy), (hx + dx * side * 0.4, hy + dy * 0.6), (hx + dx * side, hy + dy), 3.6, 0.8)
-    blob('bark', hx, hy + 4, 6, rough=0.1, ry=5)
+LARM = tube('bark', (46, 56), (16, 50), (10, 76), 8.5, 5.5)
+RARM = tube('bark', (82, 56), (112, 50), (118, 76), 8.5, 5.5)
+for hx, hy, side in [(10, 76, -1), (118, 76, 1)]:
+    for dx, dy in [(-11, 20), (-5, 27), (2, 28), (8, 22)]:
+        tube('bark', (hx, hy), (hx + dx * side * 0.4, hy + dy * 0.6), (hx + dx * side, hy + dy), 4.2, 0.7)
+    blob('bark', hx, hy + 4, 7, rough=0.1, ry=5)
     # thumb twig
-    tube('bark', (hx, hy - 2), (hx + 8 * side, hy + 2), (hx + 11 * side, hy + 8), 2.0, 0.9)
+    tube('bark', (hx, hy - 2), (hx + 9 * side, hy + 2), (hx + 13 * side, hy + 9), 2.2, 0.8)
 # trunk body: wide shoulders, slight twist, flaring base
 TRUNK = poly('bark', [(44, 28), (84, 28), (90, 44), (88, 60), (84, 74), (88, 90), (96, 104), (84, 108),
                       (64, 106), (44, 108), (32, 104), (40, 90), (44, 74), (40, 60), (38, 44)])
 # front roots / feet
 for p0, p1, p2, r0 in [((48, 102), (40, 114), (30, 123), 5.5), ((60, 104), (58, 114), (54, 123), 5),
-                       ((70, 104), (74, 114), (78, 123), 5), ((80, 102), (90, 114), (100, 123), 5.5)]:
+                       ((70, 104), (74, 114), (78, 123), 5), ((80, 102), (90, 114), (100, 123), 5.5),
+                       ((44, 100), (28, 110), (14, 118), 4.5), ((84, 100), (100, 110), (114, 118), 4.5)]:
     tube('bark', p0, p1, p2, r0, 1.8)
 # front crown: the leafy 'hair' over the head and shoulders
 for cx, cy, r in [(22, 44, 11), (106, 44, 11), (36, 34, 13), (92, 34, 13), (52, 24, 13), (76, 24, 13),
                   (64, 30, 12), (30, 52, 8), (98, 52, 8)]:
     blob('leaf', cx, cy, r)
 # brow ridges (heavy, over the eyes) and the knot of the nose
-BROWL = poly('bark', [(44, 50), (50, 46), (60, 49), (62, 55), (56, 54), (46, 55)])
-BROWR = poly('bark', [(84, 50), (78, 46), (68, 49), (66, 55), (72, 54), (82, 55)])
+BROWL = poly('bark', [(42, 47), (50, 45), (61, 51), (62, 57), (55, 55), (44, 54)])
+BROWR = poly('bark', [(86, 47), (78, 45), (67, 51), (66, 57), (73, 55), (84, 54)])
 NOSE = poly('bark', [(61, 54), (67, 54), (69, 66), (66, 70), (60, 70), (58, 66)])
 # eye hollows and the mouth hollow
 EYEL = blob('hole', 52, 58, 5, rough=0.05, ry=3)
 EYER = blob('hole', 76, 58, 5, rough=0.05, ry=3)
-MOUTH = poly('hole', [(50, 76), (56, 73), (64, 75), (72, 73), (78, 76), (75, 84), (64, 87), (53, 84)])
-# moss beard hanging from the lips, and moss on shoulders, arms and roots
-blob('lichen', 64, 86, 14, rough=0.1, ry=4)
-x0 = 50
-while x0 <= 78:
-    ln = 8 + rng.randint(0, 8) + int(14 * (1 - abs(x0 - 64) / 15))
-    sway = rng.choice((-3, -2, 2, 3))
-    tube('lichen', (x0, 85), (x0 + sway, 85 + ln * 0.5), (x0 + (x0 - 64) * 0.15, 85 + ln), 2.3, 0.6)
-    x0 += rng.choice((2, 3, 3, 4))
+MOUTH = poly('hole', [(46, 75), (54, 72), (62, 74), (68, 72), (76, 74), (82, 76), (79, 85), (70, 88), (60, 86), (50, 85)])
+# root whiskers under the chin (the friendly lichen beard of the first version is gone)
+for wx in (54, 64, 74):
+    tube('barkd', (wx, 86), (wx - 1, 92), (wx - 2, 97), 1.6, 0.5)
 for cx, cy, r, ry in [(26, 59, 5, 3), (102, 59, 5, 3), (15, 70, 3, 2), (113, 70, 3, 2), (42, 106, 4, 2),
                       (88, 106, 4, 2), (60, 108, 3, 2)]:
     blob('moss', cx, cy, r, rough=0.25, ry=ry)
@@ -176,7 +172,7 @@ for y in range(H):
         m = mat[y, x]
         if m not in ('bark', 'barkd') or tone[y, x] in (0, 4):
             continue
-        g = (x + 3.2 * math.sin(y * 0.16 + x * 0.05) + y * 0.18) % 7
+        g = (x + 4.6 * math.sin(y * 0.13 + x * 0.04) + y * 0.18) % 6
         if g < 1:
             tone[y, x] = max(1, tone[y, x] - 1)
         elif g < 2 and tone[y, x] < 3:
@@ -226,29 +222,44 @@ for y in range(H):
 out = Image.fromarray(img, 'RGBA').copy()
 px = out.load()
 
-# glowing eyes: hot core in the hollow, amber ring, a faint glow on the brow and cheeks around them
+# glowing eyes: hot green core in the hollow, bright ring, a faint green glow around them
 for ex in (52, 76):
     ey = 58
     for dx in range(-3, 4):
-        px[ex + dx, ey] = (250, 200, 60, 255)
+        px[ex + dx, ey] = (64, 230, 96, 255)
     for dx in range(-2, 3):
-        px[ex + dx, ey - 1] = (232, 150, 36, 255)
-        px[ex + dx, ey + 1] = (200, 110, 28, 255)
+        px[ex + dx, ey - 1] = (40, 190, 74, 255)
+        px[ex + dx, ey + 1] = (28, 150, 60, 255)
     for dx in (-1, 0, 1):
-        px[ex + dx, ey] = (255, 246, 190, 255)
-    px[ex, ey] = (255, 255, 240, 255)
+        px[ex + dx, ey] = (190, 255, 200, 255)
+    px[ex, ey] = (240, 255, 240, 255)
     for gx, gy in [(-5, 3), (-4, 4), (4, 4), (5, 3), (-6, 1), (6, 1)]:
         r, g, b, a = px[ex + gx, ey + gy]
         if a and (r, g, b) != INK:
-            px[ex + gx, ey + gy] = (min(255, r + 50), min(255, g + 32), b, 255)
-# splintered wooden teeth in the mouth
-for tx, top in [(54, True), (59, True), (64, True), (69, True), (74, True), (57, False), (66, False), (71, False)]:
-    if top:
-        px[tx, 76] = PAL['bark'][3] + (255,)
-        px[tx, 77] = PAL['bark'][2] + (255,)
-    else:
-        px[tx, 84] = PAL['bark'][2] + (255,)
-        px[tx, 83] = PAL['bark'][1] + (255,)
+            px[ex + gx, ey + gy] = (r, min(255, g + 46), b, 255)
+# splintered wooden fangs in the mouth: uneven, longer, top and bottom
+for tx, ln in [(50, 2), (55, 3), (60, 2), (64, 3), (68, 2), (73, 3), (77, 2)]:
+    for i in range(ln):
+        px[tx, 75 + i] = PAL['bark'][3 - min(i, 1)] + (255,)
+for tx, ln in [(53, 2), (58, 3), (63, 2), (70, 2), (75, 3)]:
+    for i in range(ln):
+        px[tx, 85 - i] = PAL['bark'][2 - min(i, 1)] + (255,)
+# glowing green runes carved into the trunk, like the reference picture
+RUNE = (96, 255, 140, 255)
+def rune(cx, cy, kind):
+    if kind == 0:   # forked staff
+        for i in range(7): px[cx, cy + i] = RUNE
+        for i in range(3): px[cx + i, cy + 1 + i] = RUNE; px[cx - i, cy + 1 + i] = RUNE
+    elif kind == 1: # zigzag
+        for i in range(3): px[cx + i, cy + i] = RUNE; px[cx + 2 - i, cy + 3 + i] = RUNE
+        px[cx, cy + 6] = RUNE
+    else:           # diamond with a stem
+        for dx, dy in [(0,-2),(1,-1),(2,0),(1,1),(0,2),(-1,1),(-2,0),(-1,-1)]:
+            px[cx + dx, cy + dy] = RUNE
+        for i in range(1, 4): px[cx, cy + 2 + i] = RUNE
+rune(52, 92, 0)
+rune(74, 96, 2)
+rune(62, 100, 1)
 # hanging vines from the crown
 for vx, y0, ln in [(24, 54, 22), (38, 46, 12), (90, 46, 12), (104, 54, 22)]:
     for i in range(ln):
