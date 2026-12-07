@@ -5,10 +5,11 @@
   "art": "student_f",
   "area": "m1_lobby",
   "cell": [
-   7,
-   16
+   13,
+   13
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "left"
  },
  {
   "id": "npc.dean",
@@ -16,10 +17,11 @@
   "art": "student_m2",
   "area": "m1_lobby",
   "cell": [
-   23,
-   16
+   13,
+   14
   ],
-  "grade": 3
+  "grade": 3,
+  "face": "up"
  },
  {
   "id": "npc.marco",
@@ -27,10 +29,11 @@
   "art": "student_m",
   "area": "m1_west",
   "cell": [
-   18,
+   37,
    5
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "right"
  },
  {
   "id": "npc.fina",
@@ -38,10 +41,11 @@
   "art": "student_f",
   "area": "m1_east",
   "cell": [
-   40,
+   37,
    5
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "right"
  },
  {
   "id": "npc.yohan",
@@ -49,10 +53,11 @@
   "art": "student_m",
   "area": "m1_north",
   "cell": [
-   7,
-   4
+   15,
+   6
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "down"
  },
  {
   "id": "npc.clara",
@@ -60,10 +65,11 @@
   "art": "student_f",
   "area": "m2_hall",
   "cell": [
-   7,
-   6
+   13,
+   8
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "down"
  },
  {
   "id": "npc.will",
@@ -71,10 +77,11 @@
   "art": "student_m",
   "area": "m2_west",
   "cell": [
-   23,
-   4
+   37,
+   5
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "right"
  },
  {
   "id": "npc.mina",
@@ -82,10 +89,11 @@
   "art": "student_f",
   "area": "m2_east",
   "cell": [
-   30,
-   4
+   37,
+   5
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "right"
  },
  {
   "id": "npc.kurt",
@@ -93,8 +101,8 @@
   "art": "student_m",
   "area": "cls_01",
   "cell": [
-   3,
-   7
+   6,
+   6
   ],
   "face": "down",
   "grade": 2
@@ -105,8 +113,8 @@
   "art": "student_f",
   "area": "cls_02",
   "cell": [
-   12,
-   3
+   6,
+   5
   ],
   "face": "down",
   "grade": 2
@@ -117,10 +125,10 @@
   "art": "student_m",
   "area": "cls_03",
   "cell": [
-   2,
-   3
+   6,
+   5
   ],
-  "face": "left",
+  "face": "down",
   "grade": 2
  },
  {
@@ -129,8 +137,8 @@
   "art": "student_f2",
   "area": "cls_04",
   "cell": [
-   10,
-   9
+   6,
+   5
   ],
   "face": "down",
   "grade": 3
@@ -141,10 +149,10 @@
   "art": "student_m2",
   "area": "cls_05",
   "cell": [
-   13,
+   6,
    5
   ],
-  "face": "left",
+  "face": "down",
   "grade": 3
  },
  {
@@ -153,8 +161,8 @@
   "art": "student_f",
   "area": "cls_06",
   "cell": [
-   5,
-   5
+   6,
+   6
   ],
   "face": "down",
   "grade": 2
@@ -165,10 +173,10 @@
   "art": "student_f2",
   "area": "cls_07",
   "cell": [
-   2,
-   11
+   6,
+   6
   ],
-  "face": "left",
+  "face": "down",
   "grade": 3
  },
  {
@@ -177,8 +185,8 @@
   "art": "student_m2",
   "area": "cls_08",
   "cell": [
-   11,
-   7
+   6,
+   6
   ],
   "face": "down",
   "grade": 3
@@ -189,8 +197,8 @@
   "art": "student_m2",
   "area": "cls_09",
   "cell": [
-   13,
-   10
+   6,
+   6
   ],
   "face": "down",
   "grade": 4
@@ -201,8 +209,8 @@
   "art": "student_f",
   "area": "cls_10",
   "cell": [
-   4,
-   3
+   6,
+   6
   ],
   "face": "down",
   "grade": 2
@@ -213,10 +221,11 @@
   "art": "student_m",
   "area": "lib_main",
   "cell": [
-   17,
-   12
+   20,
+   15
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "right"
  },
  {
   "id": "npc.emma",
@@ -224,10 +233,11 @@
   "art": "student_f",
   "area": "lib_main",
   "cell": [
-   22,
-   9
+   21,
+   15
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "left"
  },
  {
   "id": "npc.oscar",
@@ -235,10 +245,11 @@
   "art": "student_m",
   "area": "lib_main",
   "cell": [
-   30,
-   16
+   23,
+   15
   ],
-  "grade": 2
+  "grade": 2,
+  "face": "right"
  },
  {
   "id": "npc.vera",
@@ -246,10 +257,11 @@
   "art": "student_f3",
   "area": "lib_upper",
   "cell": [
-   10,
-   7
+   21,
+   8
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "down"
  },
  {
   "id": "npc.kevin",
@@ -257,10 +269,11 @@
   "art": "student_m",
   "area": "an1_dining",
   "cell": [
-   23,
-   10
+   20,
+   12
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "down"
  },
  {
   "id": "npc.lily",
@@ -268,10 +281,11 @@
   "art": "student_f",
   "area": "an1_dining",
   "cell": [
-   28,
-   16
+   20,
+   13
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "up"
  },
  {
   "id": "npc.derek",
@@ -279,10 +293,11 @@
   "art": "student_m2",
   "area": "an1_dining",
   "cell": [
-   9,
-   20
+   21,
+   10
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "down"
  },
  {
   "id": "npc.patty",
@@ -290,10 +305,11 @@
   "art": "student_f",
   "area": "an2_shop",
   "cell": [
-   7,
-   12
+   15,
+   10
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "right"
  },
  {
   "id": "npc.mitch",
@@ -301,10 +317,11 @@
   "art": "student_m",
   "area": "an2_shop",
   "cell": [
-   26,
-   11
+   16,
+   10
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "left"
  },
  {
   "id": "npc.bruno",
@@ -312,10 +329,11 @@
   "art": "student_m",
   "area": "out_yard",
   "cell": [
-   13,
-   13
+   37,
+   21
   ],
-  "grade": 2
+  "grade": 2,
+  "face": "down"
  },
  {
   "id": "npc.siena",
@@ -323,10 +341,11 @@
   "art": "student_f",
   "area": "out_yard",
   "cell": [
-   47,
-   17
+   37,
+   22
   ],
-  "grade": 2
+  "grade": 2,
+  "face": "up"
  },
  {
   "id": "npc.kai",
@@ -334,10 +353,11 @@
   "art": "student_m",
   "area": "out_yard",
   "cell": [
-   49,
-   32
+   37,
+   23
   ],
-  "grade": 2
+  "grade": 2,
+  "face": "down"
  },
  {
   "id": "npc.mona",
@@ -345,10 +365,11 @@
   "art": "student_f",
   "area": "out_yard",
   "cell": [
-   11,
-   33
+   37,
+   24
   ],
-  "grade": 2
+  "grade": 2,
+  "face": "up"
  },
  {
   "id": "npc.jonas",
@@ -356,10 +377,11 @@
   "art": "student_m",
   "area": "out_front",
   "cell": [
-   8,
-   27
+   20,
+   25
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "right"
  },
  {
   "id": "npc.nina",
@@ -367,10 +389,11 @@
   "art": "student_f",
   "area": "out_front",
   "cell": [
-   32,
-   27
+   21,
+   25
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "left"
  },
  {
   "id": "npc.lotte",
@@ -378,10 +401,11 @@
   "art": "student_f",
   "area": "out_east",
   "cell": [
-   28,
-   22
+   24,
+   27
   ],
-  "grade": 2
+  "grade": 2,
+  "face": "down"
  },
  {
   "id": "npc.gustav",
@@ -389,10 +413,11 @@
   "art": "student_m2",
   "area": "out_west",
   "cell": [
-   12,
-   23
+   19,
+   27
   ],
-  "grade": 3
+  "grade": 3,
+  "face": "down"
  },
  {
   "id": "npc.lise",
@@ -400,10 +425,11 @@
   "art": "student_f",
   "area": "greenhouse",
   "cell": [
-   6,
-   9
+   10,
+   8
   ],
-  "grade": 2
+  "grade": 2,
+  "face": "down"
  },
  {
   "id": "npc.dominic",
@@ -411,10 +437,11 @@
   "art": "student_m",
   "area": "train",
   "cell": [
-   8,
+   15,
    11
   ],
-  "grade": 2
+  "grade": 2,
+  "face": "down"
  },
  {
   "id": "npc.aira",
@@ -422,10 +449,11 @@
   "art": "student_f",
   "area": "train",
   "cell": [
-   22,
-   11
+   15,
+   12
   ],
-  "grade": 2
+  "grade": 2,
+  "face": "up"
  },
  {
   "id": "npc.yuri",
@@ -433,9 +461,10 @@
   "art": "student_m",
   "area": "beast",
   "cell": [
-   6,
-   8
-  ]
+   10,
+   6
+  ],
+  "face": "right"
  },
  {
   "id": "npc.ralph",
@@ -443,9 +472,10 @@
   "art": "student_m2",
   "area": "workshop",
   "cell": [
-   12,
-   9
-  ]
+   8,
+   7
+  ],
+  "face": "down"
  },
  {
   "id": "npc.cecil",
@@ -453,10 +483,11 @@
   "art": "student_f",
   "area": "chapel",
   "cell": [
-   4,
-   13
+   6,
+   11
   ],
-  "grade": 2
+  "grade": 2,
+  "face": "down"
  },
  {
   "id": "npc.ethan",
@@ -475,10 +506,11 @@
   "art": "student_f2",
   "area": "out_dorm",
   "cell": [
-   27,
-   15
+   31,
+   28
   ],
-  "grade": 3
+  "grade": 3,
+  "face": "right"
  },
  {
   "id": "npc.max",
@@ -486,10 +518,11 @@
   "art": "student_m",
   "area": "out_dorm",
   "cell": [
-   40,
-   45
+   32,
+   28
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "left"
  },
  {
   "id": "npc.sophie",
@@ -497,10 +530,11 @@
   "art": "student_f",
   "area": "d1_f1",
   "cell": [
-   8,
-   9
+   15,
+   11
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "right"
  },
  {
   "id": "npc.billy",
@@ -508,10 +542,11 @@
   "art": "student_m",
   "area": "d1_f1",
   "cell": [
-   22,
-   9
+   16,
+   11
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "left"
  },
  {
   "id": "npc.allen",
@@ -520,9 +555,10 @@
   "area": "d1_2m",
   "cell": [
    20,
-   5
+   6
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "down"
  },
  {
   "id": "npc.miria",
@@ -530,10 +566,11 @@
   "art": "student_f",
   "area": "d1_2w",
   "cell": [
-   23,
-   5
+   20,
+   6
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "down"
  },
  {
   "id": "npc.colette",
@@ -541,10 +578,11 @@
   "art": "student_f",
   "area": "d1_2study",
   "cell": [
-   5,
-   6
+   7,
+   5
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "down"
  },
  {
   "id": "npc.rex",
@@ -552,10 +590,11 @@
   "art": "student_m",
   "area": "d2_f1",
   "cell": [
-   8,
-   9
+   15,
+   11
   ],
-  "grade": 2
+  "grade": 2,
+  "face": "right"
  },
  {
   "id": "npc.flora",
@@ -563,10 +602,11 @@
   "art": "student_f2",
   "area": "d3_f1",
   "cell": [
-   8,
-   9
+   15,
+   11
   ],
-  "grade": 3
+  "grade": 3,
+  "face": "right"
  },
  {
   "id": "npc.zack",
@@ -574,10 +614,11 @@
   "art": "student_m2",
   "area": "d4_f1",
   "cell": [
-   8,
-   9
+   15,
+   11
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "right"
  },
  {
   "id": "npc.olivia",
@@ -585,10 +626,11 @@
   "art": "student_f3",
   "area": "d5_f1",
   "cell": [
-   8,
-   9
+   15,
+   11
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "right"
  },
  {
   "id": "npc.gray",
@@ -596,10 +638,11 @@
   "art": "student_m3",
   "area": "d6_f1",
   "cell": [
-   8,
-   9
+   15,
+   11
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "right"
  },
  {
   "id": "npc.danny",
@@ -607,10 +650,11 @@
   "art": "student_m",
   "area": "bath_lobby",
   "cell": [
-   7,
-   5
+   10,
+   7
   ],
-  "grade": 2
+  "grade": 2,
+  "face": "down"
  },
  {
   "id": "npc.adele",
@@ -618,10 +662,11 @@
   "art": "student_f2",
   "area": "council",
   "cell": [
-   2,
+   7,
    3
   ],
-  "grade": 3
+  "grade": 3,
+  "face": "down"
  },
  {
   "id": "npc.pete",
@@ -629,10 +674,11 @@
   "art": "student_m",
   "area": "infirmary",
   "cell": [
-   5,
-   6
+   8,
+   7
   ],
-  "grade": 1
+  "grade": 1,
+  "face": "down"
  },
  {
   "id": "npc.madou1",
@@ -706,10 +752,11 @@
   "art": "student_m",
   "area": "d2_f1",
   "cell": [
-   29,
-   17
+   16,
+   11
   ],
-  "grade": 2
+  "grade": 2,
+  "face": "left"
  },
  {
   "id": "npc.yui",
@@ -717,10 +764,11 @@
   "art": "student_f",
   "area": "d2_f1",
   "cell": [
-   22,
-   3
+   15,
+   12
   ],
-  "grade": 2
+  "grade": 2,
+  "face": "up"
  },
  {
   "id": "npc.sora",
@@ -728,10 +776,11 @@
   "art": "student_m2",
   "area": "d3_f1",
   "cell": [
-   29,
-   17
+   16,
+   11
   ],
-  "grade": 3
+  "grade": 3,
+  "face": "left"
  },
  {
   "id": "npc.ren",
@@ -739,10 +788,11 @@
   "art": "student_m2",
   "area": "d3_f1",
   "cell": [
-   22,
-   3
+   14,
+   11
   ],
-  "grade": 3
+  "grade": 3,
+  "face": "down"
  },
  {
   "id": "npc.kaito",
@@ -750,10 +800,11 @@
   "art": "student_m2",
   "area": "d3_f1",
   "cell": [
-   1,
-   17
+   14,
+   12
   ],
-  "grade": 3
+  "grade": 3,
+  "face": "up"
  },
  {
   "id": "npc.yuma",
@@ -761,10 +812,11 @@
   "art": "student_m2",
   "area": "d3_f2",
   "cell": [
-   1,
-   2
+   15,
+   3
   ],
-  "grade": 3
+  "grade": 3,
+  "face": "down"
  },
  {
   "id": "npc.hina",
@@ -775,7 +827,8 @@
    4,
    2
   ],
-  "grade": 3
+  "grade": 3,
+  "face": "down"
  },
  {
   "id": "npc.aoi",
@@ -786,7 +839,8 @@
    4,
    2
   ],
-  "grade": 3
+  "grade": 3,
+  "face": "down"
  },
  {
   "id": "npc.mei",
@@ -794,10 +848,11 @@
   "art": "student_f2",
   "area": "an1_dining",
   "cell": [
-   39,
-   2
+   21,
+   11
   ],
-  "grade": 3
+  "grade": 3,
+  "face": "up"
  },
  {
   "id": "npc.sakura",
@@ -805,10 +860,11 @@
   "art": "student_f2",
   "area": "greenhouse",
   "cell": [
-   19,
-   1
+   10,
+   9
   ],
-  "grade": 3
+  "grade": 3,
+  "face": "up"
  },
  {
   "id": "npc.rin",
@@ -816,10 +872,11 @@
   "art": "student_f2",
   "area": "lib_main",
   "cell": [
-   1,
-   29
+   24,
+   15
   ],
-  "grade": 3
+  "grade": 3,
+  "face": "left"
  },
  {
   "id": "npc.takumi",
@@ -827,10 +884,11 @@
   "art": "student_m2",
   "area": "d4_f1",
   "cell": [
-   29,
-   17
+   16,
+   11
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "left"
  },
  {
   "id": "npc.sho",
@@ -838,10 +896,11 @@
   "art": "student_m2",
   "area": "d4_f1",
   "cell": [
-   22,
-   3
+   14,
+   11
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "down"
  },
  {
   "id": "npc.daichi",
@@ -849,10 +908,11 @@
   "art": "student_m2",
   "area": "d4_f1",
   "cell": [
-   1,
-   17
+   14,
+   12
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "up"
  },
  {
   "id": "npc.kenta",
@@ -860,10 +920,11 @@
   "art": "student_m2",
   "area": "d4_f2",
   "cell": [
-   1,
-   2
+   15,
+   3
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "down"
  },
  {
   "id": "npc.ryo",
@@ -874,7 +935,8 @@
    4,
    2
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "down"
  },
  {
   "id": "npc.yusuke",
@@ -885,7 +947,8 @@
    4,
    2
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "down"
  },
  {
   "id": "npc.hiroto",
@@ -893,10 +956,11 @@
   "art": "student_m2",
   "area": "beast",
   "cell": [
-   19,
-   1
+   11,
+   6
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "left"
  },
  {
   "id": "npc.gaku",
@@ -904,10 +968,11 @@
   "art": "student_m2",
   "area": "lib_main",
   "cell": [
-   1,
-   1
+   22,
+   17
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "down"
  },
  {
   "id": "npc.kana",
@@ -915,10 +980,11 @@
   "art": "student_f2",
   "area": "lib_upper",
   "cell": [
-   39,
-   1
+   21,
+   9
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "up"
  },
  {
   "id": "npc.yuki",
@@ -926,10 +992,11 @@
   "art": "student_f2",
   "area": "m1_lobby",
   "cell": [
-   29,
-   2
+   13,
+   12
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "down"
  },
  {
   "id": "npc.maho",
@@ -937,10 +1004,11 @@
   "art": "student_f2",
   "area": "m1_east",
   "cell": [
-   1,
-   9
+   38,
+   5
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "left"
  },
  {
   "id": "npc.sayaka",
@@ -948,10 +1016,11 @@
   "art": "student_f2",
   "area": "m1_west",
   "cell": [
-   73,
-   9
+   38,
+   5
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "left"
  },
  {
   "id": "npc.nana",
@@ -959,10 +1028,11 @@
   "art": "student_f2",
   "area": "m1_north",
   "cell": [
-   29,
-   11
+   15,
+   7
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "up"
  },
  {
   "id": "npc.misaki",
@@ -970,10 +1040,11 @@
   "art": "student_f2",
   "area": "m2_hall",
   "cell": [
-   29,
-   15
+   13,
+   9
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "up"
  },
  {
   "id": "npc.eri",
@@ -981,10 +1052,11 @@
   "art": "student_f2",
   "area": "m2_east",
   "cell": [
-   73,
-   9
+   38,
+   5
   ],
-  "grade": 4
+  "grade": 4,
+  "face": "left"
  },
  {
   "id": "npc.seiji",
@@ -992,10 +1064,11 @@
   "art": "student_m3",
   "area": "d5_f1",
   "cell": [
-   29,
-   17
+   16,
+   11
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "left"
  },
  {
   "id": "npc.hayato",
@@ -1003,10 +1076,11 @@
   "art": "student_m3",
   "area": "d5_f1",
   "cell": [
-   22,
-   3
+   14,
+   11
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "down"
  },
  {
   "id": "npc.riku",
@@ -1014,10 +1088,11 @@
   "art": "student_m3",
   "area": "d5_f1",
   "cell": [
-   1,
-   17
+   14,
+   12
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "up"
  },
  {
   "id": "npc.sota",
@@ -1025,10 +1100,11 @@
   "art": "student_m3",
   "area": "d5_f2",
   "cell": [
-   1,
-   2
+   15,
+   3
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "down"
  },
  {
   "id": "npc.kei",
@@ -1039,7 +1115,8 @@
    4,
    2
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "down"
  },
  {
   "id": "npc.takeru",
@@ -1050,7 +1127,8 @@
    4,
    2
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "down"
  },
  {
   "id": "npc.shin",
@@ -1058,10 +1136,11 @@
   "art": "student_m3",
   "area": "beast",
   "cell": [
-   16,
-   11
+   10,
+   7
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "up"
  },
  {
   "id": "npc.daisuke",
@@ -1069,10 +1148,11 @@
   "art": "student_m3",
   "area": "lib_upper",
   "cell": [
-   27,
-   13
+   22,
+   8
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "right"
  },
  {
   "id": "npc.akane",
@@ -1080,10 +1160,11 @@
   "art": "student_f3",
   "area": "m1_east",
   "cell": [
-   73,
-   9
+   36,
+   5
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "down"
  },
  {
   "id": "npc.kaede",
@@ -1091,10 +1172,11 @@
   "art": "student_f3",
   "area": "m1_west",
   "cell": [
-   47,
-   2
+   36,
+   5
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "down"
  },
  {
   "id": "npc.suzu",
@@ -1102,10 +1184,11 @@
   "art": "student_f3",
   "area": "m1_north",
   "cell": [
-   21,
-   2
+   17,
+   8
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "down"
  },
  {
   "id": "npc.tsubaki",
@@ -1113,10 +1196,11 @@
   "art": "student_f3",
   "area": "m2_hall",
   "cell": [
-   24,
-   2
+   17,
+   5
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "down"
  },
  {
   "id": "npc.haruka",
@@ -1124,10 +1208,11 @@
   "art": "student_f3",
   "area": "m2_east",
   "cell": [
-   1,
-   9
+   36,
+   5
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "down"
  },
  {
   "id": "npc.midori",
@@ -1135,10 +1220,11 @@
   "art": "student_f3",
   "area": "m2_west",
   "cell": [
-   73,
-   9
+   38,
+   5
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "left"
  },
  {
   "id": "npc.yukari",
@@ -1146,10 +1232,11 @@
   "art": "student_f3",
   "area": "cls_02",
   "cell": [
-   1,
-   11
+   6,
+   6
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "left"
  },
  {
   "id": "npc.satsuki",
@@ -1157,10 +1244,11 @@
   "art": "student_f3",
   "area": "cls_03",
   "cell": [
-   13,
-   11
+   6,
+   6
   ],
-  "grade": 5
+  "grade": 5,
+  "face": "left"
  },
  {
   "id": "npc.tetsuya",
@@ -1168,10 +1256,11 @@
   "art": "student_m3",
   "area": "d6_f1",
   "cell": [
-   29,
-   17
+   16,
+   11
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "left"
  },
  {
   "id": "npc.nobo",
@@ -1179,10 +1268,11 @@
   "art": "student_m3",
   "area": "d6_f1",
   "cell": [
-   22,
-   3
+   14,
+   11
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "down"
  },
  {
   "id": "npc.makoto",
@@ -1190,10 +1280,11 @@
   "art": "student_m3",
   "area": "d6_f1",
   "cell": [
-   1,
-   17
+   14,
+   12
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "up"
  },
  {
   "id": "npc.hideki",
@@ -1201,10 +1292,11 @@
   "art": "student_m3",
   "area": "d6_f2",
   "cell": [
-   1,
-   2
+   15,
+   3
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "down"
  },
  {
   "id": "npc.atsushi",
@@ -1215,7 +1307,8 @@
    4,
    2
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "down"
  },
  {
   "id": "npc.kazuya",
@@ -1226,7 +1319,8 @@
    4,
    2
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "down"
  },
  {
   "id": "npc.toru",
@@ -1234,10 +1328,11 @@
   "art": "student_m3",
   "area": "lib_upper",
   "cell": [
-   21,
-   2
+   23,
+   8
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "left"
  },
  {
   "id": "npc.ken",
@@ -1245,10 +1340,11 @@
   "art": "student_m3",
   "area": "m1_east",
   "cell": [
-   18,
-   2
+   36,
+   6
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "up"
  },
  {
   "id": "npc.isamu",
@@ -1256,10 +1352,11 @@
   "art": "student_m3",
   "area": "m1_west",
   "cell": [
-   1,
-   9
+   36,
+   6
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "up"
  },
  {
   "id": "npc.chiyo",
@@ -1267,10 +1364,11 @@
   "art": "student_f3",
   "area": "m1_north",
   "cell": [
-   14,
-   11
+   17,
+   9
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "up"
  },
  {
   "id": "npc.hana",
@@ -1279,9 +1377,10 @@
   "area": "m2_hall",
   "cell": [
    17,
-   11
+   6
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "up"
  },
  {
   "id": "npc.kiku",
@@ -1289,10 +1388,11 @@
   "art": "student_f3",
   "area": "m2_east",
   "cell": [
-   54,
-   2
+   36,
+   6
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "up"
  },
  {
   "id": "npc.ume",
@@ -1300,10 +1400,11 @@
   "art": "student_f3",
   "area": "m2_west",
   "cell": [
-   50,
-   2
+   37,
+   4
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "down"
  },
  {
   "id": "npc.tae",
@@ -1311,10 +1412,11 @@
   "art": "student_f3",
   "area": "cls_02",
   "cell": [
-   2,
-   2
+   6,
+   7
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "up"
  },
  {
   "id": "npc.noriko",
@@ -1322,10 +1424,11 @@
   "art": "student_f3",
   "area": "cls_03",
   "cell": [
-   11,
-   2
+   6,
+   7
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "up"
  },
  {
   "id": "npc.fumi",
@@ -1333,10 +1436,11 @@
   "art": "student_f3",
   "area": "cls_04",
   "cell": [
-   2,
-   2
+   6,
+   6
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "up"
  },
  {
   "id": "npc.ayame",
@@ -1344,9 +1448,10 @@
   "art": "student_f3",
   "area": "cls_05",
   "cell": [
-   1,
-   11
+   6,
+   6
   ],
-  "grade": 6
+  "grade": 6,
+  "face": "up"
  }
 ]
