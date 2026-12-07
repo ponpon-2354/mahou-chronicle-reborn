@@ -19,6 +19,7 @@ signal gather_requested(spec: Dictionary)
 signal arena_entrance_requested(who: String)
 signal stage_requested(id: String, override: Dictionary)
 signal fx_requested(kind: String, from: String, to: String, power: float)
+signal movie_requested(src: String, failsafe: float, fallback_fx: String)
 var active := false
 var commands: Array = []
 var cursor := 0
@@ -128,6 +129,7 @@ func _next() -> void:
 			# Slice 3.69d: under a black fade, the crowd leaves before the field is seen again (the scene is over from here).
 			"clear_stage": GameState.data.scene_together=false; stage_clear_requested.emit()
 			"fx": waiting=true; fx_requested.emit(str(cmd.get("kind","")),str(cmd.get("from","hero")),str(cmd.get("to","")),float(cmd.get("power",1.0))); return
+			"movie": waiting=true; movie_requested.emit(str(cmd.get("src","")),float(cmd.get("failsafe",16.0)),str(cmd.get("fallback_fx",""))); return
 			"battle": waiting=true; battle_requested.emit(cmd.get("enemies",[]),cmd.get("win_condition",{})); return
 			"move": SceneRouter.go(str(cmd.get("target","school")))
 			"wait":

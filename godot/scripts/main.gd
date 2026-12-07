@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice424-sf7-eyes-20261207"
+const BUILD_ID = "slice425-crash-movie-20261207"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -155,7 +155,7 @@ func _ready() -> void:
 	runner.together_requested.connect(func(): if is_instance_valid(field_map): field_map.rebuild_party())
 	runner.caption_requested.connect(_on_caption_requested); runner.days_requested.connect(_on_days_requested)
 	runner.fade_requested.connect(_on_fade_requested); runner.stage_clear_requested.connect(_on_stage_clear_requested); runner.bgm_requested.connect(_on_bgm_requested)
-	runner.stage_requested.connect(_on_stage_requested); runner.fx_requested.connect(_on_fx_requested)
+	runner.stage_requested.connect(_on_stage_requested); runner.fx_requested.connect(_on_fx_requested); runner.movie_requested.connect(_on_movie_requested)
 	runner.level_up_requested.connect(func(reports: Array): show_level_ups(reports,runner.async_done))
 	ambient=AmbientTalk.new(); ambient.main=self; add_child(ambient)
 	facility=FacilityMenu.new(); facility.main=self; add_child(facility)
@@ -441,6 +441,21 @@ func _on_stage_requested(id: String, override: Dictionary) -> void:
 
 func _on_fx_requested(kind: String, from: String, to: String, power: float) -> void:
 	if not route_test and is_instance_valid(field_map): await field_map.play_fx(kind,from,to,power).finished
+	runner.async_done()
+
+# Slice 4.25: a fullscreen sidecar movie inside an event (the airship crash). On the web the picture plays with
+# its own sound; anywhere else (or if it cannot start) the fallback fx runs, so the scene never stalls.
+func _on_movie_requested(src: String, failsafe: float, fallback_fx: String) -> void:
+	var shown := false
+	var IntroMovie = preload("res://scripts/ui/intro_movie.gd")
+	if not route_test and IntroMovie.available():
+		var track := AudioManager.current_track
+		AudioManager.stop_bgm()
+		var movie: Node = IntroMovie.new(); add_child(movie)
+		shown = await movie.play_sidecar(src, failsafe)
+		movie.queue_free()
+		if not shown and track != "": AudioManager.play_track(track)
+	if not shown and not route_test and fallback_fx != "" and is_instance_valid(field_map): await field_map.play_fx(fallback_fx,"hero","",1.0).finished
 	runner.async_done()
 
 func _on_field_interaction(kind: String, id: String) -> void:

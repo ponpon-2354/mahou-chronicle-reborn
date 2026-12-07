@@ -1,20 +1,114 @@
 [
-  {"op": "together"},
-  {"op": "stage", "id": "bond_departure"},
-  {"op": "gather", "hero": [52, 15], "party": [[51, 15], [53, 15]], "face": "up"},
-  {"op": "say", "speaker": "魔導機械六号", "text_key": "bond.six_depart"},
-  {"op": "fx", "kind": "airship_small_flight"},
-  {"op": "say", "speaker": "魔導機械六号", "text_key": "bond.six_trouble"},
-  {"op": "fx", "kind": "airship_small_crash"},
-  {"op": "fade", "to": "black", "seconds": 0.8},
-  {"op": "say", "speaker": "", "text_key": "bond.crash"},
-  {"op": "flag", "id": "ch01.bond_crashed", "value": true},
-  {"op": "goto_area", "area": "trek_heart", "spawn": [18, 10]},
-  {"op": "together"},
-  {"op": "gather", "hero": [18, 10], "party": [[17, 10], [19, 10]], "face": "up"},
-  {"op": "fade", "to": "clear", "seconds": 0.8},
-  {"op": "say", "speaker": "{m1}", "text_key": "bond.landed_ben"},
-  {"op": "say", "speaker": "魔導機械六号", "text_key": "bond.six_stop"},
-  {"op": "say", "speaker": "{m2}", "text_key": "bond.landed_chloe"},
-  {"op": "autosave"}
+ {
+  "op": "together"
+ },
+ {
+  "op": "stage",
+  "id": "bond_departure"
+ },
+ {
+  "op": "gather",
+  "hero": [
+   52,
+   15
+  ],
+  "party": [
+   [
+    51,
+    15
+   ],
+   [
+    53,
+    15
+   ]
+  ],
+  "face": "up"
+ },
+ {
+  "op": "say",
+  "speaker": "魔導機械六号",
+  "text_key": "bond.six_depart"
+ },
+ {
+  "op": "fx",
+  "kind": "airship_small_flight"
+ },
+ {
+  "op": "say",
+  "speaker": "魔導機械六号",
+  "text_key": "bond.six_trouble"
+ },
+ {
+  "op": "movie",
+  "src": "airship_crash.mp4",
+  "failsafe": 16.0,
+  "fallback_fx": "airship_small_crash"
+ },
+ {
+  "op": "fade",
+  "to": "black",
+  "seconds": 0.8
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "bond.crash"
+ },
+ {
+  "op": "flag",
+  "id": "ch01.bond_crashed",
+  "value": true
+ },
+ {
+  "op": "goto_area",
+  "area": "trek_heart",
+  "spawn": [
+   18,
+   10
+  ]
+ },
+ {
+  "op": "together"
+ },
+ {
+  "op": "gather",
+  "hero": [
+   18,
+   10
+  ],
+  "party": [
+   [
+    17,
+    10
+   ],
+   [
+    19,
+    10
+   ]
+  ],
+  "face": "up"
+ },
+ {
+  "op": "fade",
+  "to": "clear",
+  "seconds": 0.8
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "bond.landed_ben"
+ },
+ {
+  "op": "say",
+  "speaker": "魔導機械六号",
+  "text_key": "bond.six_stop"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "bond.landed_chloe"
+ },
+ {
+  "op": "autosave"
+ }
 ]
