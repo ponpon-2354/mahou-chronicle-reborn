@@ -432,9 +432,12 @@ static func _port(cv: Canvas) -> void:
 		# Slice 3.78: the small ships are twice the size they were (a ship for thirty-odd people). They sort at
 		# the apron's north edge so people on the apron walk in front of the balloons; the picture itself
 		# still hangs over the piers at the old height (bottom = 13*16 + hang = 25*16).
-		_ship(cv, "AirshipSmall%d" % (i + 1), AirshipArt.frames(256, 152, 2), left + 64, 13 * 16, (25 - 13) * 16 + i % 2 * 6)
+		# Slice 4.26: the ships hang 36px lower than 3.78 left them. Their balloons reached up to the apron's
+		# walking rows, so anyone crossing the apron stood inside the balloon's picture and looked as if they
+		# were riding on top of it. Lowered, the balloon's top stays below the apron's south edge.
+		_ship(cv, "AirshipSmall%d" % (i + 1), AirshipArt.frames(256, 152, 2), left + 64, 13 * 16, (25 - 13) * 16 + i % 2 * 6 + 36)
 		# mooring rope from the pier
-		cv.rect(left - 5, 23 * 16, 14, 2, Color("c8b48a"), cv.deco)
+		cv.rect(left - 5, 23 * 16 + 36, 14, 2, Color("c8b48a"), cv.deco)
 
 # `bottom` is where the ship sorts against people; `hang` pixels of the picture reach below it.
 static func _ship(cv: Canvas, node_name: String, textures: Array, cx: int, bottom: int, hang := 0) -> void:

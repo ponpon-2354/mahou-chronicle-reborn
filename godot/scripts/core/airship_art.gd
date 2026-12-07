@@ -305,10 +305,15 @@ static func _paint_large(w: int, h: int) -> Image:
 		_windows(img, box.position.x + 5, box.end.x - 4, box.position.y + (box.size.y - 9) / 2, Vector2i(6, 9), 10)
 	_windows(img, int(w * 0.23), int(w * 0.42), int(h * 0.878), Vector2i(4, 5), 14)
 	_windows(img, int(w * 0.58), int(w * 0.7), int(h * 0.878), Vector2i(4, 5), 14)
-	# the boarding door, a little taller than a person
+	# the boarding door, a little taller than a person. Sized as a share of the picture: drawn at the port
+	# (1,500 wide) it is 34x47, but the flight scene paints the same ship at 220 wide, where fixed pixels
+	# swelled the door to a third of the hull.
 	var door_x := w / 2
-	_box(img, Rect2i(door_x - 17, keel - 46, 34, 47), GOLD)
-	_box(img, Rect2i(door_x - 13, keel - 42, 26, 43), Color("3a2620"))
+	var dw := maxi(5, int(w * 0.0227))
+	var dh := maxi(6, int(h * 0.0512))
+	var frame := maxi(1, int(w * 0.0027))
+	_box(img, Rect2i(door_x - dw / 2, keel - dh + 1, dw, dh), GOLD)
+	_box(img, Rect2i(door_x - dw / 2 + frame, keel - dh + 1 + frame, dw - frame * 2, dh - frame), Color("3a2620"))
 	_outline(img)
 	return img
 
