@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice434-monsters-vista3-20261208"
+const BUILD_ID = "slice435-treant-anchor-20261208"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -1502,12 +1502,32 @@ func _insert_enemy_display(index: int, enemy: Dictionary) -> void:
 # Where every enemy stands: centred as a group. The name goes above the head when that space is
 # clear of the party windows; a tall enemy's name stands beside its head instead -- down at its
 # feet it landed on the target marker over the middle hero (Chiba, slice 4.31).
+# A summoner (the elder treant) is the exception: it stays pinned to the centre and the ones it
+# calls in stand to its left and right, so calling a companion never shifts the treant itself
+# sideways (Chiba, 2026-12-08).
 func _layout_enemy_display() -> void:
 	var n:=battle_enemy_nodes.size()
+	var centers: Array=[]; centers.resize(n)
+	var anchor:=-1
+	if battle_core!=null:
+		for i in range(mini(n,battle_core.enemies.size())):
+			if str(battle_core.enemies[i].get("summons",""))!="": anchor=i; break
+	if anchor>=0:
+		centers[anchor]=BATTLE_ENEMY_CENTER_X
+		var cursor: float=BATTLE_ENEMY_CENTER_X
+		for i in range(anchor-1,-1,-1):
+			cursor-=(battle_enemy_nodes[i+1].size.x+battle_enemy_nodes[i].size.x)/2.0+12.0
+			centers[i]=cursor
+		cursor=BATTLE_ENEMY_CENTER_X
+		for i in range(anchor+1,n):
+			cursor+=(battle_enemy_nodes[i-1].size.x+battle_enemy_nodes[i].size.x)/2.0+12.0
+			centers[i]=cursor
+	else:
+		for i in range(n): centers[i]=BATTLE_ENEMY_CENTER_X+(i-(n-1)/2.0)*BATTLE_ENEMY_SPACING
 	for i in range(n):
 		var texture: TextureRect=battle_enemy_nodes[i]
 		var art_size:=texture.size
-		var center_x=BATTLE_ENEMY_CENTER_X+(i-(n-1)/2.0)*BATTLE_ENEMY_SPACING
+		var center_x: float=float(centers[i])
 		var feet_y: float=float(battle_enemy_feet[i])
 		texture.position=Vector2(center_x-art_size.x/2.0,feet_y-art_size.y)
 		var shadow: ColorRect=battle_enemy_shadows[i]
