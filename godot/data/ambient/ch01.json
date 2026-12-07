@@ -1411,7 +1411,7 @@
    {
     "who": "kevin",
     "cell": [
-     20,
+     15,
      12
     ],
     "role": "host"
@@ -1419,8 +1419,8 @@
    {
     "who": "toma",
     "cell": [
-     19,
-     12
+     15,
+     11
     ],
     "role": "visitor"
    }
@@ -1461,7 +1461,7 @@
    {
     "who": "sophie",
     "cell": [
-     15,
+     11,
      11
     ],
     "role": "host"
@@ -1469,7 +1469,7 @@
    {
     "who": "neri",
     "cell": [
-     14,
+     10,
      11
     ],
     "role": "visitor"
@@ -1543,16 +1543,16 @@
    {
     "who": "dean",
     "cell": [
-     13,
-     14
+     17,
+     13
     ],
     "role": "host"
    },
    {
     "who": "gareth",
     "cell": [
-     12,
-     14
+     17,
+     12
     ],
     "role": "visitor"
    }
