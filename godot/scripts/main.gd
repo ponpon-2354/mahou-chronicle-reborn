@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice429-port-sort-20261208"
+const BUILD_ID = "slice430-dq-name-display-20261208"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -80,10 +80,7 @@ var battle_event_timer := 0.0
 var battle_anim_clock := 0.0
 var battle_party_nodes: Array = []
 var battle_enemy_nodes: Array = []
-var battle_enemy_plates: Array = [] # slice 4.28: one name/HP/icon window above each enemy's head
-var battle_enemy_hp_labels: Array = []
-var battle_enemy_num_labels: Array = []
-var battle_enemy_hp_bars: Array = []
+var battle_enemy_name_labels: Array = [] # slice 4.30: the enemy's name, coloured by its HP (DQ-late style)
 var battle_enemy_shadows: Array = []
 var battle_status_labels: Array = []
 var battle_hp_bars: Array = []
@@ -856,16 +853,20 @@ func _process(delta: float) -> void:
 			var actor = battle_core.enemies[i]
 			battle_enemy_nodes[i].visible = _shown_hp(actor) > 0
 			if i < battle_enemy_shadows.size(): battle_enemy_shadows[i].visible = _shown_hp(actor) > 0
-			if i < battle_enemy_plates.size(): battle_enemy_plates[i].visible = _shown_hp(actor) > 0
-			if i < battle_enemy_hp_labels.size():
+			if i < battle_enemy_name_labels.size():
 				var ehp:=_shown_hp(actor)
-				battle_enemy_hp_labels[i].text=str(actor.name)
-				battle_enemy_num_labels[i].text="HP%d/%d" % [ehp,int(actor.max_hp)]
-				battle_enemy_hp_bars[i].value=100.0*float(ehp)/maxf(1.0,float(actor.max_hp))
-				var low:=float(ehp)/maxf(1.0,float(actor.max_hp))<=.25
-				if bool(battle_enemy_hp_bars[i].get_meta("low",false))!=low:
-					battle_enemy_hp_bars[i].set_meta("low",low)
-					battle_enemy_hp_bars[i].add_theme_stylebox_override("fill",_bar_style(Color(0.9,0.2,0.15) if low else Color(0.15,0.82,0.25)))
+				var alive:=ehp>0
+				var nl: Label=battle_enemy_name_labels[i]
+				nl.visible=alive
+				if alive:
+					var frac:=float(ehp)/maxf(1.0,float(actor.max_hp))
+					nl.add_theme_color_override("font_color",Color(1,0.3,0.25) if frac<0.2 else (Color(1,0.9,0.3) if frac<0.5 else Color.WHITE))
+				var grid: GridContainer=battle_enemy_icons[i]
+				var n_icons:=grid.get_child_count()
+				grid.visible=alive and n_icons>0
+				if n_icons>0:
+					var show:=int(battle_anim_clock/1.5)%n_icons
+					for j in range(n_icons): grid.get_child(j).visible=(j==show)
 		for i in range(battle_status_labels.size()):
 			var p = battle_core.party[i]
 			var hp:=_shown_hp(p)
@@ -1473,7 +1474,7 @@ func _battle_enemy_scale(enemy_id: String) -> float:
 	return 2.0 if enemy_id in FacilityMenu.MOCK_TEACHERS or TOURNAMENT_ART.has(enemy_id) else 1.0
 
 func _add_battle_display(enemies: Array) -> void:
-	_clear(); battle_party_nodes.clear(); battle_enemy_nodes.clear(); battle_enemy_shadows.clear(); battle_status_labels.clear(); battle_hp_bars.clear(); battle_mp_bars.clear(); battle_party_icons.clear(); battle_enemy_icons.clear(); battle_enemy_plates.clear(); battle_enemy_hp_labels.clear(); battle_enemy_hp_bars.clear(); battle_enemy_num_labels.clear()
+	_clear(); battle_party_nodes.clear(); battle_enemy_nodes.clear(); battle_enemy_shadows.clear(); battle_status_labels.clear(); battle_hp_bars.clear(); battle_mp_bars.clear(); battle_party_icons.clear(); battle_enemy_icons.clear(); battle_enemy_name_labels.clear()
 	# The menu list that _clear() makes lives on ui_layer, above mode_layer: left visible, it covers the whole
 	# screen and takes every tap meant for the battle commands (slice 3.16). The battle never uses it.
 	(root_box.get_parent() as Control).hide()
@@ -1505,19 +1506,25 @@ func _add_battle_display(enemies: Array) -> void:
 		var shadow:=ColorRect.new(); shadow.position=Vector2(center_x-art_size.x*0.35,BATTLE_GROUND_Y-2); shadow.size=Vector2(art_size.x*0.7,4); shadow.color=Color(0,0,0,0.3); shadow.mouse_filter=Control.MOUSE_FILTER_IGNORE; stage.add_child(shadow); battle_enemy_shadows.append(shadow)
 		var texture=TextureRect.new(); texture.modulate=_battle_enemy_tint(enemy_id); texture.texture=art; texture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; texture.stretch_mode=TextureRect.STRETCH_SCALE; texture.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 		texture.position=Vector2(center_x-art_size.x/2.0,feet_y-art_size.y); texture.size=art_size; stage.add_child(texture); battle_enemy_nodes.append(texture)
-		# Slice 4.28 (prototype): the enemy's name, HP and stat-change icons ride in one small window
-		# above its head. They used to sit at the enemy's feet, in the same band as the party's backs,
-		# where the icons landed on the heroes and were hard to read.
-		var plate_w:=124.0 if enemies.size()==1 else 78.0
-		var plate:=PanelContainer.new(); plate.add_theme_stylebox_override("panel",_status_style()); plate.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		var pbox:=VBoxContainer.new(); pbox.add_theme_constant_override("separation",1); plate.add_child(pbox)
-		var hp_label:=Label.new(); hp_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; hp_label.add_theme_font_size_override("font_size",9); hp_label.clip_text=true; hp_label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS; pbox.add_child(hp_label); battle_enemy_hp_labels.append(hp_label)
-		var num_label:=Label.new(); num_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; num_label.add_theme_font_size_override("font_size",9); pbox.add_child(num_label); battle_enemy_num_labels.append(num_label)
-		var hp_bar:=ProgressBar.new(); hp_bar.custom_minimum_size=Vector2(plate_w-14,4); hp_bar.show_percentage=false; hp_bar.value=100.0; hp_bar.add_theme_stylebox_override("fill",_bar_style(Color(0.15,0.82,0.25))); hp_bar.add_theme_stylebox_override("background",_bar_style(Color(0.25,0.25,0.3))); pbox.add_child(hp_bar); battle_enemy_hp_bars.append(hp_bar)
-		var icons:=GridContainer.new(); icons.name="StatusIcons"; icons.mouse_filter=Control.MOUSE_FILTER_IGNORE; icons.size_flags_horizontal=Control.SIZE_SHRINK_CENTER; icons.custom_minimum_size=Vector2(0,StatusIcon.SIZE.y); icons.add_theme_constant_override("h_separation",1); icons.add_theme_constant_override("v_separation",0); pbox.add_child(icons); battle_enemy_icons.append(icons)
-		stage.add_child(plate); battle_enemy_plates.append(plate)
-		plate.size=Vector2(plate_w,plate.get_combined_minimum_size().y)
-		plate.position=Vector2(center_x-plate_w/2.0,clampf(feet_y-art_size.y-4.0-plate.size.y,52.0,270.0))
+		# Slice 4.30: Dragon-Quest-late style, as Chiba specified. The enemy's name is plain text at its
+		# feet, coloured by the HP left in it -- white above half, yellow below half, red below a fifth --
+		# and it disappears with the enemy (the old labels stayed on screen after a kill). No numbers,
+		# no bar, no panel over the enemy's face. The stat-change icons stand beside the enemy, on the
+		# side away from the screen's centre, and show ONE at a time, changing every 1.5 seconds
+		# (the rotation itself runs in _process).
+		var name_label:=Label.new(); name_label.add_theme_font_size_override("font_size",10); name_label.add_theme_color_override("font_color",Color.WHITE); name_label.add_theme_color_override("font_outline_color",Color.BLACK); name_label.add_theme_constant_override("outline_size",4); name_label.text=str(enemy.get("name",""))
+		# Where the name goes: above the head when that space is clear of the party windows (most
+		# enemies); a tall enemy leaves no room there, so its name stands beside its feet instead.
+		# Centred at the feet it would land on the middle hero's face.
+		var top_y:=feet_y-art_size.y
+		if top_y>=68.0:
+			name_label.position=Vector2(center_x-55,top_y-16)
+		else:
+			var nx: float=center_x-art_size.x/2.0-114.0
+			if nx<4.0: nx=center_x+art_size.x/2.0+4.0
+			name_label.position=Vector2(nx,feet_y-16)
+		name_label.size=Vector2(110,14); name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; name_label.mouse_filter=Control.MOUSE_FILTER_IGNORE; stage.add_child(name_label); battle_enemy_name_labels.append(name_label)
+		var icons:=GridContainer.new(); icons.name="StatusIcons"; icons.mouse_filter=Control.MOUSE_FILTER_IGNORE; icons.columns=1; icons.add_theme_constant_override("h_separation",1); icons.add_theme_constant_override("v_separation",0); stage.add_child(icons); battle_enemy_icons.append(icons)
 	# Status: a row of three half-transparent windows across the top.
 	for i in range(battle_core.party.size()):
 		var p=battle_core.party[i]
@@ -1542,9 +1549,20 @@ func _refresh_status_icons() -> void:
 	for i in range(mini(battle_core.enemies.size(),battle_enemy_icons.size())):
 		var grid: GridContainer=battle_enemy_icons[i]
 		var icons:=_status_icons_of(battle_core.enemies[i])
-		# side by side with others: two a line, which leaves a clear gap between neighbours
-		grid.columns=maxi(1,icons.size() if battle_core.enemies.size()==1 else mini(icons.size(),2))
+		# Slice 4.30: one icon at a time (the rotation runs in _process), standing beside the enemy on
+		# the side away from the screen's centre, level with the enemy's middle.
+		grid.columns=1
 		for icon in icons: grid.add_child(icon)
+		if icons.size()>0:
+			var show:=int(battle_anim_clock/1.5)%icons.size()
+			for j in range(icons.size()): icons[j].visible=(j==show)
+		if i<battle_enemy_nodes.size():
+			var node: TextureRect=battle_enemy_nodes[i]
+			var cx:=node.position.x+node.size.x/2.0
+			var gx:=node.position.x-StatusIcon.SIZE.x-4.0 if cx<240.0 else node.position.x+node.size.x+4.0
+			var gy:=clampf(node.position.y+node.size.y/2.0-StatusIcon.SIZE.y/2.0,52.0,150.0-StatusIcon.SIZE.y)
+			grid.position=Vector2(gx,gy)
+		grid.visible=icons.size()>0 and int(battle_core.enemies[i].hp)>0
 
 
 func _clear_status_icons() -> void:
