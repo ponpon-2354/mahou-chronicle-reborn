@@ -4,6 +4,7 @@ const BattleCoreScript = preload("res://scripts/core/battle_core.gd")
 const GameStateScript = preload("res://scripts/core/game_state.gd")
 const SaveManagerScript = preload("res://scripts/core/save_manager.gd")
 const AudioManagerScript = preload("res://scripts/autoload/audio_manager.gd")
+const ElectivesScript = preload("res://scripts/core/electives.gd")
 var failures := 0
 
 func _initialize() -> void:
@@ -20,6 +21,7 @@ func _run() -> void:
 	_check("BattleCore restores MP from an item", _item_restores_mp())
 	_check("BattleCore teacher uses stronger spell below half HP", _teacher_uses_stronger_spell())
 	_spell_checks()
+	_companion_sync_checks()
 	var manager = SaveManagerScript.new()
 	var state = GameStateScript.new()
 	state.playtime = 42.5
@@ -391,3 +393,28 @@ func _old_save_checks() -> void:
 	state.party = [{"id":"student.one", "level":3, "exp":0, "hp":10, "mp":9, "spells":["spell.cheer", "spell.heal_high", "spell.no_such_spell"]}]
 	var loaded = GameStateScript.new()
 	_check("a save with dropped or unknown spell ids loads and keeps them", loaded.from_dict(JSON.parse_string(JSON.stringify(state.to_dict()))) and loaded.party[0].spells == state.party[0].spells)
+
+# Slice 4.28: companions mirror the hero's elective count, in prerequisite order.
+func _companion_sync_checks() -> void:
+	var party: Array = [
+		{"spells": ["spell.fire_1", "spell.aqua", "spell.thunder"]},
+		{"spells": ["spell.heal", "spell.wind_bird"]},
+		{"spells": ["spell.heal"]}]
+	ElectivesScript.sync_companions(party)
+	_check("Companion sync: Ben topped up to the hero's 3", _curriculum_count_of(party[1], 1) == 3)
+	_check("Companion sync: Chloe topped up to the hero's 3", _curriculum_count_of(party[2], 2) == 3)
+	_check("Companion sync: Ben starts with Shield (Multi-Shield's prerequisite)", party[1].spells.has("spell.shield"))
+	ElectivesScript.sync_companions(party)
+	_check("Companion sync: a second sync changes nothing", _curriculum_count_of(party[1], 1) == 3 and _curriculum_count_of(party[2], 2) == 3)
+	party[0].spells.append("spell.boost")
+	ElectivesScript.sync_companions(party)
+	_check("Companion sync: one more hero spell tops both up to 4", _curriculum_count_of(party[1], 1) == 4 and _curriculum_count_of(party[2], 2) == 4)
+	_check("Companion sync: Ben's Multi-Shield comes only after Shield", party[1].spells.find("spell.protect") > party[1].spells.find("spell.shield"))
+
+# A companion's class spells are the ones on their own list (Ben's Wind, learned at the assembly,
+# is a story spell and does not count toward the class total).
+func _curriculum_count_of(member: Dictionary, index: int) -> int:
+	var n := 0
+	for id in ElectivesScript.COMPANION_SPELLS[index]:
+		if member.spells.has(id): n += 1
+	return n

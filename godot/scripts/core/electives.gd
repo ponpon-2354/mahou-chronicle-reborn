@@ -44,6 +44,34 @@ const SPELLS := {
 	"spell.mana_share": ["potion", "ch01.elective_potion", ""],
 	"spell.foresight": ["stars", "ch01.elective_stars", ""]}
 
+# Slice 4.28 (Chiba's rule): the companions learn the same number of spells as the hero, at the same
+# timings, and under the same ordering rule -- a multi spell only once its base spell is known (Ben's
+# yard event used to hand him Multi-Shield with no Shield). Each companion has their own list, in the
+# order they study it; the spells their events teach sit in the list at the place the event reaches.
+# Whenever anyone learns a spell, sync_companions tops each companion up to the hero's elective count
+# from this list (never unlearning, and a spell whose prerequisite is missing is passed over).
+const COMPANION_SPELLS := {
+	1: ["spell.shield", "spell.boost", "spell.protect", "spell.heal_circle", "spell.multi_boost", "spell.barrier", "spell.multi_barrier", "spell.mana_share", "spell.foresight", "spell.fire_1"],
+	2: ["spell.ice_needle", "spell.slow", "spell.power_down", "spell.armor_break", "spell.thunder", "spell.mirage", "spell.soften", "spell.fire_1", "spell.aqua", "spell.wind_bird"]}
+
+static func sync_companions(party: Array) -> void:
+	if party.size() < 3: return
+	var target := 0
+	for id in SPELLS.keys():
+		if party[0].spells.has(id): target += 1
+	for member in [1, 2]:
+		var known: Array = party[member].spells
+		var have := 0
+		for id in COMPANION_SPELLS[member]:
+			if known.has(id): have += 1
+		for id in COMPANION_SPELLS[member]:
+			if have >= target: break
+			if known.has(id): continue
+			var pre := str(SPELLS[id][2])
+			if pre != "" and not known.has(pre): continue
+			known.append(id)
+			have += 1
+
 static func flag_of(spell: String) -> String:
 	return str(SPELLS[spell][1])
 

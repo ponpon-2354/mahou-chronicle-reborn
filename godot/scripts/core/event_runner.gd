@@ -90,7 +90,9 @@ func _next() -> void:
 				if index>0 and index<GameState.data.party.size():
 					GameState.data.party[index]["joined"]=true
 					_learn(index,cmd.get("spells",[]))
-			"learn": _learn(int(cmd.get("member",0)),cmd.get("spells",[]))
+			"learn":
+				_learn(int(cmd.get("member",0)),cmd.get("spells",[]))
+				Electives.sync_companions(GameState.data.party)
 			"autosave": SaveManager.save_slot("save_auto")
 			"heal_party": GameState.heal_party()
 			"elective_choice":
@@ -99,6 +101,7 @@ func _next() -> void:
 			"elective_pick": elective_spell=str(cmd.spell)
 			"elective_learn":
 				_learn(0,[elective_spell])
+				Electives.sync_companions(GameState.data.party)
 				elective_learned=true
 				if GameState.data.flags.get("ch01.second_term",false):
 					_set_flag(Electives.TERM2_FLAGS[mini(Electives.taken(GameState.data.flags),Electives.TERM2_FLAGS.size()-1)])
