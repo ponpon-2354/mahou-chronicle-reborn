@@ -10,8 +10,6 @@ const SpellFx = preload("res://scripts/ui/spell_fx.gd")
 const IntroMovie = preload("res://scripts/ui/intro_movie.gd")
 const ELENA_WALK = preload("res://assets/sprites/sfc/npc_elena_walk_sfc.png")
 const GARETH_WALK = preload("res://assets/sprites/sfc/npc_student_m2_walk_sfc.png")
-const GARETH_UNHOODED = preload("res://assets/sprites/sfc/npc_gareth_unhooded_battle_back.png")
-const GARETH_UNHOODED_SIZE := Vector2(80, 80) # the 64x64 back at 1.25x: as tall as he stood with the hood up
 const GARETH := {"id": "guest.gareth", "name": "ガレス", "level": 14, "hp": 120, "mp": 60, "magic": 40, "defense": 20, "speed": 60, "spells": ["spell.heal_circle", "spell.fire_2"]}
 const GARETH_FEET := Vector2(330, 176) # in front of the party, right of the wolf
 const ELENA := {"id": "guest.elena", "name": "エレナ", "level": 60, "hp": 999, "mp": 999, "magic": 99, "defense": 99, "speed": 99, "spells": ["spell.hellfire"]}
@@ -69,7 +67,7 @@ func _gareth_turn(stage: Control, token: int) -> void:
 	if _gone(stage, token): return
 	await _say("ガレス", "rescue.gareth_in")
 	if _gone(stage, token): return
-	main._battle_message("ガレスの ヒールサークル！")
+	main._battle_message("ガレスの マルチ・ヒール！")
 	var hand := gareth_node.position + Vector2(gareth_node.size.x / 2.0, 20.0)
 	for event in _cast_heal_circle():
 		var node: Control = main._battle_actor_node(str(event.target_id))
@@ -84,7 +82,6 @@ func _gareth_turn(stage: Control, token: int) -> void:
 	var events: Array = _cast_fira()
 	main.battle_held_hp[str(wolf.id)] = held # until the fire lands
 	main._battle_message("ガレスの ファイラ！")
-	_drop_hood(stage)
 	main._battle_cast_fx(SpellFx.cast_of("spell.fire_2"), hand, wolf_node.position + wolf_node.size / 2.0)
 	await _wait(main.BATTLE_FIREBALL_SECONDS * SpellFx.IMPACT)
 	if _gone(stage, token): return
@@ -94,24 +91,6 @@ func _gareth_turn(stage: Control, token: int) -> void:
 	await _wait(1.4)
 	if _gone(stage, token): return
 	await _say("ガレス", "rescue.gareth_after")
-
-# Slice 3.70: as Fira leaves his hand a gust takes the hood. Shown only, never told.
-func _drop_hood(stage: Control) -> void:
-	var feet := gareth_node.position + Vector2(gareth_node.size.x / 2.0, gareth_node.size.y)
-	gareth_node.texture = GARETH_UNHOODED
-	gareth_node.size = GARETH_UNHOODED_SIZE
-	gareth_node.position = feet - Vector2(GARETH_UNHOODED_SIZE.x / 2.0, GARETH_UNHOODED_SIZE.y)
-	for i in range(5):
-		var streak := ColorRect.new()
-		streak.color = Color(0.9, 1.0, 0.96, 0.8)
-		streak.size = Vector2(22 - i % 2 * 8, 2)
-		streak.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		streak.position = gareth_node.position + Vector2(-26.0 + i % 3 * 8.0, 6.0 + i * 8.0)
-		stage.add_child(streak)
-		var tween := streak.create_tween().set_parallel()
-		tween.tween_property(streak, "position:x", streak.position.x + 90.0, 0.45)
-		tween.tween_property(streak, "modulate:a", 0.0, 0.45)
-		tween.chain().tween_callback(streak.queue_free)
 
 # Gareth's two actions, by the ordinary rules. Only the party's share of the circle is returned.
 func _cast_heal_circle() -> Array:

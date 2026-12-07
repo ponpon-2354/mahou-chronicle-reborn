@@ -132,15 +132,14 @@ func _story() -> void:
 	_check("Gareth stands behind the party, so he is drawn before them", main.battle_party_nodes.all(func(n): return guest.get_index() < n.get_index()))
 	var wolf_hp := int(core.enemies[0].hp)
 	var hooded: Texture2D = main.rescue.GARETH_WALK
-	var unhooded: Texture2D = main.rescue.GARETH_UNHOODED
-	_check("Gareth steps in with his hood up", guest.texture is AtlasTexture and guest.texture.atlas == hooded)
+	_check("Gareth steps in with his own sprite", guest.texture is AtlasTexture and guest.texture.atlas == hooded)
 	await _wait(0.6); await _shot("2_gareth")
 	if not await _tap_until(func(): return core.party.all(func(p): return p.hp > 1), "Heal Circle"): return
 	_check("Heal Circle heals the three before the wolf is burned %s" % [core.party.map(func(p): return p.hp)], int(core.enemies[0].hp) == wolf_hp and GameState.data.party.all(func(p): return p.hp > 1))
-	_check("the hood stays up through Heal Circle", guest.texture != unhooded)
+	_check("his sprite does not change through Multi Heal", guest.texture is AtlasTexture and guest.texture.atlas == hooded)
 	await _wait(0.3); await _shot("2_heal_circle")
 	if not await _tap_until(func(): return int(core.enemies[0].hp) < wolf_hp, "Fira"): return
-	_check("the hood is gone with Fira, feet where they were %s" % [guest.position + Vector2(guest.size.x / 2.0, guest.size.y)], guest.texture == unhooded and (guest.position + Vector2(guest.size.x / 2.0, guest.size.y)).is_equal_approx(main.rescue.GARETH_FEET))
+	_check("his sprite and feet stay put through Fira %s" % [guest.position + Vector2(guest.size.x / 2.0, guest.size.y)], guest.texture is AtlasTexture and guest.texture.atlas == hooded and (guest.position + Vector2(guest.size.x / 2.0, guest.size.y)).is_equal_approx(main.rescue.GARETH_FEET))
 	await _shot("2_fira_unhooded")
 	_check("Fira hurts the wolf but does not beat it (%d)" % core.enemies[0].hp, int(core.enemies[0].hp) > 0 and _command("こうげき") == null)
 	if not await _tap_until(func(): return _command("にげる") != null, "the command window"): return
