@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice439-name-clear-of-windows-20261208"
+const BUILD_ID = "slice440-treant-move-fx-20261208"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -1328,23 +1328,23 @@ func _burst_particles(color: Color, center: Vector2, extents: Vector2, vel_min: 
 func _treant_leaf_fx(from: Vector2, to: Vector2) -> float:
 	var arrive:=0.38
 	var palette:=[Color(0.2,0.62,0.22),Color(0.38,0.8,0.3),Color(0.7,0.95,0.45)]
-	for i in range(11):
+	for i in range(15):
 		var leaf:=Polygon2D.new()
-		leaf.polygon=PackedVector2Array([Vector2(-5,0),Vector2(-1,-2.5),Vector2(5,0),Vector2(-1,2.5)])
+		leaf.polygon=PackedVector2Array([Vector2(-8,0),Vector2(-2,-4.5),Vector2(8,0),Vector2(-2,4.5)])
 		leaf.color=palette[i%3]
 		leaf.position=from+Vector2(randf_range(-14,14),randf_range(-20,10))
 		leaf.rotation=randf()*TAU
-		leaf.scale=Vector2.ONE*randf_range(0.9,1.4)
+		leaf.scale=Vector2.ONE*randf_range(1.0,1.6)
 		leaf.z_index=6
 		battle_stage.add_child(leaf)
 		var lag:=float(i)*0.012
-		var gather:=to+Vector2(randf_range(-26,26),randf_range(-36,20))
+		var gather:=to+Vector2(randf_range(-34,34),randf_range(-44,24))
 		var side:=-1.0 if i%2==0 else 1.0
 		var tween:=create_tween()
 		tween.tween_interval(lag)
 		tween.tween_property(leaf,"position",gather,arrive-lag).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		tween.parallel().tween_property(leaf,"rotation",leaf.rotation+side*7.0,arrive-lag)
-		tween.tween_property(leaf,"position",gather+Vector2(side*-26.0,randf_range(14,30)),0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.tween_property(leaf,"position",gather+Vector2(side*-34.0,randf_range(18,38)),0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		tween.parallel().tween_property(leaf,"rotation",leaf.rotation+side*13.0,0.3)
 		tween.parallel().tween_property(leaf,"modulate:a",0.0,0.3).set_delay(0.1)
 		tween.tween_callback(leaf.queue_free)

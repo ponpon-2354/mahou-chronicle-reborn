@@ -9,4 +9,4 @@
 - tools/validate.py: PASS (0 errors)
 - test_core.gd: 0 FAIL; test_treant.gd: 0 FAIL (DONE failures=0); drive_slice348: 0 failures
 - New tests/drive_slice440.tscn: 10 PASS / 0 FAIL (blow waits for effect, effect nodes appear, blow lands, nodes freed — for both moves).
-- Not visually checked (no screenshots taken); timing/shape tuned by reasoning only, so a look in the real build is recommended.
+- Acceptance (main body, after the session): stills of both effects were captured and eyeballed. The root slam read clearly at once. The leaves were too small to read, so the main body tuned them up (leaf shape 10x5 -> 16x9, scale up to 1.6, 11 -> 15 leaves, wider gather and slash) and re-shot: the swarm now covers the target's whole figure. drive_slice440 re-run after tuning: 10 PASS / 0 FAIL.
