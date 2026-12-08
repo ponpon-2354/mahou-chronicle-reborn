@@ -274,11 +274,27 @@ func _use_item(id: String) -> void:
 		for p in GameState.data.party: p["poisoned"] = false
 		inventory[id] = int(inventory[id]) - 1
 		main._toast("毒を消しました"); show_items(); return
+	show_item_targets(id)
+
+# Slice 443: like battle, one living member is chosen; the fallen are not revived here.
+func show_item_targets(id: String) -> void:
+	var list := _open(["だれに使う？", str(DataDB.get_record(id).get("name", id))], 2)
+	for index in _joined_indices():
+		var t = GameState.data.party[index]
+		if int(t.hp) <= 0: continue
+		_button(list, "%s  HP %d/%d  MP %d/%d" % [t.name, t.hp, t.max_hp, t.mp, t.max_mp], _apply_item.bind(id, index))
+	_button(list, "もどる", show_items)
+	_focus_first(list)
+
+func _apply_item(id: String, index: int) -> void:
+	var inventory: Dictionary = GameState.data.inventory
+	if int(inventory.get(id, 0)) < 1:
+		main._toast("持っていません"); show_items(); return
 	inventory[id] = int(inventory[id]) - 1
 	var effect: Dictionary = DataDB.get_record(id).get("effect", {})
-	for p in GameState.data.party:
-		if id == "item.herb": p.hp = mini(int(p.max_hp), int(p.hp) + int(effect.get("heal_hp", 0)))
-		else: p.mp = mini(int(p.max_mp), int(p.mp) + int(effect.get("heal_mp", 0)))
+	var t = GameState.data.party[index]
+	if id == "item.herb": t.hp = mini(int(t.max_hp), int(t.hp) + int(effect.get("heal_hp", 0)))
+	else: t.mp = mini(int(t.max_mp), int(t.mp) + int(effect.get("heal_mp", 0)))
 	main._toast("使用しました"); show_items()
 
 func _use_return_feather() -> void:

@@ -1065,8 +1065,7 @@ func _battle_action(kind: String) -> void:
 		"spell":
 			_show_spell_categories()
 		"defend":
-			if int(_battle_actor(battle_turn_actor).get("mp",0))>=2:
-				_submit_battle_command({"type":"defend"})
+			_submit_battle_command({"type":"defend"})
 		"item":
 			_show_item_menu()
 		"flee":
@@ -1124,7 +1123,8 @@ func _show_target_menu(targets: Array) -> void:
 	# the window grows upward when a list still needs a second row (four foes).
 	var columns:=2
 	if not targets.is_empty() and not bool(targets[0].get("is_enemy",false)): columns=mini(3,targets.size())
-	var rows:=clampi(ceili(targets.size()/float(columns)),1,BATTLE_SPELL_ROWS)
+	# Slice 443: the "もどる" button takes a cell too.
+	var rows:=clampi(ceili((targets.size()+1)/float(columns)),1,BATTLE_SPELL_ROWS)
 	var height:=maxf(BATTLE_COMMAND_RECT.size.y,rows*28.0+10.0)
 	var rect:=Rect2(BATTLE_COMMAND_RECT.position.x,BATTLE_COMMAND_RECT.end.y-height,BATTLE_COMMAND_RECT.size.x,height)
 	var list=_battle_menu_grid(columns,rect,0.94 if rows>1 else BATTLE_WINDOW_ALPHA)
@@ -1135,6 +1135,13 @@ func _show_target_menu(targets: Array) -> void:
 			_submit_battle_command(battle_pending_command)
 		)
 		list.add_child(button)
+	# Slice 443: backing out returns to the command list; nothing was spent (a pending item goes back into the bag).
+	list.add_child(_battle_button("もどる",func():
+		var item_id:=str(battle_pending_command.get("item_id",""))
+		if not item_id.is_empty(): GameState.data.inventory[item_id]=int(GameState.data.inventory.get(item_id,0))+1
+		battle_pending_command={}
+		_show_battle_commands()
+	))
 
 # Slice 419: じゅもん first asks for a kind; only kinds this member can actually cast are offered.
 func _show_spell_categories() -> void:
@@ -1220,7 +1227,7 @@ func _show_item_menu() -> void:
 			continue
 		var button=_battle_button("%s ×%d" % [record.get("name",item_id),count],func():
 			GameState.data.inventory[item_id]-=1
-			_submit_battle_command({"type":"item","target_id":"","power":hp_amount if hp_amount>0 else mp_amount,"element":"heal" if hp_amount>0 else "restore_mp"})
+			_submit_battle_command({"type":"item","target_id":"","power":hp_amount if hp_amount>0 else mp_amount,"element":"heal" if hp_amount>0 else "restore_mp","item_id":str(item_id)})
 		)
 		list.add_child(button)
 	if list.get_child_count()==0:
