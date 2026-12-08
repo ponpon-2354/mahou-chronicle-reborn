@@ -69,6 +69,10 @@ func from_dict(d: Dictionary) -> bool:
 		if not spells.has("spell.wind_bird"): party[1]["spells"] = spells + ["spell.wind_bird"]
 	location = str(d.location)
 	year = int(d.year)
+	# Slice 4.54 (R18): the headmaster already called them second-years in the closing
+	# ceremony. A save that finished the first year before the counter advanced is
+	# corrected here, the same way older saves pick up Heal and Wind above.
+	if flags.get("ch01.year1_done", false) and year < 2: year = 2
 	day = int(d.day)
 	# Saves made before the quest board have no "quests": every quest starts unaccepted.
 	quests = d.get("quests", {}).duplicate(true)

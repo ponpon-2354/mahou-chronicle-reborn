@@ -72,6 +72,9 @@ func _next() -> void:
 				waiting=true; say.emit(speaker,line); return
 			"flag":
 				GameState.data.flags[str(cmd.id)]=cmd.get("value",true); EventBus.flag_changed.emit(str(cmd.id),cmd.get("value",true))
+			"advance_year":
+				# Slice 4.54 (R18): the school year moves on (never backwards).
+				GameState.data.year = maxi(GameState.data.year, int(cmd.get("to", GameState.data.year + 1)))
 			"give":
 				if cmd.has("item"): GameState.data.inventory[str(cmd.item)]=int(GameState.data.inventory.get(str(cmd.item),0))+int(cmd.get("count",1))
 				if cmd.has("gold"): GameState.data.gold += int(cmd.gold)
