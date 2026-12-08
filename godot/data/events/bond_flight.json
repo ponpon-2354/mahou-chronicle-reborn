@@ -109,6 +109,26 @@
   "text_key": "bond.landed_chloe"
  },
  {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "bond.blame_ben"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "bond.blame_chloe"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "bond.blame_hero"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "bond.blame_chloe2"
+ },
+ {
   "op": "autosave"
  }
 ]

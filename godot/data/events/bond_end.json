@@ -40,6 +40,21 @@
   "text_key": "bond.pass_chloe"
  },
  {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "bond.pass2_hero"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "bond.pass2_ben"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "bond.pass2_chloe"
+ },
+ {
   "op": "fade",
   "to": "black",
   "seconds": 0.8
@@ -181,6 +196,11 @@
   "op": "say",
   "speaker": "ミラ先生",
   "text_key": "bond.wake_found"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "bond.wake_ben"
  },
  {
   "op": "say",

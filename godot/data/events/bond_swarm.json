@@ -1,7 +1,56 @@
 [
-  {"op": "together"},
-  {"op": "say", "speaker": "{m1}", "text_key": "bond.swarm_ben"},
-  {"op": "battle", "enemies": ["enemy.forest_wolf", "enemy.thorn_bird", "enemy.root_sprite", "enemy.forest_wolf"], "win_condition": {"type": "trek", "no_escape": true}},
-  {"op": "flag", "id": "ch01.bond_swarm", "value": true},
-  {"op": "autosave"}
+ {
+  "op": "together"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "bond.swarm_ben"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "bond.swarm_chloe"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "bond.swarm_hero"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "bond.swarm_ben2"
+ },
+ {
+  "op": "battle",
+  "enemies": [
+   "enemy.forest_wolf",
+   "enemy.thorn_bird",
+   "enemy.root_sprite",
+   "enemy.forest_wolf"
+  ],
+  "win_condition": {
+   "type": "trek",
+   "no_escape": true
+  }
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "bond.swarm_after_ben"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "bond.swarm_after_chloe"
+ },
+ {
+  "op": "flag",
+  "id": "ch01.bond_swarm",
+  "value": true
+ },
+ {
+  "op": "autosave"
+ }
 ]

@@ -1,11 +1,74 @@
 [
-  {"op": "together"},
-  {"op": "gather", "hero": [24, 23], "party": [[23, 23], [25, 23]], "face": "down"},
-  {"op": "say", "speaker": "{m1}", "text_key": "bond.log_ben"},
-  {"op": "say", "speaker": "{m2}", "text_key": "bond.log_chloe"},
-  {"op": "fade", "to": "black", "seconds": 0.5},
-  {"op": "flag", "id": "ch01.bond_log", "value": true},
-  {"op": "clear_stage"},
-  {"op": "fade", "to": "clear", "seconds": 0.5},
-  {"op": "autosave"}
+ {
+  "op": "together"
+ },
+ {
+  "op": "gather",
+  "hero": [
+   24,
+   23
+  ],
+  "party": [
+   [
+    23,
+    23
+   ],
+   [
+    25,
+    23
+   ]
+  ],
+  "face": "down"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "bond.log_push"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "bond.log_float"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "bond.log_idea"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "bond.log_ben"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "bond.log_chloe"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "bond.log_done"
+ },
+ {
+  "op": "fade",
+  "to": "black",
+  "seconds": 0.5
+ },
+ {
+  "op": "flag",
+  "id": "ch01.bond_log",
+  "value": true
+ },
+ {
+  "op": "clear_stage"
+ },
+ {
+  "op": "fade",
+  "to": "clear",
+  "seconds": 0.5
+ },
+ {
+  "op": "autosave"
+ }
 ]

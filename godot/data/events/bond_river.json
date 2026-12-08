@@ -1,9 +1,65 @@
 [
-  {"op": "together"},
-  {"op": "gather", "hero": [23, 25], "party": [[22, 25], [24, 25]], "face": "down"},
-  {"op": "say", "speaker": "{m2}", "text_key": "bond.river_chloe"},
-  {"op": "fx", "kind": "iceball", "to": "obstacle", "power": 1.5},
-  {"op": "flag", "id": "ch01.bond_river", "value": true},
-  {"op": "clear_stage"},
-  {"op": "autosave"}
+ {
+  "op": "together"
+ },
+ {
+  "op": "gather",
+  "hero": [
+   23,
+   25
+  ],
+  "party": [
+   [
+    22,
+    25
+   ],
+   [
+    24,
+    25
+   ]
+  ],
+  "face": "down"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "bond.river_doubt"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "bond.river_cheer"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "bond.river_chloe"
+ },
+ {
+  "op": "fx",
+  "kind": "iceball",
+  "to": "obstacle",
+  "power": 1.5
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "bond.river_done"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "bond.river_thanks"
+ },
+ {
+  "op": "flag",
+  "id": "ch01.bond_river",
+  "value": true
+ },
+ {
+  "op": "clear_stage"
+ },
+ {
+  "op": "autosave"
+ }
 ]
