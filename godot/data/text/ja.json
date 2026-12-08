@@ -23,6 +23,7 @@
  "spell.protect.description": "味方全員の防御を1段階上げる。",
  "spell.heal_high.description": "味方ひとりを大きく回復。",
  "spell.heal_circle.description": "味方全員を回復する。",
+ "spell.antidote.description": "味方ひとりの毒を消す。",
  "spell.ice_needle.description": "氷の針で敵ひとりを攻撃する。",
  "spell.slow.description": "敵ひとりの素早さを2段階下げる。",
  "spell.power_down.description": "敵ひとりの魔力を2段階下げる。",

@@ -20,11 +20,11 @@ const GUARD_DAMAGE_RATES := {-3: 1.6, -2: 1.4, -1: 1.2, 0: 1.0, 1: 0.8, 2: 0.6, 
 # inside a kind, spells of one lineage stand together （ファイア→ファイラ→…, ヒール→ハイヒール→マルチ・ヒール).
 # The kind follows from the element; the display order is this table. A spell missing from the
 # table keeps its learn order, after the listed ones.
-const SPELL_ORDER := ["spell.fire_1", "spell.fire_2", "spell.hellfire", "spell.aqua", "spell.ice_needle", "spell.wind_bird", "spell.thunder", "spell.heal", "spell.heal_high", "spell.heal_circle", "spell.mana_share", "spell.boost", "spell.multi_boost", "spell.shield", "spell.protect", "spell.barrier", "spell.multi_barrier", "spell.foresight", "spell.power_up", "spell.cheer", "spell.soften", "spell.mirage", "spell.slow", "spell.power_down", "spell.armor_break"]
+const SPELL_ORDER := ["spell.fire_1", "spell.fire_2", "spell.hellfire", "spell.aqua", "spell.ice_needle", "spell.wind_bird", "spell.thunder", "spell.heal", "spell.heal_high", "spell.heal_circle", "spell.mana_share", "spell.antidote", "spell.boost", "spell.multi_boost", "spell.shield", "spell.protect", "spell.barrier", "spell.multi_barrier", "spell.foresight", "spell.power_up", "spell.cheer", "spell.soften", "spell.mirage", "spell.slow", "spell.power_down", "spell.armor_break"]
 
 static func spell_category(record: Dictionary) -> String:
 	var element := str(record.get("element", ""))
-	if element in ["heal", "restore_mp"]: return "recover"
+	if element in ["heal", "restore_mp", "cure_poison"]: return "recover"
 	if element in ["buff", "buff_attack"]: return "buff"
 	if element == "debuff": return "debuff"
 	return "attack"
@@ -282,10 +282,10 @@ func act(actor_id: String, command: Dictionary) -> Array:
 		command = enemy_command(actor)
 	var events: Array = []
 	_resolve_action(actor, command, events)
-	# Slice 4.48 (Chiba): poison bites at the end of the poisoned member's own turn, a sixteenth
-	# of their full HP at a time, and it can finish them. It outlasts the battle.
+	# Slice 4.48 (Chiba): poison bites at the end of the poisoned member's own turn, and it can finish
+	# them. It outlasts the battle. Slice 456 (Chiba): a fixed 5 per turn, not a share of max HP.
 	if not bool(actor.get("is_enemy", false)) and bool(actor.get("poisoned", false)) and int(actor.hp) > 0:
-		var tick := maxi(1, int(actor.get("max_hp", 1)) / 16)
+		var tick := 5
 		actor.hp = maxi(0, int(actor.hp) - tick)
 		events.append({"type": "poison_damage", "actor_id": actor.id, "target_id": actor.id, "amount": tick, "element": "poison"})
 		if int(actor.hp) == 0:

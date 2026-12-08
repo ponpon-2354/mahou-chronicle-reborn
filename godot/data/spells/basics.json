@@ -232,6 +232,17 @@
   "placeholder": true
  },
  {
+  "id": "spell.antidote",
+  "name": "アンチドート",
+  "mp_cost": 3,
+  "power": 0,
+  "element": "cure_poison",
+  "target": "ally",
+  "description_key": "spell.antidote.description",
+  "draft": false,
+  "placeholder": true
+ },
+ {
   "id": "spell.ice_needle",
   "name": "アイス",
   "mp_cost": 3,

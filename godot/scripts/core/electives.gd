@@ -30,6 +30,7 @@ const SPELLS := {
 	"spell.wind_bird": ["element", "ch01.elective_summon", ""],
 	"spell.thunder": ["element", "ch01.elective_thunder", ""],
 	"spell.heal_circle": ["healing", "ch01.elective_heal_circle", "spell.heal"],
+	"spell.antidote": ["healing", "ch01.elective_antidote", "spell.heal"],
 	"spell.shield": ["barrier", "ch01.elective_barrier", ""],
 	"spell.protect": ["barrier", "ch01.elective_protect", "spell.shield"],
 	"spell.barrier": ["barrier", "ch01.elective_barrier_spell", ""],
@@ -51,7 +52,7 @@ const SPELLS := {
 # Whenever anyone learns a spell, sync_companions tops each companion up to the hero's elective count
 # from this list (never unlearning, and a spell whose prerequisite is missing is passed over).
 const COMPANION_SPELLS := {
-	1: ["spell.shield", "spell.boost", "spell.protect", "spell.heal_circle", "spell.multi_boost", "spell.barrier", "spell.multi_barrier", "spell.mana_share", "spell.foresight", "spell.fire_1"],
+	1: ["spell.shield", "spell.antidote", "spell.boost", "spell.protect", "spell.heal_circle", "spell.multi_boost", "spell.barrier", "spell.multi_barrier", "spell.mana_share", "spell.foresight", "spell.fire_1"],
 	2: ["spell.ice_needle", "spell.slow", "spell.power_down", "spell.armor_break", "spell.thunder", "spell.mirage", "spell.soften", "spell.fire_1", "spell.aqua", "spell.wind_bird"]}
 
 static func sync_companions(party: Array) -> void:
