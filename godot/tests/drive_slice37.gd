@@ -51,7 +51,7 @@ func _run() -> void:
 	main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	await _wait()
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	for member in GameState.data.party: member.joined = true
 	for member in GameState.data.party: member.spells = ["spell.heal", "spell.fire_1"]
 	GameState.data.party[0].mp = 12

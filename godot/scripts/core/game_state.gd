@@ -23,7 +23,6 @@ var scene_together := false
 var location: String = ""
 var year: int = 1
 var day: int = 1
-var difficulty: String = "normal"
 var quests: Dictionary = {}
 # Slice 3.32: where the hero stood when the save was made (area id, feet cell, facing "down"/"left"/"right"/"up") and
 # when ("YYYY-MM-DD HH:MM"). Saves from before have none: area "" resumes at the area's usual spawn, as before.
@@ -41,7 +40,7 @@ func is_present(index: int) -> bool:
 	return index == 0 or scene_together or (flags.get("ch01.bond_crashed", false) and not flags.get("ch01.bond_done", false)) or not (Electives.free_period(flags) or Electives.solo_term(flags))
 
 func to_dict() -> Dictionary:
-	return {"save_version":save_version, "playtime":playtime, "flags":flags.duplicate(true), "inventory":inventory.duplicate(true), "gold":gold, "party":party.duplicate(true), "gear":gear.duplicate(true), "location":location, "year":year, "day":day, "difficulty":difficulty, "quests":quests.duplicate(true), "area":area, "cell":cell.duplicate(), "facing":facing, "saved_at":saved_at}
+	return {"save_version":save_version, "playtime":playtime, "flags":flags.duplicate(true), "inventory":inventory.duplicate(true), "gold":gold, "party":party.duplicate(true), "gear":gear.duplicate(true), "location":location, "year":year, "day":day, "quests":quests.duplicate(true), "area":area, "cell":cell.duplicate(), "facing":facing, "saved_at":saved_at}
 
 func from_dict(d: Dictionary) -> bool:
 	if not validate_dict(d): return false
@@ -71,7 +70,6 @@ func from_dict(d: Dictionary) -> bool:
 	location = str(d.location)
 	year = int(d.year)
 	day = int(d.day)
-	difficulty = str(d.difficulty)
 	# Saves made before the quest board have no "quests": every quest starts unaccepted.
 	quests = d.get("quests", {}).duplicate(true)
 	for quest_id in quests:
@@ -87,7 +85,7 @@ static func validate_dict(d: Dictionary) -> bool:
 	if int(d.get("save_version", -1)) != 1: return false
 	if not (d.get("playtime") is float or d.get("playtime") is int) or float(d.playtime) < 0: return false
 	if not (d.get("flags") is Dictionary and d.get("inventory") is Dictionary and d.get("party") is Array): return false
-	if not (d.get("location") is String and _is_integer_number(d.get("year")) and d.get("difficulty") is String): return false
+	if not (d.get("location") is String and _is_integer_number(d.get("year"))): return false
 	if not (_is_integer_number(d.get("day")) and int(d.day) >= 1): return false
 	for key in d.inventory:
 		if not (key is String and _is_integer_number(d.inventory[key]) and d.inventory[key] >= 0): return false

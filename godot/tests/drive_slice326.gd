@@ -23,7 +23,7 @@ func _run() -> void:
 	get_tree().quit(1 if failures > 0 else 0)
 
 func _party_of_three(flags: Dictionary) -> void:
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	GameState.data.day = 2
 	GameState.data.flags = flags.duplicate()
 	for p in GameState.data.party:

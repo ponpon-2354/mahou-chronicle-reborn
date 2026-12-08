@@ -27,7 +27,7 @@ func _run() -> void:
 	var main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	await _wait(1.0)
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	GameState.data.flags["ch01.tour_done"] = true
 	GameState.data.day = 2
 	await _shot(main, "out_yard", Vector2i(30, 21), "yard")

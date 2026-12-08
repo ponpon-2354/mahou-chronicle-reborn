@@ -30,7 +30,7 @@ func _formula() -> void:
 			low = mini(low, v); high = maxi(high, v)
 		_check("heal with magic %d is %d..%d (got %d..%d)" % [c[0], c[1], c[2], low, high], low == c[1] and high == c[2])
 	_check("a record without a range or coefficient (item) heals its power exactly", Battle.heal_roll(DataDB.get_record("item.herb").effect.merged({"power": 12}), 30, rng) == 12)
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	var ben: Dictionary = GameState.data.party[1]
 	_check("magic starts at 10", State.magic_of(ben) == 10)
 	GameState.grant_exp(20 + 40 + 60)

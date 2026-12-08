@@ -49,7 +49,7 @@ func _run() -> void:
 	var main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	await _wait(1.0)
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	for flag in ["ch01.tour_done", "ch01.cave_entered", "ch01.m2_cave_calm", "ch01.m2_cave_panic"]: GameState.data.flags[flag] = true
 	GameState.data.day = 2
 	await _shot(main, "out_front", Vector2i(20, 12), "front_lobby")

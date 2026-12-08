@@ -31,7 +31,6 @@ func _run() -> void:
 		"equipment":{"staff":"equip.staff_student", "robe":"equip.robe_student", "accessory":""}}] # every member has these since slice 3.46
 	state.location = "ch01.forest"
 	state.year = 1
-	state.difficulty = "normal"
 	var save_ok = manager.save_game("save_manual_1", state)
 	var loaded = manager.load_game("save_manual_1")
 	_check("SaveManager save then load matches GameState", save_ok and loaded != null and loaded.to_dict() == state.to_dict())

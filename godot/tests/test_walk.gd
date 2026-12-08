@@ -17,7 +17,7 @@ func _check(label: String, ok: bool) -> void:
 
 func _run() -> void:
 	GS = root.get_node("GameState")
-	GS.new_game(["アリス","ベン","クロエ"],[0,1,2],"normal")
+	GS.new_game(["アリス","ベン","クロエ"])
 	map=MapScript.new(); root.add_child(map); map.transition_requested.connect(_capture_transition)
 	map.setup("out_front")
 	await process_frame
@@ -135,7 +135,7 @@ func _run() -> void:
 	var main=load("res://scenes/Main.tscn").instantiate()
 	root.add_child(main)
 	await process_frame
-	GS.new_game(["アリス","ベン","クロエ"],[0,1,2],"normal")
+	GS.new_game(["アリス","ベン","クロエ"])
 	for guard in [["cave","ch01.practical_briefed",Vector2i(39,10),"right",Vector2i(40,10),"out_front"],["forest","ch01.exam_announced",Vector2i(39,28),"right",Vector2i(40,28),"out_east"]]:
 		# the other story flags must not open this gate
 		GS.data.flags={"ch01.tour_done":true,"ch01.cave_done":true} if guard[0]=="forest" else {"ch01.tour_done":true,"ch01.lesson_done":true}

@@ -50,7 +50,7 @@ func _new_game() -> void:
 	main.runner.cancel()
 	if main.dialogue_box: main.dialogue_box.free(); main.dialogue_box = null
 	main.talk_queue = []; main.talk_done = Callable()
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 
 func _open(area: String, cell: Vector2i) -> void:
 	main._clear(); main._setup_field_map(area, cell); main._restore_controls()

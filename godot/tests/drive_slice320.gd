@@ -109,7 +109,7 @@ func _run() -> void:
 	main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	await _wait(0.8)
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	GameState.data.flags["ch01.tour_done"] = true
 	await _go("out_front", Vector2i(20, 20))
 	var table: Dictionary = main.field_map._table

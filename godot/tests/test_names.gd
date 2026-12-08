@@ -8,7 +8,7 @@ func _run() -> void:
 	main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	await _wait(1.0)
-	GameState.new_game(["ハルト", "ソラ", "リン"], [0, 1, 2], "normal")
+	GameState.new_game(["ハルト", "ソラ", "リン"])
 	main.runner.say.connect(func(_speaker, text): got.append(text))
 	var keys := ["elesson.boost.15", "elesson.shield.16", "elesson.barrier.16", "elesson.mana_share.18",
 		"tournament.selected", "tournament.r2_win", "tournament.r3_win", "tournament.r4_win",

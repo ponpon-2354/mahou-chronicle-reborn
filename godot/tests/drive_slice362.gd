@@ -49,7 +49,7 @@ func _run() -> void:
 	main = load("res://scenes/Main.tscn").instantiate()
 	get_root().add_child(main)
 	await _wait(1.0)
-	_gs().new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	_gs().new_game(["アリス", "ベン", "クロエ"])
 	for i in range(3): _gs().data.party[i].joined = true
 	_db().records["test.drive_foe"] = {"id": "test.drive_foe", "name": "的", "hp": 500, "mp": 0, "attack": 1, "defense": 0,
 		"mdef": 0, "speed": 0, "exp": 0, "resistances": {}, "traits": []}

@@ -16,7 +16,7 @@ func _run() -> void:
 	get_tree().root.add_child(main)
 	await get_tree().process_frame
 	_check("title screen plays the title track", AudioManager.current_track == "title")
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	for member in GameState.data.party:
 		member.joined = true
 	GameState.data.location = "school"

@@ -34,7 +34,7 @@ func _run() -> void:
 	main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	await _wait(0.8)
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	for p in GameState.data.party: p["joined"] = true
 	_check("build id", main.BUILD_ID == "slice336-transferfix-20261202")
 	# 1. on the circle, every facing, all six places: the talk button opens the menu

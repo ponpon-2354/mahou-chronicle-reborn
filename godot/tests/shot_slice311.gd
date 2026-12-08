@@ -67,7 +67,7 @@ func _run() -> void:
 	var main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	await _wait(1.0)
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	main.ambient.reset()
 
 	# 1. ceremony: the line-up (opening.n02) and the headmaster's first lines

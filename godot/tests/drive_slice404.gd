@@ -13,7 +13,7 @@ func _run() -> void:
 	await get_tree().create_timer(1.0).timeout
 	_check("build id", main.BUILD_ID == "slice404-opening-movie-20261206")
 	_check("movie not available off the web (skipped)", not preload("res://scripts/ui/intro_movie.gd").available())
-	GameState.new_game(["アリス","ベン","クロエ"],[0,1,2],"normal")
+	GameState.new_game(["アリス","ベン","クロエ"])
 	var lines: Array = []
 	var areas: Array = []
 	main.runner.say.connect(func(_s, t):

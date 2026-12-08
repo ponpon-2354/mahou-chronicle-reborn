@@ -13,7 +13,7 @@ func _ready() -> void: call_deferred("_run")
 
 # Sleeps once at the bed with the given day / flags; returns the morning line.
 func _sleep(day: int, flags: Dictionary) -> String:
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	GameState.data.flags = flags.duplicate()
 	var runner = Runner.new(); add_child(runner)
 	said.clear()

@@ -63,7 +63,6 @@ var battle_year_end_exam := false
 var battle_actor_cursor := 0
 var forest_steps := 0
 var sleeping := false
-var color_pick := 0
 # True until the first tap on the title screen (web only).
 var audio_gate := OS.has_feature("web")
 var route_test := false
@@ -695,11 +694,9 @@ func show_create() -> void:
 	var edits: Array[LineEdit]=[]
 	for i in 3:
 		var row=HBoxContainer.new(); row.alignment=BoxContainer.ALIGNMENT_CENTER; root_box.add_child(row); var label=Label.new(); label.text="仲間%d 名前" % (i+1); row.add_child(label); var edit=LineEdit.new(); edit.text=["アリス","ベン","クロエ"][i]; edit.custom_minimum_size.x=190; row.add_child(edit); edits.append(edit)
-	var color_label=_label("色: 青",12); var difficulty=OptionButton.new(); difficulty.add_item("やさしい",0); difficulty.add_item("ふつう",1); difficulty.add_item("むずかしい",2); root_box.add_child(difficulty)
-	_button("色を切替",func(): color_pick=(color_pick+1)%3; color_label.text="色: %s" % ["青","赤","緑"][color_pick])
 	_button("入学式へ",func():
 		var names=[]; for e in edits: names.append(e.text.strip_edges() if not e.text.strip_edges().is_empty() else "生徒")
-		GameState.new_game(names,[color_pick,(color_pick+1)%3,(color_pick+2)%3],["easy","normal","hard"][difficulty.selected])
+		GameState.new_game(names)
 		if route_test:
 			_clear(); ambient.reset(); _setup_field_map("hall_main",Vector2i(15,9)); runner.run("opening")
 		else: _run_prologue())
@@ -2102,7 +2099,7 @@ func _run_route_test() -> void:
 	var checks: Array = []
 	var flag:=func(id: String) -> bool: return bool(GameState.data.flags.get(id,false))
 	var joined:=func() -> int: return GameState.data.party.filter(func(p): return p.joined).size()
-	GameState.new_game(["アリス","ベン","クロエ"],[0,1,2],"normal")
+	GameState.new_game(["アリス","ベン","クロエ"])
 	_clear(); ambient.reset(); _setup_field_map("hall_main",Vector2i(15,9))
 	runner.run("opening")
 	checks.append(["character creation -> opening: hero alone on day 1",joined.call()==1 and GameState.data.day==1])

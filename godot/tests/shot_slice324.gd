@@ -28,7 +28,7 @@ func _run() -> void:
 	main = load("res://scenes/Main.tscn").instantiate()
 	get_tree().root.add_child(main)
 	await get_tree().process_frame
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	for member in GameState.data.party:
 		member.joined = true
 	await _gallery()

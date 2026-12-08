@@ -57,7 +57,7 @@ func _run() -> void:
 	var main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	await _wait(1.0)
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	for member in GameState.data.party: member.joined = true
 	for flag in ["ch01.tour_done", "ch01.m1_met_yard", "ch01.m1_met_dining", "ch01.m2_seen_library", "ch01.lesson_done"]: GameState.data.flags[flag] = true
 	GameState.data.day = 2

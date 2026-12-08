@@ -28,7 +28,7 @@ func _stats(p: Dictionary) -> Array:
 
 # What ordinary experience makes of the three, from level 1 to `level`.
 func _grown(level: int) -> Array:
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	for l in range(1, level): GameState.grant_exp(l * 20)
 	return GameState.data.party.map(func(p): return _stats(p))
 
@@ -84,7 +84,7 @@ func _behind() -> void:
 # A member of a new game, grown by ordinary experience to `level` with `rest` over.
 func _at_level(index: int, level: int, rest: int) -> Dictionary:
 	var kept = GameState.data
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	for l in range(1, level): GameState.grant_exp(l * 20)
 	GameState.grant_exp(rest)
 	var member: Dictionary = GameState.data.party[index].duplicate(true)

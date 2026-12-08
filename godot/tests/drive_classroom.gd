@@ -26,7 +26,7 @@ func _run() -> void:
 	var main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	await get_tree().create_timer(1.0).timeout
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	for member in GameState.data.party:
 		member.joined = member.id == "student.0"
 	GameState.data.flags["ch01.tour_done"] = true

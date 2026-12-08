@@ -23,7 +23,7 @@ func _run() -> void:
 	main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	await _wait(0.8)
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	for p in GameState.data.party: p["joined"] = true
 	_check("build id", main.BUILD_ID.begins_with("slice33"))
 	# 1. every device stands on a plain walkable cell, with a walkable arrival cell next to it

@@ -36,7 +36,7 @@ func _button(node: Node, text: String) -> Button:
 
 func _new_game(joined := 3) -> void:
 	main.show_title(); main.talk_queue.clear(); main.talk_done = Callable()
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	for i in 3: GameState.data.party[i].joined = i < joined
 	GameState.data.location = "forest"
 

@@ -86,7 +86,7 @@ func _button(node: Node, text: String) -> Button:
 func _start(area: String, cell: Vector2i, flags: Dictionary, day: int, joined: int, event: String) -> void:
 	main.runner.cancel()
 	if main.dialogue_box: main.dialogue_box.free(); main.dialogue_box = null
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	GameState.data.flags = flags.duplicate()
 	GameState.data.day = day
 	for i in range(3): GameState.data.party[i].joined = i < joined
@@ -117,7 +117,7 @@ func _run() -> void:
 		["report", "cls_01", Vector2i(7, 11), caved.merged({"ch01.exam_announced": true, "ch01.exam.passed": true}), 2, 3, "report"]]
 	if only == "" or only == "tour":
 		main.show_create(); await _wait(0.2)
-		GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+		GameState.new_game(["アリス", "ベン", "クロエ"])
 		main._clear(); main.ambient.reset(); main._setup_field_map("hall_main", Vector2i(15, 9)); main.runner.run("opening")
 		await _play("opening", "tour")
 		await _play("tour")

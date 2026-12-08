@@ -12,7 +12,7 @@ func _run() -> void:
 	main.route_test = true
 	main.runner.instant = true
 	Engine.time_scale = 3.0
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	for spell in DataDB.files["spells/basics.json"]: spell_records[str(spell.id)] = spell
 	# Slice 3.52: the exam is made for three at level 10; a hero who is only 8 must still have a fair chance.
 	var at_ten := _simulate_exam(10)
@@ -164,7 +164,7 @@ const EXAM_SPELLS := [
 
 # The three as the game grows them (student staff and robe, no accessory, no items used).
 func _exam_party(hero_level: int) -> Array:
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	GameState.raise_hero(hero_level)
 	GameState.raise_companions(10)
 	var party: Array = []

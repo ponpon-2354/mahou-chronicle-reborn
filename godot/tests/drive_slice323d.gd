@@ -33,7 +33,7 @@ func _named(text: String) -> String:
 # Every line this slice adds, as the talk window shows it: two lines at most. The lines the assembly takes over from
 # the old briefing are measured too, and only listed (they are not to be changed).
 func _lines() -> void:
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	main._show_say("", "あ")
 	var font: Font = main.dialogue_body.get_theme_font("font")
 	var size: int = main.dialogue_body.get_theme_font_size("font_size")
@@ -274,13 +274,13 @@ func _assembly_stage() -> void:
 func _load(flags: Dictionary, area: String, quests: Dictionary, ben: Array) -> void:
 	main.runner.cancel()
 	if main.dialogue_box: main.dialogue_box.free(); main.dialogue_box = null
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	GameState.data.flags = flags.duplicate(); GameState.data.quests = quests.duplicate(true); GameState.data.day = 2
 	for p in GameState.data.party: p.joined = true; p.spells = ["spell.fire_1"]
 	GameState.data.party[1].spells = ben.duplicate()
 	GameState.data.location = "cave" if area == "cave" else "school"
 	SaveManager.save_slot("save_manual_2")
-	GameState.new_game(["x", "y", "z"], [0, 1, 2], "normal")
+	GameState.new_game(["x", "y", "z"])
 	main.ambient.reset(); main.objective_announced = ""
 	SaveManager.load_slot("save_manual_2")
 	SceneRouter.go(GameState.data.location)

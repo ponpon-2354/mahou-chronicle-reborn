@@ -52,7 +52,7 @@ func _run() -> void:
 	add_child(main)
 	await _wait(0.5)
 	main.show_create(); await _wait(0.2)
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	main._clear(); main.ambient.reset(); main._setup_field_map("hall_main", Vector2i(15, 9)); main.runner.run("opening")
 	await _play({"opening.n04": "ceremony_lineup", "opening.al03": "ceremony_speech", "opening.magic02": "ceremony_after_magic", "opening.el04": "ceremony_end"}, "ceremony")
 	main.runner.cancel()

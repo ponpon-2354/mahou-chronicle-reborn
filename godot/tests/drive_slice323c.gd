@@ -40,7 +40,7 @@ func _shown(ops: Array, healed: bool) -> Array:
 	return out
 
 func _event_data() -> void:
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	main._show_say("", "あ")
 	var font: Font = main.dialogue_body.get_theme_font("font")
 	var size: int = main.dialogue_body.get_theme_font_size("font_size")
@@ -87,7 +87,7 @@ func _due_at(flags: Dictionary, area: String, cell: Vector2i) -> String:
 	return main._due_trigger()
 
 func _unlock_rules() -> void:
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	GameState.data.day = 2
 	var wrong: Array = []
 	for event in EVENTS:

@@ -21,7 +21,7 @@ func _run() -> void:
 	main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	await _wait(0.8)
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	_electives()
 	await _formation()
 	await _save_position()
@@ -72,7 +72,7 @@ func _formation() -> void:
 	GameState.data.party[2]["joined"] = true
 
 func _save_position() -> void:
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	GameState.data.party[0].level = 4
 	GameState.data.playtime = 3725.0
 	await _field("cls_01", Vector2i(7, 10))
@@ -147,7 +147,7 @@ func _autosave() -> void:
 	_check("autosave: the real interval is 5 minutes", main.AUTOSAVE_SECONDS == 300.0)
 
 func _bed() -> void:
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	GameState.data.flags["ch01.tour_done"] = true
 	GameState.data.day = 2
 	GameState.data.party[0].hp = 3

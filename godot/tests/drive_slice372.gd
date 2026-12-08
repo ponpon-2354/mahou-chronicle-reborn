@@ -42,7 +42,7 @@ func _run() -> void:
 	get_root().add_child(main)
 	await _wait(1.0)
 	var gs := get_root().get_node("GameState")
-	gs.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	gs.new_game(["アリス", "ベン", "クロエ"])
 	var hiragana := RegEx.create_from_string("[ぁ-ゖ]")
 	for second in [false, true]:
 		var flags := {"ch01.tour_done": true, "ch01.m1_met_dorm": true, "ch01.m1_met_dining": true, "ch01.m1_met_yard": true, "ch01.m2_seen_library": true}

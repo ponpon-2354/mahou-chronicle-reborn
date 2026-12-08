@@ -53,7 +53,7 @@ func _fira_never_kills() -> void:
 
 # Every new or retold line fits in two lines of the talk window, and the retold ones only show once the flag is set.
 func _texts() -> void:
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	main._show_say("", "あ")
 	var font: Font = main.dialogue_body.get_theme_font("font")
 	var size: int = main.dialogue_body.get_theme_font_size("font_size")

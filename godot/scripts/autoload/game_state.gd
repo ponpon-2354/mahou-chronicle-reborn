@@ -7,10 +7,10 @@ var started_at := 0.0
 # first cave and the forest take 3 to 5 HP a hit.
 const START_HP := [20, 22, 17]
 func _process(delta: float) -> void: data.playtime += delta
-func new_game(names: Array, colors: Array, difficulty: String) -> void:
-	data = State.new(); data.difficulty = difficulty; data.location = "school"; started_at = Time.get_ticks_msec() / 1000.0
+func new_game(names: Array) -> void:
+	data = State.new(); data.location = "school"; started_at = Time.get_ticks_msec() / 1000.0
 	data.gold = 10
-	for i in range(3): data.party.append({"id":"student.%d" % i,"name":names[i],"color":colors[i],"level":1,"exp":0,"hp":START_HP[i],"max_hp":START_HP[i],"mp":40,"max_mp":40,"attack":12,"defense":4,"speed":10-i,"mdef":4,"magic":State.START_MAGIC,"joined":i==0,"spells":[]})
+	for i in range(3): data.party.append({"id":"student.%d" % i,"name":names[i],"level":1,"exp":0,"hp":START_HP[i],"max_hp":START_HP[i],"mp":40,"max_mp":40,"attack":12,"defense":4,"speed":10-i,"mdef":4,"magic":State.START_MAGIC,"joined":i==0,"spells":[]})
 	for member in data.party: State.Gear.fit(member)
 	data.inventory = {"item.herb":3,"item.magic_water":2,"item.antidote_herb":1,"item.return_feather":1}
 func heal_party() -> void:

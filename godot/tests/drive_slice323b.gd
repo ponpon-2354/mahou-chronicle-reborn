@@ -37,7 +37,7 @@ func _run() -> void:
 
 # 3.28: the first meeting in the dining hall is only before the first lesson.
 func _dining() -> void:
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	var toured := {"ch01.tour_done": true}
 	var got: Array = [_due(toured, "an1_dining"), _due(toured.merged({"ch01.lesson_done": true}), "an1_dining"), _due(FREE.merged({"ch01.m1_met_dining": false}, true), "an1_dining")]
 	_check("dining: Ben is met before the first lesson, never after it %s" % [got], got == ["m1_meet_dining", "", ""])
@@ -65,7 +65,7 @@ func _lessons(field: String) -> Array:
 
 # Every line of the classes, with every spell of the field, as the talk window shows it: two lines at most.
 func _data() -> void:
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	main._show_say("", "あ")
 	var font: Font = main.dialogue_body.get_theme_font("font")
 	var size: int = main.dialogue_body.get_theme_font_size("font_size")
@@ -136,7 +136,7 @@ func _old_saves() -> void:
 	var wrong: Array = []
 	for c in cases:
 		for has in [false, true]:
-			GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+			GameState.new_game(["アリス", "ベン", "クロエ"])
 			GameState.data.flags = c[0].duplicate()
 			for p in GameState.data.party: p.spells = BASE.duplicate() if has else ["spell.fire_1"]
 			var loaded = SaveManager.core.load_game("save_manual_3") if SaveManager.save_slot("save_manual_3") else null
@@ -157,7 +157,7 @@ func _taken(ids: Array) -> Dictionary:
 	return out
 
 func _rules() -> void:
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	GameState.data.day = 2
 	var wrong: Array = []
 	for field in ROOMS:
@@ -232,7 +232,7 @@ func _leave_and_return(field: String) -> void:
 func _prepare(flags: Dictionary, area: String) -> void:
 	main.runner.cancel()
 	if main.dialogue_box: main.dialogue_box.free(); main.dialogue_box = null
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	GameState.data.flags = flags.duplicate()
 	GameState.data.day = 2
 	GameState.data.party[0].spells = BASE.duplicate()

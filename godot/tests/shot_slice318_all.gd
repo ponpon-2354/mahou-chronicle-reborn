@@ -20,7 +20,7 @@ func _ready() -> void:
 		if arg.begins_with("--day="): day = int(arg.trim_prefix("--day="))
 		if arg.begins_with("--only="): only = arg.trim_prefix("--only=").split(",")
 	DirAccess.make_dir_recursive_absolute(shot_dir)
-	GameState.new_game(["アリス", "ベン", "クロエ"], [0, 1, 2], "normal")
+	GameState.new_game(["アリス", "ベン", "クロエ"])
 	for i in range(stage): GameState.data.flags[STAGE_FLAGS[i]] = true
 	GameState.data.day = day
 	_run.call_deferred(only)
