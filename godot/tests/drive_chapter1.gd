@@ -204,6 +204,28 @@ func _shot(label: String) -> void:
 
 # Any other fight, as a player would: Heal for someone who is hurt, else Fire, and a swing only without the MP for
 # either. Swinging alone wipes the party on the way through the cave since slice 3.29.
+# Casts through the command window: since slice 4.19 the spell menu asks for a
+# kind first, so pick the kind from the record before the spell itself.
+func _cast_from_menu(record: Dictionary, target_name := "") -> bool:
+	var category := "攻撃"
+	if record.element in ["heal", "cure_poison", "restore_mp"]: category = "回復"
+	elif record.element in ["buff", "buff_attack"]: category = "強化"
+	elif record.element == "debuff": category = "弱体化"
+	_button(main.mode_layer, "じゅもん").pressed.emit()
+	await _wait(0.2)
+	var kind := _button(main.mode_layer, category)
+	if kind == null: return false
+	kind.pressed.emit()
+	await _wait(0.2)
+	var spell := _button(main.mode_layer, "%s MP%d" % [record.name, record.mp_cost])
+	if spell == null: return false
+	spell.pressed.emit()
+	await _wait(0.2)
+	if target_name != "":
+		var target := _button(main.mode_layer, target_name) # no button when there is only one to aim at
+		if target != null: target.pressed.emit()
+	return true
+
 func _plain_turn() -> void:
 	if main.battle_changing or _button(main.mode_layer, "こうげき") == null: return
 	var core = main.battle_core
@@ -212,14 +234,7 @@ func _plain_turn() -> void:
 	for pair in ([["spell.heal", hurt[0]]] if not hurt.is_empty() else []) + [["spell.fire_1", core.enemies[0]]]:
 		var record := DataDB.get_record(pair[0])
 		if not actor.spells.has(pair[0]) or int(actor.mp) < int(record.mp_cost): continue
-		_button(main.mode_layer, "じゅもん").pressed.emit()
-		await _wait(0.2)
-		var spell := _button(main.mode_layer, "%s MP%d" % [record.name, record.mp_cost])
-		if spell == null: return
-		spell.pressed.emit()
-		await _wait(0.2)
-		var target := _button(main.mode_layer, str(pair[1].name)) # no button when there is only one to aim at
-		if target != null: target.pressed.emit()
+		if await _cast_from_menu(record, str(pair[1].name)): return
 		return
 	_button(main.mode_layer, "こうげき").pressed.emit()
 	await _wait(0.2)
@@ -244,25 +259,17 @@ func _exam_turn() -> void:
 	var wanted: Array = []
 	if hurt.size() >= 2: wanted.append(["spell.heal_circle", null])
 	if not hurt.is_empty(): wanted.append(["spell.heal", hurt[0]])
-	var down: Dictionary = foe.get("mod_down", {})
-	if not down.has("mdef"): wanted.append(["spell.armor_break", null])
-	if float(down.get("attack", 1.0)) > 0.7: wanted.append(["spell.power_down", null])
-	if not core.party[0].get("mod_up", {}).has("defense"): wanted.append(["spell.protect", null])
-	if float(down.get("attack", 1.0)) > 0.75: wanted.append(["spell.mirage", null])
+	var foe_stages: Dictionary = foe.get("stages", {}) # stage system (slice 4.49): no mod_down any more
+	if int(foe_stages.get("mdef", 0)) == 0: wanted.append(["spell.armor_break", null])
+	if int(foe_stages.get("magic", 0)) == 0: wanted.append(["spell.power_down", null])
+	if int(core.party[0].get("stages", {}).get("defense", 0)) == 0: wanted.append(["spell.protect", null])
+	if int(foe_stages.get("attack", 0)) == 0: wanted.append(["spell.mirage", null])
 	for attack_spell in ["spell.ice_needle", "spell.thunder", "spell.wind_bird", "spell.aqua"]: wanted.append([attack_spell, null])
 	for pair in wanted:
 		if not actor.spells.has(pair[0]): continue
 		var record := DataDB.get_record(pair[0])
 		if int(actor.mp) < int(record.mp_cost): continue
-		_button(main.mode_layer, "じゅもん").pressed.emit()
-		await _wait(0.2)
-		var spell := _button(main.mode_layer, "%s MP%d" % [record.name, record.mp_cost])
-		if spell == null: return
-		spell.pressed.emit()
-		await _wait(0.2)
-		if pair[1] != null:
-			var target := _button(main.mode_layer, str(pair[1].name))
-			if target != null: target.pressed.emit()
+		if not await _cast_from_menu(record, str(pair[1].name) if pair[1] != null else ""): return
 		exam_casts[pair[0]] = int(exam_casts.get(pair[0], 0)) + 1
 		return
 	_button(main.mode_layer, "こうげき").pressed.emit()
@@ -317,7 +324,7 @@ func _free_period() -> void:
 			await _visit("bath_lobby", Vector2i(10, 9))
 			await _visit("an2_shop", Vector2i(31, 17))
 	_check("the four companion events were played on the way", ["ben_ev1", "ben_ev2", "chloe_ev1", "chloe_ev2"].all(func(f): return _flag("ch01." + f)))
-	_check("Ben knows six spells and Chloe seven", GameState.data.party[1].spells.size() == 6 and GameState.data.party[2].spells.size() == 7)
+	_check("Ben knows ten spells and Chloe ten (%d/%d)" % [GameState.data.party[1].spells.size(), GameState.data.party[2].spells.size()], GameState.data.party[1].spells.size() == 10 and GameState.data.party[2].spells.size() == 10)
 	_check("with classes and companions done, only the quests are left: no assembly yet (%s)" % summary.call(), summary.call() == "大きな目的：授業8/8・依頼0/3・仲間4/4" and not _flag("ch01.exam_announced") and not main.runner.active)
 	# the kills, fought through the battle window in the cave
 	await _visit("cave", Vector2i(1, 26))
@@ -373,6 +380,10 @@ func _heal_in_battle() -> int:
 		if spell == null: continue
 		spell.pressed.emit()
 		await _wait(0.3)
+		var category := _button(main.mode_layer, "回復") # slice 4.19: the battle spell menu asks for a kind first
+		if category == null: return 0
+		category.pressed.emit()
+		await _wait(0.3)
 		var heal := _button(main.mode_layer, "ヒール MP4")
 		if heal == null: return 0
 		heal.pressed.emit()
@@ -408,7 +419,11 @@ func _run() -> void:
 	main.show_create()
 	await _wait(0.3)
 	_button(main, "入学式へ").pressed.emit()
-	await _wait(0.5)
+	# The opening now runs its caption and arrival movie before the field exists;
+	# wait for the field map instead of a fixed pause (slice455).
+	for i in 600:
+		if main.field_map != null: break
+		await _wait(0.1)
 
 	# --- opening + tour: the player cannot walk or talk while the event owns them
 	var cell_before: Vector2i = main.field_map.cell

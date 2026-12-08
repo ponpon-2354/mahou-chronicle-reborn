@@ -168,7 +168,7 @@
  {
   "id": "enemy.tm_luke",
   "name": "ルーク",
-  "hp": 84,
+  "hp": 60,
   "mp": 44,
   "attack": 16,
   "defense": 8,
