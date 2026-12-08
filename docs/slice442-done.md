@@ -29,3 +29,4 @@ Flight, timing and damage are unchanged.
 - `drive_slice440.tscn` — 0 failure(s). The "2 resources still in use at exit" line also appears on the previous
   commit without this change (pre-existing, unrelated).
 - BUILD_ID unchanged; nothing exported or published. In-battle screenshots are left to the acceptance side.
+- Acceptance (main body): the 8x preview and an in-battle still were eyeballed -- the leaves read as drawn leaves (vein, shading, stem) swarming all three heroes. Published as slice442.
