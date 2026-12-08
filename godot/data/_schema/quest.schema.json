@@ -1,121 +1,135 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Quest",
-  "type": "object",
-  "additionalProperties": false,
-  "properties": {
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9_]+)+$"
-    },
-    "name": {
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Quest",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9_]+)+$"
+  },
+  "name": {
+   "type": "string",
+   "minLength": 1
+  },
+  "type": {
+   "enum": [
+    "sub",
+    "bounty",
+    "main",
+    "delivery",
+    "survey"
+   ]
+  },
+  "giver": {
+   "type": "string",
+   "minLength": 1
+  },
+  "requirements": {
+   "type": "object",
+   "properties": {
+    "flags": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
       "type": "string",
       "minLength": 1
+     }
+    }
+   },
+   "required": [
+    "flags"
+   ],
+   "additionalProperties": false
+  },
+  "rewards": {
+   "type": "object",
+   "properties": {
+    "gold": {
+     "type": "number",
+     "minimum": 0
     },
-    "type": {
-      "enum": [
-        "sub",
-        "bounty",
-        "main"
-      ]
+    "exp": {
+     "type": "number",
+     "minimum": 0
     },
-    "giver": {
-      "type": "string",
-      "minLength": 1
-    },
-    "requirements": {
+    "items": {
+     "type": "array",
+     "items": {
       "type": "object",
       "properties": {
-        "flags": {
-          "type": "array",
-          "uniqueItems": true,
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        }
+       "id": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9_]+)+$"
+       },
+       "count": {
+        "type": "number",
+        "minimum": 1
+       }
       },
       "required": [
-        "flags"
+       "id",
+       "count"
       ],
       "additionalProperties": false
-    },
-    "rewards": {
-      "type": "object",
-      "properties": {
-        "gold": {
-          "type": "number",
-          "minimum": 0
-        },
-        "exp": {
-          "type": "number",
-          "minimum": 0
-        },
-        "items": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9_]+)+$"
-              },
-              "count": {
-                "type": "number",
-                "minimum": 1
-              }
-            },
-            "required": [
-              "id",
-              "count"
-            ],
-            "additionalProperties": false
-          }
-        }
-      },
-      "additionalProperties": false,
-      "required": [
-        "gold",
-        "exp",
-        "items"
-      ]
-    },
-    "target_enemy": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9_]+)+$"
-    },
-    "draft": {
-      "type": "boolean"
-    },
-    "placeholder": {
-      "type": "boolean"
-    },
-    "description": {
-      "type": "string",
-      "minLength": 1
-    },
-    "target_count": {
-      "type": "integer",
-      "minimum": 1
-    },
-    "location": {
-      "enum": [
-        "forest",
-        "cave"
-      ]
+     }
     }
+   },
+   "additionalProperties": false,
+   "required": [
+    "gold",
+    "exp",
+    "items"
+   ]
   },
-  "required": [
-    "id",
-    "name",
-    "type",
-    "giver",
-    "requirements",
-    "rewards",
-    "draft",
-    "description",
-    "target_enemy",
-    "target_count",
-    "location"
-  ]
+  "target_enemy": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9_]+)+$"
+  },
+  "draft": {
+   "type": "boolean"
+  },
+  "placeholder": {
+   "type": "boolean"
+  },
+  "description": {
+   "type": "string",
+   "minLength": 1
+  },
+  "target_count": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "location": {
+   "enum": [
+    "forest",
+    "cave",
+    "school"
+   ]
+  },
+  "deliver_item": {
+   "type": "string"
+  },
+  "deliver_count": {
+   "type": "number",
+   "minimum": 1
+  },
+  "target_area": {
+   "type": "string"
+  },
+  "repeatable": {
+   "type": "boolean"
+  }
+ },
+ "required": [
+  "id",
+  "name",
+  "type",
+  "giver",
+  "requirements",
+  "rewards",
+  "draft",
+  "description",
+  "location"
+ ]
 }

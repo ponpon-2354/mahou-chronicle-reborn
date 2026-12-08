@@ -1,44 +1,239 @@
 [
-  {"op": "stage", "id": "briefing"},
-  {"op": "gather", "hero": [7, 5], "party": [[6, 5]], "face": "up"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "practical.announce"},
-  {"op": "say", "speaker": "", "text_key": "practical.stir"},
-  {"op": "say", "speaker": "負けん気の強い生徒", "text_key": "practical.roy"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "practical.roy_a"},
-  {"op": "say", "speaker": "小声の生徒", "text_key": "practical.neri"},
-  {"op": "wait", "seconds": 0.6},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "practical.group_other"},
-  {"op": "wait", "seconds": 1.2},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "practical.groups"},
-  {"op": "say", "speaker": "{m1}", "text_key": "practical.m1_yes"},
-  {"op": "wait", "seconds": 0.8},
-  {"op": "say", "speaker": "{m2}", "text_key": "practical.m2_yes"},
-  {"op": "actor_enter", "actor": "companion_f", "from": [12, 5], "to": [8, 5]},
-  {"op": "say", "speaker": "", "text_key": "practical.m2_walk"},
-  {"op": "say", "speaker": "{m2}", "text_key": "practical.m2_greet"},
-  {"op": "say", "speaker": "{m1}", "text_key": "practical.m1_greet"},
-  {"op": "say", "speaker": "{m2}", "text_key": "practical.m2_strong"},
-  {"op": "say", "speaker": "{m1}", "text_key": "practical.m1_reason"},
-  {"op": "wait", "seconds": 0.6},
-  {"op": "say", "speaker": "{m2}", "text_key": "practical.m2_sigh"},
-  {"op": "say", "speaker": "{m0}", "text_key": "practical.hero_greet"},
-  {"op": "say", "speaker": "{m0}", "text_key": "practical.hero_seen"},
-  {"op": "say", "speaker": "{m2}", "text_key": "practical.m2_shy"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "practical.task"},
-  {"op": "say", "speaker": "", "text_key": "practical.hush"},
-  {"op": "say", "speaker": "{m2}", "text_key": "practical.m2_check"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "practical.answer"},
-  {"op": "say", "speaker": "{m1}", "text_key": "practical.m1_rush"},
-  {"op": "say", "speaker": "{m2}", "text_key": "practical.m2_stop"},
-  {"op": "say", "speaker": "{m1}", "text_key": "practical.m1_pout"},
-  {"op": "say", "speaker": "{m2}", "text_key": "practical.m2_pout"},
-  {"op": "say", "speaker": "{m0}", "text_key": "practical.hero_calm"},
-  {"op": "say", "speaker": "{m1}", "text_key": "practical.m1_ok"},
-  {"op": "say", "speaker": "{m2}", "text_key": "practical.m2_ok"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "practical.healing"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "practical.go"},
-  {"op": "join", "member": 2, "spells": ["spell.fire_1"]},
-  {"op": "flag", "id": "ch01.practical_briefed", "value": true},
-  {"op": "say", "speaker": "", "text_key": "practical.joined"},
-  {"op": "say", "speaker": "", "text_key": "practical.next"}
+ {
+  "op": "stage",
+  "id": "briefing"
+ },
+ {
+  "op": "gather",
+  "hero": [
+   7,
+   5
+  ],
+  "party": [
+   [
+    6,
+    5
+   ]
+  ],
+  "face": "up"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "practical.announce"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "practical.stir"
+ },
+ {
+  "op": "say",
+  "speaker": "負けん気の強い生徒",
+  "text_key": "practical.roy"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "practical.roy_a"
+ },
+ {
+  "op": "say",
+  "speaker": "小声の生徒",
+  "text_key": "practical.neri"
+ },
+ {
+  "op": "wait",
+  "seconds": 0.6
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "practical.group_other"
+ },
+ {
+  "op": "wait",
+  "seconds": 1.2
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "practical.groups"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "practical.m1_yes"
+ },
+ {
+  "op": "wait",
+  "seconds": 0.8
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "practical.m2_yes"
+ },
+ {
+  "op": "actor_enter",
+  "actor": "companion_f",
+  "from": [
+   12,
+   5
+  ],
+  "to": [
+   8,
+   5
+  ]
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "practical.m2_walk"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "practical.m2_greet"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "practical.m1_greet"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "practical.m2_strong"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "practical.m1_reason"
+ },
+ {
+  "op": "wait",
+  "seconds": 0.6
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "practical.m2_sigh"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "practical.hero_greet"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "practical.hero_seen"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "practical.m2_shy"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "practical.task"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "practical.hush"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "practical.m2_check"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "practical.answer"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "practical.m1_rush"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "practical.m2_stop"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "practical.m1_pout"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "practical.m2_pout"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "practical.hero_calm"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "practical.m1_ok"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "practical.m2_ok"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "practical.healing"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "practical.go"
+ },
+ {
+  "op": "join",
+  "member": 2,
+  "spells": [
+   "spell.fire_1"
+  ]
+ },
+ {
+  "op": "give",
+  "gold": 400
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "brief.allowance_chloe"
+ },
+ {
+  "op": "flag",
+  "id": "ch01.allowance_t1_chloe",
+  "value": true
+ },
+ {
+  "op": "flag",
+  "id": "ch01.practical_briefed",
+  "value": true
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "practical.joined"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "practical.next"
+ }
 ]

@@ -36,11 +36,41 @@ static func record_victory(state: CoreGameState, enemies: Array, quests: Array) 
 		messages.append("依頼「%s」 %d/%d%s" % [quest.name, count, need, " 達成！" if count >= need else ""])
 	return messages
 
+# Slice 4.50: a delivery quest completes the moment the party holds enough of the item.
+# Called when the board is opened and when a quest is shown, so a stocked party sees it as done.
+static func refresh(state: CoreGameState, quest: Dictionary) -> void:
+	var id := str(quest.id)
+	if state_of(state, id) != ACTIVE or str(quest.get("type", "")) != "delivery": return
+	if int(state.inventory.get(str(quest.get("deliver_item", "")), 0)) >= int(quest.get("deliver_count", 1)):
+		state.quests[id]["state"] = COMPLETE
+
+# Slice 4.50: a survey quest completes when the party enters its target area.
+# Returns one message per quest that completed, like record_victory.
+static func record_area(state: CoreGameState, area_id: String, quests: Array) -> Array[String]:
+	var messages: Array[String] = []
+	for quest in quests:
+		var id := str(quest.id)
+		if state_of(state, id) != ACTIVE or str(quest.get("type", "")) != "survey": continue
+		if str(quest.get("target_area", "")) != area_id: continue
+		state.quests[id]["state"] = COMPLETE
+		messages.append("依頼「%s」 達成！" % quest.name)
+	return messages
+
 # Pays gold and items. The caller grants rewards.exp (level-ups live in the GameState autoload).
+# A delivery hands its items over here; a repeatable quest frees its slot instead of closing,
+# so the board offers it again.
 static func report(state: CoreGameState, quest: Dictionary) -> bool:
 	var id := str(quest.id)
 	if state_of(state, id) != COMPLETE: return false
-	state.quests[id]["state"] = REPORTED
+	if str(quest.get("type", "")) == "delivery":
+		var item := str(quest.get("deliver_item", ""))
+		var need := int(quest.get("deliver_count", 1))
+		if int(state.inventory.get(item, 0)) < need: return false
+		state.inventory[item] = int(state.inventory.get(item, 0)) - need
+	if bool(quest.get("repeatable", false)):
+		state.quests.erase(id)
+	else:
+		state.quests[id]["state"] = REPORTED
 	state.gold += int(quest.rewards.gold)
 	for item in quest.rewards.items:
 		state.inventory[str(item.id)] = int(state.inventory.get(str(item.id), 0)) + int(item.count)

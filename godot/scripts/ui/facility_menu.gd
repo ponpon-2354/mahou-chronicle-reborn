@@ -8,7 +8,7 @@ const Gear = preload("res://scripts/core/gear.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
 const DQWindow = preload("res://scripts/ui/dq_window.gd")
 const MOCK_TEACHERS := ["enemy.teacher_mira", "enemy.teacher_elena"]
-const PLACE_NAMES := {"forest": "学院の森", "cave": "訓練洞窟"}
+const PLACE_NAMES := {"forest": "学院の森", "cave": "訓練洞窟", "cave_b2": "訓練洞窟の地下2階", "cave_b3": "訓練洞窟の地下3階", "forest_deep": "学院の森の奥", "forest_heart": "学院の森の最奥"}
 
 var main
 var _quantity_window: Control
@@ -147,6 +147,7 @@ func _input(event: InputEvent) -> void:
 
 func show_quest_board(message := "") -> void:
 	var quests := all_quests()
+	for quest in quests: QuestLog.refresh(GameState.data, quest) # slice 4.50: stocked deliveries complete themselves
 	var reported := quests.filter(func(q): return QuestLog.state_of(GameState.data, q.id) == QuestLog.REPORTED).size()
 	var head := ["クエスト掲示板　（報告ずみ %d件）" % reported]
 	if message != "": head.append(message)
@@ -157,7 +158,10 @@ func show_quest_board(message := "") -> void:
 		if rows.is_empty(): continue
 		_label(list, section[1])
 		for quest in rows:
-			var progress := "" if section[0] == "" else "  %d/%d" % [QuestLog.count_of(GameState.data, quest.id), int(quest.target_count)]
+			var progress := ""
+			if section[0] != "":
+				if str(quest.get("type", "")) == "delivery": progress = "  %d/%d" % [mini(int(GameState.data.inventory.get(str(quest.get("deliver_item", "")), 0)), int(quest.get("deliver_count", 1))), int(quest.get("deliver_count", 1))]
+				elif str(quest.get("type", "")) == "bounty": progress = "  %d/%d" % [QuestLog.count_of(GameState.data, quest.id), int(quest.target_count)]
 			_button(list, quest.name + progress, show_quest.bind(quest))
 			shown += 1
 	if shown == 0: _label(list, "いま受けられる依頼はない。")
@@ -170,12 +174,22 @@ func _reward_text(rewards: Dictionary) -> String:
 	return "、".join(parts)
 
 func show_quest(quest: Dictionary) -> void:
+	QuestLog.refresh(GameState.data, quest) # slice 4.50
 	var state := QuestLog.state_of(GameState.data, quest.id)
 	var status: String = {"": "未受注", QuestLog.ACTIVE: "進行中", QuestLog.COMPLETE: "達成"}.get(state, "報告ずみ")
 	var parts := _open(["%s　[%s]" % [quest.name, status]], 2)
 	var list: GridContainer = parts[1]
-	var target := str(DataDB.get_record(quest.target_enemy).get("name", quest.target_enemy))
-	_label(parts[0], "%s\n討伐：%s %d体（%d/%d）\n場所：%s\n報酬：%s" % [quest.description, target, int(quest.target_count), QuestLog.count_of(GameState.data, quest.id), int(quest.target_count), PLACE_NAMES.get(quest.location, quest.location), _reward_text(quest.rewards)])
+	var kind := str(quest.get("type", ""))
+	var detail := ""
+	if kind == "delivery":
+		var item_name := str(DataDB.get_record(str(quest.get("deliver_item", ""))).get("name", quest.get("deliver_item", "")))
+		detail = "納品：%s ×%d（持っている数 %d）" % [item_name, int(quest.get("deliver_count", 1)), int(GameState.data.inventory.get(str(quest.get("deliver_item", "")), 0))]
+	elif kind == "survey":
+		detail = "調査：%sへ行く" % PLACE_NAMES.get(str(quest.get("target_area", "")), str(quest.get("target_area", "")))
+	else:
+		var target := str(DataDB.get_record(quest.target_enemy).get("name", quest.target_enemy))
+		detail = "討伐：%s %d体（%d/%d）\n場所：%s" % [target, int(quest.target_count), QuestLog.count_of(GameState.data, quest.id), int(quest.target_count), PLACE_NAMES.get(quest.location, quest.location)]
+	_label(parts[0], "%s\n%s\n依頼人：%s\n報酬：%s" % [quest.description, detail, str(quest.get("giver", "")), _reward_text(quest.rewards)])
 	parts[0].move_child(parts[0].get_child(parts[0].get_child_count() - 1), 1)
 	if state == "":
 		_button(list, "受注する", func():

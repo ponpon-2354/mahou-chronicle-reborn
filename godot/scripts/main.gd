@@ -339,6 +339,10 @@ func _fade_to(area: String, spawn: Vector2i, transfer := false) -> void:
 	# back to the last manual save. Campus and town transitions never trigger it.
 	if _location_for(area) != "school" and not route_test:
 		if SaveManager.save_slot("save_auto"): _note("記録した")
+	# slice450: arriving at a survey quest's target area completes it.
+	if not route_test:
+		for message in QuestLog.record_area(GameState.data, area, FacilityMenu.all_quests()):
+			_note(message)
 
 # Slice 3.34: the transfer devices. Usable only while the field is free (no event, talk, command window, walk or
 # transition); the list shows the other five places and "やめる".

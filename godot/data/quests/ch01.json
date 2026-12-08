@@ -1,186 +1,345 @@
 [
-  {
-    "id": "quest.ch01.sub01",
-    "name": "森狼の討伐",
-    "type": "bounty",
-    "giver": "学院掲示板",
-    "description": "森の狼が薬草園の近くまで出てくる。数を減らしてほしい。",
-    "requirements": {
-      "flags": [
-        "ch01.exam_announced"
-      ]
-    },
-    "target_enemy": "enemy.forest_wolf",
-    "target_count": 3,
-    "location": "forest",
-    "rewards": {
-      "gold": 20,
-      "exp": 15,
-      "items": [
-        {
-          "id": "item.herb",
-          "count": 1
-        }
-      ]
-    },
-    "draft": false,
-    "placeholder": true
+ {
+  "id": "quest.ch01.sub01",
+  "name": "森狼の討伐",
+  "type": "bounty",
+  "giver": "学院掲示板",
+  "description": "森の狼が薬草園の近くまで出てくる。数を減らしてほしい。",
+  "requirements": {
+   "flags": [
+    "ch01.exam_announced"
+   ]
   },
-  {
-    "id": "quest.ch01.sub02",
-    "name": "苔スライムの掃除",
-    "type": "bounty",
-    "giver": "学院掲示板",
-    "description": "訓練洞窟の足場がぬめって危ない。苔スライムを片づけてほしい。",
-    "requirements": {
-      "flags": [
-        "ch01.practical_briefed"
-      ]
-    },
-    "target_enemy": "enemy.moss_slime",
-    "target_count": 3,
-    "location": "cave",
-    "rewards": {
-      "gold": 15,
-      "exp": 10,
-      "items": []
-    },
-    "draft": false,
-    "placeholder": true
+  "target_enemy": "enemy.forest_wolf",
+  "target_count": 3,
+  "location": "forest",
+  "rewards": {
+   "gold": 20,
+   "exp": 15,
+   "items": [
+    {
+     "id": "item.herb",
+     "count": 1
+    }
+   ]
   },
-  {
-    "id": "quest.ch01.sub03",
-    "name": "岩甲虫を追い払え",
-    "type": "bounty",
-    "giver": "学院掲示板",
-    "description": "岩甲虫が洞窟の壁を削っている。崩れる前に退治してほしい。",
-    "requirements": {
-      "flags": [
-        "ch01.practical_briefed"
-      ]
-    },
-    "target_enemy": "enemy.rock_beetle",
-    "target_count": 2,
-    "location": "cave",
-    "rewards": {
-      "gold": 24,
-      "exp": 18,
-      "items": [
-        {
-          "id": "item.antidote_herb",
-          "count": 1
-        }
-      ]
-    },
-    "draft": false,
-    "placeholder": true
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub02",
+  "name": "苔スライムの掃除",
+  "type": "bounty",
+  "giver": "学院掲示板",
+  "description": "訓練洞窟の足場がぬめって危ない。苔スライムを片づけてほしい。",
+  "requirements": {
+   "flags": [
+    "ch01.practical_briefed"
+   ]
   },
-  {
-    "id": "quest.ch01.sub04",
-    "name": "キノコ小鬼の胞子",
-    "type": "bounty",
-    "giver": "学院掲示板",
-    "description": "洞窟のキノコ小鬼が胞子をまいている。増える前に倒してほしい。",
-    "requirements": {
-      "flags": [
-        "ch01.practical_briefed"
-      ]
-    },
-    "target_enemy": "enemy.mushroomling",
-    "target_count": 2,
-    "location": "cave",
-    "rewards": {
-      "gold": 18,
-      "exp": 14,
-      "items": [
-        {
-          "id": "item.herb",
-          "count": 2
-        }
-      ]
-    },
-    "draft": false,
-    "placeholder": true
+  "target_enemy": "enemy.moss_slime",
+  "target_count": 3,
+  "location": "cave",
+  "rewards": {
+   "gold": 15,
+   "exp": 10,
+   "items": []
   },
-  {
-    "id": "quest.ch01.sub05",
-    "name": "茨鳥の見回り",
-    "type": "bounty",
-    "giver": "学院掲示板",
-    "description": "森の見回り中に茨鳥が襲ってくる。追い払ってほしい。",
-    "requirements": {
-      "flags": [
-        "ch01.exam_announced"
-      ]
-    },
-    "target_enemy": "enemy.thorn_bird",
-    "target_count": 3,
-    "location": "forest",
-    "rewards": {
-      "gold": 22,
-      "exp": 16,
-      "items": [
-        {
-          "id": "item.magic_water",
-          "count": 1
-        }
-      ]
-    },
-    "draft": false,
-    "placeholder": true
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub03",
+  "name": "岩甲虫を追い払え",
+  "type": "bounty",
+  "giver": "学院掲示板",
+  "description": "岩甲虫が洞窟の壁を削っている。崩れる前に退治してほしい。",
+  "requirements": {
+   "flags": [
+    "ch01.practical_briefed"
+   ]
   },
-  {
-    "id": "quest.ch01.sub06",
-    "name": "温室の土集め",
-    "type": "bounty",
-    "giver": "学院掲示板",
-    "description": "温室で使う土が足りない。洞窟の入口を苔スライムがふさいでいるので片づけてほしい。",
-    "requirements": {
-      "flags": [
-        "ch01.free_started"
-      ]
-    },
-    "target_enemy": "enemy.moss_slime",
-    "target_count": 4,
-    "location": "cave",
-    "rewards": {
-      "gold": 24,
-      "exp": 20,
-      "items": [
-        {
-          "id": "item.magic_water",
-          "count": 1
-        }
-      ]
-    },
-    "draft": false,
-    "placeholder": true
+  "target_enemy": "enemy.rock_beetle",
+  "target_count": 2,
+  "location": "cave",
+  "rewards": {
+   "gold": 24,
+   "exp": 18,
+   "items": [
+    {
+     "id": "item.antidote_herb",
+     "count": 1
+    }
+   ]
   },
-  {
-    "id": "quest.ch01.sub07",
-    "name": "工房の石材調べ",
-    "type": "bounty",
-    "giver": "学院掲示板",
-    "description": "工房が洞窟の石を調べたい。石をかじる岩甲虫を追い払ってほしい。",
-    "requirements": {
-      "flags": [
-        "ch01.free_started"
-      ]
-    },
-    "target_enemy": "enemy.rock_beetle",
-    "target_count": 3,
-    "location": "cave",
-    "rewards": {
-      "gold": 30,
-      "exp": 24,
-      "items": [
-        {
-          "id": "item.herb",
-          "count": 2
-        }
-      ]
-    },
-    "draft": false,
-    "placeholder": true
-  }
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub04",
+  "name": "キノコ小鬼の胞子",
+  "type": "bounty",
+  "giver": "学院掲示板",
+  "description": "洞窟のキノコ小鬼が胞子をまいている。増える前に倒してほしい。",
+  "requirements": {
+   "flags": [
+    "ch01.practical_briefed"
+   ]
+  },
+  "target_enemy": "enemy.mushroomling",
+  "target_count": 2,
+  "location": "cave",
+  "rewards": {
+   "gold": 18,
+   "exp": 14,
+   "items": [
+    {
+     "id": "item.herb",
+     "count": 2
+    }
+   ]
+  },
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub05",
+  "name": "茨鳥の見回り",
+  "type": "bounty",
+  "giver": "学院掲示板",
+  "description": "森の見回り中に茨鳥が襲ってくる。追い払ってほしい。",
+  "requirements": {
+   "flags": [
+    "ch01.exam_announced"
+   ]
+  },
+  "target_enemy": "enemy.thorn_bird",
+  "target_count": 3,
+  "location": "forest",
+  "rewards": {
+   "gold": 22,
+   "exp": 16,
+   "items": [
+    {
+     "id": "item.magic_water",
+     "count": 1
+    }
+   ]
+  },
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub06",
+  "name": "温室の土集め",
+  "type": "bounty",
+  "giver": "学院掲示板",
+  "description": "温室で使う土が足りない。洞窟の入口を苔スライムがふさいでいるので片づけてほしい。",
+  "requirements": {
+   "flags": [
+    "ch01.free_started"
+   ]
+  },
+  "target_enemy": "enemy.moss_slime",
+  "target_count": 4,
+  "location": "cave",
+  "rewards": {
+   "gold": 24,
+   "exp": 20,
+   "items": [
+    {
+     "id": "item.magic_water",
+     "count": 1
+    }
+   ]
+  },
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub07",
+  "name": "工房の石材調べ",
+  "type": "bounty",
+  "giver": "学院掲示板",
+  "description": "工房が洞窟の石を調べたい。石をかじる岩甲虫を追い払ってほしい。",
+  "requirements": {
+   "flags": [
+    "ch01.free_started"
+   ]
+  },
+  "target_enemy": "enemy.rock_beetle",
+  "target_count": 3,
+  "location": "cave",
+  "rewards": {
+   "gold": 30,
+   "exp": 24,
+   "items": [
+    {
+     "id": "item.herb",
+     "count": 2
+    }
+   ]
+  },
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub08",
+  "name": "薬草の納品",
+  "type": "delivery",
+  "giver": "学院掲示板",
+  "description": "医務室の備えが心もとない。薬草を集めて、掲示板まで届けてほしい。",
+  "requirements": {
+   "flags": [
+    "ch01.practical_briefed"
+   ]
+  },
+  "location": "school",
+  "deliver_item": "item.herb",
+  "deliver_count": 3,
+  "rewards": {
+   "gold": 30,
+   "exp": 10,
+   "items": []
+  },
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub09",
+  "name": "森の奥の調査",
+  "type": "survey",
+  "giver": "学院掲示板",
+  "description": "森の最奥の様子がしばらく分からないままだ。危険のない範囲で、様子を見てきてほしい。",
+  "requirements": {
+   "flags": [
+    "ch01.exam_announced"
+   ]
+  },
+  "location": "forest",
+  "target_area": "forest_heart",
+  "rewards": {
+   "gold": 35,
+   "exp": 18,
+   "items": []
+  },
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub10",
+  "name": "森狼の見回り討伐",
+  "type": "bounty",
+  "giver": "学院掲示板",
+  "description": "森狼の数は放っておくとまた増える。定期的な見回り討伐を頼みたい。（何度でも受けられる）",
+  "requirements": {
+   "flags": [
+    "ch01.free_started"
+   ]
+  },
+  "target_enemy": "enemy.forest_wolf",
+  "target_count": 3,
+  "location": "forest",
+  "repeatable": true,
+  "rewards": {
+   "gold": 28,
+   "exp": 12,
+   "items": []
+  },
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub11",
+  "name": "訓練洞窟の掃除",
+  "type": "bounty",
+  "giver": "学院掲示板",
+  "description": "苔スライムは掃除しても湧いてくる。足場の安全のため、定期的に片づけてほしい。（何度でも受けられる）",
+  "requirements": {
+   "flags": [
+    "ch01.free_started"
+   ]
+  },
+  "target_enemy": "enemy.moss_slime",
+  "target_count": 4,
+  "location": "cave",
+  "repeatable": true,
+  "rewards": {
+   "gold": 22,
+   "exp": 10,
+   "items": []
+  },
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub12",
+  "name": "マルタ先生の薬草",
+  "type": "delivery",
+  "giver": "マルタ先生",
+  "description": "「治癒術の実習で薬草が足りなくて。悪いけど、薬草を3つ、掲示板まで届けてくれる？　お礼はしますからね」",
+  "requirements": {
+   "flags": [
+    "ch01.lesson2_done"
+   ]
+  },
+  "location": "school",
+  "deliver_item": "item.herb",
+  "deliver_count": 3,
+  "rewards": {
+   "gold": 20,
+   "exp": 12,
+   "items": [
+    {
+     "id": "item.magic_water",
+     "count": 1
+    }
+   ]
+  },
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub13",
+  "name": "ミラ先生の観察記録",
+  "type": "survey",
+  "giver": "ミラ先生",
+  "description": "「基礎魔法学の観察記録のため、訓練洞窟の地下3階の様子を見てきてほしいの。無理はしないでね」",
+  "requirements": {
+   "flags": [
+    "ch01.practical_briefed"
+   ]
+  },
+  "location": "cave",
+  "target_area": "cave_b3",
+  "rewards": {
+   "gold": 30,
+   "exp": 15,
+   "items": []
+  },
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub14",
+  "name": "フェリクス先生の研究素材",
+  "type": "delivery",
+  "giver": "フェリクス先生",
+  "description": "「研究に解毒草が2つ要る。売店で買えるはずだ。届けてくれたら、謝礼を出そう」",
+  "requirements": {
+   "flags": [
+    "ch01.exam_announced"
+   ]
+  },
+  "location": "school",
+  "deliver_item": "item.antidote_herb",
+  "deliver_count": 2,
+  "rewards": {
+   "gold": 26,
+   "exp": 12,
+   "items": []
+  },
+  "draft": false,
+  "placeholder": true
+ }
 ]

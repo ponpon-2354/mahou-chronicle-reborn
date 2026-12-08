@@ -1,48 +1,263 @@
 [
-  {"op": "stage", "id": "lesson"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "lesson.intro"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "lesson.seat"},
-  {"op": "say", "speaker": "", "text_key": "lesson.seat_n"},
-  {"op": "say", "speaker": "赤いスカーフの少年", "text_key": "lesson.seat_m1"},
-  {"op": "if", "condition": {"flag": "ch01.m1_met_dining", "equals": true}, "then": [{"op": "say", "speaker": "赤いスカーフの少年", "text_key": "lesson.bread"}]},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "lesson.theory"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "lesson.practice_start"},
-  {"op": "say", "speaker": "負けん気の強い生徒", "text_key": "lesson.roy01"},
-  {"op": "fx", "kind": "fireball", "from": "roy", "to": "target_r", "power": 1.7},
-  {"op": "say", "speaker": "", "text_key": "lesson.roy_n"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "lesson.roy_mira"},
-  {"op": "say", "speaker": "小声の生徒", "text_key": "lesson.neri01"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "lesson.neri_mira"},
-  {"op": "say", "speaker": "丸顔の生徒", "text_key": "lesson.toma01"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "lesson.toma_mira"},
-  {"op": "say", "speaker": "", "text_key": "lesson.m2_n"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "lesson.m2_mira"},
-  {"op": "say", "speaker": "月の飾りの少女", "text_key": "lesson.m2_reply"},
-  {"op": "say", "speaker": "", "text_key": "lesson.hero_turn"},
-  {"op": "fx", "kind": "fireball", "from": "hero", "to": "target"},
-  {"op": "say", "speaker": "", "text_key": "lesson.hero_success"},
-  {"op": "learn", "member": 0, "spells": ["spell.fire_1"]},
-  {"op": "flag", "id": "ch01.fire_learned", "value": true},
-  {"op": "say", "speaker": "赤いスカーフの少年", "text_key": "lesson.m1_cheer"},
-  {"op": "fx", "kind": "smoke", "from": "m1"},
-  {"op": "say", "speaker": "赤いスカーフの少年", "text_key": "lesson.m1_fail"},
-  {"op": "say", "speaker": "", "text_key": "lesson.m1_laugh"},
-  {"op": "say", "speaker": "赤いスカーフの少年", "text_key": "lesson.m1_down"},
-  {"op": "say", "speaker": "{m0}", "text_key": "lesson.hero_tip"},
-  {"op": "say", "speaker": "赤いスカーフの少年", "text_key": "lesson.m1_try"},
-  {"op": "fx", "kind": "fireball", "from": "m1", "to": "target", "power": 0.8},
-  {"op": "say", "speaker": "", "text_key": "lesson.m1_success"},
-  {"op": "say", "speaker": "赤いスカーフの少年", "text_key": "lesson.m1_thanks"},
-  {"op": "say", "speaker": "赤いスカーフの少年", "text_key": "lesson.m1_askname"},
-  {"op": "say", "speaker": "{m0}", "text_key": "lesson.hero_name"},
-  {"op": "say", "speaker": "{m1}", "text_key": "lesson.m1_name"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "lesson.outro"},
-  {"op": "say", "speaker": "{m1}", "text_key": "lesson.m1_ask"},
-  {"op": "say", "speaker": "{m1}", "text_key": "lesson.m1_why"},
-  {"op": "say", "speaker": "{m0}", "text_key": "lesson.hero_yes"},
-  {"op": "say", "speaker": "ミラ先生", "text_key": "lesson.m1_mira"},
-  {"op": "join", "member": 1, "spells": ["spell.fire_1"]},
-  {"op": "flag", "id": "ch01.lesson_done", "value": true},
-  {"op": "say", "speaker": "", "text_key": "lesson.joined"},
-  {"op": "say", "speaker": "", "text_key": "lesson.next"}
+ {
+  "op": "stage",
+  "id": "lesson"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "lesson.intro"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "lesson.seat"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "lesson.seat_n"
+ },
+ {
+  "op": "say",
+  "speaker": "赤いスカーフの少年",
+  "text_key": "lesson.seat_m1"
+ },
+ {
+  "op": "if",
+  "condition": {
+   "flag": "ch01.m1_met_dining",
+   "equals": true
+  },
+  "then": [
+   {
+    "op": "say",
+    "speaker": "赤いスカーフの少年",
+    "text_key": "lesson.bread"
+   }
+  ]
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "lesson.theory"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "lesson.practice_start"
+ },
+ {
+  "op": "say",
+  "speaker": "負けん気の強い生徒",
+  "text_key": "lesson.roy01"
+ },
+ {
+  "op": "fx",
+  "kind": "fireball",
+  "from": "roy",
+  "to": "target_r",
+  "power": 1.7
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "lesson.roy_n"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "lesson.roy_mira"
+ },
+ {
+  "op": "say",
+  "speaker": "小声の生徒",
+  "text_key": "lesson.neri01"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "lesson.neri_mira"
+ },
+ {
+  "op": "say",
+  "speaker": "丸顔の生徒",
+  "text_key": "lesson.toma01"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "lesson.toma_mira"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "lesson.m2_n"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "lesson.m2_mira"
+ },
+ {
+  "op": "say",
+  "speaker": "月の飾りの少女",
+  "text_key": "lesson.m2_reply"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "lesson.hero_turn"
+ },
+ {
+  "op": "fx",
+  "kind": "fireball",
+  "from": "hero",
+  "to": "target"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "lesson.hero_success"
+ },
+ {
+  "op": "learn",
+  "member": 0,
+  "spells": [
+   "spell.fire_1"
+  ]
+ },
+ {
+  "op": "flag",
+  "id": "ch01.fire_learned",
+  "value": true
+ },
+ {
+  "op": "say",
+  "speaker": "赤いスカーフの少年",
+  "text_key": "lesson.m1_cheer"
+ },
+ {
+  "op": "fx",
+  "kind": "smoke",
+  "from": "m1"
+ },
+ {
+  "op": "say",
+  "speaker": "赤いスカーフの少年",
+  "text_key": "lesson.m1_fail"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "lesson.m1_laugh"
+ },
+ {
+  "op": "say",
+  "speaker": "赤いスカーフの少年",
+  "text_key": "lesson.m1_down"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "lesson.hero_tip"
+ },
+ {
+  "op": "say",
+  "speaker": "赤いスカーフの少年",
+  "text_key": "lesson.m1_try"
+ },
+ {
+  "op": "fx",
+  "kind": "fireball",
+  "from": "m1",
+  "to": "target",
+  "power": 0.8
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "lesson.m1_success"
+ },
+ {
+  "op": "say",
+  "speaker": "赤いスカーフの少年",
+  "text_key": "lesson.m1_thanks"
+ },
+ {
+  "op": "say",
+  "speaker": "赤いスカーフの少年",
+  "text_key": "lesson.m1_askname"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "lesson.hero_name"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "lesson.m1_name"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "lesson.outro"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "lesson.m1_ask"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "lesson.m1_why"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "lesson.hero_yes"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "lesson.m1_mira"
+ },
+ {
+  "op": "join",
+  "member": 1,
+  "spells": [
+   "spell.fire_1"
+  ]
+ },
+ {
+  "op": "give",
+  "gold": 400
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "lesson.allowance_ben"
+ },
+ {
+  "op": "flag",
+  "id": "ch01.allowance_t1_ben",
+  "value": true
+ },
+ {
+  "op": "flag",
+  "id": "ch01.lesson_done",
+  "value": true
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "lesson.joined"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "lesson.next"
+ }
 ]

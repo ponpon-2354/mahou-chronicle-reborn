@@ -13,6 +13,20 @@
   "text_key": "opening.n01"
  },
  {
+  "op": "give",
+  "gold": 400
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "opening.allowance"
+ },
+ {
+  "op": "flag",
+  "id": "ch01.allowance_t1_hero",
+  "value": true
+ },
+ {
   "op": "say",
   "speaker": "",
   "text_key": "opening.n02"
