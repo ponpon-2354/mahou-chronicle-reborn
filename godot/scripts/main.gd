@@ -1324,6 +1324,85 @@ func _burst_particles(color: Color, center: Vector2, extents: Vector2, vel_min: 
 	sweep.tween_interval(1.3)
 	sweep.tween_callback(flecks.queue_free)
 
+# Leaf Dance on one target (slice 4.40): a flurry of leaves flies from the treant, then slashes across the target
+# and fades. Returns the seconds until the leaves arrive (when the blow lands).
+func _treant_leaf_fx(from: Vector2, to: Vector2) -> float:
+	var arrive:=0.38
+	var palette:=[Color(0.2,0.62,0.22),Color(0.38,0.8,0.3),Color(0.7,0.95,0.45)]
+	for i in range(11):
+		var leaf:=Polygon2D.new()
+		leaf.polygon=PackedVector2Array([Vector2(-5,0),Vector2(-1,-2.5),Vector2(5,0),Vector2(-1,2.5)])
+		leaf.color=palette[i%3]
+		leaf.position=from+Vector2(randf_range(-14,14),randf_range(-20,10))
+		leaf.rotation=randf()*TAU
+		leaf.scale=Vector2.ONE*randf_range(0.9,1.4)
+		leaf.z_index=6
+		battle_stage.add_child(leaf)
+		var lag:=float(i)*0.012
+		var gather:=to+Vector2(randf_range(-26,26),randf_range(-36,20))
+		var side:=-1.0 if i%2==0 else 1.0
+		var tween:=create_tween()
+		tween.tween_interval(lag)
+		tween.tween_property(leaf,"position",gather,arrive-lag).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tween.parallel().tween_property(leaf,"rotation",leaf.rotation+side*7.0,arrive-lag)
+		tween.tween_property(leaf,"position",gather+Vector2(side*-26.0,randf_range(14,30)),0.3).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tween.parallel().tween_property(leaf,"rotation",leaf.rotation+side*13.0,0.3)
+		tween.parallel().tween_property(leaf,"modulate:a",0.0,0.3).set_delay(0.1)
+		tween.tween_callback(leaf.queue_free)
+	return arrive
+
+# The treant's plain blow on one target (slice 4.40): a root breaks the ground under the target, arcs up over its
+# head (grow), slams down (strike, a small shake), then sinks back (retreat). Returns the seconds to the strike.
+func _treant_root_fx(to: Vector2) -> float:
+	var grow:=0.28
+	var strike:=0.09
+	var base:=Vector2(to.x,minf(to.y+34.0,216.0))
+	var width_curve:=Curve.new()
+	for p in [[0.0,1.0],[0.2,0.8],[0.3,1.0],[0.45,0.62],[0.55,0.78],[0.7,0.42],[0.8,0.52],[1.0,0.2]]: width_curve.add_point(Vector2(p[0],p[1]))
+	var dark:=Line2D.new()
+	dark.width=13.0
+	dark.default_color=Color(0.24,0.14,0.07)
+	var light:=Line2D.new()
+	light.width=8.0
+	light.default_color=Color(0.5,0.32,0.15)
+	for line in [dark,light]:
+		line.width_curve=width_curve
+		line.begin_cap_mode=Line2D.LINE_CAP_ROUND
+		line.end_cap_mode=Line2D.LINE_CAP_ROUND
+		line.z_index=6
+		battle_stage.add_child(line)
+	var crack:=Polygon2D.new()
+	crack.polygon=PackedVector2Array([Vector2(-16,0),Vector2(-5,-3),Vector2(8,-2),Vector2(18,1),Vector2(6,3),Vector2(-8,3)])
+	crack.color=Color(0.2,0.12,0.06)
+	crack.position=base
+	crack.z_index=5
+	battle_stage.add_child(crack)
+	# state: head position and how much of the root's foot has sunk (0 = whole, 1 = gone)
+	var shape:=func(head: Vector2, sunk: float):
+		var control:=Vector2(base.x+30.0,lerpf(base.y,head.y,0.55))
+		var points:=PackedVector2Array()
+		for k in range(14):
+			var s:=lerpf(sunk,1.0,float(k)/13.0)
+			points.append(base.lerp(control,s).lerp(control.lerp(head,s),s))
+		dark.points=points
+		light.points=points
+	var raised:=Vector2(to.x-12.0,to.y-58.0)
+	var slammed:=Vector2(to.x+2.0,to.y+6.0)
+	shape.call(base,0.0)
+	var tween:=create_tween()
+	tween.tween_method(func(t: float): shape.call(base.lerp(raised,t),0.0),0.0,1.0,grow).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_method(func(t: float): shape.call(raised.lerp(slammed,t),0.0),0.0,1.0,strike).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_callback(func():
+		if is_instance_valid(battle_stage): SpellFx.shake(battle_stage,3.0,4))
+	tween.tween_interval(0.08)
+	tween.tween_method(func(t: float): shape.call(slammed,t*0.97),0.0,1.0,0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.parallel().tween_property(crack,"modulate:a",0.0,0.22)
+	tween.tween_callback(func():
+		dark.queue_free()
+		light.queue_free()
+		crack.queue_free())
+	return grow+strike
+
 func _play_next_battle_event() -> void:
 	_land_blow()
 	if battle_event_index>=battle_round_events.size():
