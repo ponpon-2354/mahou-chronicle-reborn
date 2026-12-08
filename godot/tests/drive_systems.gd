@@ -1,5 +1,5 @@
 extends Node
-# Slice 3.6 systems through the real UI: shop, quest board and mock battle.
+# Slice 3.6 systems through the real UI: shop and quest board. (The mock battle was removed in slice 4.51.)
 # Optional screenshots: pass `-- --shots=/some/existing/dir`.
 
 const Economy = preload("res://scripts/core/economy.gd")
@@ -105,7 +105,6 @@ func _run() -> void:
 	GameState.data.flags = {"ch01.tour_done": true, "ch01.lesson_done": true}
 	await _test_shop()
 	await _test_quests()
-	await _test_mock_battle()
 	await _test_normal_wipe()
 	print("Systems drive done: ", failures, " failure(s)")
 	get_tree().quit(failures)
@@ -175,7 +174,7 @@ func _win_against(enemy_id: String) -> void:
 
 func _test_quests() -> void:
 	var quests: Array = main.FacilityMenu.all_quests()
-	_check("quests: chapter 1 has 7 bounty quests", quests.size() == 7 and quests.all(func(q): return q.type == "bounty"))
+	_check("quests: chapter 1 has 14 quests, 9 of them bounty (slice 4.50)", quests.size() == 14 and quests.filter(func(q): return q.type == "bounty").size() == 9)
 	await _open_map("m1_lobby", Vector2i(4, 22))
 	await _talk("up")
 	_check("board: nothing is offered before the cave and forest open", _window().contains("いま受けられる依頼はない"))
@@ -189,13 +188,13 @@ func _test_quests() -> void:
 	await _wait(0.2)
 	await _shot("hall_board")
 	await _talk("up")
-	var free_only := ["quest.ch01.sub06", "quest.ch01.sub07"]
-	_check("board: the 5 quests of both places are offered, the 2 of the free period are not (a save that went straight to the exam)", quests.all(func(q): return (_find_button(main.dialogue_box, q.name) != null) != (str(q.id) in free_only)))
+	var not_yet := ["quest.ch01.sub06", "quest.ch01.sub07", "quest.ch01.sub10", "quest.ch01.sub11", "quest.ch01.sub12"]
+	_check("board: 9 quests are offered by the exam announcement; the free-period and healing-lesson ones are not", quests.all(func(q): return (_find_button(main.dialogue_box, q.name) != null) != (str(q.id) in not_yet)))
 	_press("やめる")
 	GameState.data.flags["ch01.free_started"] = true
 	await _wait(0.2)
 	await _talk("up")
-	_check("board: all 7 quests are offered once the free period has begun too", quests.all(func(q): return _find_button(main.dialogue_box, q.name) != null))
+	_check("board: all but the healing teacher's request are offered once the free period has begun", quests.all(func(q): return (_find_button(main.dialogue_box, q.name) != null) == (str(q.id) != "quest.ch01.sub12")))
 	await _shot("quest_list")
 	var wolf: Dictionary = DataDB.get_record("quest.ch01.sub01")
 	await _win_against("enemy.forest_wolf")
@@ -258,107 +257,12 @@ func _test_quests() -> void:
 	_check("save: a malformed quest entry is rejected", not GameState.State.validate_dict(broken))
 
 # Opens the device on floor 2 and picks a teacher; returns once the battle screen is up.
-func _enter_mock(teacher: String) -> void:
-	await _open_map("m2_hall", Vector2i(27, 13))
-	await _talk("down")
-	_press(teacher)
-	for i in range(40):
-		await _wait(0.1)
-		if _in_battle(): return
-
-func _full_and_clean() -> bool:
-	return GameState.data.party.all(func(p): return p.hp == p.max_hp and p.mp == p.max_mp and not bool(p.get("poisoned", false)))
-
-func _back_on_floor2() -> bool:
-	return is_instance_valid(main.field_map) and main.field_map.area_id == "m2_hall" and main.field_map.cell == Vector2i(27, 13) and GameState.data.location == "school" and not main._field_blocked() and main.mock_return.is_empty()
-
-func _test_mock_battle() -> void:
-	var core = Battle.new()
-	var elena: Dictionary = DataDB.get_record("enemy.teacher_elena").duplicate(true)
-	elena.is_enemy = true; elena.max_hp = elena.hp; elena.hp = 50
-	core.setup([{"id": "a", "hp": 100, "speed": 1}], [elena], 1, {"type": "enemy_hp_ratio", "ratio": 0.2})
-	_check("mock: Elena casts the high-rank spell at 50% HP like Mira", core.enemy_command(core.enemies[0]).get("power") == 20)
-
-	if shot_dir != "":
-		await _open_map("arena", Vector2i(14, 11))
-		await _shot("arena")
-	await _open_map("m2_hall", Vector2i(27, 13))
-	await _shot("floor2_device")
-	await _talk("down")
-	_check("mock: the device offers Mira and Elena only", _find_button(main.dialogue_box, "ミラ先生") != null and _find_button(main.dialogue_box, "教師エレナ") != null and not _window().contains("アルベルト"))
-	await _shot("mock_menu")
-	_press("やめる")
-	await _wait(0.2)
-	_check("mock: leaving the menu starts nothing", main.field_map.area_id == "m2_hall" and not main._field_blocked())
-
-	await _talk("down")
-	_press("ミラ先生")
-	await _wait(0.1)
-	var cell_before: Vector2i = main.field_map.cell
-	main.field_map.move_dir("left")
-	_check("mock: the player cannot walk during the move to the arena", main.field_map.cell == cell_before)
-	for i in range(40):
-		await _wait(0.02)
-		if main.field_map != null and main.field_map.area_id == "arena": break
-	_check("mock: the party moves to the arena, which has no encounters", main.field_map != null and main.field_map.area_id == "arena" and not DataDB.files["maps/encounters.json"].has("arena"))
-	for i in range(40):
-		await _wait(0.1)
-		if _in_battle(): break
-	_check("mock: battle starts at once against Mira with the year-1 exam rule", _in_battle() and main.battle_core.enemies[0].id == "enemy.teacher_mira" and main.battle_core.win_condition == {"type": "enemy_hp_ratio", "ratio": 0.2})
-	var flee := _find_button(main.mode_layer, "にげる")
-	_check("mock: fleeing is disabled and commands are still chosen one actor at a time", flee != null and flee.disabled and main.battle_turn_actor == "student.0")
-	await _shot("mock_battle")
-	# reachable before the first lesson: nobody has a spell yet and fleeing is disabled
-	for menu in [["じゅもん", "つかえる じゅもんがない"], ["どうぐ", "薬草"]]:
-		_press(menu[0], main.mode_layer)
-		await _wait(0.1)
-		var listed := _text(main.mode_layer).contains(menu[1])
-		var went_back := _press("もどる", main.mode_layer)
-		await _wait(0.1)
-		_check("mock: the %s submenu can be backed out of without using the turn" % menu[0], listed and went_back and _find_button(main.mode_layer, "こうげき") != null and main.battle_turn_actor == "student.0")
-	# use one herb during the mock battle: it must stay used
-	var herbs := int(GameState.data.inventory["item.herb"])
-	_press("どうぐ", main.mode_layer)
-	await _wait(0.1)
-	_press("薬草", main.mode_layer)
-	await _wait(0.1)
-	_press("アリス", main.mode_layer)
-	GameState.data.party[1]["poisoned"] = true
-	var exp_before: Array = GameState.data.party.map(_total_exp)
-	var gold: int = GameState.data.gold
-	var inventory_expected: Dictionary = GameState.data.inventory.duplicate()
-	await _fight()
-	var gained: Array = []
-	for i in range(3): gained.append(_total_exp(GameState.data.party[i]) - exp_before[i])
-	_check("mock win: victory screen, exp only (12 + Mira 30)", _text(main.ui_layer).contains("模擬戦に 勝った！ 経験値 42") and gained == [42, 42, 42] and GameState.data.gold == gold)
-	_check("mock win: everyone is fully healed and cured", _full_and_clean())
-	_check("mock win: the used herb is not given back, nothing else changes", GameState.data.inventory["item.herb"] == herbs - 1 and GameState.data.inventory == inventory_expected)
-	await _shot("mock_win")
-	_press("続ける", main)
-	await _wait(0.4)
-	_check("mock win: back on floor 2 at the same cell", _back_on_floor2())
-
-	for teacher in [["ミラ先生", "enemy.teacher_mira"], ["教師エレナ", "enemy.teacher_elena"]]:
-		await _enter_mock(teacher[0])
-		_check("mock: %s can be challenged again" % teacher[0], _in_battle() and main.battle_core.enemies[0].id == teacher[1])
-		if teacher[1] == "enemy.teacher_elena": await _shot("mock_battle_elena")
-		for member in main.battle_core.party: member.hp = 1
-		main.battle_core.party[2].hp = 0
-		var before: Array = GameState.data.party.map(_total_exp)
-		await _fight()
-		_check("mock loss to %s: no game over, no exp" % teacher[0], _text(main.ui_layer).contains("模擬戦に 負けた") and not _text(main.ui_layer).contains("ゲームオーバー") and GameState.data.party.map(_total_exp) == before)
-		_check("mock loss to %s: the fallen are revived and fully healed" % teacher[0], _full_and_clean())
-		if teacher[1] == "enemy.teacher_mira": await _shot("mock_loss")
-		_press("続ける", main)
-		await _wait(1.5)
-		_check("mock loss to %s: back on floor 2 and no stale battle events" % teacher[0], _back_on_floor2() and main.battle_round_events.is_empty())
-
-# The exception is only for mock battles: a wipe anywhere else is still a game over.
+# A wipe outside an event battle is a game over.
 func _test_normal_wipe() -> void:
 	for condition in [{}, {"type": "enemy_hp_ratio", "ratio": 0.2}]:
 		await _open_map("forest", Vector2i(24, 30))
 		for member in GameState.data.party: member.hp = 1
 		main._start_battle(["enemy.teacher_mira"], condition)
 		await _fight()
-		_check("%s: a wiped party is still a game over" % ("normal battle" if condition.is_empty() else "exam-style battle after mock battles"), _text(main.ui_layer).contains("ゲームオーバー"))
+		_check("%s: a wiped party is still a game over" % ("normal battle" if condition.is_empty() else "exam-style battle"), _text(main.ui_layer).contains("ゲームオーバー"))
 		main.battle_round_events.clear()

@@ -76,13 +76,13 @@ func _run() -> void:
 	await _shot("exam")
 	main._clear()
 
-	# Mock battle: arena background and the teacher at 3x.
-	main._setup_field_map("out_front", Vector2i(20, 20))
+	# Teacher fight in the arena: arena background and the teacher picture enlarged.
+	main._setup_field_map("arena", Vector2i(12, 8))
 	await get_tree().create_timer(0.5).timeout
-	main.start_mock_battle("enemy.teacher_mira")
+	main._start_battle(["enemy.teacher_mira"], {"type": "enemy_hp_ratio", "ratio": 0.2})
 	await get_tree().create_timer(2.0).timeout
-	_check_background(main, "bg_arena", "mock battle uses the arena background")
-	_check_enemy(main, 0, 48, 72, 148, "teacher mock opponent (16x24 at 3x) feet on y=148")
+	_check_background(main, "bg_arena", "arena fight uses the arena background")
+	_check_enemy(main, 0, 48, 72, 148, "teacher opponent (16x24 enlarged) feet on y=148")
 	await _shot("arena")
 
 	print("FAILURES: %d" % failures)

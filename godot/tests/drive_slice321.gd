@@ -29,7 +29,6 @@ func _shot(label: String) -> void:
 func _new_game(joined: int, flags := {}, day := 2) -> void:
 	main.runner.cancel(); main.talk_queue.clear(); main.talk_done = Callable()
 	if main.dialogue_box: main.dialogue_box.free(); main.dialogue_box = null
-	main.mock_return = {}
 	GameState.new_game(["アリス", "ベン", "クロエ"])
 	for i in range(3): GameState.data.party[i].joined = i < joined
 	GameState.data.flags = {"ch01.tour_done": true, "ch01.m1_met_dorm": true, "ch01.m1_met_dining": true, "ch01.m1_met_yard": true, "ch01.m2_seen_library": true}

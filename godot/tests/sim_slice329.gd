@@ -24,7 +24,7 @@ func _initialize() -> void:
 		print("\n######## ", mode)
 		worst[mode] = _balance()
 	policy = "mixed"
-	print("\n== mock battles in the free period, the hero alone with Fire, Ice and Heal (no items)")
+	print("\n== teacher battles in the free period, the hero alone with Fire, Ice and Heal (no items)")
 	var three := ["spell.fire_1", "spell.ice_needle", HEAL]
 	for level in [3, 5, 7]:
 		for enemy in ["enemy.teacher_mira", "enemy.teacher_elena"]:

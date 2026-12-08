@@ -113,8 +113,6 @@ var trigger_list: Array = []
 # the player leaves the room (not saved). elective_attended is set when a class was taken there: the desk is closed too.
 var elective_declined := ""
 var elective_attended := ""
-# Non-empty from choosing a mock-battle teacher until that battle ends: {"area", "cell"} to go back to.
-var mock_return: Dictionary = {}
 # Battle layout (480x270, slice 3.10): status windows in a row across the top, enemies centred
 # on the stage with their feet on BATTLE_GROUND_Y, party backs standing just above the command
 # window, and below BATTLE_BOTTOM_Y the command window (left) and the log window (right).
@@ -219,7 +217,7 @@ func _restore_controls() -> void:
 	for control in field_controls: control.show()
 
 func _field_blocked() -> bool:
-	return runner.active or sleeping or battle_changing or dialogue_box != null or not mock_return.is_empty()
+	return runner.active or sleeping or battle_changing or dialogue_box != null
 
 func _on_event_finished(event_id: String) -> void:
 	ambient.cooldown=AmbientTalk.COOLDOWN_SECONDS
@@ -501,7 +499,7 @@ func _on_field_interaction(kind: String, id: String) -> void:
 		# Slice 3.47: the device in the second-floor hall starts the tournament once the second term is ready.
 		"lab":
 			if tournament_waiting(): runner.run("tournament_select")
-			else: facility.show_mock_menu()
+			else: _say_once("","今は 動いていないようだ。")
 		"shop": facility.show_shop()
 		"npc":
 			var names={"freshman_m":"新入生","freshman_f":"新入生"}
@@ -610,7 +608,7 @@ func _rescue_due() -> bool:
 
 # Chapter 1 triggers (R1): checked after a step or an area entry. Not while an event or a window is open.
 func _check_triggers() -> void:
-	if route_test or not is_instance_valid(field_map) or runner.active or dialogue_box != null or sleeping or battle_changing or field_transitioning or not mock_return.is_empty(): return
+	if route_test or not is_instance_valid(field_map) or runner.active or dialogue_box != null or sleeping or battle_changing or field_transitioning: return
 	var event:=_due_trigger()
 	if not event.is_empty(): runner.run(event)
 
@@ -685,7 +683,7 @@ func _on_mode(mode: String, _payload: Dictionary) -> void:
 	elif mode == "cave": show_cave()
 	elif mode == "chapter1_end": show_chapter_end()
 func show_title() -> void:
-	runner.cancel(); rescue.active=false; talk_queue.clear(); talk_done=Callable(); sleeping=false; mock_return={}; place_shown=""; objective_announced=""
+	runner.cancel(); rescue.active=false; talk_queue.clear(); talk_done=Callable(); sleeping=false; place_shown=""; objective_announced=""
 	_transition_token+=1; battle_changing=false
 	if is_instance_valid(battle_transition): battle_transition.cancel()
 	if dialogue_box: dialogue_box.queue_free(); dialogue_box=null
@@ -962,8 +960,6 @@ func _spell_records(ids: Array) -> Array:
 func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 	battle_return_area=field_map.area_id if is_instance_valid(field_map) else (GameState.data.location if GameState.data.location in ["forest","cave"] else "out_front")
 	battle_return_cell=field_map.cell if is_instance_valid(field_map) else Vector2i(24,34) if battle_return_area=="forest" else Vector2i(20,20)
-	if not mock_return.is_empty():
-		battle_return_area=mock_return.area; battle_return_cell=mock_return.cell
 	_clear()
 	battle_win=false
 	battle_fled=false
@@ -1011,8 +1007,6 @@ func _start_battle(enemy_ids: Array, condition: Dictionary) -> void:
 		enemies.append(actor)
 	if enemies.is_empty():
 		push_error("Battle requested without any valid enemies.")
-		if not mock_return.is_empty():
-			mock_return={}; _restore_battle_field()
 		runner.battle_done()
 		return
 	var enemy_traits:Array=[]
@@ -1848,18 +1842,18 @@ func _layout_enemy_display() -> void:
 		battle_enemy_name_pos[i]=npos
 	_refresh_status_icons()
 
-# Battle background by place. A mock battle is always in the arena; the exam construct fight
+# Battle background by place. A fight in the arena uses its own backdrop; the exam construct fight
 # (in the forest boss zone) is set in the forest; everything else follows the return area.
 func _battle_background_path(enemies: Array) -> String:
-	if not mock_return.is_empty() or battle_return_area=="arena": return BATTLE_ART_DIR+"backgrounds/bg_arena.png"
+	if battle_return_area=="arena": return BATTLE_ART_DIR+"backgrounds/bg_arena.png"
 	for enemy in enemies:
 		if str(enemy.id).begins_with("enemy.exam_construct"): return BATTLE_ART_DIR+"backgrounds/bg_forest.png"
 	var by_area={"forest":"bg_forest","forest_deep":"bg_forest","forest_heart":"bg_forest","trek_heart":"bg_forest","trek_deep":"bg_forest","trek_forest":"bg_forest","forest_stream":"bg_forest","forest_pass":"bg_forest","cave":"bg_cave","cave_b2":"bg_cave","cave_b3":"bg_cave","out_front":"bg_courtyard","out_yard":"bg_courtyard","tower":"bg_tower","basement":"bg_underground"}
 	return BATTLE_ART_DIR+"backgrounds/%s.png" % by_area.get(battle_return_area,"bg_academy")
 
-# Teacher mock opponents are the 24x36 front pictures; they are shown at a whole 2x so the pixels stay crisp.
+# Teacher opponents are the 24x36 front pictures; they are shown at a whole 2x so the pixels stay crisp.
 func _battle_enemy_scale(enemy_id: String) -> float:
-	return 2.0 if enemy_id in FacilityMenu.MOCK_TEACHERS or TOURNAMENT_ART.has(enemy_id) else 1.0
+	return 2.0 if enemy_id.begins_with("enemy.teacher_") or TOURNAMENT_ART.has(enemy_id) else 1.0
 
 func _add_battle_display(enemies: Array) -> void:
 	_clear(); battle_party_nodes.clear(); battle_enemy_nodes.clear(); battle_enemy_shadows.clear(); battle_status_labels.clear(); battle_hp_bars.clear(); battle_mp_bars.clear(); battle_party_icons.clear(); battle_enemy_icons.clear(); battle_enemy_name_labels.clear(); battle_enemy_name_pos.clear(); battle_enemy_name_w.clear(); battle_enemy_feet.clear()
@@ -2005,9 +1999,6 @@ func _record_quest_kills() -> Array[String]:
 	return QuestLog.record_victory(GameState.data,battle_core.enemies,FacilityMenu.all_quests())
 
 func _battle_victory() -> void:
-	if not mock_return.is_empty():
-		_end_mock_battle(true)
-		return
 	if battle_year_end_exam:
 		_after_victory(0,[])
 		return
@@ -2045,33 +2036,6 @@ func _back_to_story() -> void:
 	_restore_battle_field()
 	runner.battle_done()
 
-# Mock battle: straight into the arena and the fight, no preparation screen. Same rules as
-# the year-end exam: win at 20% teacher HP (10% in year 6), teacher battle logic, no fleeing.
-func start_mock_battle(teacher_id: String) -> void:
-	if not mock_return.is_empty() or not is_instance_valid(field_map): return
-	mock_return={"area":field_map.area_id,"cell":field_map.cell}
-	field_map.pending_transition=true
-	await _fade_to("arena",Vector2i(-1,-1))
-	_enter_battle([teacher_id],{"type":"enemy_hp_ratio","ratio":0.1 if GameState.data.year>=6 else 0.2})
-
-# Win or lose, the teacher revives and fully heals everyone. Used items stay used; only a
-# win gives experience. This is the one battle where a wiped party is not a game over.
-func _end_mock_battle(won: bool) -> void:
-	mock_return={}
-	battle_round_events.clear(); battle_event_index=0
-	var xp:=_battle_exp() if won else 0
-	var reports: Array=GameState.grant_exp(xp) if won else []
-	# Told first: the status windows must not look as if the level up had healed (the teacher heals after it).
-	_battle_level_ups(reports,_show_mock_result.bind(won,xp))
-	GameState.heal_party()
-	for p in GameState.data.party: p["poisoned"]=false
-
-func _show_mock_result(won: bool, xp: int) -> void:
-	_leave_battle(func():
-		_clear(); _label("模擬戦に 勝った！ 経験値 %d" % xp if won else "模擬戦に 負けた……",22)
-		_label("先生が みんなを 回復してくれた。",12)
-		_button("続ける",_leave_battle.bind(_restore_battle_field)))
-
 func _party_wiped() -> void:
 	_clear_status_icons()
 	battle_round_events.clear(); battle_event_index=0
@@ -2089,11 +2053,10 @@ func _party_wiped() -> void:
 	# is dropped without its flag, so it happens again on the way back (slices 3.59b2, 3.59c).
 	var flags: Dictionary=GameState.data.flags
 	if battle_trek: runner.cancel()
-	if mock_return.is_empty() and not runner.active and flags.get("ch01.bond_crashed",false) and not flags.get("ch01.bond_done",false):
+	if not runner.active and flags.get("ch01.bond_crashed",false) and not flags.get("ch01.bond_done",false):
 		_leave_battle(_wake_at_crash_site)
 		return
-	if mock_return.is_empty(): _leave_battle(_game_over)
-	else: _end_mock_battle(false)
+	_leave_battle(_game_over)
 
 func _wake_at_crash_site() -> void:
 	GameState.heal_party()

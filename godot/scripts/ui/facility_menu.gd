@@ -1,5 +1,5 @@
 extends Node
-# Shop, quest board and mock-battle selection. Each screen is a DQ window held in
+# Shop and quest board. Each screen is a DQ window held in
 # main.dialogue_box, so field movement and talking stay locked while it is open.
 # Buttons work by touch / click; keys and a gamepad D-pad move the focus.
 
@@ -7,7 +7,6 @@ const Economy = preload("res://scripts/core/economy.gd")
 const Gear = preload("res://scripts/core/gear.gd")
 const QuestLog = preload("res://scripts/core/quest_log.gd")
 const DQWindow = preload("res://scripts/ui/dq_window.gd")
-const MOCK_TEACHERS := ["enemy.teacher_mira", "enemy.teacher_elena"]
 const PLACE_NAMES := {"forest": "学院の森", "cave": "訓練洞窟", "cave_b2": "訓練洞窟の地下2階", "cave_b3": "訓練洞窟の地下3階", "forest_deep": "学院の森の奥", "forest_heart": "学院の森の最奥"}
 
 var main
@@ -203,14 +202,3 @@ func _report(quest: Dictionary) -> void:
 	if not QuestLog.report(GameState.data, quest): return
 	var reports: Array = GameState.grant_exp(int(quest.rewards.exp))
 	main.show_level_ups(reports, show_quest_board.bind("報酬を 受け取った！ %s" % _reward_text(quest.rewards)))
-
-# ---- mock battle ----
-
-func show_mock_menu() -> void:
-	var list: GridContainer = _open(["模擬戦の設備", "対戦する先生を選ぶと、すぐに始まります。", "勝てば経験値。負けても先生が回復してくれます。", "使った道具は戻りません。逃げられません。"])[1]
-	for id in MOCK_TEACHERS:
-		_button(list, str(DataDB.get_record(id).name), func():
-			close()
-			main.start_mock_battle(id))
-	_button(list, "やめる", close)
-	_focus_first(list)

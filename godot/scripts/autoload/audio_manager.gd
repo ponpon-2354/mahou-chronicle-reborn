@@ -72,7 +72,7 @@ static func area_track(area: String) -> String:
 	if area == "arena": return "arena"
 	return "dungeon" if area in ["forest","forest_deep","forest_heart","trek_heart","trek_deep","trek_forest","forest_stream","forest_pass","cave","cave_b2","cave_b3"] else "academy"
 
-# Battle music: a boss, a teacher (mock or year-end exam) or an exam construct uses the boss track.
+# Battle music: a boss, a teacher (the year-end exam) or an exam construct uses the boss track.
 # enemy_traits holds one traits array per enemy.
 static func battle_track(enemy_traits: Array) -> String:
 	for traits in enemy_traits:

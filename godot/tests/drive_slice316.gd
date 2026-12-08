@@ -1,7 +1,7 @@
 extends Node
 # Slice 3.16 regression drive (device feedback). Battle commands, the title step and the field pad are
 # operated with real pointer events at the button's position, not by calling handlers or emitting "pressed":
-# a window covering the buttons (the mock battle freeze) is invisible to pressed.emit().
+# a window covering the buttons (the battle freeze) is invisible to pressed.emit().
 
 const FieldMap = preload("res://scripts/modes/field_map.gd")
 var failures := 0
@@ -95,8 +95,8 @@ func _run() -> void:
 	await _test_lesson()
 	await _test_battle("normal", false)
 	await _test_battle("normal", true)
-	await _test_battle("mock", false)
-	await _test_battle("mock", true)
+	await _test_battle("teacher", false)
+	await _test_battle("teacher", true)
 	_test_no_old_door_tiles()
 	print("Slice 3.16 drive done: ", failures, " failure(s)")
 	get_tree().quit(failures)
@@ -270,14 +270,7 @@ func _test_battle(kind: String, touch: bool) -> void:
 		DataDB.records["test.drive_enemy"] = {"id": "test.drive_enemy", "name": "試験用スライム", "hp": 100, "mp": 0, "attack": 1, "defense": 0, "mdef": 0, "speed": 1, "exp": 0, "resistances": {}, "traits": []}
 		main._start_battle(["test.drive_enemy"], {})
 	else:
-		main.field_map.move_dir("up")
-		await _wait(0.3)
-		main.field_map.interact()
-		await _wait(0.3)
-		var teacher := _find(main.dialogue_box, "ミラ")
-		_check(label + ": the mock menu opens at the practice target", teacher != null)
-		if teacher == null: return
-		await _tap(teacher, touch)
+		main._start_battle(["enemy.teacher_mira"], {"type": "enemy_hp_ratio", "ratio": 0.2})
 	for i in range(60):
 		await _wait(0.1)
 		if _find(main.mode_layer, "こうげき") != null: break
@@ -309,10 +302,10 @@ func _test_battle(kind: String, touch: bool) -> void:
 		if back != null: await _tap(back, touch)
 	_check(label + ": the spell list opens and closes by pointer", used_spell and _find(main.mode_layer, "こうげき") != null)
 	if kind == "normal": await _test_every_command(label, touch)
-	if kind == "mock":
+	if kind == "teacher":
 		for i in range(1500):
 			await _wait(0.1)
-			if _find(main, "続ける") != null: break
+			if is_instance_valid(main.field_map) and main.battle_stage == null and not main._field_blocked(): break
 			if main.dialogue_box != null: # level-up windows (slice 3.25)
 				var page := _find(main.dialogue_box, "▼")
 				if page != null: await _tap(page, touch)
@@ -320,13 +313,7 @@ func _test_battle(kind: String, touch: bool) -> void:
 			if main.battle_round_events.is_empty() and is_instance_valid(main.battle_stage):
 				var next := _find(main.mode_layer, "こうげき")
 				if next != null: await _tap(next, touch)
-		var resume := _find(main, "続ける")
-		_check(label + ": the mock fight reaches its result screen", resume != null and main.mock_return.is_empty())
-		if resume == null: return
-		await _wait(0.4) # the result screen fades in; the effect takes taps until it is clear (slice 3.21)
-		await _tap(resume, touch)
-		await _wait(0.5)
-		_check(label + ": 続ける returns to the same place with the field free", is_instance_valid(main.field_map) and main.field_map.area_id == "m2_hall" and main.field_map.cell == Vector2i(27, 15) and not main._field_blocked())
+		_check(label + ": the teacher fight ends and the field comes back", is_instance_valid(main.field_map) and main.field_map.area_id == "m2_hall" and main.field_map.cell == Vector2i(27, 15) and not main._field_blocked())
 
 # The next party member's command window (false when it never comes).
 func _command_turn() -> bool:

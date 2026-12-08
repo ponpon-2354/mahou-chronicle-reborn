@@ -109,7 +109,7 @@ func stop() -> void:
 
 func _allowed() -> bool:
 	if main.route_test or main.runner.active or main.dialogue_box != null or main.sleeping or main.field_transitioning: return false
-	if not main.mock_return.is_empty() or cooldown > 0.0 or not is_instance_valid(main.field_map): return false
+	if cooldown > 0.0 or not is_instance_valid(main.field_map): return false
 	return main.field_command == null or not main.field_command.is_open()
 
 func _distance_to_host() -> int:

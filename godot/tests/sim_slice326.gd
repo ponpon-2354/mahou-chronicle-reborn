@@ -160,11 +160,11 @@ func _balance() -> Dictionary:
 			_line("Lv%d %s" % [level, enemies[enemy].name], r)
 			# the armoured beetle is checked from Lv5: at Lv3 the hero alone cannot beat it (with either spell data)
 			if level >= 5 or enemy != "enemy.rock_beetle": worst.solo = minf(worst.solo, r.win)
-	print("\n== mock battles, three together (Fire, Ben's Heal; no items)")
+	print("\n== teacher battles, three together (Fire, Ben's Heal; no items)")
 	for level in [2, 4, 6]:
 		for enemy in ["enemy.teacher_mira", "enemy.teacher_elena"]:
 			_line("Lv%d %s" % [level, enemies[enemy].name], _fight(3, level, [fire, fire + [HEAL], fire], enemy, {"type": "enemy_hp_ratio", "ratio": 0.2}))
-	print("\n== mock battles in the free period, the hero alone (Fire only; no items)")
+	print("\n== teacher battles in the free period, the hero alone (Fire only; no items)")
 	for level in [3, 5, 7]:
 		for enemy in ["enemy.teacher_mira", "enemy.teacher_elena"]:
 			_line("Lv%d %s" % [level, enemies[enemy].name], _fight(1, level, [fire], enemy, {"type": "enemy_hp_ratio", "ratio": 0.2}))

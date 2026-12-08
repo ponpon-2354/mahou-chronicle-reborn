@@ -137,11 +137,9 @@ func _battles() -> void:
 		await _shot(spec[3])
 	# Teacher opponents reuse the field front picture.
 	await _field("out_front", Vector2i(20, 20))
-	main.mock_return = {"area": "out_front", "cell": Vector2i(20, 20)}
 	main._start_battle(["enemy.teacher_mira"], {})
 	await get_tree().create_timer(0.5).timeout
 	await _shot("battle_mira")
-	main.mock_return = {}
 
 # Visible pixels only: the importer rewrites the colour of fully transparent ones.
 func _same_pixels(a: Image, b: Image) -> bool:

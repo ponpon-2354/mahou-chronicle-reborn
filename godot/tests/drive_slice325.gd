@@ -124,7 +124,6 @@ func _run() -> void:
 	await _random_battle()
 	await _quiet_battle()
 	await _story_battle()
-	await _mock()
 	await _quest_report()
 	await _event_exp()
 	print("Slice 3.25 drive done: ", failures, " failure(s)")
@@ -218,37 +217,6 @@ func _story_battle() -> void:
 	var seen := await _read_windows("story")
 	_compare("story battle (several levels)", seen, before, [0, 1, 2])
 	_check("story battle: then the field comes back and the event goes on", await _until(func(): return GameState.data.flags.has("test.after_battle") and not main.runner.active and is_instance_valid(main.field_map) and not main._field_blocked()))
-
-func _mock() -> void:
-	for won in [true, false]:
-		_new_game()
-		await _field("m2_hall", Vector2i(27, 15))
-		for p in GameState.data.party: p.exp = 19; p.hp = 5
-		var before := _stats()
-		var count: int = AudioManager.jingle_count
-		main.mock_return = {"area": "m2_hall", "cell": Vector2i(27, 15)}
-		main._start_battle(["enemy.teacher_mira"], {"type": "enemy_hp_ratio", "ratio": 0.2})
-		await _wait(0.5)
-		if won:
-			for i in range(200):
-				if main.battle_round_events.is_empty() and _button(main.mode_layer, "こうげき") != null: break
-				await _wait(0.1)
-			main.battle_core.enemies[0].hp = int(main.battle_core.enemies[0].max_hp * 0.2) + 1
-			for p in main.battle_core.party: p.hp = 5
-			_button(main.mode_layer, "こうげき").pressed.emit()
-			await _until(func(): return main.dialogue_box != null)
-			await _wait(0.2)
-			_check("mock win: the level up comes with the jingle, before the teacher's healing shows", main.dialogue_box != null and AudioManager.jingle_count == count + 1 and main.battle_status_labels.all(func(l): return not l.text.contains("HP%d/" % int(GameState.data.party[0].max_hp))))
-			var seen := await _read_windows("mock")
-			_compare("mock win", seen, before, [0, 1, 2])
-			_check("mock win: then the result screen", await _until(func(): return _button(main, "続ける") != null))
-			_check("mock win: and the party is healed", GameState.data.party.all(func(p): return p.hp == p.max_hp))
-		else:
-			main._party_wiped()
-			var shown := await _until(func(): return _button(main, "続ける") != null)
-			_check("mock loss: no window, no jingle", shown and main.dialogue_box == null and AudioManager.jingle_count == count)
-		_button(main, "続ける").pressed.emit()
-		await _until(func(): return is_instance_valid(main.field_map) and not main.battle_changing)
 
 func _quest_report() -> void:
 	for level_up in [true, false]:
