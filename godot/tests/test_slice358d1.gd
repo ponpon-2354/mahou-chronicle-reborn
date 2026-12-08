@@ -24,9 +24,10 @@ func _init() -> void:
 	for foe in _json("res://data/enemies/tournament.json"): foes[foe.id] = foe
 	var full: Array = [spells["spell.heal"], spells["spell.shield"], spells["spell.slow"], spells["spell.fire_1"]]
 
-	var rikka: Dictionary = foes["enemy.tm_rikka"].duplicate(true)
-	rikka.book = full
-	var core = _fight(rikka)
+	var striker: Dictionary = foes["enemy.tm_rikka"].duplicate(true)
+	striker.ai = "attack_only" # Rikka herself fights spell-first now; this pins the pattern itself
+	striker.book = full
+	var core = _fight(striker)
 	core.enemies[0].hp = 1
 	_check("attack_only only ever strikes", core.enemy_command(core.enemies[0]).type == "attack")
 
@@ -44,13 +45,13 @@ func _init() -> void:
 	core = _fight(roy)
 	var actor: Dictionary = core.enemies[0]
 	_check("no item at full HP", core.enemy_command(actor).type == "spell")
-	for use in range(2):
+	for use in range(1):
 		actor.hp = 10
 		var events: Array = core.act(str(actor.id), {})
 		_check("item use %d heals 25" % (use + 1), events[0].type == "heal" and events[0].action == "item" and actor.hp == 35)
 	actor.hp = 10
 	_check("no item after the count is used up", core.enemy_command(actor).type == "spell" and actor.items[0].count == 0)
-	_check("the record keeps its items", foes["enemy.tm_roy"].items[0].count == 2)
+	_check("the record keeps its items", foes["enemy.tm_roy"].items[0].count == 1)
 
 	var source := {"id": "ben", "hp": 40, "max_hp": 40, "mp": 9, "max_mp": 9, "level": 1, "spells": []}
 	var copy: Dictionary = Battle.member_copy(foes["enemy.tm_ben"], source)

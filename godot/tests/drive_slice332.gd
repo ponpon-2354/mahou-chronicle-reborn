@@ -34,10 +34,10 @@ func _electives() -> void:
 	var flags := {}
 	var known := ["spell.heal"]
 	var picks: Array = Electives.available("barrier", flags, known)
-	_check("barrier: only Shield at first, listed first", picks == ["spell.shield"])
+	_check("barrier: Shield and Barrier at first, Shield listed first", picks == ["spell.shield", "spell.barrier"])
 	_check("barrier: Multi-Shield not offered without Shield", not picks.has("spell.protect"))
 	known.append("spell.shield")
-	_check("barrier: Multi-Shield offered after Shield", Electives.available("barrier", flags, known) == ["spell.protect"])
+	_check("barrier: Multi-Shield offered after Shield", Electives.available("barrier", flags, known) == ["spell.protect", "spell.barrier"])
 
 func _formation() -> void:
 	GameState.data.flags["ch01.free_started"] = false

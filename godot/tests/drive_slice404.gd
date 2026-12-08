@@ -11,7 +11,7 @@ func _run() -> void:
 	main = load("res://scenes/Main.tscn").instantiate()
 	add_child(main)
 	await get_tree().create_timer(1.0).timeout
-	_check("build id", main.BUILD_ID == "slice404-opening-movie-20261206")
+	_check("build id", main.BUILD_ID.length() >= 8 and main.BUILD_ID.contains("-")) # the value changes every publish; only its form is pinned
 	_check("movie not available off the web (skipped)", not preload("res://scripts/ui/intro_movie.gd").available())
 	GameState.new_game(["アリス","ベン","クロエ"])
 	var lines: Array = []

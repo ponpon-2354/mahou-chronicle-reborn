@@ -1,5 +1,7 @@
 extends SceneTree
-# Slice 3.54: マルチダウン（spell.armor_break、旧名レジストダウン）は敵全体に効く。ほかの弱体呪文は単体のまま。
+# Slice 3.54, kept current with the stage system (slices 4.49/4.57): マルチダウン
+# (spell.armor_break) lowers every enemy's magic-defense stage by 1; the other
+# debuffs stay single-target. Debuff rolls are pinned so the checks are exact.
 # 実行：godot --headless --path godot --script "res://tests/test_slice354.gd"（フォアグラウンド）
 
 const BattleCoreScript = preload("res://scripts/core/battle_core.gd")
@@ -25,6 +27,7 @@ func _battle(foe_hp_two := 500):
 	for i in 2:
 		foes.append({"id":"e%d" % (i + 1), "hp":500 if i == 0 else foe_hp_two, "max_hp":500, "mp":30, "attack":20, "defense":10, "mdef":10, "speed":5, "is_enemy":true})
 	var core = BattleCoreScript.new()
+	core.debuff_roll_override = 0.0 # slice 4.57: debuffs are rolled by target; pin the roll to a hit
 	core.setup(party, foes, 354)
 	return core
 
@@ -34,23 +37,23 @@ func _cast(core, caster: String, spell_id: String, target: String) -> Array:
 	return core.act(caster, command)
 
 func _run() -> void:
-	_check("data: armor_break targets all, MP 4, mdef -3", _spells["spell.armor_break"].target == "all" and int(_spells["spell.armor_break"].mp_cost) == 4 and _spells["spell.armor_break"].mods.size() == 1 and float(_spells["spell.armor_break"].mods.mdef) == -3.0)
+	_check("data: armor_break targets all, MP 4, mdef stage -1", _spells["spell.armor_break"].target == "all" and int(_spells["spell.armor_break"].mp_cost) == 4 and _spells["spell.armor_break"].mods.size() == 1 and int(_spells["spell.armor_break"].mods.mdef) == -1)
 
 	var core = _battle()
 	var mp_before := int(core.party[0].mp)
 	var events := _cast(core, "p0", "spell.armor_break", "e1")
 	var debuffs := events.filter(func(e): return e.type == "debuff")
 	_check("armor_break: one debuff event naming both foes", debuffs.size() == 1 and debuffs[0].target_ids == ["e1", "e2"])
-	_check("armor_break: both enemies get mdef -3 (10 -> 7)", core.enemies.all(func(foe): return BattleCoreScript.stat_of(foe, "mdef") == 7.0))
+	_check("armor_break: both enemies at mdef stage -1", core.enemies.all(func(foe): return BattleCoreScript.stage_of(foe, "mdef") == -1))
 	_check("armor_break: costs 4 MP once", int(core.party[0].mp) == mp_before - 4)
-	_check("armor_break: physical defense untouched", core.enemies.all(func(foe): return BattleCoreScript.stat_of(foe, "defense") == 10.0))
+	_check("armor_break: physical defense untouched", core.enemies.all(func(foe): return BattleCoreScript.stage_of(foe, "defense") == 0))
 
 	core = _battle(0)
 	events = _cast(core, "p0", "spell.armor_break", "e1")
 	debuffs = events.filter(func(e): return e.type == "debuff")
-	_check("armor_break: a defeated foe is not named, the living one is", debuffs.size() == 1 and debuffs[0].target_ids == ["e1"] and BattleCoreScript.stat_of(core.enemies[0], "mdef") == 7.0)
+	_check("armor_break: a defeated foe is not named, the living one is", debuffs.size() == 1 and debuffs[0].target_ids == ["e1"] and BattleCoreScript.stage_of(core.enemies[0], "mdef") == -1)
 
 	core = _battle()
 	events = _cast(core, "p0", "spell.soften", "e2")
 	debuffs = events.filter(func(e): return e.type == "debuff")
-	_check("soften stays single: only e2 gets defense -3", debuffs.size() == 1 and debuffs[0].target_ids == ["e2"] and core.enemies[0].mod_down.is_empty() and BattleCoreScript.stat_of(core.enemies[1], "defense") == 7.0)
+	_check("soften stays single: only e2 drops two defense stages", debuffs.size() == 1 and debuffs[0].target_ids == ["e2"] and BattleCoreScript.stage_of(core.enemies[0], "defense") == 0 and BattleCoreScript.stage_of(core.enemies[1], "defense") == -2)

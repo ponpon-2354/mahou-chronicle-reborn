@@ -62,7 +62,7 @@ func _run() -> void:
 	main.battle_core.party[0].stages = {"defense": 2}
 	main._refresh_status_icons()
 	await _wait(0.5)
-	_check("one enemy: one line", main.battle_enemy_icons[0].columns == 4)
+	_check("one enemy: one icon at a time (slice 430 design)", main.battle_enemy_icons[0].columns == 1)
 	await _shot("one_enemy")
 	main._refresh_status_icons() # a second time with the same icons
 	await _wait(0.3)

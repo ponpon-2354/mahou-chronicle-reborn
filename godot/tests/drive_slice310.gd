@@ -36,7 +36,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	await get_tree().create_timer(0.3).timeout
 	_check_background(main, "bg_forest", "forest uses the forest background")
-	_check_enemy(main, 0, 56, 48, 148, "forest wolf (56x48) native size, feet on y=148")
+	_check_enemy(main, 0, 48, 48, 148, "forest wolf (48x48) native size, feet on y=148")
 	_check_party(main, 3)
 	_check_status_row(main)
 	_check_windows(main)

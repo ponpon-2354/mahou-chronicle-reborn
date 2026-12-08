@@ -22,7 +22,7 @@ func _run() -> void:
 	var flags: Dictionary = _json("flags.json")
 	var stages := ["s1", "s2", "s3", "s4", "s5"]
 
-	_check("students: 8 NPCs, each with a place in all five stages", students.size() == 8 and students.all(func(s): return stages.all(func(st): return s.places.has(st))))
+	_check("students: 9 NPCs, each with a place in all five stages", students.size() == 9 and students.all(func(s): return stages.all(func(st): return s.places.has(st))))
 	var clean := true
 	for st in stages:
 		var seen := {}
@@ -34,8 +34,8 @@ func _run() -> void:
 			var key := "%s@%s" % [p.area, p.cell]
 			if seen.has(key): clean = false
 			seen[key] = s.id
-		if count != 8: clean = false
-	_check("students: eight NPCs per stage, each on its own cell of an area", clean)
+		if count != 9: clean = false
+	_check("students: nine NPCs per stage, each on its own cell of an area", clean)
 
 	var lines_ok := true
 	for s in students:
@@ -106,7 +106,7 @@ func _run() -> void:
 		for f in t.get("require_flags", []) + t.get("forbid_flags", []):
 			if not flag_list.has(f): trigger_ok = false
 		if t.has("rect") and t.rect.size() != 4: trigger_ok = false
-	_check("triggers: each names an existing event and registered flags; rects are [x, y, w, h]", trigger_ok and triggers.size() == 25)
+	_check("triggers: each names an existing event and registered flags; rects are [x, y, w, h]", trigger_ok and triggers.size() == 41)
 
 	# Slice 3.23d: the free period has one way in (the classroom) and one way out (the assembly, which has no place).
 	var starts := triggers.filter(func(t): return t.event == "free_start")
