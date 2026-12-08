@@ -1,115 +1,141 @@
 [
-  {"op": "gather", "hero": [13, 8], "face": "right", "talk": "fixed"},
-  {"op": "arena_entrance", "who": "companion_m"},
-  {
-    "op": "say",
-    "speaker": "ミラ先生",
-    "text_key": "tournament.r3"
+ {
+  "op": "gather",
+  "hero": [
+   13,
+   8
+  ],
+  "face": "right",
+  "talk": "fixed"
+ },
+ {
+  "op": "arena_entrance",
+  "who": "companion_m"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "tournament.r3"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "tournament.r3_foe"
+ },
+ {
+  "op": "heal_party"
+ },
+ {
+  "op": "battle",
+  "enemies": [
+   "enemy.tm_ben"
+  ],
+  "win_condition": {
+   "type": "tournament"
+  }
+ },
+ {
+  "op": "if",
+  "condition": {
+   "flag": "ch01.tm_lost"
   },
-  {
+  "then": [
+   {
+    "op": "together"
+   },
+   {
+    "op": "gather",
+    "hero": [
+     14,
+     8
+    ],
+    "party": [
+     [
+      13,
+      8
+     ],
+     [
+      15,
+      8
+     ]
+    ],
+    "face": "down"
+   },
+   {
     "op": "say",
     "speaker": "{m1}",
-    "text_key": "tournament.r3_foe"
-  },
-  {
+    "text_key": "tournament.after_ben.1"
+   },
+   {
+    "op": "say",
+    "speaker": "{m2}",
+    "text_key": "tournament.after_ben.2"
+   },
+   {
+    "op": "say",
+    "speaker": "{m1}",
+    "text_key": "tournament.after_ben.3"
+   },
+   {
+    "op": "say",
+    "speaker": "{m2}",
+    "text_key": "tournament.after_ben.4"
+   },
+   {
+    "op": "say",
+    "speaker": "",
+    "text_key": "tournament.eliminated"
+   },
+   {
+    "op": "say",
+    "speaker": "",
+    "text_key": "tournament.watch_ben_semi"
+   },
+   {
+    "op": "caption",
+    "text_key": "tournament.final_caption",
+    "seconds": 2.2
+   },
+   {
+    "op": "say",
+    "speaker": "",
+    "text_key": "tournament.final_scene"
+   },
+   {
+    "op": "say",
+    "speaker": "ミラ先生",
+    "text_key": "tournament.final_winner"
+   },
+   {
+    "op": "say",
+    "speaker": "{m1}",
+    "text_key": "tournament.watch_ben_after"
+   },
+   {
+    "op": "say",
+    "speaker": "{m0}",
+    "text_key": "tournament.watch_ben_reply"
+   },
+   {
     "op": "heal_party"
-  },
-  {
-    "op": "battle",
-    "enemies": [
-      "enemy.tm_ben"
-    ],
-    "win_condition": {
-      "type": "tournament"
-    }
-  },
-  {
-    "op": "if",
-    "condition": {
-      "flag": "ch01.tm_lost"
-    },
-    "then": [
-      {
-        "op": "together"
-      },
-      {
-        "op": "gather",
-        "hero": [
-          14,
-          8
-        ],
-        "party": [
-          [
-            13,
-            8
-          ],
-          [
-            15,
-            8
-          ]
-        ],
-        "face": "down"
-      },
-      {
-        "op": "say",
-        "speaker": "{m1}",
-        "text_key": "tournament.after_ben.1"
-      },
-      {
-        "op": "say",
-        "speaker": "{m2}",
-        "text_key": "tournament.after_ben.2"
-      },
-      {
-        "op": "say",
-        "speaker": "{m1}",
-        "text_key": "tournament.after_ben.3"
-      },
-      {
-        "op": "say",
-        "speaker": "{m2}",
-        "text_key": "tournament.after_ben.4"
-      },
-      {
-        "op": "say",
-        "speaker": "",
-        "text_key": "tournament.eliminated"
-      },
-      {
-        "op": "caption",
-        "text_key": "tournament.final_caption",
-        "seconds": 2.2
-      },
-      {
-        "op": "say",
-        "speaker": "",
-        "text_key": "tournament.final_scene"
-      },
-      {
-        "op": "say",
-        "speaker": "ミラ先生",
-        "text_key": "tournament.final_winner"
-      },
-      {
-        "op": "heal_party"
-      },
-      {
-        "op": "flag",
-        "id": "ch01.tournament_done",
-        "value": true
-      }
-    ],
-    "else": [
-      {
-        "op": "flag",
-        "id": "ch01.tm_round3_done",
-        "value": true
-      },
-      {
-        "op": "say",
-        "speaker": "ミラ先生",
-        "text_key": "tournament.r3_win"
-      }
-    ]
-  }
+   },
+   {
+    "op": "flag",
+    "id": "ch01.tournament_done",
+    "value": true
+   }
+  ],
+  "else": [
+   {
+    "op": "flag",
+    "id": "ch01.tm_round3_done",
+    "value": true
+   },
+   {
+    "op": "say",
+    "speaker": "ミラ先生",
+    "text_key": "tournament.r3_win"
+   }
+  ]
+ }
 ]

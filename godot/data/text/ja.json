@@ -3231,5 +3231,11 @@
  "bond.pass2_hero": "入学式の日は、こんな日が来るなんて思わなかったな",
  "bond.pass2_ben": "へへ……でも、悪くねえよな、この三人",
  "bond.pass2_chloe": "ええ。……私も、そう思います",
- "bond.wake_ben": "オレたち、全員無事なんだな……よかった"
+ "bond.wake_ben": "オレたち、全員無事なんだな……よかった",
+ "tournament.watch_ben_semi": "準決勝でも{m1}は勝ち上がった。決勝の舞台に、{m1}が立っている。",
+ "tournament.watch_ben_after": "決勝で負けたけどよ……オレ、あんたに勝って、あそこまで行ったんだ。次に戦う時は、もっと強くなってるからな！",
+ "tournament.watch_ben_reply": "うん。決勝まで行った{m1}は、本当にすごかったよ。次はオレが勝つけどね",
+ "tournament.watch_chloe_semi": "準決勝、{m2}は冷静に勝ち上がった。決勝の相手はルーク。{m2}の魔法がどこまで通じるか――",
+ "tournament.watch_chloe_after": "決勝では、完敗でした。……でも、{m0}さんに勝てたことは、私の自信になりました。ありがとうございます",
+ "tournament.watch_chloe_reply": "決勝の{m2}、すごく格好よかったよ。次はオレも、あの舞台に立つから"
 }
