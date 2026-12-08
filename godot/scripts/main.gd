@@ -335,6 +335,10 @@ func _fade_to(area: String, spawn: Vector2i, transfer := false) -> void:
 	var in_tween=create_tween(); in_tween.tween_property(curtain,"modulate:a",0.0,0.25); await get_tree().create_timer(0.3).timeout
 	curtain.queue_free(); field_map.complete_transition(); field_transitioning=false
 	_restore_controls()
+	# slice462 (R15): entering a dungeon floor autosaves, so a wipe deep inside does not send the player
+	# back to the last manual save. Campus and town transitions never trigger it.
+	if _location_for(area) != "school" and not route_test:
+		if SaveManager.save_slot("save_auto"): _note("記録した")
 
 # Slice 3.34: the transfer devices. Usable only while the field is free (no event, talk, command window, walk or
 # transition); the list shows the other five places and "やめる".

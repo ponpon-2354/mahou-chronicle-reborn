@@ -63,6 +63,7 @@ func _gain_exp(p: Dictionary, amount: int) -> void:
 		p.attack += 1
 		if p.level%2==0:
 			p.mdef += 1
+			p["speed"] = int(p.get("speed", 0)) + 1 # slice462: speed grows on the same even levels as magic defence
 		if p.level%3==1:
 			p.defense += 1
 		if int(p.hp)>0:

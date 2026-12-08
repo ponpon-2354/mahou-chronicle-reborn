@@ -137,7 +137,7 @@ func _reports() -> void:
 	var before := _stats()
 	var reports: Array = GameState.grant_exp(1)
 	_check("reports: one for each of the three, equal to the measured difference", reports.size() == 3 and [0, 1, 2].all(func(i): return reports[i].gains == _diff(before, i) and reports[i].level == 2))
-	_check("reports: Lv2 does not list defence, magic defence is listed", not reports[0].gains.has("defense") and reports[0].gains.has("mdef") and not reports[0].gains.has("speed"))
+	_check("reports: Lv2 does not list defence, magic defence and speed are listed", not reports[0].gains.has("defense") and reports[0].gains.has("mdef") and reports[0].gains.has("speed"))
 	_new_game()
 	before = _stats()
 	reports = GameState.grant_exp(20 + 40 + 60 + 80)
