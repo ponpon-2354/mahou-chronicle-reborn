@@ -1359,14 +1359,17 @@ func _leaf_dance_peers(index: int, event: Dictionary) -> Array:
 
 func _treant_leaf_fx(from: Vector2, to: Vector2) -> float:
 	var arrive:=0.38
-	var palette:=[Color(0.2,0.62,0.22),Color(0.38,0.8,0.3),Color(0.7,0.95,0.45)]
+	var textures:=[load("res://assets/battle_sfc/fx/leaf_a.png"),load("res://assets/battle_sfc/fx/leaf_b.png")]
 	for i in range(15):
-		var leaf:=Polygon2D.new()
-		leaf.polygon=PackedVector2Array([Vector2(-8,0),Vector2(-2,-4.5),Vector2(8,0),Vector2(-2,4.5)])
-		leaf.color=palette[i%3]
+		# Pixel-art leaf (slice 4.42): Sprite2D is centred, so it spins about its middle like the old polygon.
+		var leaf:=Sprite2D.new()
+		leaf.texture=textures[randi()%2]
+		leaf.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		var tint:=randf_range(0.88,1.08)
+		leaf.modulate=Color(tint*randf_range(0.95,1.0),tint,tint*randf_range(0.9,1.0))
 		leaf.position=from+Vector2(randf_range(-14,14),randf_range(-20,10))
 		leaf.rotation=randf()*TAU
-		leaf.scale=Vector2.ONE*randf_range(1.0,1.6)
+		leaf.scale=Vector2(-1.0 if randf()<0.5 else 1.0,1.0)
 		leaf.z_index=6
 		battle_stage.add_child(leaf)
 		var lag:=float(i)*0.012
