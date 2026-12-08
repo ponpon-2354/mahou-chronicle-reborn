@@ -185,10 +185,11 @@
   "mdef": 4,
   "speed": 6,
   "magic": 37,
-  "even_round_actions": 2,
   "exp": 30,
   "gold": 0,
   "spells": [
+   "spell.fire_1",
+   "spell.thunder",
    "spell.fire_2"
   ],
   "resistances": {},
@@ -198,7 +199,28 @@
   ],
   "smart": true,
   "draft": false,
-  "placeholder": false
+  "placeholder": false,
+  "spell_stages": [
+   {
+    "under": 0.25,
+    "spells": [
+     "spell.thunder",
+     "spell.fire_2"
+    ]
+   },
+   {
+    "under": 0.5,
+    "spells": [
+     "spell.fire_2"
+    ]
+   },
+   {
+    "under": 1.0,
+    "spells": [
+     "spell.fire_1"
+    ]
+   }
+  ]
  },
  {
   "id": "enemy.exam_construct",

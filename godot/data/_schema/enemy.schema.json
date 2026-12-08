@@ -256,6 +256,30 @@
     "power",
     "chance"
    ]
+  },
+  "spell_stages": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "under": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+     },
+     "spells": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "required": [
+     "under",
+     "spells"
+    ]
+   }
   }
  },
  "required": [

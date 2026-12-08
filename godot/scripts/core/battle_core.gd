@@ -400,9 +400,23 @@ func _item_command(actor: Dictionary) -> Dictionary:
 		return {"type": "item", "target_id": str(actor.id), "power": int(item.heal), "element": "heal"}
 	return {}
 
+# Slice 452 (R7): a teacher's spells escalate as her HP falls. `spell_stages` on the record
+# lists stages from the lowest HP share up ({under, spells}); the first stage whose `under`
+# still covers the current HP share decides which of the book's spells are in reach.
+func _active_book(actor: Dictionary) -> Array:
+	var book: Array = actor.get("book", [])
+	var stages: Array = actor.get("spell_stages", [])
+	if stages.is_empty(): return book
+	var ratio := float(actor.hp) / maxf(1.0, float(actor.get("max_hp", 1)))
+	for stage in stages:
+		if ratio <= float(stage.get("under", 1.0)):
+			var allowed: Array = stage.get("spells", [])
+			return book.filter(func(spell): return allowed.has(str(spell.get("id", ""))))
+	return book
+
 func _smart_command(actor: Dictionary, categories: Array) -> Dictionary:
 	for category in categories:
-		for spell in actor.get("book", []):
+		for spell in _active_book(actor):
 			if smart_category(spell) != category or int(actor.get("mp", 0)) < int(spell.get("mp_cost", 0)): continue
 			var target_id := _smart_target(actor, spell, category)
 			if target_id.is_empty(): continue
