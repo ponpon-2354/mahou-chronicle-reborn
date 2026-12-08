@@ -206,6 +206,7 @@
    "boss",
    "construct"
   ],
+  "boss": true,
   "draft": false,
   "placeholder": true
  },
@@ -235,6 +236,7 @@
    "boss",
    "construct"
   ],
+  "boss": true,
   "draft": false,
   "placeholder": true
  },
@@ -265,6 +267,7 @@
    "boss",
    "plant"
   ],
+  "boss": true,
   "draft": false,
   "placeholder": false,
   "magic": 18,
@@ -304,6 +307,7 @@
    "boss",
    "beast"
   ],
+  "boss": true,
   "draft": false,
   "placeholder": false
  },

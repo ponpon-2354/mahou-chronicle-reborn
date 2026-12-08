@@ -57,6 +57,9 @@
   "draft": {
    "type": "boolean"
   },
+  "boss": {
+   "type": "boolean"
+  },
   "placeholder": {
    "type": "boolean"
   },
