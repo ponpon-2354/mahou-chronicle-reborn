@@ -70,7 +70,7 @@ static func objective(flags: Dictionary, day: int, quests: Dictionary = {}, part
 			if flags.get("ch01.bond_ready", false): return {"text": "飛空艇港へ行こう", "area": "out_port"}
 			if flags.get("ch01.bond_called", false): return {"text": "寮で休んで、出発の朝を迎えよう", "area": OWN_ROOM}
 			return {"text": "教員会議室へ行こう", "area": "meeting"}
-		return {"text": "学年末試験に臨もう", "area": ""}
+		return {"text": "闘技場でミラ先生に話しかけて、学年末試験に臨もう", "area": "arena"}
 	if flags.get("ch01.term1_done", false): return {"text": "飛空艇乗り場へ行こう", "area": "out_port"}
 	if flags.get("ch01.term_rested", false): return {"text": "ホールの集会に参加しよう", "area": "hall_main"}
 	return {"text": "寮で休もう", "area": OWN_ROOM}

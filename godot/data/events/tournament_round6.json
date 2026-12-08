@@ -1,6 +1,17 @@
 [
-  {"op": "gather", "hero": [13, 8], "face": "right", "talk": "fixed"},
-  {"op": "arena_entrance", "who": "npc.luke"},
+  {
+    "op": "gather",
+    "hero": [
+      13,
+      8
+    ],
+    "face": "right",
+    "talk": "fixed"
+  },
+  {
+    "op": "arena_entrance",
+    "who": "npc.luke"
+  },
   {
     "op": "say",
     "speaker": "ミラ先生",
@@ -71,19 +82,14 @@
         "text_key": "tournament.after_final.4"
       },
       {
-        "op": "say",
-        "speaker": "",
-        "text_key": "tournament.eliminated"
-      },
-      {
         "op": "caption",
-        "text_key": "tournament.final_caption",
+        "text_key": "tournament.final_caption_r6",
         "seconds": 2.2
       },
       {
         "op": "say",
         "speaker": "",
-        "text_key": "tournament.final_scene"
+        "text_key": "tournament.final_scene_r6loss"
       },
       {
         "op": "say",
