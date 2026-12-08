@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice436-tall-enemy-fit-20261208"
+const BUILD_ID = "slice437-treant-rework-20261208"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -93,6 +93,7 @@ var battle_enemy_icons: Array = [] # one grid under each enemy's name
 var battle_message_label: Label
 var battle_log_panel: PanelContainer
 var battle_stage: Control
+var battle_rain: CPUParticles2D
 var battle_markers: Array[Label] = []
 var battle_actor_id := ""
 var battle_turn_actor := ""
@@ -178,6 +179,7 @@ func _clear() -> void:
 	for c in ui_layer.get_children(): if c != dialogue_box: c.queue_free()
 	field_map=null
 	battle_stage=null
+	battle_rain=null
 	battle_message_label=null
 	battle_log_panel=null
 	var scroll=ScrollContainer.new(); scroll.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED; ui_layer.add_child(scroll)
@@ -1179,7 +1181,7 @@ func _show_spell_menu(category := "") -> void:
 	var list=_battle_menu_grid(BATTLE_SPELL_COLUMNS,rect,0.94 if rows>1 else BATTLE_WINDOW_ALPHA)
 	for entry in known:
 		var spell=DataDB.get_record(str(entry[2]))
-		var cost:=Gear.mp_cost(member,int(spell.get("mp_cost",0)))
+		var cost: int=battle_core.effective_spell_cost(member,int(spell.get("mp_cost",0)),str(spell.get("element","")))
 		var command:=Battle.spell_command(spell)
 		var button=_battle_button("%s MP%d" % [spell.name,cost],func(): _submit_battle_command(command.duplicate(true)))
 		# Mana share needs a companion to give to.
@@ -1279,6 +1281,9 @@ func _play_next_battle_event() -> void:
 		"summon":
 			line="%sは %sを 呼び出した！" % [actor.get("name",""),str(event.get("name",""))]
 			_insert_enemy_display(int(event.get("enemy_index",battle_core.enemies.size()-1)),_battle_actor(str(event.get("target_id",""))))
+		"forest_blessing":
+			line="森の恵みが 発動した！ 雨が 降り出した！"
+			_start_battle_rain()
 	if event.type in ["damage","heal","restore_mp"]:
 		var blow:=_show_blow.bind(event,line)
 		var from_node=_battle_actor_node(str(event.get("actor_id","")))
@@ -1503,6 +1508,33 @@ func _insert_enemy_display(index: int, enemy: Dictionary) -> void:
 	var d:=_make_enemy_display(battle_stage,enemy)
 	battle_enemy_shadows.insert(index,d.shadow); battle_enemy_nodes.insert(index,d.texture); battle_enemy_name_labels.insert(index,d.name); battle_enemy_icons.insert(index,d.icons); battle_enemy_feet.insert(index,d.feet); battle_enemy_name_w.insert(index,d.tw); battle_enemy_name_pos.insert(index,Vector2.ZERO)
 	_layout_enemy_display()
+
+# Rain over the battle stage, from the moment the Forest Blessing wakes (slice 4.37). It is a
+# child of the stage, so it goes away with the stage when the battle ends.
+func _start_battle_rain() -> void:
+	if battle_stage == null or (battle_rain != null and is_instance_valid(battle_rain)): return
+	var rain_node := CPUParticles2D.new()
+	rain_node.amount = 110
+	rain_node.lifetime = 0.9
+	rain_node.emitting = true
+	rain_node.position = Vector2(240, -4)
+	rain_node.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	rain_node.emission_rect_extents = Vector2(250, 2)
+	rain_node.direction = Vector2(0.25, 1)
+	rain_node.spread = 4.0
+	rain_node.gravity = Vector2(0, 260)
+	rain_node.initial_velocity_min = 190.0
+	rain_node.initial_velocity_max = 240.0
+	rain_node.scale_amount_min = 0.8
+	rain_node.scale_amount_max = 1.2
+	rain_node.color = Color(0.75, 0.88, 1.0, 0.7)
+	# Without a texture the particles draw nothing: a thin white streak, made here.
+	var streak := Image.create(2, 8, false, Image.FORMAT_RGBA8)
+	streak.fill(Color(1, 1, 1, 0.9))
+	rain_node.texture = ImageTexture.create_from_image(streak)
+	rain_node.z_index = 5
+	battle_stage.add_child(rain_node)
+	battle_rain = rain_node
 
 # Where every enemy stands: centred as a group. The name goes above the head when that space is
 # clear of the party windows; a tall enemy's name stands beside its head instead -- down at its

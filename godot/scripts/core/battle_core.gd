@@ -53,6 +53,9 @@ var turn_cursor := 0
 var round_number := 0
 var _victory_emitted := false
 var _defeat_emitted := false
+# Slice 4.37: rain from the treant's Forest Blessing (森の恵み). While it rains, fire spells
+# deal half damage and water / ice / thunder spells cost 1 MP less, for the rest of the battle.
+var rain := false
 
 # Healing of a spell or item (slice 3.22): power..power_max rolled, plus magic_coef for every point of the
 # caster's magic above magic_base. A record without those keys (items, older spells) heals exactly `power`.
@@ -134,6 +137,7 @@ func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: D
 	_victory_emitted = false
 	_defeat_emitted = false
 	_finished = false
+	rain = false
 	for actor in _combatants:
 		if not actor.has("max_hp"):
 			actor["max_hp"] = actor.get("hp", 1)
@@ -296,16 +300,23 @@ func enemy_command(actor: Dictionary) -> Dictionary:
 			return {"type": "attack", "target": "all", "power": _roll(group, "power", "power_max"), "element": "physical", "move": str(group.name)}
 	return {"type": "attack", "target_id": target_id, "power": _roll(actor, "attack", "attack_max"), "element": "physical"}
 
-# Slice 4.32: a boss (Chiba's treant spec). It heals itself with its heal spell once hurt past
-# `heal_below`, at most `heal_limit` times a battle; its group attack keeps its own rhythm; the
-# rest of the time it mixes its attack spell in at `attack_spell_chance` and otherwise strikes.
+# Slice 4.32: a boss (Chiba's treant spec). It heals itself with its heal spell at most
+# `heal_limit` times a battle; with `heal_thresholds` the n-th heal waits until the HP ratio
+# falls below the n-th threshold (the treant: below 50%, then below 20%, slice 4.37), without
+# them the single `heal_below` applies to every heal. Its group attack keeps its own rhythm;
+# the rest of the time it mixes its attack spell in at `attack_spell_chance` and otherwise strikes.
 func _boss_command(actor: Dictionary, target_id: String) -> Dictionary:
 	var book: Array = actor.get("book", [])
 	var hp_ratio := float(actor.hp) / maxf(1.0, float(actor.get("max_hp", 1)))
-	if int(actor.get("heals_used", 0)) < int(actor.get("heal_limit", 0)):
+	var heals_used := int(actor.get("heals_used", 0))
+	if heals_used < int(actor.get("heal_limit", 0)):
+		var thresholds: Array = actor.get("heal_thresholds", [])
+		var threshold := float(actor.get("heal_below", 0.5))
+		if not thresholds.is_empty():
+			threshold = float(thresholds[mini(heals_used, thresholds.size() - 1)])
 		for spell in book:
-			if str(spell.get("id", "")) == str(actor.get("heal_spell", "")) and hp_ratio <= float(actor.get("heal_below", 0.5)) and int(actor.get("mp", 0)) >= int(spell.get("mp_cost", 0)):
-				actor["heals_used"] = int(actor.get("heals_used", 0)) + 1
+			if str(spell.get("id", "")) == str(actor.get("heal_spell", "")) and hp_ratio < threshold and int(actor.get("mp", 0)) >= int(spell.get("mp_cost", 0)):
+				actor["heals_used"] = heals_used + 1
 				var heal_cmd := spell_command(spell)
 				heal_cmd["target_id"] = str(actor.id)
 				return heal_cmd
@@ -402,6 +413,14 @@ func _roll(record: Dictionary, low: String, high: String) -> int:
 	var value := int(record.get(low, 1))
 	return rng.randi_range(value, int(record[high])) if record.has(high) else value
 
+# What a spell really costs this actor right now: the accessory discount, then the rain
+# discount for water / ice / thunder (slice 4.37). The spell menu shows this same number.
+func effective_spell_cost(actor: Dictionary, base_cost: int, element: String) -> int:
+	var cost := Gear.mp_cost(actor, base_cost)
+	if rain and element in ["water", "ice", "thunder"]:
+		cost = maxi(0, cost - 1)
+	return cost
+
 func _resolve_action(actor: Dictionary, command: Dictionary, events: Array) -> void:
 	var typ = str(command.get("type", "attack"))
 	if typ == "defend":
@@ -436,7 +455,7 @@ func _resolve_action(actor: Dictionary, command: Dictionary, events: Array) -> v
 		return
 
 	if typ == "spell":
-		var cost := Gear.mp_cost(actor, int(command.get("mp_cost", 0)))
+		var cost := effective_spell_cost(actor, int(command.get("mp_cost", 0)), element)
 		if int(actor.get("mp", 0)) < cost:
 			events.append({"type": "unavailable", "actor_id": actor.id})
 			return
@@ -485,13 +504,13 @@ func _apply_action(actor: Dictionary, targets: Array, command: Dictionary, aim: 
 		if element == "restore_mp":
 			var mp_amount = maxi(0, mini(int(command.get("power", 10)), int(target.get("max_mp", target.get("mp", 0))) - int(target.get("mp", 0))))
 			target.mp += mp_amount
-			events.append({"type": "restore_mp", "actor_id": actor.id, "target_id": target.id, "amount": mp_amount, "action": typ})
+			events.append({"type": "restore_mp", "actor_id": actor.id, "target_id": target.id, "amount": mp_amount, "action": typ, "spell_id": str(command.get("spell_id", ""))})
 		elif aim in ["ally", "all_allies", "self"]:
 			# every target gets its own roll
 			var rolled := heal_roll(command, int(stat_of(actor, "magic")), rng)
 			var amount = maxi(0, mini(rolled, int(target.max_hp) - int(target.hp)))
 			target.hp += amount
-			events.append({"type": "heal", "actor_id": actor.id, "target_id": target.id, "amount": amount, "action": typ})
+			events.append({"type": "heal", "actor_id": actor.id, "target_id": target.id, "amount": amount, "action": typ, "spell_id": str(command.get("spell_id", ""))})
 		else:
 			_deal_damage(actor, target, command, events)
 
@@ -525,11 +544,18 @@ func _deal_damage(actor: Dictionary, target: Dictionary, command: Dictionary, ev
 	var amount: int = 0
 	if resistance > 0.0:
 		amount = max(1, roundi(max(0, raw) * scale * resistance * guard_damage_rate(stage_of(target, guard_stat)) * (1.0 - float(target.get("guard_rate", 0.0)))))
+	# Rain (the Forest Blessing) halves every fire spell's damage in this battle (slice 4.37).
+	if rain and typ == "spell" and element == "fire" and amount > 0:
+		amount = maxi(1, amount / 2)
 	target.hp = max(0, int(target.hp) - amount)
 	events.append({"type": "damage", "actor_id": actor.id, "target_id": target.id, "amount": amount, "element": element, "action": typ, "move": str(command.get("move", "")),
 		"spell_id": str(command.get("spell_id", "")), "rate": resistance})
 	if target.hp == 0:
 		events.append({"type": "defeat", "actor_id": actor.id, "target_id": target.id})
+	# The Forest Blessing wakes the moment its owner's HP falls below 70% (slice 4.37).
+	if not rain and bool(target.get("forest_blessing", false)) and int(target.hp) > 0 and float(target.hp) < 0.7 * float(target.get("max_hp", 1)):
+		rain = true
+		events.append({"type": "forest_blessing", "actor_id": str(target.id), "target_id": str(target.id)})
 
 # Stat changes last until the battle ends. Each stat moves by the steps of the record and stops at ±STAGE_LIMIT.
 # One event for the whole cast; `changed` is false when no counter moved.

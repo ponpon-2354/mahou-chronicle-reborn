@@ -243,12 +243,12 @@
     "name": "森の古老トレント",
     "hp": 300,
     "mp": 60,
-    "attack": 26,
-    "attack_max": 30,
+    "attack": 27,
+    "attack_max": 32,
     "group_attack": {
-      "name": "じならし",
-      "power": 17,
-      "power_max": 20,
+      "name": "葉の舞",
+      "power": 23,
+      "power_max": 25,
       "every": 3
     },
     "even_round_actions": 2,
@@ -270,12 +270,16 @@
     "magic": 18,
     "ai": "boss",
     "spells": [
-      "spell.heal_high",
+      "spell.earth_power",
       "spell.wind_bird"
     ],
-    "heal_spell": "spell.heal_high",
+    "heal_spell": "spell.earth_power",
     "heal_limit": 2,
-    "heal_below": 0.55,
+    "heal_thresholds": [
+      0.5,
+      0.2
+    ],
+    "forest_blessing": true,
     "attack_spell_chance": 0.4,
     "summons": "enemy.root_sprite",
     "summon_every": 3,

@@ -167,6 +167,17 @@
       "minimum": 0,
       "maximum": 1
     },
+    "heal_thresholds": {
+      "type": "array",
+      "items": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    "forest_blessing": {
+      "type": "boolean"
+    },
     "attack_spell_chance": {
       "type": "number",
       "minimum": 0,
