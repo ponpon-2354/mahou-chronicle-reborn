@@ -51,6 +51,9 @@ var _combatants: Array = []
 var turn_order: Array[String] = []
 var turn_cursor := 0
 var round_number := 0
+# Slice 449 (R10): how long each stage has been on, per actor id and stat: {"turns": n, "round": r}.
+# `round` is the round it was (re)applied in; the round it was applied in does not count (see _tick_stages).
+var stage_ages: Dictionary = {}
 var _victory_emitted := false
 var _defeat_emitted := false
 # Slice 4.37: rain from the treant's Forest Blessing (森の恵み). While it rains, fire spells
@@ -110,6 +113,15 @@ static func stage_rate(stat: String, stage: int) -> float:
 	if stat in ["defense", "mdef"]: return 1.0 # guard stages scale the damage taken, not the stat
 	return STAGE_RATES[clampi(stage, -STAGE_LIMIT, STAGE_LIMIT)]
 
+# Slice 449 (R10, Chiba 2026-12-08): a stage that has been on for N rounds ends at the end of round with
+# this chance (N = 1 is the first round end after it was applied; N = 0 is the cast round, never rolled).
+const STAGE_EXPIRE_CHANCE := {3: 0.1, 4: 0.3, 5: 0.75}
+const STAGE_EXPIRE_CHANCE_LATE := 0.8 # 6 rounds and later
+
+static func stage_expire_chance(turns: int) -> float:
+	if turns < 3: return 0.0
+	return float(STAGE_EXPIRE_CHANCE.get(turns, STAGE_EXPIRE_CHANCE_LATE))
+
 static func guard_damage_rate(stage: int) -> float:
 	return GUARD_DAMAGE_RATES[clampi(stage, -STAGE_LIMIT, STAGE_LIMIT)]
 
@@ -138,6 +150,7 @@ func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: D
 	_defeat_emitted = false
 	_finished = false
 	rain = false
+	stage_ages = {}
 	for actor in _combatants:
 		if not actor.has("max_hp"):
 			actor["max_hp"] = actor.get("hp", 1)
@@ -150,6 +163,7 @@ func setup(p_party: Array, p_enemies: Array, seed_value: int, p_win_condition: D
 func add_guest(record: Dictionary) -> void:
 	var guest := record.duplicate(true)
 	guest.merge({"is_enemy": false, "max_hp": guest.get("hp", 1), "mdef": guest.get("defense", 0), "guard_rate": 0.0, "stages": {}})
+	stage_ages.erase(str(guest.get("id", "")))
 	guests.append(guest)
 	_combatants.append(guest)
 
@@ -211,6 +225,7 @@ func _try_summon(summoner: Dictionary) -> Dictionary:
 	if not actor.has("mdef"): actor["mdef"] = int(actor.get("defense", 0))
 	actor["guard_rate"] = 0.0
 	actor["stages"] = {}
+	stage_ages.erase(str(actor.id))
 	actor["is_enemy"] = true
 	actor["summoned_by"] = str(summoner.id)
 	var sidx := enemies.find(summoner)
@@ -221,8 +236,9 @@ func _try_summon(summoner: Dictionary) -> Dictionary:
 	return {"type": "summon", "actor_id": str(summoner.id), "target_id": str(actor.id), "enemy_index": insert_at, "name": str(actor.get("name", ""))}
 
 func start_round() -> Array:
+	# Slice 449: the round that has just ended is where stages can run out (none before the first round).
+	var opening: Array = _tick_stages()
 	round_number += 1
-	var opening: Array = []
 	for enemy in enemies.duplicate(): # a copy: calling a helper grows the array itself
 		if int(enemy.hp) > 0:
 			var ev := _try_summon(enemy)
@@ -600,12 +616,51 @@ func _apply_mods(actor: Dictionary, targets: Array, command: Dictionary, aim: St
 			var next := clampi(current + int(mods[stat]), -STAGE_LIMIT, STAGE_LIMIT)
 			if next != current: target_changed = true
 			stages[stat] = next
+			_note_stage(target, str(stat), current, next)
 		target["stages"] = stages
 		if target_changed: changed = true
 		else: unchanged_ids.append(str(target.id))
 	events.append({"type": "debuff" if element == "debuff" else "buff", "actor_id": actor.id, "target_id": targets[0].id,
 		"target_ids": targets.map(func(t): return str(t.id)), "stats": mods.keys(), "aim": aim, "changed": changed,
 		"unchanged_ids": unchanged_ids, "spell_id": str(command.get("spell_id", ""))})
+
+# Slice 449 (R10): a stage that changes (newly raised or lowered, or moved by a second cast) starts counting again
+# from 0 turns; a stage that goes back to 0 is no longer tracked. Stages that stay at the limit keep their count.
+func _note_stage(target: Dictionary, stat: String, _before: int, after: int) -> void:
+	# Chiba: any fresh cast on the stat restarts the count, even one the limit keeps from moving it.
+	var id := str(target.get("id", ""))
+	var ages: Dictionary = stage_ages.get(id, {})
+	if after == 0: ages.erase(stat)
+	else: ages[stat] = {"turns": 0, "round": round_number}
+	if ages.is_empty(): stage_ages.erase(id)
+	else: stage_ages[id] = ages
+
+# Slice 449 (R10): run at the end of each round, before the next round number is counted (start_round calls it).
+# A stage applied in this round is not rolled (cast round = 0 turns); the next round end is turn 1. Turns 1 and 2
+# never end a stage. From turn 3 on, the stage ends by the chance in STAGE_EXPIRE_CHANCE and goes back to 0.
+func _tick_stages() -> Array:
+	var events: Array = []
+	if round_number <= 0: return events
+	var ids := stage_ages.keys()
+	ids.sort()
+	for id in ids:
+		var actor := _find(str(id))
+		var ages: Dictionary = stage_ages[id]
+		var stats := ages.keys()
+		stats.sort()
+		for stat in stats:
+			var entry: Dictionary = ages[stat]
+			if int(entry.round) == round_number: continue
+			if actor.is_empty() or int(actor.hp) <= 0: continue
+			entry.turns = int(entry.turns) + 1
+			var chance := stage_expire_chance(int(entry.turns))
+			if chance <= 0.0: continue
+			if rng.randf() < chance:
+				actor.stages[stat] = 0
+				ages.erase(stat)
+				events.append({"type": "stage_expire", "actor_id": str(id), "target_id": str(id), "stat": str(stat)})
+		if ages.is_empty(): stage_ages.erase(id)
+	return events
 
 func _find(actor_id: String) -> Dictionary:
 	for actor in _combatants:

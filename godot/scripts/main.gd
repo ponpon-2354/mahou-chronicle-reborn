@@ -1489,6 +1489,9 @@ func _play_next_battle_event() -> void:
 		"cure_poison":
 			line="%sの 毒が 消えた！" % target.get("name","")
 			_refresh_status_icons()
+		"stage_expire":
+			line="%sの %sの こうかが きれた！" % [target.get("name",""),str(BATTLE_STAT_NAMES.get(str(event.get("stat","")),event.get("stat","")))]
+			_refresh_status_icons()
 		"buff", "debuff":
 			line=_mod_line(event)
 			_show_mod(event)
