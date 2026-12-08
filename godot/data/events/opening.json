@@ -211,37 +211,12 @@
   "seconds": 0.4
  },
  {
-  "op": "say",
-  "speaker": "",
-  "text_key": "opening.omen01"
- },
- {
   "op": "wait",
   "seconds": 2.0
  },
  {
-  "op": "say",
-  "speaker": "",
-  "text_key": "opening.omen02"
- },
- {
-  "op": "say",
-  "speaker": "おしゃべりな新入生",
-  "text_key": "opening.chatter04"
- },
- {
   "op": "wait",
   "seconds": 1.0
- },
- {
-  "op": "say",
-  "speaker": "エレナ",
-  "text_key": "opening.omen03"
- },
- {
-  "op": "say",
-  "speaker": "アルベルト",
-  "text_key": "opening.omen04"
  },
  {
   "op": "wait",
@@ -284,6 +259,11 @@
   "op": "say",
   "speaker": "エレナ",
   "text_key": "opening.el03"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "opening.el_power"
  },
  {
   "op": "say",

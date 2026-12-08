@@ -3531,7 +3531,7 @@
  },
  {
   "id": "hm_room",
-  "name": "校長室",
+  "name": "学院長室",
   "look": "principal",
   "size": [
    21,
@@ -3757,7 +3757,7 @@
  },
  {
   "id": "dm_room",
-  "name": "副校長室",
+  "name": "副学院長室",
   "look": "vice",
   "size": [
    15,
