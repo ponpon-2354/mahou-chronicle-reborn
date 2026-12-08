@@ -98,7 +98,7 @@ static func spell_command(record: Dictionary) -> Dictionary:
 static func aim_of(command: Dictionary) -> String:
 	var typ := str(command.get("type", "attack"))
 	var element := str(command.get("element", ""))
-	if typ in ["spell", "attack"] and command.has("target"): return str(command.target)
+	if typ in ["spell", "attack", "technique"] and command.has("target"): return str(command.target)
 	if typ == "heal" or (typ in ["spell", "item"] and element in ["heal", "restore_mp"]): return "ally"
 	if element == "buff_attack": return "self"
 	return "single"
@@ -314,6 +314,12 @@ func _boss_command(actor: Dictionary, target_id: String) -> Dictionary:
 		var threshold := float(actor.get("heal_below", 0.5))
 		if not thresholds.is_empty():
 			threshold = float(thresholds[mini(heals_used, thresholds.size() - 1)])
+		# A heal that is one of the boss's own techniques (the treant's Earth Power, slice 4.38):
+		# not a spell -- no MP, no spellbook, just the move and its numbers on the enemy record.
+		var heal_move: Dictionary = actor.get("heal_move", {})
+		if not heal_move.is_empty() and hp_ratio < threshold:
+			actor["heals_used"] = heals_used + 1
+			return {"type": "technique", "target": "self", "target_id": str(actor.id), "element": "heal", "power": int(heal_move.get("power", 50)), "power_max": int(heal_move.get("power_max", heal_move.get("power", 50))), "move": str(heal_move.get("name", ""))}
 		for spell in book:
 			if str(spell.get("id", "")) == str(actor.get("heal_spell", "")) and hp_ratio < threshold and int(actor.get("mp", 0)) >= int(spell.get("mp_cost", 0)):
 				actor["heals_used"] = heals_used + 1
@@ -510,7 +516,7 @@ func _apply_action(actor: Dictionary, targets: Array, command: Dictionary, aim: 
 			var rolled := heal_roll(command, int(stat_of(actor, "magic")), rng)
 			var amount = maxi(0, mini(rolled, int(target.max_hp) - int(target.hp)))
 			target.hp += amount
-			events.append({"type": "heal", "actor_id": actor.id, "target_id": target.id, "amount": amount, "action": typ, "spell_id": str(command.get("spell_id", ""))})
+			events.append({"type": "heal", "actor_id": actor.id, "target_id": target.id, "amount": amount, "action": typ, "spell_id": str(command.get("spell_id", "")), "move": str(command.get("move", ""))})
 		else:
 			_deal_damage(actor, target, command, events)
 

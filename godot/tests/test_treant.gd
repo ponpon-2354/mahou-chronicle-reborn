@@ -30,7 +30,7 @@ func _treant() -> Dictionary:
 	var treant := _record("res://data/enemies/ch01.json", "enemy.elder_treant")
 	treant["max_hp"] = int(treant.hp)
 	treant["is_enemy"] = true
-	treant["book"] = [_record("res://data/spells/basics.json", "spell.earth_power"), _record("res://data/spells/basics.json", "spell.wind_bird")]
+	treant["book"] = [_record("res://data/spells/basics.json", "spell.wind_bird")]
 	treant["summon_record"] = _record("res://data/enemies/ch01.json", "enemy.root_sprite")
 	return treant
 
@@ -71,7 +71,7 @@ func _scenario_summons_and_heals() -> void:
 				if e.get("type", "") == "heal" and str(e.get("actor_id", "")) == "enemy.elder_treant":
 					heal_events += 1
 					heal_amounts.append(int(e.get("amount", 0)))
-					_check("the heal is Earth Power", str(e.get("spell_id", "")) == "spell.earth_power")
+					_check("the heal is the Earth Power technique", str(e.get("action", "")) == "technique" and str(e.get("move", "")) == "大地のちから")
 		if round_no == 3:
 			_check("round 3 calls one spirit", summons_by_round[3] == 1 and core.enemies.size() == 2)
 			_check("the spirit stands on the treant's left", str(core.enemies[0].get("kind", "")) == "enemy.root_sprite" and str(core.enemies[1].id) == "enemy.elder_treant")

@@ -270,10 +270,13 @@
     "magic": 18,
     "ai": "boss",
     "spells": [
-      "spell.earth_power",
       "spell.wind_bird"
     ],
-    "heal_spell": "spell.earth_power",
+    "heal_move": {
+      "name": "大地のちから",
+      "power": 55,
+      "power_max": 65
+    },
     "heal_limit": 2,
     "heal_thresholds": [
       0.5,

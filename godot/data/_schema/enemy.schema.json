@@ -158,6 +158,28 @@
     "heal_spell": {
       "type": "string"
     },
+    "heal_move": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "power": {
+          "type": "number",
+          "minimum": 0
+        },
+        "power_max": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "name",
+        "power"
+      ]
+    },
     "heal_limit": {
       "type": "number",
       "minimum": 0

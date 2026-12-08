@@ -218,18 +218,6 @@
   "placeholder": true
  },
  {
-  "id": "spell.earth_power",
-  "name": "大地のちから",
-  "mp_cost": 10,
-  "power": 55,
-  "power_max": 65,
-  "element": "heal",
-  "target": "self",
-  "description_key": "spell.earth_power.description",
-  "draft": false,
-  "placeholder": false
- },
- {
   "id": "spell.heal_circle",
   "name": "マルチ・ヒール",
   "mp_cost": 9,

@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice437-treant-rework-20261208"
+const BUILD_ID = "slice438-blessing-text-motions-20261208"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -1234,6 +1234,96 @@ func _clear_battle_menu() -> void:
 func _battle_message(message: String) -> void:
 	if is_instance_valid(battle_message_label): battle_message_label.text=message
 
+# Is this event the first blow of its action in this batch? A double cast starts a new action.
+func _is_action_start(index: int, actor_id: String) -> bool:
+	var i := index - 1
+	while i >= 0:
+		var prev = battle_round_events[i]
+		var ptype := str(prev.get("type", ""))
+		if ptype == "double": return true
+		if ptype in ["damage", "heal", "restore_mp"] and str(prev.get("actor_id", "")) == actor_id: return false
+		if ptype not in ["damage", "heal", "restore_mp", "defeat"]: return true
+		i -= 1
+	return true
+
+# A short hop of an actor's picture (summoning, the blessing waking).
+func _actor_bounce(actor_id: String, lift: float) -> void:
+	var node = _battle_actor_node(actor_id)
+	if not is_instance_valid(node): return
+	var origin: Vector2 = node.position
+	var tween = create_tween()
+	tween.tween_property(node, "position:y", origin.y + lift, 0.12)
+	tween.tween_property(node, "position:y", origin.y, 0.18)
+
+# The attacker's motion for one action (slice 4.38): a lunge for a plain blow, a stomp for a
+# group technique (with the stage shuddering and the move's own weather), a hop for a spell,
+# a slow rise for a healing technique.
+func _actor_motion(event: Dictionary) -> void:
+	var node = _battle_actor_node(str(event.get("actor_id", "")))
+	if not is_instance_valid(node): return
+	var origin: Vector2 = node.position
+	var action := str(event.get("action", ""))
+	var move := str(event.get("move", ""))
+	if event.type == "heal" and action == "technique":
+		var rise = create_tween()
+		rise.tween_property(node, "position:y", origin.y - 7.0, 0.16)
+		rise.tween_interval(0.22)
+		rise.tween_property(node, "position:y", origin.y, 0.2)
+		return
+	if action == "spell":
+		var hop = create_tween()
+		hop.tween_property(node, "position:y", origin.y - 4.0, 0.1)
+		hop.tween_property(node, "position:y", origin.y, 0.14)
+		return
+	if action == "attack" and move != "":
+		var stomp = create_tween()
+		stomp.tween_property(node, "position:y", origin.y - 8.0, 0.09)
+		stomp.tween_property(node, "position:y", origin.y + 3.0, 0.09)
+		stomp.tween_property(node, "position:y", origin.y, 0.12)
+		if is_instance_valid(battle_stage): SpellFx.shake(battle_stage)
+		if move == "葉の舞":
+			_burst_particles(Color(0.45, 0.85, 0.35, 0.9), Vector2(240, 56), Vector2(230, 8), 40.0, 70.0, 70)
+		elif move == "じならし":
+			_burst_particles(Color(0.72, 0.58, 0.38, 0.85), origin + Vector2(node.size.x / 2.0, node.size.y), Vector2(34, 4), 25.0, 45.0, 36)
+		return
+	if event.type == "damage" and action == "attack":
+		var target_node = _battle_actor_node(str(event.get("target_id", "")))
+		if not is_instance_valid(target_node): return
+		var dir: Vector2 = (target_node.position + target_node.size / 2.0) - (origin + node.size / 2.0)
+		if dir.length() < 1.0: dir = Vector2(0, 10)
+		var step: Vector2 = dir.normalized() * 14.0
+		var lunge = create_tween()
+		lunge.tween_property(node, "position", origin + step, 0.1)
+		lunge.tween_property(node, "position", origin, 0.16)
+
+# One burst of falling flecks over the stage (leaves for Leaf Dance, dust for a ground-shake).
+func _burst_particles(color: Color, center: Vector2, extents: Vector2, vel_min: float, vel_max: float, count: int) -> void:
+	if not is_instance_valid(battle_stage): return
+	var flecks := CPUParticles2D.new()
+	flecks.amount = count
+	flecks.lifetime = 0.9
+	flecks.one_shot = true
+	flecks.emitting = true
+	flecks.position = center
+	flecks.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	flecks.emission_rect_extents = extents
+	flecks.direction = Vector2(0.3, 1)
+	flecks.spread = 25.0
+	flecks.gravity = Vector2(0, 30)
+	flecks.initial_velocity_min = vel_min
+	flecks.initial_velocity_max = vel_max
+	flecks.angle_min = -40.0
+	flecks.angle_max = 40.0
+	flecks.color = color
+	flecks.z_index = 5
+	var streak := Image.create(2, 6, false, Image.FORMAT_RGBA8)
+	streak.fill(Color(1, 1, 1, 0.9))
+	flecks.texture = ImageTexture.create_from_image(streak)
+	battle_stage.add_child(flecks)
+	var sweep = create_tween()
+	sweep.tween_interval(1.3)
+	sweep.tween_callback(flecks.queue_free)
+
 func _play_next_battle_event() -> void:
 	_land_blow()
 	if battle_event_index>=battle_round_events.size():
@@ -1243,14 +1333,11 @@ func _play_next_battle_event() -> void:
 	var actor=_battle_actor(str(event.get("actor_id","")))
 	var target=_battle_actor(str(event.get("target_id","")))
 	var line=""
-	if event.type=="damage":
-		var actor_node=_battle_actor_node(str(event.get("actor_id","")))
-		if is_instance_valid(actor_node):
-			var origin=actor_node.position
-			var step=Vector2(7.0 if origin.x<240.0 else -7.0,0.0)
-			var action_tween=create_tween()
-			action_tween.tween_property(actor_node,"position",origin+step,0.12)
-			action_tween.tween_property(actor_node,"position",origin,0.12)
+	# Slice 4.38: every attack and technique gets its attacker's motion, once per action (a
+	# group technique's blows share one motion). Chiba: the treant's and the golem's moves all
+	# move -- lunges, stomps with the stage shuddering, a rise for Earth Power, a hop for spells.
+	if event.type in ["damage","heal","restore_mp"] and _is_action_start(battle_event_index,str(event.get("actor_id",""))):
+		_actor_motion(event)
 	match event.type:
 		"damage":
 			var action="じゅもん" if event.get("action","")=="spell" else "こうげき"
@@ -1263,6 +1350,7 @@ func _play_next_battle_event() -> void:
 			else: line="%sの %s！ %sに %dの ダメージ！！" % [actor.get("name",""),action,target.get("name",""),event.amount]
 		"heal":
 			line="%sは %sを かいふくした！" % [actor.get("name",""),target.get("name","")]
+			if str(event.get("move",""))!="": line="%sの %s！ %sは かいふくした！" % [actor.get("name",""),str(event.move),target.get("name","")]
 			if event.get("action","")=="item" and actor.get("is_enemy",false): line=DataDB.text("battle.enemy_item") % actor.get("name","")
 		"restore_mp": line="%sは %sの MPを かいふくした！" % [actor.get("name",""),target.get("name","")]
 		"defend": line="%sは みを まもっている。" % actor.get("name","")
@@ -1281,14 +1369,21 @@ func _play_next_battle_event() -> void:
 		"summon":
 			line="%sは %sを 呼び出した！" % [actor.get("name",""),str(event.get("name",""))]
 			_insert_enemy_display(int(event.get("enemy_index",battle_core.enemies.size()-1)),_battle_actor(str(event.get("target_id",""))))
+			_actor_bounce(str(event.get("actor_id","")),-6.0)
 		"forest_blessing":
 			line="森の恵みが 発動した！ 雨が 降り出した！"
 			_start_battle_rain()
+			_actor_bounce(str(event.get("actor_id","")),-5.0)
+			# Chiba (2026-12-08): say what the blessing does, as it wakes, in this form.
+			battle_round_events.insert(battle_event_index+1,{"type":"info","text":"・一部の呪文の消費MPが減る"})
+			battle_round_events.insert(battle_event_index+1,{"type":"info","text":"・ファイアの威力が弱まる"})
+		"info":
+			line=str(event.get("text",""))
 	if event.type in ["damage","heal","restore_mp"]:
 		var blow:=_show_blow.bind(event,line)
 		var from_node=_battle_actor_node(str(event.get("actor_id","")))
 		var to_node=_battle_actor_node(str(event.get("target_id","")))
-		var cast: bool=event.get("action","")=="spell" and is_instance_valid(from_node) and is_instance_valid(to_node) and is_instance_valid(battle_stage)
+		var cast: bool=event.get("action","") in ["spell","technique"] and is_instance_valid(from_node) and is_instance_valid(to_node) and is_instance_valid(battle_stage)
 		var effect:=""
 		if cast:
 			# Slice 3.52: an enemy picks its spell inside the rules, so the blow itself says which one it was.

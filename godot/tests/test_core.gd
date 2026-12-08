@@ -191,7 +191,7 @@ func _stat(actor: Dictionary, stat: String) -> float:
 func _spell_checks() -> void:
 	for record in _records("res://data/spells/basics.json"): _spells[record.id] = record
 	var texts: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/text/ja.json"))
-	_check("spells: 26 records, each with a description text", _spells.size() == 26 and _spells.values().all(func(r): return texts.has(r.description_key)))
+	_check("spells: 25 records, each with a description text", _spells.size() == 25 and _spells.values().all(func(r): return texts.has(r.description_key)))
 	# the table of design section 4: [mp, element, target, mods] (slice 3.66: mods are stage counts)
 	var table := {
 		"spell.wind_bird":[3,"wind","single",{}], "spell.shield":[4,"buff","ally",{"defense":2}], "spell.barrier":[3,"buff","ally",{"mdef":2}], "spell.multi_barrier":[5,"buff","all_allies",{"mdef":1}], "spell.soften":[4,"debuff","single",{"defense":-2}],
