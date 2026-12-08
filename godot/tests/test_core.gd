@@ -153,6 +153,7 @@ func _battle(enemy_extra := {}):
 	var enemy := {"id":"e1", "hp":500, "max_hp":500, "mp":30, "attack":20, "defense":5, "mdef":3, "speed":5, "is_enemy":true}
 	enemy.merge(enemy_extra, true)
 	var core = BattleCoreScript.new()
+	core.debuff_roll_override = 0.0 # a roll of 0 always lands: these checks measure what a landed debuff does (slice 4.57)
 	core.setup(party, [enemy], 323)
 	return core
 
@@ -276,11 +277,18 @@ func _spell_checks() -> void:
 	var claw := {"type":"attack","power":20,"element":"physical"}
 	var flame := {"type":"spell","power":20,"element":"fire","mp_cost":0}
 	var base := [_enemy_hit(core, claw), _enemy_hit(core, flame)]
-	events = _cast(core, "p0", "spell.mirage")
+	# Slice 4.57: debuffs can miss now (80% on a monster), so cast until one lands.
+	for tries in range(12):
+		events = _cast(core, "p0", "spell.mirage")
+		if BattleCoreScript.stage_of(core.enemies[0], "attack") != 0: break
 	_check("mirage: targets the foe, attack -2 stages (x0.6), weakens its blows but not its spells", events[0].type == "debuff" and events[0].target_id == "e1" and base == [15, 14] and _enemy_hit(core, claw) == 7 and _enemy_hit(core, flame) == 14)
-	_cast(core, "p1", "spell.power_down")
+	for tries in range(12):
+		_cast(core, "p1", "spell.power_down")
+		if BattleCoreScript.stage_of(core.enemies[0], "magic") != 0: break
 	_check("power down: magic -2 stages (x0.6: 10 -> 6), the attack stage from mirage untouched", is_equal_approx(_stat(core.enemies[0], "magic"), 6.0) and is_equal_approx(_stat(core.enemies[0], "attack"), 0.6) and _enemy_hit(core, claw) == 7)
-	_cast(core, "p0", "spell.mirage")
+	for tries in range(12):
+		_cast(core, "p0", "spell.mirage")
+		if BattleCoreScript.stage_of(core.enemies[0], "attack") == -3: break
 	_check("mirage again: attack goes on to -3 (the cap, x0.4)", is_equal_approx(_stat(core.enemies[0], "attack"), 0.4))
 	core = _battle()
 	_cast(core, "p0", "spell.power_up")

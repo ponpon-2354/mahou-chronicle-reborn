@@ -1595,6 +1595,8 @@ func _mod_line(event: Dictionary) -> String:
 	elif str(event.aim)=="all": whose="てきみんな" if not actor.get("is_enemy",false) else "みかたみんな" # slice 3.54: a whole-side debuff
 	# A side of one is that person, not "everyone" (the tournament is one on one).
 	if str(event.aim) in ["all","all_allies"] and event.get("target_ids",[]).size()==1: whose=str(_battle_actor(str(event.target_id)).get("name",""))
+	var resisted: Array = event.get("resisted_ids",[])
+	if event.type=="debuff" and not resisted.is_empty() and resisted.size()>=event.get("target_ids",[]).size() and not bool(event.changed): return "%sの じゅもん！ しかし 効かなかった！" % actor.get("name","")
 	if not bool(event.changed): return "%sの じゅもん！ しかし これいじょうは かわらない！" % actor.get("name","")
 	var stats:="と ".join(event.stats.map(func(stat): return str(BATTLE_STAT_NAMES.get(str(stat),stat))))
 	var verb:="さがった" if event.type=="debuff" else "あがった"
@@ -1615,7 +1617,7 @@ func _show_mod(event: Dictionary) -> void:
 			var seconds:=BATTLE_SHAPE_SECONDS if part[0]=="shape" else -1.0
 			SpellFx.play(battle_stage,part[0],middle,middle,BATTLE_AURA_STRENGTH if raised else -BATTLE_AURA_STRENGTH,seconds,part[1])
 		# Slice 3.62: a target that got nothing (already at the limit) says 無効 instead of ▲▼, briefly.
-		var no_effect: bool = str(id) in event.get("unchanged_ids",[])
+		var no_effect: bool = str(id) in event.get("unchanged_ids",[]) or str(id) in event.get("resisted_ids",[])
 		if not no_effect and not bool(event.changed): continue # the cast is still seen; the ▲▼ only when something changed
 		var pop=Label.new()
 		pop.name="NoEffectPop" if no_effect else "ModPop"

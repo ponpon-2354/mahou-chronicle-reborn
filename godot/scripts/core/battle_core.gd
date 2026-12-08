@@ -42,6 +42,8 @@ var guests: Array = []
 var no_escape := false
 # Slice 3.46: 0 or more replaces the chance of a double cast of whoever has one at all (tests fix it).
 var double_chance_override := -1.0
+# Slice 457: tests can pin the debuff roll value (0.0 = always lands). -1 = roll for real.
+var debuff_roll_override := -1.0
 # Tests can pin the chance of a teacher's extra action without changing battle behavior.
 var teacher_extra_action_chance_override := -1.0
 var _finished := false
@@ -121,6 +123,14 @@ const STAGE_EXPIRE_CHANCE_LATE := 0.8 # 6 rounds and later
 static func stage_expire_chance(turns: int) -> float:
 	if turns < 3: return 0.0
 	return float(STAGE_EXPIRE_CHANCE.get(turns, STAGE_EXPIRE_CHANCE_LATE))
+
+# Slice 457 (R11, Chiba 2026-12-09): a debuff lands with this chance, by who it is aimed at.
+# Party members 60%, bosses 60%, teachers 40%, ordinary monsters 80%. Buffs always land.
+static func debuff_chance(target: Dictionary) -> float:
+	if not bool(target.get("is_enemy", false)): return 0.6
+	if str(target.get("id", "")).begins_with("enemy.teacher_"): return 0.4
+	if bool(target.get("boss", false)): return 0.6
+	return 0.8
 
 static func guard_damage_rate(stage: int) -> float:
 	return GUARD_DAMAGE_RATES[clampi(stage, -STAGE_LIMIT, STAGE_LIMIT)]
@@ -608,7 +618,13 @@ func _apply_mods(actor: Dictionary, targets: Array, command: Dictionary, aim: St
 	var changed := false
 	# Slice 3.62: the targets that got nothing (already at the limit) are named, so the screen can say 無効 on them.
 	var unchanged_ids: Array = []
+	# Slice 457: the targets a debuff failed to bite on (rolled per target, before the limit check).
+	var resisted_ids: Array = []
 	for target in targets:
+		var roll := debuff_roll_override if debuff_roll_override >= 0.0 else rng.randf()
+		if element == "debuff" and roll >= debuff_chance(target):
+			resisted_ids.append(str(target.id))
+			continue
 		var target_changed := false
 		var stages: Dictionary = target.get("stages", {})
 		for stat in mods:
@@ -622,7 +638,7 @@ func _apply_mods(actor: Dictionary, targets: Array, command: Dictionary, aim: St
 		else: unchanged_ids.append(str(target.id))
 	events.append({"type": "debuff" if element == "debuff" else "buff", "actor_id": actor.id, "target_id": targets[0].id,
 		"target_ids": targets.map(func(t): return str(t.id)), "stats": mods.keys(), "aim": aim, "changed": changed,
-		"unchanged_ids": unchanged_ids, "spell_id": str(command.get("spell_id", ""))})
+		"unchanged_ids": unchanged_ids, "resisted_ids": resisted_ids, "spell_id": str(command.get("spell_id", ""))})
 
 # Slice 449 (R10): a stage that changes (newly raised or lowered, or moved by a second cast) starts counting again
 # from 0 turns; a stage that goes back to 0 is no longer tracked. Stages that stay at the limit keep their count.
