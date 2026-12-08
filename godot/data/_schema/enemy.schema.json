@@ -94,6 +94,11 @@
     "every": {
      "type": "number",
      "minimum": 1
+    },
+    "poison_chance": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
     }
    },
    "required": [
@@ -223,6 +228,34 @@
    "type": "number",
    "minimum": 0,
    "maximum": 1
+  },
+  "special_attack": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "power": {
+     "type": "number",
+     "minimum": 0
+    },
+    "power_max": {
+     "type": "number",
+     "minimum": 0
+    },
+    "chance": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    }
+   },
+   "required": [
+    "name",
+    "power",
+    "chance"
+   ]
   }
  },
  "required": [

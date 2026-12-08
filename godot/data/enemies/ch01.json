@@ -39,7 +39,8 @@
    "slow"
   ],
   "draft": false,
-  "placeholder": true
+  "placeholder": true,
+  "even_round_actions": 2
  },
  {
   "id": "enemy.thorn_bird",
@@ -61,7 +62,13 @@
    "fast"
   ],
   "draft": false,
-  "placeholder": true
+  "placeholder": true,
+  "group_attack": {
+   "name": "かまいたち",
+   "power": 6,
+   "power_max": 7,
+   "every": 3
+  }
  },
  {
   "id": "enemy.root_sprite",
@@ -106,7 +113,14 @@
    "poison_spore"
   ],
   "draft": false,
-  "placeholder": true
+  "placeholder": true,
+  "group_attack": {
+   "name": "毒胞子",
+   "power": 5,
+   "power_max": 6,
+   "every": 3,
+   "poison_chance": 0.25
+  }
  },
  {
   "id": "enemy.rock_beetle",
@@ -130,7 +144,13 @@
    "slow"
   ],
   "draft": false,
-  "placeholder": true
+  "placeholder": true,
+  "special_attack": {
+   "name": "突進",
+   "power": 14,
+   "power_max": 16,
+   "chance": 0.25
+  }
  },
  {
   "id": "enemy.teacher_elena",

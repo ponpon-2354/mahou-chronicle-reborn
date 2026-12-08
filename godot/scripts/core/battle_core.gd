@@ -326,12 +326,16 @@ func enemy_command(actor: Dictionary) -> Dictionary:
 		return {"type": "spell", "target_id": target_id, "power": 20, "element": "fire", "mp_cost": 6}
 	if not spells.is_empty() and int(actor.get("mp", 0)) >= 3:
 		return {"type": "spell", "target_id": target_id, "power": 12, "element": "fire", "mp_cost": 3}
+	# `special_attack`: a named single blow stronger than the plain one, used at its chance (slice 4.58, the rock beetle's charge).
+	var special: Dictionary = actor.get("special_attack", {})
+	if not special.is_empty() and rng.randf() < float(special.get("chance", 0.0)):
+		return {"type": "attack", "target_id": target_id, "power": _roll(special, "power", "power_max"), "element": "physical", "move": str(special.name)}
 	# `group_attack`: every `every`-th action of this enemy hits the whole party instead (slice 3.39).
 	var group: Dictionary = actor.get("group_attack", {})
 	if not group.is_empty():
 		actor["actions_taken"] = int(actor.get("actions_taken", 0)) + 1
 		if int(actor.actions_taken) % int(group.every) == 0:
-			return {"type": "attack", "target": "all", "power": _roll(group, "power", "power_max"), "element": "physical", "move": str(group.name)}
+			return {"type": "attack", "target": "all", "power": _roll(group, "power", "power_max"), "element": "physical", "move": str(group.name), "poison_chance": float(group.get("poison_chance", 0.0))}
 	return {"type": "attack", "target_id": target_id, "power": _roll(actor, "attack", "attack_max"), "element": "physical"}
 
 # Slice 4.32: a boss (Chiba's treant spec). It heals itself with its heal spell at most
@@ -601,7 +605,9 @@ func _deal_damage(actor: Dictionary, target: Dictionary, command: Dictionary, ev
 	# Slice 4.48 (Chiba): the poison snake's bite -- a plain blow from an enemy with
 	# `poison_chance` poisons a standing party member who is not poisoned yet (15% for the snake).
 	if int(target.hp) > 0 and typ == "attack" and element == "physical" and bool(actor.get("is_enemy", false)) and not bool(target.get("is_enemy", false)):
-		var chance := float(actor.get("poison_chance", 0.0))
+		# A move can carry its own poison chance (the mushroomling's spore cloud, slice 4.58);
+		# a plain blow falls back to the actor's own `poison_chance` (the snake).
+		var chance := float(command.get("poison_chance", actor.get("poison_chance", 0.0)))
 		if chance > 0.0 and not bool(target.get("poisoned", false)) and rng.randf() < chance:
 			target["poisoned"] = true
 			events.append({"type": "poisoned", "actor_id": actor.id, "target_id": target.id})
