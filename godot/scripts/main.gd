@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice440-treant-move-fx-20261208"
+const BUILD_ID = "slice441-leaf-dance-all-at-once-20261208"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -881,7 +881,12 @@ func _process(delta: float) -> void:
 			battle_hp_bars[i].value=100.0*float(hp)/maxf(1.0,float(p.max_hp)); battle_mp_bars[i].value=100.0*float(p.mp)/maxf(1.0,float(p.max_mp))
 		if not battle_round_events.is_empty():
 			battle_event_timer += delta
-			if battle_event_timer >= 1.2:
+			var interval := 1.2
+			if battle_event_index < battle_round_events.size():
+				var current = battle_round_events[battle_event_index]
+				# Leaf Dance's blows follow each other quickly: the storm is one moment, not three.
+				if str(current.get("type", "")) == "damage" and str(current.get("move", "")) == "葉の舞": interval = 0.45
+			if battle_event_timer >= interval:
 				battle_event_timer = 0
 				battle_event_index += 1
 				_play_next_battle_event()
@@ -1325,6 +1330,33 @@ func _burst_particles(color: Color, center: Vector2, extents: Vector2, vel_min: 
 
 # Leaf Dance on one target (slice 4.40): a flurry of leaves flies from the treant, then slashes across the target
 # and fades. Returns the seconds until the leaves arrive (when the blow lands).
+# The indices of one Leaf Dance action's blows in this batch (a defeat may sit between blows).
+func _leaf_dance_peers(index: int, event: Dictionary) -> Array:
+	var actor_id := str(event.get("actor_id", ""))
+	var i := index
+	while i > 0:
+		var p = battle_round_events[i - 1]
+		if str(p.get("type", "")) == "defeat":
+			i -= 1
+			continue
+		if str(p.get("type", "")) == "damage" and str(p.get("move", "")) == "葉の舞" and str(p.get("actor_id", "")) == actor_id:
+			i -= 1
+			continue
+		break
+	var out: Array = []
+	var j := i
+	while j < battle_round_events.size():
+		var e = battle_round_events[j]
+		if str(e.get("type", "")) == "defeat":
+			j += 1
+			continue
+		if str(e.get("type", "")) == "damage" and str(e.get("move", "")) == "葉の舞" and str(e.get("actor_id", "")) == actor_id:
+			out.append(j)
+			j += 1
+			continue
+		break
+	return out
+
 func _treant_leaf_fx(from: Vector2, to: Vector2) -> float:
 	var arrive:=0.38
 	var palette:=[Color(0.2,0.62,0.22),Color(0.38,0.8,0.3),Color(0.7,0.95,0.45)]
@@ -1471,11 +1503,21 @@ func _play_next_battle_event() -> void:
 			if event.type=="restore_mp": effect="mana"
 			elif event.type=="heal" and effect=="": effect="heal"
 		if effect!="": _battle_cast_fx(effect,from_node.position+from_node.size/2.0,to_node.position+to_node.size/2.0)
-		# Slice 4.40: the treant's own looks. Leaf Dance cuts each target with flying leaves; a plain blow is a root
+		# Slice 4.40: the treant's own looks. Leaf Dance cuts with flying leaves; a plain blow is a root
 		# bursting from the ground and slamming down. Both land the blow when they reach the target.
+		# Slice 4.41 (Chiba): Leaf Dance takes the whole party at once -- the first blow of the dance
+		# sends leaves at every target of the action, and the later blows land inside the same storm.
 		var treant_fx:=0.0
 		if event.type=="damage" and str(event.get("actor_id",""))=="enemy.elder_treant" and is_instance_valid(to_node) and is_instance_valid(from_node) and is_instance_valid(battle_stage):
-			if str(event.get("move",""))=="葉の舞": treant_fx=_treant_leaf_fx(from_node.position+from_node.size/2.0,to_node.position+to_node.size/2.0)
+			if str(event.get("move",""))=="葉の舞":
+				var peers := _leaf_dance_peers(battle_event_index, event)
+				if not peers.is_empty() and int(peers[0]) == battle_event_index:
+					var from_center: Vector2 = from_node.position + from_node.size / 2.0
+					for pi in peers:
+						var peer_node = _battle_actor_node(str(battle_round_events[pi].get("target_id", "")))
+						if is_instance_valid(peer_node): treant_fx = _treant_leaf_fx(from_center, peer_node.position + peer_node.size / 2.0)
+				else:
+					treant_fx = 0.05 # this target's leaves are already flying; its blow lands in the storm
 			elif str(event.get("action",""))=="attack" and str(event.get("move",""))=="": treant_fx=_treant_root_fx(to_node.position+to_node.size/2.0)
 		if treant_fx>0.0:
 			battle_impact=blow
