@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice435-treant-anchor-20261208"
+const BUILD_ID = "slice436-tall-enemy-fit-20261208"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -120,6 +120,7 @@ var mock_return: Dictionary = {}
 # window, and below BATTLE_BOTTOM_Y the command window (left) and the log window (right).
 # Enemy art is drawn at native size (pixel art), so positions are feet-based, not scaled.
 const BATTLE_GROUND_Y := 148
+const BATTLE_ENEMY_TOP_Y := 52.0 # no enemy picture may reach above this: the party windows sit at y 4..50
 const BATTLE_ENEMY_CENTER_X := 240.0
 const BATTLE_ENEMY_SPACING := 80.0
 const BATTLE_FLYING_LIFT := 8
@@ -1483,6 +1484,10 @@ func _make_enemy_display(stage: Control, enemy: Dictionary) -> Dictionary:
 	var art:Texture2D=load(_enemy_texture_path(enemy_id)); var scale_factor=_battle_enemy_scale(enemy_id)
 	var art_size:Vector2=art.get_size()*scale_factor
 	var feet_y:=float(BATTLE_GROUND_Y-(BATTLE_FLYING_LIFT if enemy_id in BATTLE_FLYING_ENEMIES else 0))
+	# A tall enemy (the 128px exam golem, the treant) would poke up behind the party status
+	# windows and lose its face behind them (Chiba, 2026-12-08): shrink it to fit below them.
+	var max_h: float=feet_y-BATTLE_ENEMY_TOP_Y
+	if art_size.y>max_h: art_size*=max_h/art_size.y
 	var shadow:=ColorRect.new(); shadow.size=Vector2(art_size.x*0.7,4); shadow.color=Color(0,0,0,0.3); shadow.mouse_filter=Control.MOUSE_FILTER_IGNORE; stage.add_child(shadow)
 	var texture=TextureRect.new(); texture.modulate=_battle_enemy_tint(enemy_id); texture.texture=art; texture.expand_mode=TextureRect.EXPAND_IGNORE_SIZE; texture.stretch_mode=TextureRect.STRETCH_SCALE; texture.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST; texture.size=art_size; stage.add_child(texture)
 	var name_label:=Label.new(); name_label.add_theme_font_size_override("font_size",10); name_label.add_theme_color_override("font_color",Color.WHITE); name_label.add_theme_color_override("font_outline_color",Color.BLACK); name_label.add_theme_constant_override("outline_size",4); name_label.text=str(enemy.get("name","")); name_label.size=Vector2(110,14); name_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER; name_label.mouse_filter=Control.MOUSE_FILTER_IGNORE; stage.add_child(name_label)
