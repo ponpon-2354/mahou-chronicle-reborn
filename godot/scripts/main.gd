@@ -15,7 +15,7 @@ const FreePeriod = preload("res://scripts/core/free_period.gd")
 const LevelUp = preload("res://scripts/core/level_up.gd")
 const Encounter = preload("res://scripts/core/encounter.gd")
 const ForestLayout = preload("res://scripts/modes/forest_layout.gd")
-const BUILD_ID = "slice438-blessing-text-motions-20261208"
+const BUILD_ID = "slice439-name-clear-of-windows-20261208"
 const RescueBattle = preload("res://scripts/ui/rescue_battle.gd")
 const BattleTransition = preload("res://scripts/ui/battle_transition.gd")
 const StatusIcon = preload("res://scripts/ui/status_icon.gd")
@@ -121,7 +121,7 @@ var mock_return: Dictionary = {}
 # window, and below BATTLE_BOTTOM_Y the command window (left) and the log window (right).
 # Enemy art is drawn at native size (pixel art), so positions are feet-based, not scaled.
 const BATTLE_GROUND_Y := 148
-const BATTLE_ENEMY_TOP_Y := 52.0 # no enemy picture may reach above this: the party windows sit at y 4..50
+const BATTLE_ENEMY_TOP_Y := 72.0 # no enemy picture may reach above this: the party windows sit at y 4..50, and down to y 69 while they hold status icons
 const BATTLE_ENEMY_CENTER_X := 240.0
 const BATTLE_ENEMY_SPACING := 80.0
 const BATTLE_FLYING_LIFT := 8
@@ -1666,14 +1666,14 @@ func _layout_enemy_display() -> void:
 		shadow.position=Vector2(center_x-art_size.x*0.35,BATTLE_GROUND_Y-2)
 		var top_y: float=feet_y-art_size.y
 		var npos: Vector2
-		if top_y>=68.0:
+		if top_y>=87.0: # the name above the head clears even the tallest party windows (to y 69)
 			npos=Vector2(center_x-55,top_y-16)
 		else:
 			var nx: float=center_x-art_size.x/2.0-114.0
 			if nx<4.0: nx=center_x+art_size.x/2.0+4.0
-			# A very tall enemy's head reaches into the party windows' band (y 4..50): its name
-			# stands beside the head but below that band (the treant, slice 4.32).
-			npos=Vector2(nx,maxf(top_y+2.0,54.0))
+			# A very tall enemy's head reaches into the party windows' band (y 4..69 with status
+			# icons): its name stands beside the head but below that band (the treant, slice 4.32).
+			npos=Vector2(nx,maxf(top_y+2.0,74.0))
 		battle_enemy_name_labels[i].position=npos
 		battle_enemy_name_pos[i]=npos
 	_refresh_status_icons()
@@ -1772,8 +1772,13 @@ func _clear_status_icons() -> void:
 		_fit_status_window(row)
 
 # A status window is taller only while it has icons to hold: it cannot be smaller than what is in it.
+# (Until slice 4.39 the frame stayed 46 tall and the icon row spilled out of it, over whatever
+# stood below -- the treant's name, in Chiba's screenshot.)
 func _fit_status_window(row: Control) -> void:
-	(row.get_parent().get_parent() as Control).size=BATTLE_STATUS_RECT_SIZE
+	var panel := row.get_parent().get_parent() as Control
+	var box := row.get_parent() as Control
+	var need: float = box.get_combined_minimum_size().y + 6.0 # the style's top and bottom margins
+	panel.size = Vector2(BATTLE_STATUS_RECT_SIZE.x, maxf(BATTLE_STATUS_RECT_SIZE.y, need))
 
 func _status_icons_of(actor: Dictionary) -> Array:
 	var out: Array=[]
