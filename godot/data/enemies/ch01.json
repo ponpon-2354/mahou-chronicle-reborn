@@ -1,310 +1,333 @@
 [
-  {
-    "id": "enemy.forest_wolf",
-    "name": "森狼",
-    "hp": 24,
-    "mp": 0,
-    "attack": 8,
-    "defense": 2,
-    "speed": 6,
-    "exp": 8,
-    "gold": 3,
-    "resistances": {
-      "fire": 1.5,
-      "water": 0.75,
-      "ice": 0.75
-    },
-    "traits": [
-      "beast",
-      "pack"
-    ],
-    "draft": false,
-    "placeholder": true
+ {
+  "id": "enemy.forest_wolf",
+  "name": "森狼",
+  "hp": 24,
+  "mp": 0,
+  "attack": 8,
+  "defense": 2,
+  "speed": 6,
+  "exp": 8,
+  "gold": 3,
+  "resistances": {
+   "fire": 1.5,
+   "water": 0.75,
+   "ice": 0.75
   },
-  {
-    "id": "enemy.moss_slime",
-    "name": "苔スライム",
-    "hp": 15,
-    "mp": 4,
-    "attack": 7,
-    "defense": 4,
-    "speed": 2,
-    "exp": 7,
-    "gold": 2,
-    "resistances": {
-      "thunder": 1.25
-    },
-    "traits": [
-      "slime",
-      "slow"
-    ],
-    "draft": false,
-    "placeholder": true
+  "traits": [
+   "beast",
+   "pack"
+  ],
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "enemy.moss_slime",
+  "name": "苔スライム",
+  "hp": 15,
+  "mp": 4,
+  "attack": 7,
+  "defense": 4,
+  "speed": 2,
+  "exp": 7,
+  "gold": 2,
+  "resistances": {
+   "thunder": 1.25
   },
-  {
-    "id": "enemy.thorn_bird",
-    "name": "茨鳥",
-    "hp": 20,
-    "mp": 0,
-    "attack": 9,
-    "defense": 1,
-    "speed": 11,
-    "exp": 9,
-    "gold": 3,
-    "resistances": {
-      "fire": 1.25,
-      "wind": 1.5,
-      "thunder": 1.5
-    },
-    "traits": [
-      "flying",
-      "fast"
-    ],
-    "draft": false,
-    "placeholder": true
+  "traits": [
+   "slime",
+   "slow"
+  ],
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "enemy.thorn_bird",
+  "name": "茨鳥",
+  "hp": 20,
+  "mp": 0,
+  "attack": 9,
+  "defense": 1,
+  "speed": 11,
+  "exp": 9,
+  "gold": 3,
+  "resistances": {
+   "fire": 1.25,
+   "wind": 1.5,
+   "thunder": 1.5
   },
-  {
-    "id": "enemy.root_sprite",
-    "name": "根の精",
-    "hp": 26,
-    "mp": 8,
-    "attack": 7,
-    "defense": 3,
-    "speed": 5,
-    "exp": 10,
-    "gold": 4,
-    "resistances": {
-      "fire": 1.5,
-      "water": 0.0,
-      "ice": 0.75,
-      "thunder": 1.25
-    },
-    "traits": [
-      "plant",
-      "magic"
-    ],
-    "draft": false,
-    "placeholder": true
+  "traits": [
+   "flying",
+   "fast"
+  ],
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "enemy.root_sprite",
+  "name": "根の精",
+  "hp": 26,
+  "mp": 8,
+  "attack": 7,
+  "defense": 3,
+  "speed": 5,
+  "exp": 10,
+  "gold": 4,
+  "resistances": {
+   "fire": 1.5,
+   "water": 0.0,
+   "ice": 0.75,
+   "thunder": 1.25
   },
-  {
-    "id": "enemy.mushroomling",
-    "name": "キノコ小鬼",
-    "hp": 34,
-    "mp": 3,
-    "attack": 8,
-    "defense": 2,
-    "speed": 4,
-    "exp": 11,
-    "gold": 4,
-    "resistances": {
-      "fire": 1.25,
-      "water": 0.75,
-      "ice": 0.75
-    },
-    "traits": [
-      "fungus",
-      "poison_spore"
-    ],
-    "draft": false,
-    "placeholder": true
+  "traits": [
+   "plant",
+   "magic"
+  ],
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "enemy.mushroomling",
+  "name": "キノコ小鬼",
+  "hp": 34,
+  "mp": 3,
+  "attack": 8,
+  "defense": 2,
+  "speed": 4,
+  "exp": 11,
+  "gold": 4,
+  "resistances": {
+   "fire": 1.25,
+   "water": 0.75,
+   "ice": 0.75
   },
-  {
-    "id": "enemy.rock_beetle",
-    "name": "岩甲虫",
-    "hp": 42,
-    "mp": 0,
-    "attack": 9,
-    "defense": 11,
-    "mdef": 4,
-    "speed": 1,
-    "exp": 14,
-    "gold": 5,
-    "resistances": {
-      "fire": 0.75,
-      "water": 1.25,
-      "wind": 0.75,
-      "thunder": 0.75
-    },
-    "traits": [
-      "armored",
-      "slow"
-    ],
-    "draft": false,
-    "placeholder": true
+  "traits": [
+   "fungus",
+   "poison_spore"
+  ],
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "enemy.rock_beetle",
+  "name": "岩甲虫",
+  "hp": 42,
+  "mp": 0,
+  "attack": 9,
+  "defense": 11,
+  "mdef": 4,
+  "speed": 1,
+  "exp": 14,
+  "gold": 5,
+  "resistances": {
+   "fire": 0.75,
+   "water": 1.25,
+   "wind": 0.75,
+   "thunder": 0.75
   },
-  {
-    "id": "enemy.teacher_elena",
-    "name": "教師エレナ",
-    "hp": 100,
-    "mp": 30,
-    "attack": 10,
-    "defense": 4,
-    "speed": 9,
-    "exp": 25,
-    "gold": 0,
-    "mdef": 4,
-    "spells": [
-      "spell.fire_1",
-      "spell.fire_2"
-    ],
-    "resistances": {},
-    "traits": [
-      "teacher",
-      "trial"
-    ],
-    "draft": false,
-    "placeholder": true
+  "traits": [
+   "armored",
+   "slow"
+  ],
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "enemy.teacher_elena",
+  "name": "教師エレナ",
+  "hp": 100,
+  "mp": 30,
+  "attack": 10,
+  "defense": 4,
+  "speed": 9,
+  "exp": 25,
+  "gold": 0,
+  "mdef": 4,
+  "spells": [
+   "spell.fire_1",
+   "spell.fire_2"
+  ],
+  "resistances": {},
+  "traits": [
+   "teacher",
+   "trial"
+  ],
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "enemy.teacher_mira",
+  "name": "ミラ先生",
+  "hp": 210,
+  "mp": 120,
+  "attack": 9,
+  "defense": 3,
+  "mdef": 4,
+  "speed": 6,
+  "magic": 37,
+  "even_round_actions": 2,
+  "exp": 30,
+  "gold": 0,
+  "spells": [
+   "spell.fire_2"
+  ],
+  "resistances": {},
+  "traits": [
+   "teacher",
+   "trial"
+  ],
+  "smart": true,
+  "draft": false,
+  "placeholder": false
+ },
+ {
+  "id": "enemy.exam_construct",
+  "name": "試験用ゴーレム",
+  "hp": 150,
+  "mp": 0,
+  "attack": 21,
+  "attack_max": 26,
+  "group_attack": {
+   "name": "じならし",
+   "power": 18,
+   "power_max": 22,
+   "every": 3
   },
-  {
-    "id": "enemy.teacher_mira",
-    "name": "ミラ先生",
-    "hp": 210,
-    "mp": 120,
-    "attack": 9,
-    "defense": 3,
-    "mdef": 4,
-    "speed": 6,
-    "magic": 37,
-    "even_round_actions": 2,
-    "exp": 30,
-    "gold": 0,
-    "spells": [
-      "spell.fire_2"
-    ],
-    "resistances": {},
-    "traits": [
-      "teacher",
-      "trial"
-    ],
-    "smart": true,
-    "draft": false,
-    "placeholder": false
+  "even_round_actions": 2,
+  "defense": 5,
+  "mdef": 3,
+  "speed": 5,
+  "exp": 40,
+  "gold": 0,
+  "resistances": {
+   "water": 1.25
   },
-  {
-    "id": "enemy.exam_construct",
-    "name": "試験用ゴーレム",
-    "hp": 150,
-    "mp": 0,
-    "attack": 21,
-    "attack_max": 26,
-    "group_attack": {
-      "name": "じならし",
-      "power": 18,
-      "power_max": 22,
-      "every": 3
-    },
-    "even_round_actions": 2,
-    "defense": 5,
-    "mdef": 3,
-    "speed": 5,
-    "exp": 40,
-    "gold": 0,
-    "resistances": {
-      "water": 1.25
-    },
-    "traits": [
-      "boss",
-      "construct"
-    ],
-    "draft": false,
-    "placeholder": true
+  "traits": [
+   "boss",
+   "construct"
+  ],
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "enemy.exam_construct_term",
+  "name": "試験用ゴーレム",
+  "hp": 240,
+  "mp": 0,
+  "attack": 21,
+  "attack_max": 26,
+  "group_attack": {
+   "name": "じならし",
+   "power": 18,
+   "power_max": 22,
+   "every": 3
   },
-  {
-    "id": "enemy.exam_construct_term",
-    "name": "試験用ゴーレム",
-    "hp": 240,
-    "mp": 0,
-    "attack": 21,
-    "attack_max": 26,
-    "group_attack": {
-      "name": "じならし",
-      "power": 18,
-      "power_max": 22,
-      "every": 3
-    },
-    "even_round_actions": 2,
-    "defense": 6,
-    "mdef": 4,
-    "speed": 5,
-    "exp": 40,
-    "gold": 0,
-    "resistances": {
-      "water": 1.25
-    },
-    "traits": [
-      "boss",
-      "construct"
-    ],
-    "draft": false,
-    "placeholder": true
+  "even_round_actions": 2,
+  "defense": 6,
+  "mdef": 4,
+  "speed": 5,
+  "exp": 40,
+  "gold": 0,
+  "resistances": {
+   "water": 1.25
   },
-  {
-    "id": "enemy.elder_treant",
-    "name": "森の古老トレント",
-    "hp": 300,
-    "mp": 60,
-    "attack": 27,
-    "attack_max": 32,
-    "group_attack": {
-      "name": "葉の舞",
-      "power": 23,
-      "power_max": 25,
-      "every": 3
-    },
-    "even_round_actions": 2,
-    "defense": 5,
-    "mdef": 4,
-    "speed": 5,
-    "exp": 60,
-    "gold": 0,
-    "resistances": {
-      "fire": 1.5,
-      "thunder": 1.25
-    },
-    "traits": [
-      "boss",
-      "plant"
-    ],
-    "draft": false,
-    "placeholder": false,
-    "magic": 18,
-    "ai": "boss",
-    "spells": [
-      "spell.wind_bird"
-    ],
-    "heal_move": {
-      "name": "大地のちから",
-      "power": 55,
-      "power_max": 65
-    },
-    "heal_limit": 2,
-    "heal_thresholds": [
-      0.5,
-      0.2
-    ],
-    "forest_blessing": true,
-    "attack_spell_chance": 0.4,
-    "summons": "enemy.root_sprite",
-    "summon_every": 3,
-    "summon_max": 2
+  "traits": [
+   "boss",
+   "construct"
+  ],
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "enemy.elder_treant",
+  "name": "森の古老トレント",
+  "hp": 300,
+  "mp": 60,
+  "attack": 27,
+  "attack_max": 32,
+  "group_attack": {
+   "name": "葉の舞",
+   "power": 23,
+   "power_max": 25,
+   "every": 3
   },
-  {
-    "id": "enemy.black_fang",
-    "name": "黒牙の大狼",
-    "hp": 999,
-    "mp": 0,
-    "attack": 60,
-    "defense": 20,
-    "mdef": 10,
-    "speed": 20,
-    "exp": 0,
-    "gold": 0,
-    "resistances": {},
-    "traits": [
-      "boss",
-      "beast"
-    ],
-    "draft": false,
-    "placeholder": false
-  }
+  "even_round_actions": 2,
+  "defense": 5,
+  "mdef": 4,
+  "speed": 5,
+  "exp": 60,
+  "gold": 0,
+  "resistances": {
+   "fire": 1.5,
+   "thunder": 1.25
+  },
+  "traits": [
+   "boss",
+   "plant"
+  ],
+  "draft": false,
+  "placeholder": false,
+  "magic": 18,
+  "ai": "boss",
+  "spells": [
+   "spell.wind_bird"
+  ],
+  "heal_move": {
+   "name": "大地のちから",
+   "power": 55,
+   "power_max": 65
+  },
+  "heal_limit": 2,
+  "heal_thresholds": [
+   0.5,
+   0.2
+  ],
+  "forest_blessing": true,
+  "attack_spell_chance": 0.4,
+  "summons": "enemy.root_sprite",
+  "summon_every": 3,
+  "summon_max": 2
+ },
+ {
+  "id": "enemy.black_fang",
+  "name": "黒牙の大狼",
+  "hp": 999,
+  "mp": 0,
+  "attack": 60,
+  "defense": 20,
+  "mdef": 10,
+  "speed": 20,
+  "exp": 0,
+  "gold": 0,
+  "resistances": {},
+  "traits": [
+   "boss",
+   "beast"
+  ],
+  "draft": false,
+  "placeholder": false
+ },
+ {
+  "id": "enemy.poison_snake",
+  "name": "毒ヘビ",
+  "hp": 28,
+  "mp": 0,
+  "attack": 9,
+  "defense": 3,
+  "mdef": 3,
+  "speed": 7,
+  "exp": 10,
+  "gold": 3,
+  "resistances": {
+   "ice": 1.5,
+   "fire": 1.25,
+   "water": 0.75
+  },
+  "poison_chance": 0.15,
+  "traits": [
+   "beast"
+  ],
+  "draft": false,
+  "placeholder": true
+ }
 ]

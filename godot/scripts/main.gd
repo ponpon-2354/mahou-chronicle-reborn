@@ -1099,7 +1099,7 @@ func _play_action(actor_id: String, command: Dictionary) -> void:
 	battle_round_events=battle_core.act(actor_id,command)
 	battle_held_hp.clear()
 	for event in battle_round_events:
-		if event.type in ["damage","heal"]: battle_held_hp[str(event.target_id)]=before[str(event.target_id)]
+		if event.type in ["damage","heal","poison_damage"]: battle_held_hp[str(event.target_id)]=before[str(event.target_id)]
 	battle_event_index=0
 	battle_event_timer=0
 	_play_next_battle_event()
@@ -1218,7 +1218,18 @@ func _show_item_menu() -> void:
 		var effect:Dictionary=record.get("effect",{})
 		var hp_amount=int(effect.get("heal_hp",0))
 		var mp_amount=int(effect.get("heal_mp",0))
-		if hp_amount<=0 and mp_amount<=0:
+		var cures_poison:=bool(effect.get("cure_poison",false))
+		if hp_amount<=0 and mp_amount<=0 and not cures_poison:
+			continue
+		if cures_poison:
+			var poisoned_id:=""
+			for member in battle_core.party:
+				if bool(member.get("poisoned",false)) and int(member.hp)>0: poisoned_id=str(member.id); break
+			if poisoned_id=="": continue
+			list.add_child(_battle_button("%s ×%d" % [record.get("name",item_id),count],func():
+				GameState.data.inventory[item_id]-=1
+				_submit_battle_command({"type":"item","target_id":poisoned_id,"element":"cure_poison","item_id":str(item_id)})
+			))
 			continue
 		if battle_core.no_escape and effect.has("return_school"):
 			continue
@@ -1471,6 +1482,13 @@ func _play_next_battle_event() -> void:
 			if event.get("action","")=="item" and actor.get("is_enemy",false): line=DataDB.text("battle.enemy_item") % actor.get("name","")
 		"restore_mp": line="%sは %sの MPを かいふくした！" % [actor.get("name",""),target.get("name","")]
 		"defend": line="%sは みを まもっている。" % actor.get("name","")
+		"poisoned":
+			line="%sは 毒を受けた！" % target.get("name","")
+			_refresh_status_icons()
+		"poison_damage": line="%sは 毒で %dの ダメージを受けた！" % [target.get("name",""),event.amount]
+		"cure_poison":
+			line="%sの 毒が 消えた！" % target.get("name","")
+			_refresh_status_icons()
 		"buff", "debuff":
 			line=_mod_line(event)
 			_show_mod(event)
@@ -1705,7 +1723,7 @@ func _enemy_texture_path(enemy_id: String) -> String:
 		"enemy.teacher_elena": return "res://assets/sprites/sfc/npc_elena_sfc.png"
 		"enemy.black_fang": return BATTLE_ART_DIR+"enemies/enemy_black_fang.png"
 		"enemy.elder_treant": return BATTLE_ART_DIR+"enemies/enemy_elder_treant.png"
-	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.exam_construct":"enemy_exam_construct.png","enemy.exam_construct_term":"enemy_exam_construct.png"}
+	var images={"enemy.moss_slime":"enemy_moss_slime.png","enemy.forest_wolf":"enemy_forest_wolf.png","enemy.thorn_bird":"enemy_thorn_bird.png","enemy.root_sprite":"enemy_root_sprite.png","enemy.mushroomling":"enemy_mushroomling.png","enemy.rock_beetle":"enemy_rock_beetle.png","enemy.exam_construct":"enemy_exam_construct.png","enemy.exam_construct_term":"enemy_exam_construct.png","enemy.poison_snake":"enemy_poison_snake.png"}
 	return BATTLE_ART_DIR+"enemies/"+images.get(enemy_id,"enemy_moss_slime.png")
 
 # Students used to be told apart by a colour tint; slice 3.95 abolished tints with the new character
@@ -1924,6 +1942,7 @@ func _status_icons_of(actor: Dictionary) -> Array:
 	for stat in BATTLE_STAT_NAMES: # slice 3.66: the number is the stage; a stage of 0 has no icon
 		var stage:=Battle.stage_of(actor,stat)
 		if stage!=0: out.append(StatusIcon.new(stat,stage>0,str(absi(stage))))
+	if bool(actor.get("poisoned", false)): out.append(StatusIcon.new("poison", true, ""))
 	return out
 
 # Status windows are shorter than the command windows, so they get tighter margins.

@@ -3,8 +3,8 @@ extends Control
 
 const SIZE := Vector2(26, 18)
 const TILES := {"attack": Color(0.62, 0.30, 0.12), "defense": Color(0.14, 0.32, 0.68), "mdef": Color(0.44, 0.20, 0.62),
-	"speed": Color(0.06, 0.44, 0.46), "magic": Color(0.22, 0.20, 0.50)}
-const INK := {"W": Color(0.96, 0.96, 1.0), "G": Color(0.62, 0.66, 0.76), "Y": Color(1.0, 0.86, 0.28), "C": Color(0.55, 0.92, 1.0)}
+	"speed": Color(0.06, 0.44, 0.46), "magic": Color(0.22, 0.20, 0.50), "poison": Color(0.36, 0.10, 0.48)}
+const INK := {"W": Color(0.96, 0.96, 1.0), "G": Color(0.62, 0.66, 0.76), "Y": Color(1.0, 0.86, 0.28), "C": Color(0.55, 0.92, 1.0), "V": Color(0.82, 0.55, 1.0), "D": Color(0.45, 0.16, 0.62)}
 const UP := Color(0.35, 1.0, 0.35)
 const DOWN := Color(1.0, 0.22, 0.18)
 # 12x12 pictures, one letter a pixel: sword, shield, barrier (a ring around a star), wing, star
@@ -13,6 +13,7 @@ const ART := {
 	"defense": ["WWWWWWWWWWWW", "WGGGGWWGGGGW", "WGGGGWWGGGGW", "WGGGGWWGGGGW", "WWWWWWWWWWWW", "WGGGGWWGGGGW", "WGGGGWWGGGGW", ".WGGGWWGGGW.", ".WGGGWWGGGW.", "..WGGWWGGW..", "...WGWWGW...", ".....WW.....",],
 	"mdef": ["...CCCCCC...", "..C......C..", ".C...YY...C.", "C....YY....C", "C..YYYYYY..C", "C...YYYY...C", "C...YYYY...C", "C..YY..YY..C", "C..........C", ".C........C.", "..C......C..", "...CCCCCC...",],
 	"speed": [".........WWW", "......WWWWWW", "...WWWWWWWW.", ".WWWWGGGWW..", "WWWGGWWWW...", ".GGWWWWWW...", "..WWGGGW....", ".WGGWWW.....", "..WWWW......", "..GWW.......", "...W........", "............",],
+	"poison": [".....VV.....", ".....VV.....", "....VDDV....", "...VDDDDV...", "..VDDDDDDV..", "..VDVVVDDV..", ".VDDDDDDDDV.", ".VDDVDDDDDV.", ".VDDDDDDDDV.", "..VDDDDDDV..", "...VVVVVV...", "............",],
 	"magic": [".....YY.....", ".....YY.....", "....YYYY....", "....YWWY....", "YYYYYWWYYYYY", ".YYYWWWWYYY.", "..YYYWWYYY..", "...YYYYYY...", "..YYYYYYYY..", "..YYY..YYY..", ".YY......YY.", "............",],
 }
 
@@ -36,6 +37,7 @@ func _draw() -> void:
 		var row: String = rows[y]
 		for x in range(row.length()):
 			if INK.has(row[x]): draw_rect(Rect2(2 + x, 2 + y, 1, 1), INK[row[x]])
+	if stat == "poison": return # a state, not a stage: no arrow, no number
 	# The shape tells up from down as well as the colour does.
 	# Drawn a row of pixels at a time: a black edge first, then the colour.
 	for edge in [true, false]:

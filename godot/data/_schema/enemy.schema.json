@@ -1,234 +1,239 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Enemy",
-  "type": "object",
-  "additionalProperties": false,
-  "properties": {
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9_]+)+$"
-    },
-    "name": {
-      "type": "string",
-      "minLength": 1
-    },
-    "hp": {
-      "type": "number",
-      "minimum": 1
-    },
-    "mp": {
-      "type": "number",
-      "minimum": 0
-    },
-    "attack": {
-      "type": "number",
-      "minimum": 0
-    },
-    "defense": {
-      "type": "number",
-      "minimum": 0
-    },
-    "speed": {
-      "type": "number",
-      "minimum": 0
-    },
-    "exp": {
-      "type": "number",
-      "minimum": 0
-    },
-    "gold": {
-      "type": "number",
-      "minimum": 0
-    },
-    "resistances": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "number",
-        "minimum": 0
-      }
-    },
-    "traits": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "minLength": 1
-      }
-    },
-    "draft": {
-      "type": "boolean"
-    },
-    "placeholder": {
-      "type": "boolean"
-    },
-    "mdef": {
-      "type": "number",
-      "minimum": 0
-    },
-    "magic": {
-      "type": "number",
-      "minimum": 0
-    },
-    "attack_max": {
-      "type": "number",
-      "minimum": 0
-    },
-    "group_attack": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "name": {
-          "type": "string",
-          "minLength": 1
-        },
-        "power": {
-          "type": "number",
-          "minimum": 0
-        },
-        "power_max": {
-          "type": "number",
-          "minimum": 0
-        },
-        "every": {
-          "type": "number",
-          "minimum": 1
-        }
-      },
-      "required": [
-        "name",
-        "power",
-        "every"
-      ]
-    },
-    "even_round_actions": {
-      "type": "number",
-      "minimum": 1
-    },
-    "spells": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      }
-    },
-    "smart": {
-      "type": "boolean"
-    },
-    "ai": {
-      "type": "string",
-      "enum": [
-        "attack_only",
-        "debuff",
-        "smart",
-        "boss"
-      ]
-    },
-    "items": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "heal": {
-            "type": "number",
-            "minimum": 1
-          },
-          "count": {
-            "type": "number",
-            "minimum": 0
-          }
-        },
-        "required": [
-          "heal",
-          "count"
-        ]
-      }
-    },
-    "member": {
-      "type": "integer",
-      "minimum": 1
-    },
-    "hp_bonus": {
-      "type": "number"
-    },
-    "stat_bonus": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "number"
-      }
-    },
-    "heal_spell": {
-      "type": "string"
-    },
-    "heal_move": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "name": {
-          "type": "string",
-          "minLength": 1
-        },
-        "power": {
-          "type": "number",
-          "minimum": 0
-        },
-        "power_max": {
-          "type": "number",
-          "minimum": 0
-        }
-      },
-      "required": [
-        "name",
-        "power"
-      ]
-    },
-    "heal_limit": {
-      "type": "number",
-      "minimum": 0
-    },
-    "heal_below": {
-      "type": "number",
-      "minimum": 0,
-      "maximum": 1
-    },
-    "heal_thresholds": {
-      "type": "array",
-      "items": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 1
-      }
-    },
-    "forest_blessing": {
-      "type": "boolean"
-    },
-    "attack_spell_chance": {
-      "type": "number",
-      "minimum": 0,
-      "maximum": 1
-    },
-    "summons": {
-      "type": "string"
-    },
-    "summon_every": {
-      "type": "number",
-      "minimum": 1
-    },
-    "summon_max": {
-      "type": "number",
-      "minimum": 0
-    }
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "Enemy",
+ "type": "object",
+ "additionalProperties": false,
+ "properties": {
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9_]+)+$"
   },
-  "required": [
-    "id",
+  "name": {
+   "type": "string",
+   "minLength": 1
+  },
+  "hp": {
+   "type": "number",
+   "minimum": 1
+  },
+  "mp": {
+   "type": "number",
+   "minimum": 0
+  },
+  "attack": {
+   "type": "number",
+   "minimum": 0
+  },
+  "defense": {
+   "type": "number",
+   "minimum": 0
+  },
+  "speed": {
+   "type": "number",
+   "minimum": 0
+  },
+  "exp": {
+   "type": "number",
+   "minimum": 0
+  },
+  "gold": {
+   "type": "number",
+   "minimum": 0
+  },
+  "resistances": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "number",
+    "minimum": 0
+   }
+  },
+  "traits": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1
+   }
+  },
+  "draft": {
+   "type": "boolean"
+  },
+  "placeholder": {
+   "type": "boolean"
+  },
+  "mdef": {
+   "type": "number",
+   "minimum": 0
+  },
+  "magic": {
+   "type": "number",
+   "minimum": 0
+  },
+  "attack_max": {
+   "type": "number",
+   "minimum": 0
+  },
+  "group_attack": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "power": {
+     "type": "number",
+     "minimum": 0
+    },
+    "power_max": {
+     "type": "number",
+     "minimum": 0
+    },
+    "every": {
+     "type": "number",
+     "minimum": 1
+    }
+   },
+   "required": [
     "name",
-    "hp",
-    "mp",
-    "attack",
-    "defense",
-    "speed",
-    "exp",
-    "gold",
-    "resistances",
-    "traits",
-    "draft"
-  ]
+    "power",
+    "every"
+   ]
+  },
+  "even_round_actions": {
+   "type": "number",
+   "minimum": 1
+  },
+  "spells": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  },
+  "smart": {
+   "type": "boolean"
+  },
+  "ai": {
+   "type": "string",
+   "enum": [
+    "attack_only",
+    "debuff",
+    "smart",
+    "boss"
+   ]
+  },
+  "items": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "heal": {
+      "type": "number",
+      "minimum": 1
+     },
+     "count": {
+      "type": "number",
+      "minimum": 0
+     }
+    },
+    "required": [
+     "heal",
+     "count"
+    ]
+   }
+  },
+  "member": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "hp_bonus": {
+   "type": "number"
+  },
+  "stat_bonus": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "number"
+   }
+  },
+  "heal_spell": {
+   "type": "string"
+  },
+  "heal_move": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "name": {
+     "type": "string",
+     "minLength": 1
+    },
+    "power": {
+     "type": "number",
+     "minimum": 0
+    },
+    "power_max": {
+     "type": "number",
+     "minimum": 0
+    }
+   },
+   "required": [
+    "name",
+    "power"
+   ]
+  },
+  "heal_limit": {
+   "type": "number",
+   "minimum": 0
+  },
+  "heal_below": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "heal_thresholds": {
+   "type": "array",
+   "items": {
+    "type": "number",
+    "minimum": 0,
+    "maximum": 1
+   }
+  },
+  "forest_blessing": {
+   "type": "boolean"
+  },
+  "attack_spell_chance": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "summons": {
+   "type": "string"
+  },
+  "summon_every": {
+   "type": "number",
+   "minimum": 1
+  },
+  "summon_max": {
+   "type": "number",
+   "minimum": 0
+  },
+  "poison_chance": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  }
+ },
+ "required": [
+  "id",
+  "name",
+  "hp",
+  "mp",
+  "attack",
+  "defense",
+  "speed",
+  "exp",
+  "gold",
+  "resistances",
+  "traits",
+  "draft"
+ ]
 }

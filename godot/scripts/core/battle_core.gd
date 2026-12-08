@@ -99,7 +99,7 @@ static func aim_of(command: Dictionary) -> String:
 	var typ := str(command.get("type", "attack"))
 	var element := str(command.get("element", ""))
 	if typ in ["spell", "attack", "technique"] and command.has("target"): return str(command.target)
-	if typ == "heal" or (typ in ["spell", "item"] and element in ["heal", "restore_mp"]): return "ally"
+	if typ == "heal" or (typ in ["spell", "item"] and element in ["heal", "restore_mp", "cure_poison"]): return "ally"
 	if element == "buff_attack": return "self"
 	return "single"
 
@@ -266,6 +266,14 @@ func act(actor_id: String, command: Dictionary) -> Array:
 		command = enemy_command(actor)
 	var events: Array = []
 	_resolve_action(actor, command, events)
+	# Slice 4.48 (Chiba): poison bites at the end of the poisoned member's own turn, a sixteenth
+	# of their full HP at a time, and it can finish them. It outlasts the battle.
+	if not bool(actor.get("is_enemy", false)) and bool(actor.get("poisoned", false)) and int(actor.hp) > 0:
+		var tick := maxi(1, int(actor.get("max_hp", 1)) / 16)
+		actor.hp = maxi(0, int(actor.hp) - tick)
+		events.append({"type": "poison_damage", "actor_id": actor.id, "target_id": actor.id, "amount": tick, "element": "poison"})
+		if int(actor.hp) == 0:
+			events.append({"type": "defeat", "actor_id": actor.id, "target_id": actor.id})
 	_check_victory(events)
 	return events
 
@@ -506,6 +514,12 @@ func _apply_action(actor: Dictionary, targets: Array, command: Dictionary, aim: 
 	if element in ["buff", "debuff", "buff_attack"]:
 		_apply_mods(actor, targets, command, aim, events)
 		return
+	if element == "cure_poison":
+		for target in targets:
+			if bool(target.get("poisoned", false)):
+				target["poisoned"] = false
+				events.append({"type": "cure_poison", "actor_id": actor.id, "target_id": target.id, "action": typ, "item_id": str(command.get("item_id", ""))})
+		return
 	for target in targets:
 		if element == "restore_mp":
 			var mp_amount = maxi(0, mini(int(command.get("power", 10)), int(target.get("max_mp", target.get("mp", 0))) - int(target.get("mp", 0))))
@@ -558,6 +572,13 @@ func _deal_damage(actor: Dictionary, target: Dictionary, command: Dictionary, ev
 		"spell_id": str(command.get("spell_id", "")), "rate": resistance})
 	if target.hp == 0:
 		events.append({"type": "defeat", "actor_id": actor.id, "target_id": target.id})
+	# Slice 4.48 (Chiba): the poison snake's bite -- a plain blow from an enemy with
+	# `poison_chance` poisons a standing party member who is not poisoned yet (15% for the snake).
+	if int(target.hp) > 0 and typ == "attack" and element == "physical" and bool(actor.get("is_enemy", false)) and not bool(target.get("is_enemy", false)):
+		var chance := float(actor.get("poison_chance", 0.0))
+		if chance > 0.0 and not bool(target.get("poisoned", false)) and rng.randf() < chance:
+			target["poisoned"] = true
+			events.append({"type": "poisoned", "actor_id": actor.id, "target_id": target.id})
 	# The Forest Blessing wakes the moment its owner's HP falls below 70% (slice 4.37).
 	if not rain and bool(target.get("forest_blessing", false)) and int(target.hp) > 0 and float(target.hp) < 0.7 * float(target.get("max_hp", 1)):
 		rain = true
