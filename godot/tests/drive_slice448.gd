@@ -55,14 +55,14 @@ func _run() -> void:
 	_check("bite: a poisoned event fires", events.any(func(e): return str(e.get("type", "")) == "poisoned"))
 	_check("bite: the bitten member is poisoned", core.party.any(func(m): return bool(m.get("poisoned", false))))
 
-	# The end of the victim's own turn: max_hp/16 = 10 damage from the poison.
+	# The end of the victim's own turn: a fixed 5 damage from the poison (slice 4.56).
 	var victim: Dictionary = {}
 	for m in core.party:
 		if bool(m.get("poisoned", false)): victim = m
 	var hp_before := int(victim.hp)
 	events = core.act(str(victim.id), {"type": "defend"})
-	_check("tick: poison damage event of 10", events.any(func(e): return str(e.get("type", "")) == "poison_damage" and int(e.get("amount", 0)) == 10))
-	_check("tick: HP fell by the poison only", int(victim.hp) == hp_before - 10)
+	_check("tick: poison damage event of 5", events.any(func(e): return str(e.get("type", "")) == "poison_damage" and int(e.get("amount", 0)) == 5))
+	_check("tick: HP fell by the poison only", int(victim.hp) == hp_before - 5)
 
 	# The antidote cures, in battle, through the item command.
 	events = core.act(str(victim.id), {"type": "item", "element": "cure_poison", "target_id": str(victim.id), "item_id": "item.antidote_herb"})
@@ -77,6 +77,36 @@ func _run() -> void:
 	core2.setup(party2, [_snake(0.0)], 778, {})
 	events = core2.act("hero0", {"type": "defend"})
 	_check("tick: poison can defeat", int(core2.party[0].hp) == 0 and events.any(func(e): return str(e.get("type", "")) == "defeat"))
+
+	# Slice 4.56: the antidote spell. Record: MP 3, cure_poison, one ally.
+	var antidote := _record("res://data/spells/basics.json", "spell.antidote")
+	_check("antidote record: MP 3", int(antidote.get("mp_cost", 0)) == 3)
+	_check("antidote record: element cure_poison and one ally", str(antidote.get("element", "")) == "cure_poison" and str(antidote.get("target", "")) == "ally")
+	# Category: the spell menu shows it under 回復 (recover).
+	_check("antidote category: recover", BattleCoreScript.spell_category(antidote) == "recover")
+	_check("antidote order: after multi heal, last of the recover block", BattleCoreScript.spell_order_index("spell.antidote") == BattleCoreScript.spell_order_index("spell.heal_circle") + 2)
+	# Ben learns it in the first term (the list is his learn order).
+	var ElectivesScript = preload("res://scripts/core/electives.gd")
+	_check("ben: antidote in his first-term spell list", ElectivesScript.COMPANION_SPELLS[1].has("spell.antidote"))
+	_check("hero: antidote is an elective under healing", str(ElectivesScript.SPELLS["spell.antidote"][0]) == "healing")
+
+	# Cast in battle: two members poisoned; the caster cures only the target.
+	var core3 = BattleCoreScript.new()
+	var party3 := _party()
+	party3[0]["poisoned"] = true
+	party3[1]["poisoned"] = true
+	core3.double_chance_override = 0.0
+	core3.setup(party3, [_snake(0.0)], 779, {})
+	var cast := BattleCoreScript.spell_command(antidote)
+	cast["target_id"] = "hero0"
+	var mp_before := int(core3.party[2].mp)
+	var caster_mp_before := int(core3.party[0].mp)
+	events = core3.act("hero0", cast)
+	_check("cast: cure event fires for the target", events.any(func(e): return str(e.get("type", "")) == "cure_poison" and str(e.get("target_id", "")) == "hero0"))
+	_check("cast: caster MP fell by 3", int(core3.party[0].mp) == caster_mp_before - 3)
+	_check("cast: the target is no longer poisoned", not bool(core3.party[0].get("poisoned", false)))
+	_check("cast: the other poisoned member stays poisoned", bool(core3.party[1].get("poisoned", false)))
+	_check("cast: a third member's MP is untouched", int(core3.party[2].mp) == mp_before)
 
 	print("DONE failures=", failures)
 	quit(failures)
