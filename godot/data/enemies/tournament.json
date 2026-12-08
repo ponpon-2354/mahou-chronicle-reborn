@@ -1,210 +1,210 @@
 [
-  {
-    "id": "enemy.tm_rikka",
-    "name": "リッカ",
-    "hp": 52,
-    "mp": 45,
-    "attack": 14,
-    "defense": 5,
-    "mdef": 8,
-    "speed": 9,
-    "exp": 0,
-    "gold": 0,
-    "magic": 28,
-    "resistances": {},
-    "traits": [
-      "student"
-    ],
-    "draft": false,
-    "placeholder": false,
-    "smart": true,
-    "ai": "smart",
-    "spells": [
-      "spell.fire_1",
-      "spell.aqua",
-      "spell.ice_needle"
-    ]
-  },
-  {
-    "id": "enemy.tm_toma",
-    "name": "トマ",
-    "hp": 52,
-    "mp": 48,
-    "attack": 14,
-    "defense": 6,
-    "mdef": 8,
-    "speed": 10,
-    "exp": 0,
-    "gold": 0,
-    "magic": 20,
-    "resistances": {},
-    "traits": [
-      "student"
-    ],
-    "draft": false,
-    "placeholder": false,
-    "smart": true,
-    "ai": "debuff",
-    "spells": [
-      "spell.soften",
-      "spell.power_down",
-      "spell.slow",
-      "spell.armor_break"
-    ]
-  },
-  {
-    "id": "enemy.tm_ben",
-    "name": "ベン",
-    "hp": 38,
-    "mp": 52,
-    "attack": 16,
-    "defense": 5,
-    "speed": 9,
-    "exp": 0,
-    "gold": 0,
-    "resistances": {},
-    "traits": [
-      "student"
-    ],
-    "draft": false,
-    "placeholder": false,
-    "smart": true,
-    "ai": "smart",
-    "member": 1,
-    "hp_bonus": 2,
-    "mdef": 6,
-    "magic": 14,
-    "stat_bonus": {
-      "magic": 14,
-      "attack": -5
-    }
-  },
-  {
-    "id": "enemy.tm_chloe",
-    "name": "クロエ",
-    "hp": 33,
-    "mp": 52,
-    "attack": 16,
-    "defense": 5,
-    "speed": 8,
-    "exp": 0,
-    "gold": 0,
-    "resistances": {},
-    "traits": [
-      "student"
-    ],
-    "draft": false,
-    "placeholder": false,
-    "smart": true,
-    "ai": "smart",
-    "member": 2,
-    "hp_bonus": 7,
-    "mdef": 6,
-    "magic": 14,
-    "stat_bonus": {
-      "magic": 10,
-      "attack": -5
-    }
-  },
-  {
-    "id": "enemy.tm_roy",
-    "name": "ロイ",
-    "hp": 60,
-    "mp": 30,
-    "attack": 16,
-    "defense": 8,
-    "mdef": 8,
-    "speed": 11,
-    "exp": 0,
-    "gold": 0,
-    "magic": 16,
-    "resistances": {},
-    "traits": [
-      "student"
-    ],
-    "draft": false,
-    "placeholder": false,
-    "smart": true,
-    "ai": "smart",
-    "items": [
-      {
-        "heal": 25,
-        "count": 1
-      }
-    ],
-    "spells": [
-      "spell.shield",
-      "spell.soften",
-      "spell.armor_break"
-    ]
-  },
-  {
-    "id": "enemy.tm_gareth",
-    "name": "ガレス",
-    "hp": 68,
-    "mp": 45,
-    "attack": 17,
-    "defense": 8,
-    "mdef": 8,
-    "speed": 10,
-    "exp": 0,
-    "gold": 0,
-    "magic": 18,
-    "resistances": {},
-    "traits": [
-      "student",
-      "boss"
-    ],
-    "draft": false,
-    "placeholder": false,
-    "smart": true,
-    "ai": "smart",
-    "spells": [
-      "spell.fire_2",
-      "spell.aqua",
-      "spell.shield"
-    ]
-  },
-  {
-    "id": "enemy.tm_luke",
-    "name": "ルーク",
-    "hp": 60,
-    "mp": 44,
-    "attack": 15,
-    "defense": 8,
-    "mdef": 5,
-    "speed": 11,
-    "exp": 0,
-    "gold": 0,
-    "magic": 20,
-    "resistances": {},
-    "traits": [
-      "student",
-      "boss"
-    ],
-    "draft": false,
-    "placeholder": false,
-    "smart": true,
-    "ai": "smart",
-    "items": [
-      {
-        "heal": 25,
-        "count": 1
-      }
-    ],
-    "spells": [
-      "spell.fire_1",
-      "spell.aqua",
-      "spell.ice_needle",
-      "spell.wind_bird",
-      "spell.thunder",
-      "spell.heal",
-      "spell.shield",
-      "spell.barrier",
-      "spell.boost",
-      "spell.soften",
-      "spell.power_down",
-      "spell.slow"
-    ]
+ {
+  "id": "enemy.tm_rikka",
+  "name": "リッカ",
+  "hp": 52,
+  "mp": 45,
+  "attack": 14,
+  "defense": 5,
+  "mdef": 8,
+  "speed": 9,
+  "exp": 0,
+  "gold": 0,
+  "magic": 28,
+  "resistances": {},
+  "traits": [
+   "student"
+  ],
+  "draft": false,
+  "placeholder": false,
+  "smart": true,
+  "ai": "smart",
+  "spells": [
+   "spell.fire_1",
+   "spell.aqua",
+   "spell.ice_needle"
+  ]
+ },
+ {
+  "id": "enemy.tm_toma",
+  "name": "トマ",
+  "hp": 52,
+  "mp": 48,
+  "attack": 14,
+  "defense": 6,
+  "mdef": 8,
+  "speed": 10,
+  "exp": 0,
+  "gold": 0,
+  "magic": 20,
+  "resistances": {},
+  "traits": [
+   "student"
+  ],
+  "draft": false,
+  "placeholder": false,
+  "smart": true,
+  "ai": "debuff",
+  "spells": [
+   "spell.soften",
+   "spell.power_down",
+   "spell.slow",
+   "spell.armor_break"
+  ]
+ },
+ {
+  "id": "enemy.tm_ben",
+  "name": "ベン",
+  "hp": 38,
+  "mp": 52,
+  "attack": 16,
+  "defense": 5,
+  "speed": 9,
+  "exp": 0,
+  "gold": 0,
+  "resistances": {},
+  "traits": [
+   "student"
+  ],
+  "draft": false,
+  "placeholder": false,
+  "smart": true,
+  "ai": "smart",
+  "member": 1,
+  "hp_bonus": 2,
+  "mdef": 6,
+  "magic": 14,
+  "stat_bonus": {
+   "magic": 14,
+   "attack": -5
   }
+ },
+ {
+  "id": "enemy.tm_chloe",
+  "name": "クロエ",
+  "hp": 33,
+  "mp": 52,
+  "attack": 16,
+  "defense": 5,
+  "speed": 8,
+  "exp": 0,
+  "gold": 0,
+  "resistances": {},
+  "traits": [
+   "student"
+  ],
+  "draft": false,
+  "placeholder": false,
+  "smart": true,
+  "ai": "smart",
+  "member": 2,
+  "hp_bonus": 7,
+  "mdef": 6,
+  "magic": 14,
+  "stat_bonus": {
+   "magic": 10,
+   "attack": -5
+  }
+ },
+ {
+  "id": "enemy.tm_roy",
+  "name": "ロイ",
+  "hp": 60,
+  "mp": 30,
+  "attack": 16,
+  "defense": 8,
+  "mdef": 8,
+  "speed": 11,
+  "exp": 0,
+  "gold": 0,
+  "magic": 16,
+  "resistances": {},
+  "traits": [
+   "student"
+  ],
+  "draft": false,
+  "placeholder": false,
+  "smart": true,
+  "ai": "smart",
+  "items": [
+   {
+    "heal": 25,
+    "count": 1
+   }
+  ],
+  "spells": [
+   "spell.shield",
+   "spell.soften",
+   "spell.armor_break"
+  ]
+ },
+ {
+  "id": "enemy.tm_gareth",
+  "name": "ガレス",
+  "hp": 68,
+  "mp": 45,
+  "attack": 17,
+  "defense": 8,
+  "mdef": 8,
+  "speed": 10,
+  "exp": 0,
+  "gold": 0,
+  "magic": 18,
+  "resistances": {},
+  "traits": [
+   "student",
+   "boss"
+  ],
+  "draft": false,
+  "placeholder": false,
+  "smart": true,
+  "ai": "smart",
+  "spells": [
+   "spell.fire_2",
+   "spell.aqua",
+   "spell.shield"
+  ]
+ },
+ {
+  "id": "enemy.tm_luke",
+  "name": "ルーク",
+  "hp": 84,
+  "mp": 44,
+  "attack": 16,
+  "defense": 8,
+  "mdef": 5,
+  "speed": 11,
+  "exp": 0,
+  "gold": 0,
+  "magic": 22,
+  "resistances": {},
+  "traits": [
+   "student",
+   "boss"
+  ],
+  "draft": false,
+  "placeholder": false,
+  "smart": true,
+  "ai": "smart",
+  "items": [
+   {
+    "heal": 25,
+    "count": 1
+   }
+  ],
+  "spells": [
+   "spell.fire_1",
+   "spell.aqua",
+   "spell.ice_needle",
+   "spell.wind_bird",
+   "spell.thunder",
+   "spell.heal",
+   "spell.shield",
+   "spell.barrier",
+   "spell.boost",
+   "spell.soften",
+   "spell.power_down",
+   "spell.slow"
+  ]
+ }
 ]
