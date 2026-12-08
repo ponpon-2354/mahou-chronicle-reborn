@@ -1281,9 +1281,8 @@ func _actor_motion(event: Dictionary) -> void:
 		stomp.tween_property(node, "position:y", origin.y + 3.0, 0.09)
 		stomp.tween_property(node, "position:y", origin.y, 0.12)
 		if is_instance_valid(battle_stage): SpellFx.shake(battle_stage)
-		if move == "葉の舞":
-			_burst_particles(Color(0.45, 0.85, 0.35, 0.9), Vector2(240, 56), Vector2(230, 8), 40.0, 70.0, 70)
-		elif move == "じならし":
+		# Leaf Dance's leaves now fly from the treant to each target (_treant_leaf_fx, slice 4.40).
+		if move == "じならし":
 			_burst_particles(Color(0.72, 0.58, 0.38, 0.85), origin + Vector2(node.size.x / 2.0, node.size.y), Vector2(34, 4), 25.0, 45.0, 36)
 		return
 	if event.type == "damage" and action == "attack":
@@ -1472,6 +1471,18 @@ func _play_next_battle_event() -> void:
 			if event.type=="restore_mp": effect="mana"
 			elif event.type=="heal" and effect=="": effect="heal"
 		if effect!="": _battle_cast_fx(effect,from_node.position+from_node.size/2.0,to_node.position+to_node.size/2.0)
+		# Slice 4.40: the treant's own looks. Leaf Dance cuts each target with flying leaves; a plain blow is a root
+		# bursting from the ground and slamming down. Both land the blow when they reach the target.
+		var treant_fx:=0.0
+		if event.type=="damage" and str(event.get("actor_id",""))=="enemy.elder_treant" and is_instance_valid(to_node) and is_instance_valid(from_node) and is_instance_valid(battle_stage):
+			if str(event.get("move",""))=="葉の舞": treant_fx=_treant_leaf_fx(from_node.position+from_node.size/2.0,to_node.position+to_node.size/2.0)
+			elif str(event.get("action",""))=="attack" and str(event.get("move",""))=="": treant_fx=_treant_root_fx(to_node.position+to_node.size/2.0)
+		if treant_fx>0.0:
+			battle_impact=blow
+			battle_impact_left=treant_fx
+			_battle_message("%sの こうげき！" % actor.get("name",""))
+			battle_event_timer=0
+			return
 		# Healing shows on the target at once, with its number; what travels (attacks, shared MP) lands when it arrives.
 		if effect!="" and event.type!="heal":
 			battle_impact=blow
