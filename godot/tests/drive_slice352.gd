@@ -24,7 +24,7 @@ func _play_through(pick := 0, areas: Array = []) -> void:
 	for _i in range(1500):
 		if not main.runner.active: return
 		var op := _pending_op()
-		if op == "raise_hero" and main.dialogue_box != null:
+		if op == "raise_party" and main.dialogue_box != null:
 			_tap_dialogue_box()
 		elif op == "say" and main.runner.waiting:
 			areas.append([main.field_map.area_id, main.dialogue_full_text])
@@ -71,7 +71,7 @@ func _sleep_to_tournament() -> void:
 func _said_in(said: Array, area: String, key: String) -> bool:
 	return said.any(func(l): return l[0] == area and str(l[1]).contains(DataDB.text(key)))
 
-# Item 2 (revised by review r3 #4): coming back from the holidays the hero gains exactly one level; the companions are left alone.
+# Item 2 (revised by review r3 #4, extended 2026-12-10): coming back from the holidays everyone gains exactly one level, each from their own level.
 func _hero_comes_back_at_nine() -> void:
 	for c in [[5, 6], [9, 10], [12, 13]]:
 		_party_of_three(PASSED.merged({"ch01.report_done": true, "ch01.term_rested": true, "ch01.term1_done": true}))
@@ -85,7 +85,7 @@ func _hero_comes_back_at_nine() -> void:
 		await _play_through(0, said)
 		await _wait(0.8)
 		var levels: Array = GameState.data.party.map(func(p): return int(p.level))
-		_check("back from the holidays at level %d: %s" % [c[0], levels], levels == [c[1], 4, 4]
+		_check("back from the holidays at level %d: %s" % [c[0], levels], levels == [c[1], 5, 5]
 			and int(GameState.data.party[0].attack) == attack + c[1] - c[0])
 		# Item 4: the second term opens in the hall with the headmaster, then the hero is free.
 		var words: Array = range(1, 7).map(func(i): return DataDB.text("term2_open.al0%d" % i))

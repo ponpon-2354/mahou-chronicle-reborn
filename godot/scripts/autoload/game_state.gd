@@ -39,6 +39,13 @@ func raise_companions(level: int) -> Array:
 # Slice 3.52: the same for the hero alone, on the way back from the holidays (the departure event).
 func raise_hero(level: int) -> Array:
 	return _raise(range(0, mini(1, data.party.size())), level)
+# 2026-12-10 (Chiba): coming back from the holidays, everyone gains the same number of levels, each
+# counted from their own current level (the departure event now uses this instead of raise_hero).
+func raise_party_add(add_levels: int) -> Array:
+	var reports: Array = []
+	for i in range(data.party.size()):
+		reports.append_array(_raise([i], int(data.party[i].level) + add_levels))
+	return reports
 func _raise(members: Array, level: int) -> Array:
 	var reports: Array = []
 	for i in members:

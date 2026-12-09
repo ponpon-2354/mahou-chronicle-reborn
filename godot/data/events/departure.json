@@ -140,7 +140,7 @@
   "text_key": "departure.back"
  },
  {
-  "op": "raise_hero",
+  "op": "raise_party",
   "add_levels": 1
  },
  {
