@@ -1,0 +1,25 @@
+# R4 progress
+- 開始: 構成確認、validate/テスト実行へ
+- validate.py: 0 error/0 warning。test_core(script) PASS92 FAIL0。drive_chapter1 実行中（遅い）
+- ストーリー読了: events assembly〜departure（/tmp/story.txt の1-260行）
+## 草稿メモ
+- S? assembly: ミラ「教授が生み出した試験用の魔物」—「教授」が作中で未紹介？要確認
+- S? bond_end: 「ただの故障」と強調して伏線のように見えるが未回収か要確認
+- drive_chapter1: 300sタイムアウトで途中終了（65 PASS/0 FAIL、環境の低速疑い。後で再実行）。連続ジョブ /tmp/runall.sh 起動。
+- ストーリー全イベント通読済み。システム: 呪文・敵・装備・クエストデータ確認済み、コードは battle_core/save/facility を読み中
+- 草稿: report.json でクロエ「森で大きな魔物が出たと聞きました」→当事者なのに伝聞（rescue後）。教授は2箇所のみで未紹介。マナシェア mp8→power8（等価交換、首飾りで増殖）
+- 草稿(story/NPC): talk_stage の s5（前期試験合格〜休暇前）で上級生NPC約40行が「今年度も終わり/来年は6年/卒業まであと少し/学年末」と発言（npc.toru.s5.1, npc.ken.s5.1, npc.hana.s5.1, npc.*.s5.2 など。ja.json）。後期が丸ごと残っており矛盾（story.gd:9, stage()）。
+- 草稿(system): power_up/cheer/heal_high/fire_2 は章内でプレイヤー入手経路なし（electives.gd SPELLS に無し・events の learn 無し）＝デッドデータ。ファイラ(fire_2)は敵・ガレス専用。
+- 草稿(system): 装備 中級魔杖400G+中級衣350G に対し、敵ドロップ・依頼報酬は1戦3〜5G/依頼15〜35G → 要グラインド。要試算
+- 草稿(story): 選択授業 elesson.* の話者誤り: 教師の指示文が「生徒」名義（elective_barrier shield.4/8/12, barrier.4/8/12, haste.5/10 等。生徒名義は8ファイル計45行）。elective_alchemy weaken.13/15 は教師口調が{m0}名義、weaken.12/14 は主人公口調が先生名義。
+- 草稿(story): ev_ben_yard/ev_chloe_*: 「専攻で習った」と語りながら終盤で「おぼえた！」と習得（既習の語りと習得通知が矛盾）
+- 草稿(system): sim_slice453 実行結果: ルーク決勝(主人公単独) Lv7でも92.7%/Lv8で100%、一方トレント(信頼)Lv8=12%・Lv9=64%、ミラ試験 Lv9=42.7%。大会は無風、同Lv帯の強制戦(trek,no_escape)が壁。推奨レベル提示なし
+- 草稿(system): quest.ch01.sub10(森狼)は free_started で掲示されるが森は exam_announced まで立入禁止(guard.forest)→受注可・達成不能の期間あり。cave の出現表に狼無し(encounters.json)
+- 草稿(debug): validate_dict が gold/level/hp の範囲を検査しない（level負数、hp>max_hp、gold欠落でも受理）。import_string 経由で不正値セーブ可
+- drive_systems 40PASS/0FAIL(119s), drive_gate 6/0, drive_battle 5/0
+- probe_review4_a 実行確認: P1 採取依頼を達成後に素材を売ると state=complete のまま report()=false（UIは無言で何も起きない facility_menu.gd _report）。P2 level=-5/hp=9999/gold=-100/year=99 のセーブを validate_dict=true で受理し from_dict 成功。P3 マナシェア(首飾り装備)は合計MP 40→42（コスト6で8配布=増殖、無装備なら等価移動で無意味）。
+- 草稿(debug): field_command._apply_item は満タンでもアイテムを消費（薬草/魔法の水）。呪文側は満タン判定あり→不一致
+- 草稿(system): raise_party_add/_raise は現在経験値を0に戻して+1Lv（95/100持ちでも+1Lvの価値は5expぶん）。
+- 草稿(story): bond_call「優秀な班が選ばれます…あなたたちが選ばれました」は初戦敗退でも同一台詞。講堂/大ホールの呼称ゆれ。exam_brief.json はどこからも呼ばれない死データ（assembly.jsonと台詞重複）
+- 進捗: drive_classroom 14/0, drive_field 9/0 完了。drive_audit以降を実行中
+- probe_review4_sim（sim_slice453の装備を学生用に差し替え）: 標準sim(中級魔杖+中級衣装備)→学生装備で トレントLv9 64%→0%/Lv10 80%→46%、ミラ試験Lv9 43%→2%/Lv10 66%→28%、ルークLv7 93%→38%/Lv8 100%→66%。装備(計750G)が実質必須だが入手はグラインド前提・告知なし
