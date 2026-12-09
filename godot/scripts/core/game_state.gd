@@ -89,6 +89,7 @@ static func validate_dict(d: Dictionary) -> bool:
 	if int(d.get("save_version", -1)) != 1: return false
 	if not (d.get("playtime") is float or d.get("playtime") is int) or float(d.playtime) < 0: return false
 	if not (d.get("flags") is Dictionary and d.get("inventory") is Dictionary and d.get("party") is Array): return false
+	if (d.get("party") as Array).is_empty(): return false # a record with nobody in it is not a save (review r2 #1)
 	if not (d.get("location") is String and _is_integer_number(d.get("year"))): return false
 	if not (_is_integer_number(d.get("day")) and int(d.day) >= 1): return false
 	for key in d.inventory:

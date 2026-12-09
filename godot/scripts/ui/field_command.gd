@@ -372,6 +372,16 @@ func show_save_slots() -> void:
 	_focus_first(list)
 
 func _save(slot: String) -> void:
+	# Saving over an existing record asks first (review r2 #3).
+	if not SaveManager.summary(slot).get("empty", true):
+		var list := _open(["そのスロットには記録があります。", "上書きしても よろしいですか？"], 1)
+		_button(list, "はい、上書きする", _do_save.bind(slot))
+		_button(list, "やめる", show_save_slots)
+		_focus_first(list)
+		return
+	_do_save(slot)
+
+func _do_save(slot: String) -> void:
 	var ok: bool = SaveManager.save_slot(slot)
 	main._toast("保存しました" if ok else "保存できませんでした")
 	if ok: show_save_slots()  # 一覧の表示を保存直後の状態に更新する

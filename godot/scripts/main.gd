@@ -780,9 +780,10 @@ func hero_position() -> Dictionary:
 	var names={Vector2i.DOWN:"down",Vector2i.LEFT:"left",Vector2i.RIGHT:"right",Vector2i.UP:"up"}
 	return {"area":field_map.area_id,"cell":field_map.cell,"facing":names.get(field_map.facing,"down")}
 func show_transfer() -> void:
-	_clear(); _label("セーブ文字列",22); var edit=TextEdit.new(); edit.custom_minimum_size=Vector2(400,110); edit.text=SaveManager.export_string(); root_box.add_child(edit)
+	_clear(); _label("セーブ文字列",22); var edit=TextEdit.new(); edit.custom_minimum_size=Vector2(400,110); edit.placeholder_text="ここにセーブ文字列を貼り付けてください"; root_box.add_child(edit)
+	_label("「書き出し」で今の記録の文字列を出します。「読み込み」は、貼り付けた文字列をスロット1に保存して読み込みます。",12)
 	_button("書き出し",func(): edit.text=SaveManager.export_string())
-	_button("読み込み",func(): ambient.reset(); _toast("読み込みました" if SaveManager.import_string("save_manual_1",edit.text) and SaveManager.load_slot("save_manual_1") else "文字列を確認してください"))
+	_button("読み込み",func(): ambient.reset(); _toast("読み込みました" if SaveManager.import_string("save_manual_1",edit.text.strip_edges()) and SaveManager.load_slot("save_manual_1") else "文字列を確認してください"))
 	_button("タイトルへ",show_title)
 func show_menu() -> void:
 	field_command.show_root()
