@@ -109,6 +109,7 @@ def yard():
     cells(g, [(0, 22)])                       # 小道 to the west garden (No.57)
     cells(g, [(60, 22)])                      # 小道 to 東庭 (No.58)
     cells(g, [(29, 0), (30, 0), (31, 0)])     # 並木道 to 寮エリア (No.59), linked in gen_dorm.py
+    cells(g, [(44, 0), (45, 0), (46, 0)])     # 闘技場への入口 (slice465), linked in field_map.gd LEGACY_LINKS
     # 火・風の射場 (4-22, 4-17): barrier stone behind the targets, six targets
     rect(g, 5, 4, 19, 4, 'W')
     for x in (7, 12, 17):

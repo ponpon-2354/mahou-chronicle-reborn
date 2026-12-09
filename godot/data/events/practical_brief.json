@@ -208,20 +208,6 @@
   ]
  },
  {
-  "op": "give",
-  "gold": 400
- },
- {
-  "op": "say",
-  "speaker": "{m2}",
-  "text_key": "brief.allowance_chloe"
- },
- {
-  "op": "flag",
-  "id": "ch01.allowance_t1_chloe",
-  "value": true
- },
- {
   "op": "flag",
   "id": "ch01.practical_briefed",
   "value": true

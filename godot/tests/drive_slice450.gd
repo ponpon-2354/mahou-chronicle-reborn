@@ -72,10 +72,10 @@ func _run() -> void:
 	QuestLog.report(state3, bounty)
 	_check("repeatable: reporting frees the slot for another round", QuestLog.can_accept(state3, bounty))
 
-	# Allowances: the four grants sit in the event data with their one-time flags.
-	_check("allowance: the hero's 400G is in the opening", _event_has("res://data/events/opening.json", 400, "ch01.allowance_t1_hero"))
-	_check("allowance: Ben's 400G is in the first lesson", _event_has("res://data/events/lesson.json", 400, "ch01.allowance_t1_ben"))
-	_check("allowance: Chloe's 400G is in the practical briefing", _event_has("res://data/events/practical_brief.json", 400, "ch01.allowance_t1_chloe"))
+	# Allowances: the term-1 grants were abolished (review r2 #18); only the term-2 grant remains.
+	_check("allowance: no term-1 grant in the opening", not _event_has("res://data/events/opening.json", 400, "ch01.allowance_t1_hero"))
+	_check("allowance: no term-1 grant in the first lesson", not _event_has("res://data/events/lesson.json", 400, "ch01.allowance_t1_ben"))
+	_check("allowance: no term-1 grant in the practical briefing", not _event_has("res://data/events/practical_brief.json", 400, "ch01.allowance_t1_chloe"))
 	_check("allowance: the term-2 1,200G is in the departure", _event_has("res://data/events/departure.json", 1200, "ch01.allowance_term2"))
 	print("Slice 450 drive done: ", failures, " failure(s)")
 	quit(1 if failures > 0 else 0)

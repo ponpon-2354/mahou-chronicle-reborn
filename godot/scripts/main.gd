@@ -296,6 +296,8 @@ func _on_field_transition(area: String, spawn: Vector2i) -> void:
 	if area=="forest" and not GameState.data.flags.get("ch01.exam_announced",false): guard_key="guard.forest"
 	if area=="cave" and not GameState.data.flags.get("ch01.practical_briefed",false): guard_key="guard.cave"
 	elif area=="cave" and Campus.healing_lesson_due(GameState.data.flags): guard_key="guard.cave_heal"
+	# The arena opens on foot only once the year-end exam has been announced (review r2 #22).
+	if area=="arena" and not GameState.data.flags.get("ch01.year_end_notice_done",false): guard_key="guard.arena"
 	# 第1寮2F: the girls' wing opens after the practical briefing (design 2-8-5, No.71); room 210 after the lesson (No.107).
 	if area=="d1_2w" and field_map.area_id=="d1_f2" and not GameState.data.flags.get("ch01.practical_briefed",false): guard_key="guard.girls"
 	if area=="d1_210" and not GameState.data.flags.get("ch01.lesson_done",false): guard_key="guard.room210"

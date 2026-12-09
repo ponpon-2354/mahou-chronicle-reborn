@@ -145,7 +145,7 @@ ANNEX_PATH = DATA / 'maps' / 'annex.json'  # slice 3.13/3.14: outdoor, annex, ch
 DORM_PATH = DATA / 'maps' / 'dorm.json'  # slice 3.14: 寮エリア and the six dorms (tools/gen_dorm.py)
 WALKABLE = set('.:=C@')
 SOLID = set('#TBSPWMHabc')  # H bed, a b c small items (slice 3.14)
-LEGACY_TARGETS = {'basement', 'tower', 'cave', 'cave_b2', 'cave_b3', 'forest', 'forest_deep', 'forest_heart', 'trek_heart', 'trek_deep', 'trek_forest', 'forest_stream', 'forest_pass'}  # legacy areas (field_map.gd MAPS)
+LEGACY_TARGETS = {'basement', 'tower', 'cave', 'cave_b2', 'cave_b3', 'forest', 'forest_deep', 'forest_heart', 'trek_heart', 'trek_deep', 'trek_forest', 'forest_stream', 'forest_pass', 'arena'}  # legacy areas (field_map.gd MAPS)
 LEGACY_DOORS = {('m1_lobby', 14, 24), ('m1_lobby', 15, 24), ('m1_lobby', 16, 24), ('m1_north', 15, 10),
                 ('m1_north', 14, 1), ('m1_north', 15, 1), ('m1_north', 16, 1),  # 裏大扉 to out_yard
                 ('out_front', 19, 6), ('out_front', 20, 6), ('out_front', 21, 6),  # 大扉 to the lobby

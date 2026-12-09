@@ -232,20 +232,6 @@
   ]
  },
  {
-  "op": "give",
-  "gold": 400
- },
- {
-  "op": "say",
-  "speaker": "{m1}",
-  "text_key": "lesson.allowance_ben"
- },
- {
-  "op": "flag",
-  "id": "ch01.allowance_t1_ben",
-  "value": true
- },
- {
   "op": "flag",
   "id": "ch01.lesson_done",
   "value": true

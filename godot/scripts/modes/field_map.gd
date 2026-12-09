@@ -84,7 +84,8 @@ const LEGACY_LINKS := {
 	"out_front": {Vector2i(19,6): ["m1_lobby", Vector2i(15,23)], Vector2i(20,6): ["m1_lobby", Vector2i(15,23)], Vector2i(21,6): ["m1_lobby", Vector2i(15,23)],
 		Vector2i(33,18): ["tower", Vector2i(6,11)], Vector2i(40,10): ["cave", Vector2i(1,26)]},
 	# 校庭: the 裏大扉 to the north hall.
-	"out_yard": {Vector2i(29,44): ["m1_north", Vector2i(15,2)], Vector2i(30,44): ["m1_north", Vector2i(15,2)], Vector2i(31,44): ["m1_north", Vector2i(15,2)]},
+	"out_yard": {Vector2i(29,44): ["m1_north", Vector2i(15,2)], Vector2i(30,44): ["m1_north", Vector2i(15,2)], Vector2i(31,44): ["m1_north", Vector2i(15,2)],
+		Vector2i(44,0): ["arena", Vector2i(14,12)], Vector2i(45,0): ["arena", Vector2i(14,12)], Vector2i(46,0): ["arena", Vector2i(14,12)]},
 }
 # Mock-battle arena: only the round floor is walkable. The look is one picture (ARENA_ART).
 const ARENA_CENTER := Vector2(14.5,8.0)
@@ -93,7 +94,7 @@ const VIEW_TILES := Vector2i(30, 16)
 const MAPS := {
 	"tower": {"size":Vector2i(16,13),"floor":19,"spawn":Vector2i(2,10),"transitions":{Vector2i(6,12):["out_front",Vector2i(33,19)]},"objects":[["chest",Vector2i(12,8),"chest","tower_chest"],["bookshelf_tall",Vector2i(3,1)]]},
 	"basement": {"size":Vector2i(20,13),"floor":11,"spawn":Vector2i(2,2),"transitions":{Vector2i(0,2):["m1_north",Vector2i(15,9)]},"objects":[["pillar",Vector2i(5,4)],["pillar",Vector2i(14,4)],["banner",Vector2i(9,-1)],["crate",Vector2i(4,1)],["crate",Vector2i(5,1)],["barrel",Vector2i(7,1)],["jar",Vector2i(12,1)],["barrel",Vector2i(1,11)],["crate",Vector2i(2,11)],["jar",Vector2i(17,11)],["crate",Vector2i(18,11)]]},
-	"arena": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(14,11),"transitions":{},"objects":[]},
+	"arena": {"size":Vector2i(30,17),"floor":0,"spawn":Vector2i(14,11),"transitions":{Vector2i(14,13):["out_yard",Vector2i(45,1)]},"objects":[]},
 	"forest": {"size":Vector2i(48,36),"floor":0,"spawn":Vector2i(24,34),"transitions":{Vector2i(24,35):["out_east",Vector2i(39,28)],Vector2i(24,0):["forest_deep",Vector2i(20,28)]},"objects":[]},
 	"forest_deep": {"size":Vector2i(40,30),"floor":0,"spawn":Vector2i(20,28),"transitions":{Vector2i(20,29):["forest",Vector2i(24,1)],Vector2i(20,0):["forest_heart",Vector2i(15,22)]},"objects":[]},
 	"forest_heart": {"size":Vector2i(30,24),"floor":0,"spawn":Vector2i(15,22),"transitions":{Vector2i(15,23):["forest_deep",Vector2i(20,1)]},"objects":[]},

@@ -12,9 +12,6 @@ const QUESTS_NEEDED := 3
 const EVENTS := [
 	["ben1", "ch01.ben_ev1", "out_yard", 1, ""], ["ben2", "ch01.ben_ev2", "bath_lobby", 3, "ch01.ben_ev1"],
 	["chloe1", "ch01.chloe_ev1", "greenhouse", 1, ""], ["chloe2", "ch01.chloe_ev2", "an2_shop", 3, "ch01.chloe_ev1"]]
-# How many spells a companion has with the free period complete (design 4-3, 4-4): only shown, never judged.
-const SPELLS_FULL := {1: 6, 2: 7}
-
 static func active(flags: Dictionary) -> bool:
 	return Electives.free_period(flags)
 
@@ -44,9 +41,8 @@ static func goal_lines(flags: Dictionary, quests: Dictionary, party: Array) -> A
 	var lines: Array[String] = ["【大きな目的】学期末試験にそなえる",
 		"・授業を%dつ選んで呪文を習得する（現在 %d/%d）" % [Electives.LIMIT, _classes_shown(flags), Electives.LIMIT],
 		"・サブクエストを3つクリアする（現在 %d/%d）" % [mini(reported(quests), QUESTS_NEEDED), QUESTS_NEEDED]]
-	for member in SPELLS_FULL:
-		var known: int = party[member].spells.size() if member < party.size() else 0
-		lines.append("・{m%d}の呪文をそろえる（現在 %d/%d）" % [member, mini(known, SPELLS_FULL[member]), SPELLS_FULL[member]])
+	# The conditions are exactly the ones ready() judges: classes, quest reports and the companion events (review r2 #15).
+	lines.append("・仲間のイベントを見る（現在 %d/%d）" % [events_done(flags), EVENTS.size()])
 	return lines
 
 # What to do next in the free period: the first row that applies (design 7-4). area "" = no marker on the map.
