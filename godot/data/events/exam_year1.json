@@ -7,6 +7,7 @@
         "text": "試験を受ける",
         "commands": [
           {"op": "say", "speaker": "ミラ先生", "text_key": "exam349.open"},
+          {"op": "say", "speaker": "ミラ先生", "text_key": "exam349.guide"},
           {"op": "flag", "id": "ch01.year_end_exam_active", "value": true},
           {"op": "join", "member": 1},
           {"op": "join", "member": 2},

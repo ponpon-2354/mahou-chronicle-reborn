@@ -78,7 +78,12 @@ static func report(state: CoreGameState, quest: Dictionary) -> bool:
 	if kind == "delivery" or kind == "gather":
 		var item := str(quest.get("deliver_item" if kind == "delivery" else "gather_item", ""))
 		var need := int(quest.get("deliver_count" if kind == "delivery" else "gather_count", 1))
-		if int(state.inventory.get(item, 0)) < need: return false
+		if int(state.inventory.get(item, 0)) < need:
+			# Review r4: a gather quest stays complete on the board even after its
+			# findings were sold, and reporting then failed in silence. Send it back
+			# to active so it can be gathered again; the board explains the failure.
+			if kind == "gather": state.quests[id]["state"] = ACTIVE
+			return false
 		state.inventory[item] = int(state.inventory.get(item, 0)) - need
 	if bool(quest.get("repeatable", false)):
 		state.quests.erase(id)

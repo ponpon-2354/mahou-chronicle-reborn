@@ -53,7 +53,20 @@ func _run() -> void:
 	QuestLog.refresh(state, gather)
 	_check("gather: complete once the party holds 3 fangs", QuestLog.state_of(state, gather.id) == QuestLog.COMPLETE)
 	var gold_before: int = state.gold
-	_check("gather: report pays and takes the fangs", QuestLog.report(state, gather) and state.gold == gold_before + 30 and int(state.inventory["item.wolf_fang"]) == 0)
+	_check("gather: report pays and takes the fangs", QuestLog.report(state, gather) and state.gold == gold_before + 35 and int(state.inventory["item.wolf_fang"]) == 0)
+
+	# Slice 475 (review r4): selling the findings after completion must not leave
+	# the quest silently unreportable; it goes back to active and can be redone.
+	var state4 = CoreGameState.new()
+	state4.flags["ch01.exam_announced"] = true
+	QuestLog.accept(state4, gather)
+	state4.inventory["item.wolf_fang"] = 3
+	QuestLog.refresh(state4, gather)
+	state4.inventory["item.wolf_fang"] = 0 # sold at the shop
+	_check("gather: reporting after selling fails back to active, not silence", not QuestLog.report(state4, gather) and QuestLog.state_of(state4, gather.id) == QuestLog.ACTIVE)
+	state4.inventory["item.wolf_fang"] = 3
+	QuestLog.refresh(state4, gather)
+	_check("gather: re-gathered findings complete and report again", QuestLog.report(state4, gather))
 
 	# Survey: entering the target area completes it.
 	var state2 = CoreGameState.new()
@@ -67,6 +80,7 @@ func _run() -> void:
 	# Repeatable bounty: after reporting, the slot frees and it can be taken again.
 	var state3 = CoreGameState.new()
 	state3.flags["ch01.free_started"] = true
+	state3.flags["ch01.exam_announced"] = true # slice 475: sub10 opens with the forest, at the exam announcement
 	var bounty := _quest("quest.ch01.sub10")
 	QuestLog.accept(state3, bounty)
 	var wolves: Array = []

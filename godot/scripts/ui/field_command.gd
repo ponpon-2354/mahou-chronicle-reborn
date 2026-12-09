@@ -292,9 +292,15 @@ func _apply_item(id: String, index: int) -> void:
 	var inventory: Dictionary = GameState.data.inventory
 	if int(inventory.get(id, 0)) < 1:
 		main._toast("持っていません"); show_items(); return
-	inventory[id] = int(inventory[id]) - 1
 	var effect: Dictionary = DataDB.get_record(id).get("effect", {})
 	var t = GameState.data.party[index]
+	# Review r4: a full member still ate the item. Spells already refuse at full;
+	# items now refuse the same way and stay in the bag.
+	if id == "item.herb" and int(t.hp) >= int(t.max_hp):
+		main._toast("HPは まんたんです"); show_item_targets(id); return
+	if id != "item.herb" and int(t.mp) >= int(t.max_mp):
+		main._toast("MPは まんたんです"); show_item_targets(id); return
+	inventory[id] = int(inventory[id]) - 1
 	if id == "item.herb": t.hp = mini(int(t.max_hp), int(t.hp) + int(effect.get("heal_hp", 0)))
 	else: t.mp = mini(int(t.max_mp), int(t.mp) + int(effect.get("heal_mp", 0)))
 	main._toast("使用しました"); show_items()

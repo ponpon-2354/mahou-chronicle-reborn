@@ -23,6 +23,11 @@
   "text_key": "bond.boss_hero"
  },
  {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "bond.boss_chloe3"
+ },
+ {
   "op": "battle",
   "enemies": [
    "enemy.elder_treant"

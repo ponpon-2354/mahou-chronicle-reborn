@@ -96,6 +96,15 @@ static func validate_dict(d: Dictionary) -> bool:
 		if not (key is String and _is_integer_number(d.inventory[key]) and d.inventory[key] >= 0): return false
 	for member in d.party:
 		if not (member is Dictionary and _is_integer_number(member.get("level", -1)) and _is_integer_number(member.get("exp", -1)) and _is_integer_number(member.get("hp", -1)) and _is_integer_number(member.get("mp", -1)) and member.get("spells", []) is Array): return false
+	# Review r4: ranges were never checked, so an imported record could carry a
+	# negative level, more HP than the member has, or a year outside the school.
+	if d.has("gold") and not (_is_integer_number(d.get("gold")) and int(d.gold) >= 0): return false
+	if not (int(d.year) >= 1 and int(d.year) <= 6): return false
+	for member in d.party:
+		if int(member.level) < 1 or int(member.level) > 200: return false
+		if int(member.exp) < 0 or int(member.hp) < 0 or int(member.mp) < 0: return false
+		if _is_integer_number(member.get("max_hp")) and int(member.hp) > int(member.max_hp): return false
+		if _is_integer_number(member.get("max_mp")) and int(member.mp) > int(member.max_mp): return false
 	if not d.get("quests", {}) is Dictionary: return false
 	if not d.get("gear", {}) is Dictionary: return false
 	for key in d.get("gear", {}):

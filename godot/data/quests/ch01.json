@@ -14,7 +14,7 @@
   "target_count": 3,
   "location": "forest",
   "rewards": {
-   "gold": 20,
+   "gold": 25,
    "exp": 15,
    "items": [
     {
@@ -41,7 +41,7 @@
   "target_count": 3,
   "location": "cave",
   "rewards": {
-   "gold": 15,
+   "gold": 20,
    "exp": 10,
    "items": []
   },
@@ -63,7 +63,7 @@
   "target_count": 2,
   "location": "cave",
   "rewards": {
-   "gold": 24,
+   "gold": 29,
    "exp": 18,
    "items": [
     {
@@ -90,7 +90,7 @@
   "target_count": 2,
   "location": "cave",
   "rewards": {
-   "gold": 18,
+   "gold": 23,
    "exp": 14,
    "items": [
     {
@@ -117,7 +117,7 @@
   "target_count": 3,
   "location": "forest",
   "rewards": {
-   "gold": 22,
+   "gold": 27,
    "exp": 16,
    "items": [
     {
@@ -144,7 +144,7 @@
   "target_count": 4,
   "location": "cave",
   "rewards": {
-   "gold": 24,
+   "gold": 29,
    "exp": 20,
    "items": [
     {
@@ -171,7 +171,7 @@
   "target_count": 3,
   "location": "cave",
   "rewards": {
-   "gold": 30,
+   "gold": 35,
    "exp": 24,
    "items": [
     {
@@ -197,7 +197,7 @@
   "location": "forest",
   "target_area": "forest_heart",
   "rewards": {
-   "gold": 35,
+   "gold": 40,
    "exp": 18,
    "items": []
   },
@@ -212,7 +212,7 @@
   "description": "森狼の数は放っておくとまた増える。定期的な見回り討伐を頼みたい。（何度でも受けられる）",
   "requirements": {
    "flags": [
-    "ch01.free_started"
+    "ch01.exam_announced"
    ]
   },
   "target_enemy": "enemy.forest_wolf",
@@ -220,7 +220,7 @@
   "location": "forest",
   "repeatable": true,
   "rewards": {
-   "gold": 28,
+   "gold": 33,
    "exp": 12,
    "items": []
   },
@@ -243,7 +243,7 @@
   "location": "cave",
   "repeatable": true,
   "rewards": {
-   "gold": 22,
+   "gold": 27,
    "exp": 10,
    "items": []
   },
@@ -264,7 +264,7 @@
   "location": "cave",
   "target_area": "cave_b3",
   "rewards": {
-   "gold": 30,
+   "gold": 35,
    "exp": 15,
    "items": []
   },
@@ -286,7 +286,7 @@
   "gather_count": 3,
   "location": "forest",
   "rewards": {
-   "gold": 30,
+   "gold": 35,
    "exp": 15,
    "items": []
   },
@@ -308,7 +308,7 @@
   "gather_count": 4,
   "location": "cave",
   "rewards": {
-   "gold": 25,
+   "gold": 30,
    "exp": 12,
    "items": []
   },
@@ -330,7 +330,7 @@
   "gather_count": 3,
   "location": "cave",
   "rewards": {
-   "gold": 35,
+   "gold": 40,
    "exp": 15,
    "items": []
   },
@@ -352,7 +352,7 @@
   "gather_count": 2,
   "location": "cave",
   "rewards": {
-   "gold": 30,
+   "gold": 35,
    "exp": 12,
    "items": []
   },

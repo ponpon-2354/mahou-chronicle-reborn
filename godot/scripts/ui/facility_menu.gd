@@ -203,6 +203,8 @@ func show_quest(quest: Dictionary) -> void:
 	_focus_first(list)
 
 func _report(quest: Dictionary) -> void:
-	if not QuestLog.report(GameState.data, quest): return
+	if not QuestLog.report(GameState.data, quest):
+		show_quest_board("報告できなかった。集めた素材が足りないようだ")
+		return
 	var reports: Array = GameState.grant_exp(int(quest.rewards.exp))
 	main.show_level_ups(reports, show_quest_board.bind("報酬を 受け取った！ %s" % _reward_text(quest.rewards)))

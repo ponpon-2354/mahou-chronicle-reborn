@@ -21,7 +21,7 @@
   "draft": false,
   "placeholder": true,
   "drop_item": "item.wolf_fang",
-  "drop_chance": 0.6
+  "drop_chance": 0.70
  },
  {
   "id": "enemy.moss_slime",
@@ -44,7 +44,7 @@
   "placeholder": true,
   "even_round_actions": 2,
   "drop_item": "item.slime_jelly",
-  "drop_chance": 0.5
+  "drop_chance": 0.60
  },
  {
   "id": "enemy.thorn_bird",
@@ -74,7 +74,7 @@
    "every": 3
   },
   "drop_item": "item.thorn_feather",
-  "drop_chance": 0.5
+  "drop_chance": 0.60
  },
  {
   "id": "enemy.root_sprite",
@@ -99,7 +99,7 @@
   "draft": false,
   "placeholder": true,
   "drop_item": "item.sprite_sprout",
-  "drop_chance": 0.5
+  "drop_chance": 0.60
  },
  {
   "id": "enemy.mushroomling",
@@ -130,7 +130,7 @@
    "poison_chance": 0.25
   },
   "drop_item": "item.mushroom_spore",
-  "drop_chance": 0.5
+  "drop_chance": 0.60
  },
  {
   "id": "enemy.rock_beetle",
@@ -162,7 +162,7 @@
    "chance": 0.25
   },
   "drop_item": "item.beetle_shell",
-  "drop_chance": 0.45
+  "drop_chance": 0.55
  },
  {
   "id": "enemy.teacher_elena",
@@ -396,6 +396,6 @@
   "draft": false,
   "placeholder": true,
   "drop_item": "item.snake_venom",
-  "drop_chance": 0.4
+  "drop_chance": 0.50
  }
 ]

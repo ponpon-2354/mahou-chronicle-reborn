@@ -188,8 +188,8 @@ func _test_quests() -> void:
 	await _wait(0.2)
 	await _shot("hall_board")
 	await _talk("up")
-	var not_yet := ["quest.ch01.sub06", "quest.ch01.sub07", "quest.ch01.sub10", "quest.ch01.sub11", "quest.ch01.sub18"]
-	_check("board: 10 quests are offered by the exam announcement; the free-period and healing-lesson ones are not", quests.all(func(q): return (_find_button(main.dialogue_box, q.name) != null) != (str(q.id) in not_yet)))
+	var not_yet := ["quest.ch01.sub06", "quest.ch01.sub07", "quest.ch01.sub11", "quest.ch01.sub18"]
+	_check("board: 11 quests are offered by the exam announcement; the free-period and healing-lesson ones are not", quests.all(func(q): return (_find_button(main.dialogue_box, q.name) != null) != (str(q.id) in not_yet)))
 	_press("やめる")
 	GameState.data.flags["ch01.free_started"] = true
 	await _wait(0.2)
@@ -204,7 +204,7 @@ func _test_quests() -> void:
 	await _open_map("m1_lobby", Vector2i(4, 22))
 	await _talk("up")
 	_press("森狼の討伐")
-	_check("board: detail shows target, count, place and reward", _window().contains("討伐：森狼 3体") and _window().contains("場所：学院の森") and _window().contains("報酬：20G"))
+	_check("board: detail shows target, count, place and reward", _window().contains("討伐：森狼 3体") and _window().contains("場所：学院の森") and _window().contains("報酬：25G"))
 	await _shot("quest_detail")
 	_press("受注する")
 	_check("quest: accepting makes it active and lists it as in progress", QuestLog.state_of(GameState.data, wolf.id) == "active" and _window().contains("【進行中】") and _window().contains("森狼の討伐  0/3"))
@@ -246,7 +246,7 @@ func _test_quests() -> void:
 		await _wait(0.1)
 		_tap_level_up() or _press("▼")
 		if _window().contains("クエスト掲示板"): break
-	_check("quest: reporting pays gold, item and exp", GameState.data.gold == gold + 20 and GameState.data.inventory["item.herb"] == herbs + 1 and _total_exp(GameState.data.party[0]) == exp_before + 15)
+	_check("quest: reporting pays gold, item and exp", GameState.data.gold == gold + 25 and GameState.data.inventory["item.herb"] == herbs + 1 and _total_exp(GameState.data.party[0]) == exp_before + 15)
 	_check("quest: reported state is recorded", QuestLog.state_of(GameState.data, wolf.id) == "reported")
 	_check("quest: reported quest leaves the board", _find_button(main.dialogue_box, "森狼の討伐") == null)
 	_check("quest: board counts the report", _window().contains("報告ずみ 1件"))
