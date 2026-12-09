@@ -188,13 +188,13 @@ func _test_quests() -> void:
 	await _wait(0.2)
 	await _shot("hall_board")
 	await _talk("up")
-	var not_yet := ["quest.ch01.sub06", "quest.ch01.sub07", "quest.ch01.sub10", "quest.ch01.sub11", "quest.ch01.sub12"]
-	_check("board: 9 quests are offered by the exam announcement; the free-period and healing-lesson ones are not", quests.all(func(q): return (_find_button(main.dialogue_box, q.name) != null) != (str(q.id) in not_yet)))
+	var not_yet := ["quest.ch01.sub06", "quest.ch01.sub07", "quest.ch01.sub10", "quest.ch01.sub11", "quest.ch01.sub18"]
+	_check("board: 10 quests are offered by the exam announcement; the free-period and healing-lesson ones are not", quests.all(func(q): return (_find_button(main.dialogue_box, q.name) != null) != (str(q.id) in not_yet)))
 	_press("やめる")
 	GameState.data.flags["ch01.free_started"] = true
 	await _wait(0.2)
 	await _talk("up")
-	_check("board: all but the healing teacher's request are offered once the free period has begun", quests.all(func(q): return (_find_button(main.dialogue_box, q.name) != null) == (str(q.id) != "quest.ch01.sub12")))
+	_check("board: all but the healing teacher's request are offered once the free period has begun", quests.all(func(q): return (_find_button(main.dialogue_box, q.name) != null) == (str(q.id) != "quest.ch01.sub18")))
 	await _shot("quest_list")
 	var wolf: Dictionary = DataDB.get_record("quest.ch01.sub01")
 	await _win_against("enemy.forest_wolf")

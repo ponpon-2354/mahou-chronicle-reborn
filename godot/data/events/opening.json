@@ -224,6 +224,31 @@
  },
  {
   "op": "say",
+  "speaker": "",
+  "text_key": "opening.omen01"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "opening.omen02"
+ },
+ {
+  "op": "say",
+  "speaker": "おしゃべりな新入生",
+  "text_key": "opening.chatter04"
+ },
+ {
+  "op": "say",
+  "speaker": "エレナ",
+  "text_key": "opening.omen03"
+ },
+ {
+  "op": "say",
+  "speaker": "アルベルト",
+  "text_key": "opening.omen04"
+ },
+ {
+  "op": "say",
   "speaker": "アルベルト",
   "text_key": "opening.al07"
  },

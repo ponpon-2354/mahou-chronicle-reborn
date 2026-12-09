@@ -204,7 +204,7 @@
  },
  {
   "op": "say",
-  "speaker": "ミラ",
+  "speaker": "ミラ先生",
   "text_key": "bond.wake_cause"
  },
  {
@@ -226,6 +226,11 @@
   "op": "say",
   "speaker": "{m0}",
   "text_key": "bond.next"
+ },
+ {
+  "op": "say",
+  "speaker": "ミラ先生",
+  "text_key": "bond.solo_reason"
  },
  {
   "op": "flag",

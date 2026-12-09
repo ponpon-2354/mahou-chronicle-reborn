@@ -18,7 +18,8 @@
     "bounty",
     "main",
     "delivery",
-    "survey"
+    "survey",
+    "gather"
    ]
   },
   "giver": {
@@ -119,6 +120,13 @@
   },
   "repeatable": {
    "type": "boolean"
+  },
+  "gather_item": {
+   "type": "string"
+  },
+  "gather_count": {
+   "type": "number",
+   "minimum": 1
   }
  },
  "required": [

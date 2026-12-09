@@ -153,9 +153,25 @@
   "text_key": "lesson.m1_laugh"
  },
  {
-  "op": "say",
-  "speaker": "赤いスカーフの少年",
-  "text_key": "lesson.m1_down"
+  "op": "if",
+  "condition": {
+   "flag": "ch01.m1_met_yard",
+   "equals": true
+  },
+  "then": [
+   {
+    "op": "say",
+    "speaker": "赤いスカーフの少年",
+    "text_key": "lesson.m1_down"
+   }
+  ],
+  "else": [
+   {
+    "op": "say",
+    "speaker": "赤いスカーフの少年",
+    "text_key": "lesson.m1_down_alt"
+   }
+  ]
  },
  {
   "op": "say",

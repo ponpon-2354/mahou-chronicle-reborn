@@ -23,17 +23,17 @@
  {
   "op": "say",
   "speaker": "{m2}",
+  "text_key": "bond.river_chloe"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
   "text_key": "bond.river_doubt"
  },
  {
   "op": "say",
   "speaker": "{m1}",
   "text_key": "bond.river_cheer"
- },
- {
-  "op": "say",
-  "speaker": "{m2}",
-  "text_key": "bond.river_chloe"
  },
  {
   "op": "fx",

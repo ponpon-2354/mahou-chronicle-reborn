@@ -184,28 +184,6 @@
   "placeholder": true
  },
  {
-  "id": "quest.ch01.sub08",
-  "name": "薬草の納品",
-  "type": "delivery",
-  "giver": "学院掲示板",
-  "description": "医務室の備えが心もとない。薬草を集めて、掲示板まで届けてほしい。",
-  "requirements": {
-   "flags": [
-    "ch01.practical_briefed"
-   ]
-  },
-  "location": "school",
-  "deliver_item": "item.herb",
-  "deliver_count": 3,
-  "rewards": {
-   "gold": 30,
-   "exp": 10,
-   "items": []
-  },
-  "draft": false,
-  "placeholder": true
- },
- {
   "id": "quest.ch01.sub09",
   "name": "森の奥の調査",
   "type": "survey",
@@ -273,33 +251,6 @@
   "placeholder": true
  },
  {
-  "id": "quest.ch01.sub12",
-  "name": "マルタ先生の薬草",
-  "type": "delivery",
-  "giver": "マルタ先生",
-  "description": "「治癒術の実習で薬草が足りなくて。悪いけど、薬草を3つ、掲示板まで届けてくれる？　お礼はしますからね」",
-  "requirements": {
-   "flags": [
-    "ch01.lesson2_done"
-   ]
-  },
-  "location": "school",
-  "deliver_item": "item.herb",
-  "deliver_count": 3,
-  "rewards": {
-   "gold": 20,
-   "exp": 12,
-   "items": [
-    {
-     "id": "item.magic_water",
-     "count": 1
-    }
-   ]
-  },
-  "draft": false,
-  "placeholder": true
- },
- {
   "id": "quest.ch01.sub13",
   "name": "ミラ先生の観察記録",
   "type": "survey",
@@ -321,21 +272,87 @@
   "placeholder": true
  },
  {
-  "id": "quest.ch01.sub14",
-  "name": "フェリクス先生の研究素材",
-  "type": "delivery",
-  "giver": "フェリクス先生",
-  "description": "「研究に解毒草が2つ要る。売店で買えるはずだ。届けてくれたら、謝礼を出そう」",
+  "id": "quest.ch01.sub15",
+  "name": "森狼の牙集め",
+  "type": "gather",
+  "giver": "学院掲示板",
+  "description": "薬の材料に、森狼の牙が要る。森狼を倒すと、ときどき落とすはずだ。",
   "requirements": {
    "flags": [
     "ch01.exam_announced"
    ]
   },
-  "location": "school",
-  "deliver_item": "item.antidote_herb",
-  "deliver_count": 2,
+  "gather_item": "item.wolf_fang",
+  "gather_count": 3,
+  "location": "forest",
   "rewards": {
-   "gold": 26,
+   "gold": 30,
+   "exp": 15,
+   "items": []
+  },
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub16",
+  "name": "苔スライムの粘液集め",
+  "type": "gather",
+  "giver": "学院掲示板",
+  "description": "工房の接着剤づくりに、苔スライムの粘液が要る。倒したときに集めてほしい。",
+  "requirements": {
+   "flags": [
+    "ch01.practical_briefed"
+   ]
+  },
+  "gather_item": "item.slime_jelly",
+  "gather_count": 4,
+  "location": "cave",
+  "rewards": {
+   "gold": 25,
+   "exp": 12,
+   "items": []
+  },
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub17",
+  "name": "フェリクス先生の研究素材",
+  "type": "gather",
+  "giver": "フェリクス先生",
+  "description": "研究に使う胞子が足りない。キノコ小鬼を倒して、胞子を集めてきてくれ。",
+  "requirements": {
+   "flags": [
+    "ch01.exam_announced"
+   ]
+  },
+  "gather_item": "item.mushroom_spore",
+  "gather_count": 3,
+  "location": "cave",
+  "rewards": {
+   "gold": 35,
+   "exp": 15,
+   "items": []
+  },
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "quest.ch01.sub18",
+  "name": "マルタ先生の薬のもと",
+  "type": "gather",
+  "giver": "マルタ先生",
+  "description": "薬のもとになる甲羅を探しています。岩甲虫の甲羅を、集めてきてください。",
+  "requirements": {
+   "flags": [
+    "ch01.lesson2_done"
+   ]
+  },
+  "gather_item": "item.beetle_shell",
+  "gather_count": 2,
+  "location": "cave",
+  "rewards": {
+   "gold": 30,
    "exp": 12,
    "items": []
   },

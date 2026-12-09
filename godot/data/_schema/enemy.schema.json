@@ -280,6 +280,15 @@
      "spells"
     ]
    }
+  },
+  "drop_item": {
+   "type": "string",
+   "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9_]+)+$"
+  },
+  "drop_chance": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
   }
  },
  "required": [

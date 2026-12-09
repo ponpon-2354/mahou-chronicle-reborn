@@ -122,8 +122,9 @@ for path in sorted((DATA/'quests').glob('**/*.json')):
     for i,q in enumerate(qlist):
         if not isinstance(q,dict): continue
         loc=f'{path.relative_to(ROOT)}[{i}]'
-        # Completion logic exists for bounty (kills), delivery (holding the item) and survey (reaching the area).
-        if q.get('type') not in ('bounty','delivery','survey'): err(loc,f"quest type {q.get('type')} has no completion logic yet")
+        # Completion logic exists for bounty (kills), delivery (holding the item), survey (reaching the area)
+        # and gather (holding monster drops; delivery quests were abolished in review r2 #19).
+        if q.get('type') not in ('bounty','delivery','survey','gather'): err(loc,f"quest type {q.get('type')} has no completion logic yet")
         target=q.get('target_enemy')
         if target is not None and target not in ids['enemy']: err(loc,f'unknown target_enemy {target}')
         elif target is not None and target not in encounters.get(q.get('location'),[]): err(loc,f"target_enemy {target} never appears in {q.get('location')}")
@@ -134,6 +135,10 @@ for path in sorted((DATA/'quests').glob('**/*.json')):
             dc=q.get('deliver_count')
             if not (isinstance(dc,int) and not isinstance(dc,bool) and dc>=1): err(loc,'deliver_count must be an integer >= 1')
         if q.get('type')=='survey' and not q.get('target_area'): err(loc,'survey quest needs a target_area')
+        if q.get('type')=='gather':
+            if q.get('gather_item') not in ids['item']: err(loc,f"unknown gather_item {q.get('gather_item')}")
+            gc=q.get('gather_count')
+            if not (isinstance(gc,int) and not isinstance(gc,bool) and gc>=1): err(loc,'gather_count must be an integer >= 1')
         if any(str(f).startswith(str(q.get('id'))) for f in (q.get('requirements') or {}).get('flags',[])): err(loc,'a quest must not require its own flag')
         rewards=q.get('rewards',{})
         for item in rewards.get('items',[]) if isinstance(rewards,dict) else []:

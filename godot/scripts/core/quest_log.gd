@@ -37,11 +37,23 @@ static func record_victory(state: CoreGameState, enemies: Array, quests: Array) 
 	return messages
 
 # Slice 4.50: a delivery quest completes the moment the party holds enough of the item.
+# Slice 467: gather quests (review r2 #19) complete the same way, with monster drops.
 # Called when the board is opened and when a quest is shown, so a stocked party sees it as done.
 static func refresh(state: CoreGameState, quest: Dictionary) -> void:
 	var id := str(quest.id)
-	if state_of(state, id) != ACTIVE or str(quest.get("type", "")) != "delivery": return
-	if int(state.inventory.get(str(quest.get("deliver_item", "")), 0)) >= int(quest.get("deliver_count", 1)):
+	if state_of(state, id) != ACTIVE: return
+	var kind := str(quest.get("type", ""))
+	var item := ""
+	var need := 0
+	if kind == "delivery":
+		item = str(quest.get("deliver_item", ""))
+		need = int(quest.get("deliver_count", 1))
+	elif kind == "gather":
+		item = str(quest.get("gather_item", ""))
+		need = int(quest.get("gather_count", 1))
+	else:
+		return
+	if int(state.inventory.get(item, 0)) >= need:
 		state.quests[id]["state"] = COMPLETE
 
 # Slice 4.50: a survey quest completes when the party enters its target area.
@@ -62,9 +74,10 @@ static func record_area(state: CoreGameState, area_id: String, quests: Array) ->
 static func report(state: CoreGameState, quest: Dictionary) -> bool:
 	var id := str(quest.id)
 	if state_of(state, id) != COMPLETE: return false
-	if str(quest.get("type", "")) == "delivery":
-		var item := str(quest.get("deliver_item", ""))
-		var need := int(quest.get("deliver_count", 1))
+	var kind := str(quest.get("type", ""))
+	if kind == "delivery" or kind == "gather":
+		var item := str(quest.get("deliver_item" if kind == "delivery" else "gather_item", ""))
+		var need := int(quest.get("deliver_count" if kind == "delivery" else "gather_count", 1))
 		if int(state.inventory.get(item, 0)) < need: return false
 		state.inventory[item] = int(state.inventory.get(item, 0)) - need
 	if bool(quest.get("repeatable", false)):

@@ -263,6 +263,8 @@ func _use_item(id: String) -> void:
 	var inventory: Dictionary = GameState.data.inventory
 	if int(inventory.get(id, 0)) < 1:
 		main._toast("持っていません"); show_items(); return
+	if str(DataDB.get_record(id).get("kind", "")) != "consumable":
+		main._toast("これは使うものではありません"); return # quest materials (slice 467) are only for handing over
 	if id == "item.return_feather":
 		_use_return_feather(); return
 	if id == "item.antidote_herb":

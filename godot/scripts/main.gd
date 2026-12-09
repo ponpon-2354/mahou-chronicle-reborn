@@ -698,13 +698,15 @@ func show_title() -> void:
 		return
 	_button("はじめから",show_create); _button("つづきから",show_load); _button("セーブ書き出し / 読み込み",show_transfer)
 func show_create() -> void:
-	_clear(); _label("仲間を作成",24)
-	var edits: Array[LineEdit]=[]
-	for i in 3:
-		var row=HBoxContainer.new(); row.alignment=BoxContainer.ALIGNMENT_CENTER; root_box.add_child(row); var label=Label.new(); label.text="仲間%d 名前" % (i+1); row.add_child(label); var edit=LineEdit.new(); edit.text=["アリス","ベン","クロエ"][i]; edit.custom_minimum_size.x=190; row.add_child(edit); edits.append(edit)
+	# Review r2 #20: only the hero's name is the player's to choose; the companions' names are fixed.
+	_clear(); _label("主人公を作成",24)
+	_label("主人公の名前を決めてください。仲間（ベンとクロエ）の名前は変えられません。",12)
+	var row=HBoxContainer.new(); row.alignment=BoxContainer.ALIGNMENT_CENTER; root_box.add_child(row); var label=Label.new(); label.text="主人公 名前"; row.add_child(label); var edit=LineEdit.new(); edit.text="アリス"; edit.custom_minimum_size.x=190; row.add_child(edit)
+	_label("仲間　ベン",14)
+	_label("仲間　クロエ",14)
 	_button("入学式へ",func():
-		var names=[]; for e in edits: names.append(e.text.strip_edges() if not e.text.strip_edges().is_empty() else "生徒")
-		GameState.new_game(names)
+		var hero_name=edit.text.strip_edges() if not edit.text.strip_edges().is_empty() else "アリス"
+		GameState.new_game([hero_name,"ベン","クロエ"])
 		if route_test:
 			_clear(); ambient.reset(); _setup_field_map("hall_main",Vector2i(15,9)); runner.run("opening")
 		else: _run_prologue())
@@ -1843,6 +1845,20 @@ func _layout_enemy_display() -> void:
 			npos=Vector2(nx,maxf(top_y+2.0,74.0))
 		battle_enemy_name_labels[i].position=npos
 		battle_enemy_name_pos[i]=npos
+	# Name texts must not land on each other (review r2 #4: a flying enemy's beside-head
+	# name can sit on its neighbour's above-head name). A colliding name steps down
+	# until its text is clear of every name placed before it.
+	var placed: Array[Rect2]=[]
+	for i in range(n):
+		var tw: float=float(battle_enemy_name_w[i])
+		var pos: Vector2=battle_enemy_name_pos[i]
+		var rect:=Rect2(pos+Vector2((110.0-tw)/2.0,0),Vector2(tw,14))
+		var guard:=0
+		while guard<4 and placed.any(func(r: Rect2) -> bool: return r.intersects(rect)):
+			pos.y+=16.0; rect.position.y+=16.0; guard+=1
+		battle_enemy_name_labels[i].position=pos
+		battle_enemy_name_pos[i]=pos
+		placed.append(rect)
 	_refresh_status_icons()
 
 # Battle background by place. A fight in the arena uses its own backdrop; the exam construct fight
@@ -2011,7 +2027,20 @@ func _battle_victory() -> void:
 		return
 	var xp:=_battle_exp(); var reports:=GameState.grant_exp(xp)
 	var quest_lines:=_record_quest_kills()
+	quest_lines += _record_drops()
 	_battle_level_ups(reports,_after_victory.bind(xp,quest_lines))
+
+# Gather quests (slice 467): some enemies drop a material when beaten. The roll is
+# per enemy, and the line is told with the victory news.
+func _record_drops() -> Array[String]:
+	var lines: Array[String] = []
+	for enemy in battle_core.enemies:
+		if int(enemy.get("hp", 0)) > 0: continue
+		var item := str(enemy.get("drop_item", ""))
+		if item == "" or randf() >= float(enemy.get("drop_chance", 0.0)): continue
+		GameState.data.inventory[item] = int(GameState.data.inventory.get(item, 0)) + 1
+		lines.append("%sは %s を落とした！" % [str(enemy.get("name", "")), str(DataDB.get_record(item).get("name", item))])
+	return lines
 
 # The level ups are told on the battle screen, before it closes. The status windows show the new level and maximum;
 # the log and the turn markers give way to the conversation window.

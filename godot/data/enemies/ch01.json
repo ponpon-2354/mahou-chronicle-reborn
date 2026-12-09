@@ -19,7 +19,9 @@
    "pack"
   ],
   "draft": false,
-  "placeholder": true
+  "placeholder": true,
+  "drop_item": "item.wolf_fang",
+  "drop_chance": 0.6
  },
  {
   "id": "enemy.moss_slime",
@@ -40,7 +42,9 @@
   ],
   "draft": false,
   "placeholder": true,
-  "even_round_actions": 2
+  "even_round_actions": 2,
+  "drop_item": "item.slime_jelly",
+  "drop_chance": 0.5
  },
  {
   "id": "enemy.thorn_bird",
@@ -120,7 +124,9 @@
    "power_max": 6,
    "every": 3,
    "poison_chance": 0.25
-  }
+  },
+  "drop_item": "item.mushroom_spore",
+  "drop_chance": 0.5
  },
  {
   "id": "enemy.rock_beetle",
@@ -150,7 +156,9 @@
    "power": 14,
    "power_max": 16,
    "chance": 0.25
-  }
+  },
+  "drop_item": "item.beetle_shell",
+  "drop_chance": 0.45
  },
  {
   "id": "enemy.teacher_elena",

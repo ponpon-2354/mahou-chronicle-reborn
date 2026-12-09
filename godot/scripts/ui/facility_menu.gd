@@ -160,6 +160,7 @@ func show_quest_board(message := "") -> void:
 			var progress := ""
 			if section[0] != "":
 				if str(quest.get("type", "")) == "delivery": progress = "  %d/%d" % [mini(int(GameState.data.inventory.get(str(quest.get("deliver_item", "")), 0)), int(quest.get("deliver_count", 1))), int(quest.get("deliver_count", 1))]
+				elif str(quest.get("type", "")) == "gather": progress = "  %d/%d" % [mini(int(GameState.data.inventory.get(str(quest.get("gather_item", "")), 0)), int(quest.get("gather_count", 1))), int(quest.get("gather_count", 1))]
 				elif str(quest.get("type", "")) == "bounty": progress = "  %d/%d" % [QuestLog.count_of(GameState.data, quest.id), int(quest.target_count)]
 			_button(list, quest.name + progress, show_quest.bind(quest))
 			shown += 1
@@ -183,6 +184,9 @@ func show_quest(quest: Dictionary) -> void:
 	if kind == "delivery":
 		var item_name := str(DataDB.get_record(str(quest.get("deliver_item", ""))).get("name", quest.get("deliver_item", "")))
 		detail = "納品：%s ×%d（持っている数 %d）" % [item_name, int(quest.get("deliver_count", 1)), int(GameState.data.inventory.get(str(quest.get("deliver_item", "")), 0))]
+	elif kind == "gather":
+		var item_name := str(DataDB.get_record(str(quest.get("gather_item", ""))).get("name", quest.get("gather_item", "")))
+		detail = "採取：%s ×%d（持っている数 %d）\n場所：%s" % [item_name, int(quest.get("gather_count", 1)), int(GameState.data.inventory.get(str(quest.get("gather_item", "")), 0)), PLACE_NAMES.get(quest.location, quest.location)]
 	elif kind == "survey":
 		detail = "調査：%sへ行く" % PLACE_NAMES.get(str(quest.get("target_area", "")), str(quest.get("target_area", "")))
 	else:

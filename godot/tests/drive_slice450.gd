@@ -1,6 +1,8 @@
 extends SceneTree
 # Slice 4.50 (B2/B3 + R17): the term allowances and the wider quest board --
 # delivery and survey quest types, two repeatable bounties, and three teacher requests.
+# Slice 467 (review r2 #18/#19): the term-1 allowances are gone, delivery quests are
+# abolished, and a gather type (monster drops) takes their place.
 # Run: godot --headless --path godot --script res://tests/drive_slice450.gd
 const QuestLog = preload("res://scripts/core/quest_log.gd")
 var failures := 0
@@ -28,7 +30,9 @@ func _event_has(path: String, gold: int, flag_id: String) -> bool:
 	return text.contains("\"gold\":%d" % gold) and text.contains(flag_id)
 
 func _run() -> void:
-	_check("the board now holds 14 quests", _all_quests().size() == 14)
+	_check("the board now holds 15 quests", _all_quests().size() == 15)
+	_check("no delivery quests remain", _all_quests().all(func(q): return str(q.get("type", "")) != "delivery"))
+	_check("four gather quests were added", _all_quests().filter(func(q): return str(q.get("type", "")) == "gather").size() == 4)
 	var teachers := 0
 	var repeatables := 0
 	for q in _all_quests():
@@ -37,19 +41,19 @@ func _run() -> void:
 	_check("three of them are teacher requests (R17)", teachers == 3)
 	_check("two of them are repeatable", repeatables == 2)
 
-	# Delivery: accept, stock the item, refresh completes it, report hands the items over.
+	# Gather: accept, collect the drops, refresh completes it, report hands them over.
 	var state = CoreGameState.new()
-	state.flags["ch01.practical_briefed"] = true
-	var delivery := _quest("quest.ch01.sub08")
-	_check("delivery: can be accepted once its flag stands", QuestLog.can_accept(state, delivery))
-	QuestLog.accept(state, delivery)
-	QuestLog.refresh(state, delivery)
-	_check("delivery: not complete while the herbs are missing", QuestLog.state_of(state, delivery.id) == QuestLog.ACTIVE)
-	state.inventory["item.herb"] = 3
-	QuestLog.refresh(state, delivery)
-	_check("delivery: complete once the party holds 3 herbs", QuestLog.state_of(state, delivery.id) == QuestLog.COMPLETE)
+	state.flags["ch01.exam_announced"] = true
+	var gather := _quest("quest.ch01.sub15")
+	_check("gather: can be accepted once its flag stands", QuestLog.can_accept(state, gather))
+	QuestLog.accept(state, gather)
+	QuestLog.refresh(state, gather)
+	_check("gather: not complete while the fangs are missing", QuestLog.state_of(state, gather.id) == QuestLog.ACTIVE)
+	state.inventory["item.wolf_fang"] = 3
+	QuestLog.refresh(state, gather)
+	_check("gather: complete once the party holds 3 fangs", QuestLog.state_of(state, gather.id) == QuestLog.COMPLETE)
 	var gold_before: int = state.gold
-	_check("delivery: report pays and takes the herbs", QuestLog.report(state, delivery) and state.gold == gold_before + 30 and int(state.inventory["item.herb"]) == 0)
+	_check("gather: report pays and takes the fangs", QuestLog.report(state, gather) and state.gold == gold_before + 30 and int(state.inventory["item.wolf_fang"]) == 0)
 
 	# Survey: entering the target area completes it.
 	var state2 = CoreGameState.new()

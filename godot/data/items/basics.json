@@ -42,5 +42,41 @@
   },
   "draft": false,
   "placeholder": true
+ },
+ {
+  "id": "item.wolf_fang",
+  "name": "森狼の牙",
+  "kind": "material",
+  "price": 0,
+  "effect": {},
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "item.slime_jelly",
+  "name": "苔スライムの粘液",
+  "kind": "material",
+  "price": 0,
+  "effect": {},
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "item.mushroom_spore",
+  "name": "キノコ小鬼の胞子",
+  "kind": "material",
+  "price": 0,
+  "effect": {},
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "item.beetle_shell",
+  "name": "岩甲虫の甲羅",
+  "kind": "material",
+  "price": 0,
+  "effect": {},
+  "draft": false,
+  "placeholder": true
  }
 ]
