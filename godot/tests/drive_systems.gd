@@ -174,7 +174,7 @@ func _win_against(enemy_id: String) -> void:
 
 func _test_quests() -> void:
 	var quests: Array = main.FacilityMenu.all_quests()
-	_check("quests: chapter 1 has 14 quests, 9 of them bounty (slice 4.50)", quests.size() == 14 and quests.filter(func(q): return q.type == "bounty").size() == 9)
+	_check("quests: chapter 1 has 15 quests, 9 of them bounty (slice 4.50, gather added in 4.67)", quests.size() == 15 and quests.filter(func(q): return q.type == "bounty").size() == 9)
 	await _open_map("m1_lobby", Vector2i(4, 22))
 	await _talk("up")
 	_check("board: nothing is offered before the cave and forest open", _window().contains("いま受けられる依頼はない"))
@@ -237,11 +237,20 @@ func _test_quests() -> void:
 	_check("board: completed quest is listed for report", _window().contains("【達成・報告できる】"))
 	_press("森狼の討伐")
 	_press("報告する")
-	for i in range(20):
+	# The board comes back once any level-up lines are tapped through; wait for its
+	# header instead of guessing how many taps that takes (the old fixed loop raced
+	# the typewriter and read the detail window instead, slice 4.72).
+	# A level-up message spans several pages and only the first says に あがった！,
+	# so tap the ▼ button itself while any talk page is up (the board has no ▼).
+	for i in range(60):
 		await _wait(0.1)
-		if not _tap_level_up(): break
+		_tap_level_up() or _press("▼")
+		if _window().contains("クエスト掲示板"): break
 	_check("quest: reporting pays gold, item and exp", GameState.data.gold == gold + 20 and GameState.data.inventory["item.herb"] == herbs + 1 and _total_exp(GameState.data.party[0]) == exp_before + 15)
-	_check("quest: reported quest leaves the board and pays only once", QuestLog.state_of(GameState.data, wolf.id) == "reported" and _find_button(main.dialogue_box, "森狼の討伐") == null and _window().contains("報告ずみ 1件") and not QuestLog.report(GameState.data, wolf) and not QuestLog.accept(GameState.data, wolf))
+	_check("quest: reported state is recorded", QuestLog.state_of(GameState.data, wolf.id) == "reported")
+	_check("quest: reported quest leaves the board", _find_button(main.dialogue_box, "森狼の討伐") == null)
+	_check("quest: board counts the report", _window().contains("報告ずみ 1件"))
+	_check("quest: a reported quest pays only once and cannot be re-accepted", not QuestLog.report(GameState.data, wolf) and not QuestLog.accept(GameState.data, wolf))
 	await _shot("quest_reported")
 	_press("やめる")
 	SaveManager.save_slot("save_manual_3")

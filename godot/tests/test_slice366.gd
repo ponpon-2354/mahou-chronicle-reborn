@@ -26,6 +26,7 @@ func _run() -> void:
 	var base := {"hp": 100, "max_hp": 100, "mp": 50, "level": 5, "magic": 20, "attack": 20, "defense": 20, "mdef": 20, "speed": 20}
 	var core = Core.new()
 	core.setup([base.merged({"id": "p0"}), base.merged({"id": "p1"})], [base.merged({"id": "e1", "is_enemy": true})], 366)
+	core.debuff_roll_override = 0.0 # slice 457 made debuffs probabilistic; this test checks the stage arithmetic, so pin the roll to a hit (slice 472)
 	var a: Dictionary = core.party[0]
 	var b: Dictionary = core.party[1]
 

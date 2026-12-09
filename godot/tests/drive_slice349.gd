@@ -34,7 +34,7 @@ func _exam_route() -> void:
 		member.spells = [["spell.fire_1", "spell.heal"], ["spell.fire_1", "spell.heal"], ["spell.fire_1", "spell.heal"]][i]
 	await _field("arena", Vector2i(14, 11))
 	main.route_test = false
-	_check("bond completion unlocks the exam objective", main.field_command.objective().text == "学年末試験に臨もう")
+	_check("bond completion unlocks the exam objective", main.field_command.objective().text == "闘技場でミラ先生に話しかけて、学年末試験に臨もう")
 	_check("the second-term free period remains solo before the exam",
 		not GameState.data.is_present(1) and not GameState.data.is_present(2)
 		and main.field_map.party_sprites.size() == 1)
@@ -102,24 +102,26 @@ func _teacher_action_rules() -> void:
 	teacher.hp = 100
 	teacher.max_hp = 100
 	teacher.is_enemy = true
+	# Slice 452: a teacher's second turn comes only from the half-HP rule (the old
+	# even-round guarantee was dropped then); slice 472 updates the expectations.
 	var no_action := Battle349.new()
 	no_action.setup([actor], [teacher], 3491, {"type": "enemy_hp_ratio", "ratio": 0.2})
 	no_action.enemies[0].hp = 51
 	no_action.teacher_extra_action_chance_override = 1.0
 	no_action.start_round()
-	_check("Mira has no bonus turn above half HP (two in an even round)", no_action.turn_order.count("enemy.teacher_mira") == 2)
+	_check("Mira has no bonus turn above half HP", no_action.turn_order.count("enemy.teacher_mira") == 1)
 	var always := Battle349.new()
 	always.setup([actor], [teacher], 3492, {"type": "enemy_hp_ratio", "ratio": 0.2})
 	always.enemies[0].hp = 50
 	always.teacher_extra_action_chance_override = 1.0
 	always.start_round()
-	_check("at half HP the fixed 100% chance adds one action", always.turn_order.count("enemy.teacher_mira") == 3)
+	_check("at half HP the fixed 100% chance adds one action", always.turn_order.count("enemy.teacher_mira") == 2)
 	var never := Battle349.new()
 	never.setup([actor], [teacher], 3493, {"type": "enemy_hp_ratio", "ratio": 0.2})
 	never.enemies[0].hp = 50
 	never.teacher_extra_action_chance_override = 0.0
 	never.start_round()
-	_check("at half HP the fixed 0% chance adds none", never.turn_order.count("enemy.teacher_mira") == 2)
+	_check("at half HP the fixed 0% chance adds none", never.turn_order.count("enemy.teacher_mira") == 1)
 
 func _wait_for_exam_battle() -> bool:
 	for _i in range(200):
@@ -162,7 +164,9 @@ const EXAM_SPELLS := [
 	["spell.fire_1", "spell.heal", "spell.ice_needle", "spell.slow", "spell.power_down", "spell.armor_break", "spell.thunder"]
 ]
 
-# The three as the game grows them (student staff and robe, no accessory, no items used).
+# The three as the game grows them, wearing the middle staff and robe the shop sells
+# from term 2 (the loadout the balance pass in sim_slice453 is tuned against; no
+# accessory, no items used).
 func _exam_party(hero_level: int) -> Array:
 	GameState.new_game(["アリス", "ベン", "クロエ"])
 	GameState.raise_hero(hero_level)
@@ -171,6 +175,7 @@ func _exam_party(hero_level: int) -> Array:
 	for i in range(3):
 		var member: Dictionary = GameState.data.party[i].duplicate(true)
 		member.spells = EXAM_SPELLS[i].duplicate()
+		member.equipment = {"staff": "equip.staff_middle", "robe": "equip.robe_middle", "accessory": ""}
 		member.is_enemy = false
 		party.append(member)
 	return party
@@ -195,6 +200,7 @@ func _simulate_exam(hero_level: int) -> float:
 		var turns := 0
 		var enemy_turns := 0
 		var enemy_damage := 0
+		var sim_flags := {}
 		for _turn in range(120):
 			var id := core.next_actor_id()
 			if id.is_empty():
@@ -202,7 +208,7 @@ func _simulate_exam(hero_level: int) -> float:
 				continue
 			turns += 1
 			if id == "enemy.teacher_mira": enemy_turns += 1
-			var command: Dictionary = _sim_command(core, id) if id.begins_with("student.") else {}
+			var command: Dictionary = _sim_command(core, id, sim_flags) if id.begins_with("student.") else {}
 			for event in core.act(id, command):
 				if str(event.get("actor_id", "")) == "enemy.teacher_mira" and event.type == "damage": enemy_damage += int(event.amount)
 				if event.type == "victory": outcome = "pass"
@@ -218,7 +224,7 @@ func _simulate_exam(hero_level: int) -> float:
 	if TRIALS > 0: print("Simulation sample: %d actions, %d Mira turns, Mira HP %d, party HP %s" % [sample_turns, sample_enemy_actions, sample_hp, sample_party_hp])
 	return float(wins) / TRIALS
 
-func _sim_command(core: Battle349, actor_id: String) -> Dictionary:
+func _sim_command(core: Battle349, actor_id: String, flags: Dictionary) -> Dictionary:
 	var actor: Dictionary = core._find(actor_id)
 	var teacher: Dictionary = core.enemies[0]
 	# Hurt: below 45%, or one more of Mira's spells would fell them (a player sees this after the first hit).
@@ -232,11 +238,21 @@ func _sim_command(core: Battle349, actor_id: String) -> Dictionary:
 		var heal: Dictionary = Battle349.spell_command(spell_records["spell.heal"])
 		heal.target_id = str(hurt[0].id)
 		return heal
-	if actor.spells.has("spell.armor_break") and not teacher.mod_down.has("mdef") and actor.mp >= int(spell_records["spell.armor_break"].mp_cost):
+	# Slice 472: the old mod_up/mod_down fields are gone (the stage system replaced
+	# them in slice 452); the standard strategy is tracked with per-fight flags,
+	# like sim_slice453: lower the teacher's magic defence up to twice, boost once.
+	if actor.spells.has("spell.power_down") and not flags.get("downed", false) and actor.mp >= int(spell_records["spell.power_down"].mp_cost):
+		flags["downed"] = true
+		var pdown: Dictionary = Battle349.spell_command(spell_records["spell.power_down"])
+		pdown.target_id = str(teacher.id)
+		return pdown
+	if actor.spells.has("spell.armor_break") and int(flags.get("breaks", 0)) < 2 and actor.mp >= int(spell_records["spell.armor_break"].mp_cost):
+		flags["breaks"] = int(flags.get("breaks", 0)) + 1
 		var down: Dictionary = Battle349.spell_command(spell_records["spell.armor_break"])
 		down.target_id = str(teacher.id)
 		return down
-	if actor.spells.has("spell.multi_boost") and not actor.mod_up.has("magic") and actor.mp >= int(spell_records["spell.multi_boost"].mp_cost):
+	if actor.spells.has("spell.multi_boost") and not flags.get("boosted", false) and actor.mp >= int(spell_records["spell.multi_boost"].mp_cost):
+		flags["boosted"] = true
 		return Battle349.spell_command(spell_records["spell.multi_boost"])
 	var best := {"type": "attack", "target_id": str(teacher.id), "power": int(actor.attack), "element": "physical"}
 	var best_value := (float(actor.attack) - Battle349.stat_of(teacher, "defense")) * Battle349.PARTY_ATTACK_SCALE

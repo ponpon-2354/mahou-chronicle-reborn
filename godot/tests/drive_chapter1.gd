@@ -83,6 +83,7 @@ func _settle(choice: Variant = "") -> void: # a button prefix, or several (the f
 			continue
 		quiet += 1
 		if quiet >= 3: return
+	print("settle timeout: area=", main.field_map.area_id if is_instance_valid(main.field_map) else "?", " cell=", main.field_map.cell if is_instance_valid(main.field_map) else "?", " dialogue=", main.dialogue_box != null, " runner=", main.runner.active, " map_ready=", _map_ready(), " battle=", _in_battle())
 	_check("settle timed out", false)
 
 # Reports the open quest, then taps through the level-up windows (slice 3.25) until the board is back.
@@ -590,6 +591,19 @@ func _run() -> void:
 	await _go([[Vector2i(15, 24), "out_front"], [Vector2i(40, 30), "out_east"], [Vector2i(40, 28), "forest"]])
 	await _climb(Vector2i(24, 0), "forest_deep")
 	await _climb(Vector2i(20, 0), "forest_heart")
+	# The construct is tuned for a level-8 party (sim_golem: spell use wins, plain
+	# attacks do not), while the straight story path only reaches about level 6, so
+	# the party trains on the forest_heart encounters first, as a player would.
+	var home_cell: Vector2i = main.field_map.cell
+	var training := 0
+	while int(GameState.data.party[0].level) < 8 and training < 40:
+		training += 1
+		await _walk(Vector2i(15, 10))
+		await _settle()
+		await _walk(home_cell)
+		await _settle()
+		GameState.heal_party()
+	_check("training in the forest brings the hero to level 8 for the exam", int(GameState.data.party[0].level) >= 8)
 	await _walk(Vector2i(15, 10))
 	await _settle()
 	await _shot("forest_golem")
@@ -632,8 +646,8 @@ func _run() -> void:
 		await _settle()
 		await _go([[Vector2i(29, 1), "d1_203"]])
 		GameState.data.party[0].hp = 1
-		await _talk(Vector2i(2, 3), Vector2i(1, 3), "はい")
-		_check("after clear: forest and cave stay open, bed heals without changing the day", GameState.data.party[0].hp == GameState.data.party[0].max_hp and GameState.data.day == 2)
+		await _talk(Vector2i(2, 3), Vector2i(1, 3), "寝る")
+		_check("after clear: forest and cave stay open, the bed heals and the rest is recorded", GameState.data.party[0].hp == GameState.data.party[0].max_hp and _flag("ch01.term_rested"))
 	print("party at the end: ", GameState.data.party.map(func(p): return "Lv%d HP%d/%d" % [p.level, p.hp, p.max_hp]))
 	print("battles fought: ", battles.map(func(b): return b.get_slice("@", 0)))
 	print("Chapter 1 drive done: ", failures, " failure(s)")

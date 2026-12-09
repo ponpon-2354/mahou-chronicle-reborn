@@ -1,18 +1,21 @@
 extends Node
 
 # Slice 3.10 check: battle art and layout. Checks positions numerically (feet line, party row,
-# status row, window translucency) and saves screenshots to --shots= (default /tmp/shots310).
+# status row, window translucency) and saves screenshots only when --shots=<dir> is given
+# (slice 4.72: with no --shots the old default made _shot await frame_post_draw, which never
+# fires headless, and the run hung after the fifth check).
 # Expected: every enemy stands with its feet on y=148 (thorn bird 8px higher), party backs stand
 # with feet on y=216, the three status windows share one row at the top.
 
 var failures := 0
-var shot_dir := "/tmp/shots310"
+var shot_dir := ""
 
 func _ready() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--shots="):
 			shot_dir = arg.trim_prefix("--shots=")
-	DirAccess.make_dir_recursive_absolute(shot_dir)
+	if shot_dir != "":
+		DirAccess.make_dir_recursive_absolute(shot_dir)
 	call_deferred("_run")
 
 func _check(label: String, passed: bool) -> void:
@@ -52,7 +55,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	await get_tree().create_timer(0.3).timeout
 	_check_background(main, "bg_cave", "cave uses the cave background")
-	_check_enemy(main, 0, 64, 56, 148, "rock beetle (64x56) native size, feet on y=148")
+	_check_enemy(main, 0, 64, 64, 148, "rock beetle (64x64, Chiba art since 4.34) native size, feet on y=148")
 	await _shot("cave")
 	main._clear()
 
@@ -62,7 +65,7 @@ func _run() -> void:
 	main._start_battle(["enemy.thorn_bird"], {})
 	await get_tree().process_frame
 	await get_tree().create_timer(0.3).timeout
-	_check_enemy(main, 0, 56, 48, 140, "thorn bird hovers 8px above the ground line (feet y=140)")
+	_check_enemy(main, 0, 64, 64, 140, "thorn bird (64x64, Chiba art since 4.34) hovers 8px above the ground line (feet y=140)")
 	main._clear()
 
 	# Exam construct (128x128 boss): academy background, feet on the ground line.
@@ -72,7 +75,7 @@ func _run() -> void:
 	await get_tree().process_frame
 	await get_tree().create_timer(0.3).timeout
 	_check_background(main, "bg_forest", "exam construct fight uses the forest background")
-	_check_enemy(main, 0, 96, 96, 148, "exam construct (96x96) native size, feet on y=148")
+	_check_enemy(main, 0, 76, 76, 148, "exam construct (128x128 art, shown 76 tall under the 4.39 window cap), feet on y=148")
 	await _shot("exam")
 	main._clear()
 
@@ -146,6 +149,7 @@ func _check_windows(main: Node) -> void:
 	_check("command and log windows start at y=220 and are translucent", bottom_ok and style != null and translucent)
 
 func _shot(name: String) -> void:
+	if shot_dir == "": return
 	await RenderingServer.frame_post_draw
 	var img = get_viewport().get_texture().get_image()
 	img.save_png("%s/battle_%s.png" % [shot_dir, name])
