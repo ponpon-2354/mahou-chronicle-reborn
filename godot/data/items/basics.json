@@ -47,7 +47,7 @@
   "id": "item.wolf_fang",
   "name": "森狼の牙",
   "kind": "material",
-  "price": 0,
+  "price": 30,
   "effect": {},
   "draft": false,
   "placeholder": true
@@ -56,7 +56,7 @@
   "id": "item.slime_jelly",
   "name": "苔スライムの粘液",
   "kind": "material",
-  "price": 0,
+  "price": 25,
   "effect": {},
   "draft": false,
   "placeholder": true
@@ -65,7 +65,7 @@
   "id": "item.mushroom_spore",
   "name": "キノコ小鬼の胞子",
   "kind": "material",
-  "price": 0,
+  "price": 35,
   "effect": {},
   "draft": false,
   "placeholder": true
@@ -74,7 +74,61 @@
   "id": "item.beetle_shell",
   "name": "岩甲虫の甲羅",
   "kind": "material",
-  "price": 0,
+  "price": 40,
+  "effect": {},
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "item.thorn_feather",
+  "name": "茨鳥の羽",
+  "kind": "material",
+  "price": 25,
+  "effect": {},
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "item.sprite_sprout",
+  "name": "根の精の若芽",
+  "kind": "material",
+  "price": 30,
+  "effect": {},
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "item.snake_venom",
+  "name": "毒ヘビの毒袋",
+  "kind": "material",
+  "price": 50,
+  "effect": {},
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "item.old_branch",
+  "name": "古老トレントの枝",
+  "kind": "material",
+  "price": 100,
+  "effect": {},
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "item.black_fang",
+  "name": "黒牙",
+  "kind": "material",
+  "price": 125,
+  "effect": {},
+  "draft": false,
+  "placeholder": true
+ },
+ {
+  "id": "item.golem_shard",
+  "name": "魔石のかけら",
+  "kind": "material",
+  "price": 75,
   "effect": {},
   "draft": false,
   "placeholder": true

@@ -71,9 +71,9 @@ func _sleep_to_tournament() -> void:
 func _said_in(said: Array, area: String, key: String) -> bool:
 	return said.any(func(l): return l[0] == area and str(l[1]).contains(DataDB.text(key)))
 
-# Item 2: coming back from the holidays the hero is at least level 9; the companions are left alone.
+# Item 2 (revised by review r3 #4): coming back from the holidays the hero gains exactly one level; the companions are left alone.
 func _hero_comes_back_at_nine() -> void:
-	for c in [[5, 9], [9, 9], [12, 12]]:
+	for c in [[5, 6], [9, 10], [12, 13]]:
 		_party_of_three(PASSED.merged({"ch01.report_done": true, "ch01.term_rested": true, "ch01.term1_done": true}))
 		GameState.grant_exp(_exp_to(c[0]))
 		GameState.data.party[1].level = 4

@@ -86,7 +86,12 @@ func _next() -> void:
 				var reports: Array=GameState.raise_companions(int(cmd.level))
 				if not reports.is_empty(): waiting=true; level_up_requested.emit(reports); return
 			"raise_hero":
-				var reports: Array=GameState.raise_hero(int(cmd.level))
+				var target := int(cmd.get("level", 0))
+				if cmd.has("add_levels"):
+					var hero_level := 0
+					if GameState.data.party.size() > 0: hero_level = int(GameState.data.party[0].level)
+					target = hero_level + int(cmd.add_levels)
+				var reports: Array=GameState.raise_hero(target)
 				if not reports.is_empty(): waiting=true; level_up_requested.emit(reports); return
 			"join":
 				var index:=int(cmd.get("member",0))

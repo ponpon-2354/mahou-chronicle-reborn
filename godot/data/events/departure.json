@@ -141,21 +141,7 @@
  },
  {
   "op": "raise_hero",
-  "level": 9
- },
- {
-  "op": "give",
-  "gold": 1200
- },
- {
-  "op": "say",
-  "speaker": "",
-  "text_key": "term2_open.allowance"
- },
- {
-  "op": "flag",
-  "id": "ch01.allowance_term2",
-  "value": true
+  "add_levels": 1
  },
  {
   "op": "say",

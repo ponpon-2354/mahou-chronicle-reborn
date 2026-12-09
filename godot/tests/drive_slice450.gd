@@ -80,6 +80,6 @@ func _run() -> void:
 	_check("allowance: no term-1 grant in the opening", not _event_has("res://data/events/opening.json", 400, "ch01.allowance_t1_hero"))
 	_check("allowance: no term-1 grant in the first lesson", not _event_has("res://data/events/lesson.json", 400, "ch01.allowance_t1_ben"))
 	_check("allowance: no term-1 grant in the practical briefing", not _event_has("res://data/events/practical_brief.json", 400, "ch01.allowance_t1_chloe"))
-	_check("allowance: the term-2 1,200G is in the departure", _event_has("res://data/events/departure.json", 1200, "ch01.allowance_term2"))
+	_check("allowance: no term-2 grant in the departure either (abolished, review r3 #3)", not _event_has("res://data/events/departure.json", 1200, "ch01.allowance_term2"))
 	print("Slice 450 drive done: ", failures, " failure(s)")
 	quit(1 if failures > 0 else 0)

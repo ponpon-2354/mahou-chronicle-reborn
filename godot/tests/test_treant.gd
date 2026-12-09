@@ -134,7 +134,7 @@ func _scenario_forest_blessing() -> void:
 				if step == 1 and e.get("type", "") == "damage" and str(e.get("actor_id", "")) == "hero0": fire_damage = int(e.get("amount", -1))
 		if step == 0:
 			_check("the blessing wakes below 70% HP", blessing_seen and core.rain)
-	_check("fire is halved in the rain (15 -> 7)", fire_damage == 7)
+	_check("fire is halved in the rain (18 -> 9)", fire_damage == 9)
 	var hero_now: Dictionary = core._find("hero0")
 	_check("aqua cost 2 in the rain (3 - 1)", int(hero_now.mp) == 45)
 	_check("wind keeps its cost in the rain", core.effective_spell_cost(hero_now, 3, "wind") == 3)

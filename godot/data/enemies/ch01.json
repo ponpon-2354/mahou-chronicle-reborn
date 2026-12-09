@@ -72,7 +72,9 @@
    "power": 6,
    "power_max": 7,
    "every": 3
-  }
+  },
+  "drop_item": "item.thorn_feather",
+  "drop_chance": 0.5
  },
  {
   "id": "enemy.root_sprite",
@@ -95,7 +97,9 @@
    "magic"
   ],
   "draft": false,
-  "placeholder": true
+  "placeholder": true,
+  "drop_item": "item.sprite_sprout",
+  "drop_chance": 0.5
  },
  {
   "id": "enemy.mushroomling",
@@ -258,7 +262,9 @@
   ],
   "boss": true,
   "draft": false,
-  "placeholder": true
+  "placeholder": true,
+  "drop_item": "item.golem_shard",
+  "drop_chance": 1.0
  },
  {
   "id": "enemy.exam_construct_term",
@@ -288,7 +294,9 @@
   ],
   "boss": true,
   "draft": false,
-  "placeholder": true
+  "placeholder": true,
+  "drop_item": "item.golem_shard",
+  "drop_chance": 1.0
  },
  {
   "id": "enemy.elder_treant",
@@ -339,7 +347,9 @@
   "attack_spell_chance": 0.4,
   "summons": "enemy.root_sprite",
   "summon_every": 3,
-  "summon_max": 2
+  "summon_max": 2,
+  "drop_item": "item.old_branch",
+  "drop_chance": 1.0
  },
  {
   "id": "enemy.black_fang",
@@ -359,7 +369,9 @@
   ],
   "boss": true,
   "draft": false,
-  "placeholder": false
+  "placeholder": false,
+  "drop_item": "item.black_fang",
+  "drop_chance": 1.0
  },
  {
   "id": "enemy.poison_snake",
@@ -382,6 +394,8 @@
    "beast"
   ],
   "draft": false,
-  "placeholder": true
+  "placeholder": true,
+  "drop_item": "item.snake_venom",
+  "drop_chance": 0.4
  }
 ]
