@@ -53,6 +53,36 @@
   "text_key": "year1.mira"
  },
  {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "year1.m1"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "year1.m2"
+ },
+ {
+  "op": "say",
+  "speaker": "{m0}",
+  "text_key": "year1.hero"
+ },
+ {
+  "op": "say",
+  "speaker": "{m1}",
+  "text_key": "year1.m1b"
+ },
+ {
+  "op": "say",
+  "speaker": "{m2}",
+  "text_key": "year1.m2b"
+ },
+ {
+  "op": "say",
+  "speaker": "",
+  "text_key": "year1.n01"
+ },
+ {
   "op": "flag",
   "id": "ch01.year1_done",
   "value": true
