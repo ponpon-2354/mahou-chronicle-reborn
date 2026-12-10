@@ -102,7 +102,7 @@ func _data() -> void:
 	_check("every text key exists %s" % [missing], missing.is_empty())
 	_check("every class line fits in two lines (%d checked) %s" % [lines.size(), long], long.is_empty())
 	_check("each class has 11 to 40 lines, one lesson per spell (%d) %s" % [per_class.size(), per_class], per_class.size() == 17 and per_class.all(func(n): return n >= 11 and n <= 40))
-	_check("the announcement and the count speak of eight", DataDB.text("free.choose").contains("八つまで") and DataDB.text("elective.count").contains("/8") and Electives.LIMIT == 8)
+	_check("the announcement and the count speak of eight", DataDB.text("free.choose").contains("八つ受けてください") and DataDB.text("elective.count").contains("/8") and Electives.LIMIT == 8)
 	var base: Dictionary = DataDB.files["stages/elective.json"]
 	var before := JSON.stringify(base)
 	var bad: Array = []
