@@ -8,3 +8,4 @@
 - [note] Xvfb は :98 で起動が必要（godot は DISPLAY=:98 HOME=/tmp/godot-home）。メモリ空きが少ない（available 約1GB）ため、Godot テストは1本ずつ。
 - [done] 本体引き取り（外部セッション上限）。開始時 clean、validate 0 error（10エラー状態は巻き戻し済みだった）。
 - [done] #1 港：エプロンは見た目全幅（exterior_areas _port）なのに x79-83,y13-18 が見えない壁だった。歩ける形に開放。#2 ルーク s1 (11,7)->(12,7)。
+- [done] #3 _fade_to に field_map Nil 受け止め（開始時・両await後）、route_test の goto も。#4 exam_brief.json 削除＋validate/321/323d 整理。#19 見学の最後に操作案内2行。#20 名前8文字制限（既存セーブ不変）。

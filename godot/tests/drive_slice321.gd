@@ -308,7 +308,7 @@ func _story_beats() -> void:
 	# every cell a gather sends someone to is open on its map, with its people on it
 	var bad: Array = []
 	var areas := {"m1_meet_dorm": "d1_2m", "m1_meet_dining": "an1_dining", "m1_meet_yard": "out_front", "m2_library": "lib_main", "practical_brief": "cls_01",
-		"exam_brief": "cls_01", "free_start": "cls_01", "report": "cls_01", "cave_enter": "cave", "cave_calm": "cave_b2", "cave_panic": "cave_b3", "cave_done": "cave_b3", "cave_return": "out_front", "exam": "forest_heart"}
+		"free_start": "cls_01", "report": "cls_01", "cave_enter": "cave", "cave_calm": "cave_b2", "cave_panic": "cave_b3", "cave_done": "cave_b3", "cave_return": "out_front", "exam": "forest_heart"}
 	for event in areas:
 		_new_game(3, {"ch01.practical_briefed": true})
 		await _open(areas[event], Vector2i(-1, -1))

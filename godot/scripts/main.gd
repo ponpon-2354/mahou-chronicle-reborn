@@ -319,10 +319,16 @@ func _make_curtain() -> ColorRect:
 	return curtain
 
 func _fade_to(area: String, spawn: Vector2i, transfer := false) -> void:
+	# Review r5 #3: the screen can be cleared (title, a new scene, test teardown) while a fade is
+	# waiting, which left field_map Nil here. Bail out quietly instead of erroring.
+	if not is_instance_valid(field_map): return
 	field_transitioning=true
 	for control in field_controls: control.hide()
 	var curtain=_make_curtain()
 	var fade=create_tween(); fade.tween_property(curtain,"modulate:a",1.0,0.25); await get_tree().create_timer(0.3).timeout
+	if not is_instance_valid(field_map):
+		if is_instance_valid(curtain): curtain.queue_free()
+		field_transitioning=false; return
 	field_map.setup(area,spawn)
 	if transfer:
 		field_map.facing=Vector2i.UP # arrives looking at the device; the party trails out behind
@@ -333,7 +339,9 @@ func _fade_to(area: String, spawn: Vector2i, transfer := false) -> void:
 	_show_place(area)
 	GameState.data.location=_location_for(area)
 	var in_tween=create_tween(); in_tween.tween_property(curtain,"modulate:a",0.0,0.25); await get_tree().create_timer(0.3).timeout
-	curtain.queue_free(); field_map.complete_transition(); field_transitioning=false
+	if is_instance_valid(curtain): curtain.queue_free()
+	if not is_instance_valid(field_map): field_transitioning=false; return
+	field_map.complete_transition(); field_transitioning=false
 	_restore_controls()
 	# slice462 (R15): entering a dungeon floor autosaves, so a wipe deep inside does not send the player
 	# back to the last manual save. Campus and town transitions never trigger it.
@@ -377,7 +385,8 @@ func _transfer_to(area: String) -> void:
 func _on_goto_requested(area: String, spawn: Vector2i) -> void:
 	if route_test:
 		route_visited.append(area)
-		field_map.setup(area,spawn); GameState.data.location=_location_for(area)
+		if is_instance_valid(field_map): field_map.setup(area,spawn)
+		GameState.data.location=_location_for(area)
 	else:
 		await _fade_to(area,spawn)
 	runner.async_done()
@@ -700,12 +709,12 @@ func show_title() -> void:
 func show_create() -> void:
 	# Review r2 #20: only the hero's name is the player's to choose; the companions' names are fixed.
 	_clear(); _label("主人公を作成",24)
-	_label("主人公の名前を決めてください。仲間（ベンとクロエ）の名前は変えられません。",12)
-	var row=HBoxContainer.new(); row.alignment=BoxContainer.ALIGNMENT_CENTER; root_box.add_child(row); var label=Label.new(); label.text="主人公 名前"; row.add_child(label); var edit=LineEdit.new(); edit.text="アリス"; edit.custom_minimum_size.x=190; row.add_child(edit)
+	_label("主人公の名前を決めてください（8文字まで）。仲間（ベンとクロエ）の名前は変えられません。",12)
+	var row=HBoxContainer.new(); row.alignment=BoxContainer.ALIGNMENT_CENTER; root_box.add_child(row); var label=Label.new(); label.text="主人公 名前"; row.add_child(label); var edit=LineEdit.new(); edit.text="アリス"; edit.max_length=8; edit.custom_minimum_size.x=190; row.add_child(edit) # r5 #20: longer names overflow the battle status windows; old saves keep their name as-is
 	_label("仲間　ベン",14)
 	_label("仲間　クロエ",14)
 	_button("入学式へ",func():
-		var hero_name=edit.text.strip_edges() if not edit.text.strip_edges().is_empty() else "アリス"
+		var hero_name=edit.text.strip_edges().left(8) if not edit.text.strip_edges().is_empty() else "アリス"
 		GameState.new_game([hero_name,"ベン","クロエ"])
 		if route_test:
 			_clear(); ambient.reset(); _setup_field_map("hall_main",Vector2i(15,9)); runner.run("opening")

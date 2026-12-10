@@ -47,5 +47,7 @@
   {"op": "stage", "id": "tour_dorm"},
   {"op": "say", "speaker": "エレナ", "text_key": "tour.dorm"},
   {"op": "say", "speaker": "エレナ", "text_key": "tour.free"},
+  {"op": "say", "speaker": "", "text_key": "tour.controls_move"},
+  {"op": "say", "speaker": "", "text_key": "tour.controls_command"},
   {"op": "flag", "id": "ch01.tour_done", "value": true}
 ]

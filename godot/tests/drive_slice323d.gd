@@ -39,7 +39,7 @@ func _lines() -> void:
 	var size: int = main.dialogue_body.get_theme_font_size("font_size")
 	var one := font.get_multiline_string_size("あ", HORIZONTAL_ALIGNMENT_LEFT, main.DIALOGUE_TEXT_WIDTH, size).y
 	main.dialogue_box.free(); main.dialogue_box = null
-	var old: Array = DataDB.files["events/exam_brief.json"].filter(func(o): return o.op == "say").map(func(o): return o.text_key)
+	var old: Array = ["exam.brief_pre", "exam.brief_quiet", "exam.brief", "exam.brief2", "exam.brief_rule", "exam.brief_when", "exam.brief_neri", "exam.brief_neri_a", "exam.brief_forest", "exam.brief_forest_a", "exam.brief.m2", "exam.brief.m1", "exam.brief_shake", "exam.brief_hero", "exam.brief_m2add", "exam.brief_m1add", "exam.next"] # r5 #4: exam_brief.json deleted (unreferenced); its say keys, in order
 	var added: Array = []
 	var long: Array = []
 	var long_old: Array = []
