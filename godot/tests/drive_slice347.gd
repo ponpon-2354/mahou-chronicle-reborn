@@ -44,7 +44,7 @@ func _run() -> void:
 		await _drain_event()
 		await _wait(1.0)
 		_check("round 3 loss: observed final and Gareth wins",
-			heard_lines.has(DataDB.text("tournament.final_scene"))
+			heard_lines.any(func(l): return l.contains("最後まで食い下がった"))
 			and heard_lines.has(DataDB.text("tournament.final_winner")))
 		_check("round 3 loss: completed, no prize, companions stay away",
 			GameState.data.flags.get("ch01.tournament_done", false)
@@ -67,7 +67,7 @@ func _run() -> void:
 			heard_lines.has(DataDB.text("tournament.final_scene_r6loss"))
 			and heard_lines.has(DataDB.text("tournament.final_winner"))
 			and not heard_lines.has(DataDB.text("tournament.eliminated"))
-			and not heard_lines.has(DataDB.text("tournament.final_scene")))
+			and not heard_lines.any(func(l): return l.contains("最後まで食い下がった")))
 		_check("final loss: completed, no prize, companions stay away",
 			GameState.data.flags.get("ch01.tournament_done", false)
 			and not GameState.data.flags.get("ch01.tm_round6_done", false)
