@@ -55,7 +55,7 @@ func _lines() -> void:
 			added.append(op.text_key)
 			if tall: long.append(full)
 	print("reused briefing lines longer than two lines (unchanged): ", long_old)
-	_check("every new line fits in two lines (%d checked) %s" % [added.size(), long], long.is_empty() and added.size() == 22)  # 22 = 21 from 3.23d + the 3.38 rejoin line
+	_check("every new line fits in two lines (%d checked) %s" % [added.size(), long], long.is_empty() and added.size() == 23)  # 23 = 21 from 3.23d + the 3.38 rejoin line + the r5 level guideline
 	_check("every key of the new events is in the text table", all.all(func(o): return DataDB.text(o.text_key) != o.text_key))
 	var count: int = _says_all(DataDB.files["events/free_start.json"]).size()
 	_check("free_start has 10 to 14 lines (%d)" % count, count >= 10 and count <= 14)
