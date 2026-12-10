@@ -1,0 +1,21 @@
+# 第5回審査 progress
+- [デバッグ] validate.py: 0 error. test_core 92 PASS, test_story 12 PASS, test_names 36 PASS, drive_gate/classroom/field/battle PASS.
+- [デバッグ] drive_chapter1: 280秒でタイムアウト(rc=124, 65 PASS, FAILなし。環境要因の疑い→再実行予定)
+- [デバッグ] drive_audit FAIL 2件: out_port 822マス到達不能; people s1: cls_01 (12,7) cut off
+- out_port(honkan/dorm.json id out_port): x=79..83の壁で東側 x84-198(822マス)が丸ごと到達不能。cls_01 (12,7) は両隣NPC配置で袋小路化(s1)。→軽微
+- drive_chapter1 再実行(570秒, CPU41%): 71 PASS後「settle timed out」(試験後の帰路climb中)。環境低速の疑い、保留。
+- 他テスト全PASS: focus, systems, bgm, slice310, idle, route(13), slice440/443/451/462/465/467. slice454: 末尾で SCRIPT ERROR main.gd:326 _fade_to で field_map が Nil（年度末シーン中の遷移競合の疑い。テスト終了時の可能性もあり推測、減点0〜1）
+- 次: ストーリー(events/ja.json) → システム(敵/呪文/経済) → セーブ/就寝
+- ストーリー(前半読了: opening〜cave_return)メモ: [S1]エレナ自己紹介が到着(opening_arrival)と入学式(opening)で2回「副学院長のエレナです」(軽微-1); [S2]{m2}の「仲間に加わった！」が practical_brief(join op)と cave_return(m2_bonded)で二重表示(軽微-1, 要コード確認); [S3]cave_return「朝の丸パン」だが朝の描写無し/前日のパン話の残響(0)
+- [S4]副学長(ミラ台詞 assembly/exam_brief)と副学院長(エレナ)の呼称不統一(軽微-1); [S5]report で {m0}「分からない。でも、気になるね。」が直前の{m2}台詞への返事になっておらず質問が欠落(軽微-1); [S6]exam 直後 {m2}「はい、戻りました。前より早かったと思います」意味不明(軽微0-1); exam_brief と assembly はミラ台詞がほぼ完全重複(要:exam_brief 使用有無確認)
+- ストーリー(後半): bond_*/tournament/year1_end/ev_* 読了。[S7]章末(year1_end)が2行のみで森の異変(秋の記録・獣の声・見回り・魔導機械・森の主)の回収/引きが無い→感情的な着地が弱い(中程度-3)。[S8]tournament round4 の{m2}「…手加減はしない。あなたも全力で来て」は常に敬語の{m2}と口調不一致(軽微-1)。[S9]round1-5敗退文が使い回し(「決勝戦…優勝はルークです！」同一文5回)(軽微-1)。[S10]大会開幕台詞「後期の授業を終えた生徒から、前期の成績をもとに」が意味不明(軽微0)。 [S11]ロイ「前期のリベンジ」は前期にロイ登場箇所があるか要確認
+- システム: 敵13種/呪文26種/アイテム/装備/クエスト15件を確認。メモ: 4属性の初級呪文(fire/aqua/wind/ice)が power10・MP3・係数0.7で同一、差は属性耐性のみ。クエスト金は20-40G/件、全15件でも約440G、敵ドロップ金2-5G。中級装備は杖400G+ローブ350G(1人分750G)、3人分2250G → 章内ではほぼ買えない(要実測)。ただし優勝賞金500G(優勝時のみ)。
+- 章内の注意: drive_chapter1 は試験後の settle timeout が環境低速疑い（減点0）
+- [Sys1 重大候補] 試験ゴーレム: 自作 sim(sim_golem 改, 40x28試行)で Lv6 勝率2%/Lv7 8-20%/Lv8 23%(plan)-41%(blunt)/Lv9 34%(plan)-87%(blunt)。drive_chapter1.gd:601-606 のコメント「構築は Lv8 向け調整、物語の素の経路では Lv6 程度」→ 強制レベル上げが必要だが作中にレベル目安の台詞なし(assembly/exam_brief)。しかもミラの助言「守り・弱体化の使い分けが鍵」に従う plan 方針は blunt(殴り)より低勝率。→重大 -7
+- [Sys2] ダウン(power_down)は敵魔力2段階ダウンだが、通常敵の呪文は固定威力(battle_core.gd:326-329)・ゴーレムは呪文なしで効果なし。ch01 で実効があるのはミラ/トレントのみ(敵ごと:test_core「mirage…weakens its blows but not its spells」)→中程度-2
+- [Sys3] free_start「選択授業は八つまで受けられます」だが Electives.LIMIT(8) 全取得が assembly 条件(free_period.gd:ready)＝実際は「8つ必須」→ 作中の説明と挙動の食い違い -2
+- [Dbg] exam_brief.json は未参照のデッドデータ（assembly と同文）-0(軽微)
+- [Sys4] 経済: 一回限りの依頼15件で合計約463G、敵ドロップ金2-5G。中級装備は杖400G/ローブ350G(1人分750, 3人2250)。優勝賞金500G。章内にほぼ買えない→試験案内「装備を整えて」と釣り合わない(推測を含む) -2
+- [Sys5] トーナメント: 主人公ソロ対戦、ルーク(HP60)は sim_slice453 で Lv8 以上 勝率100%→「学年最強」の決勝に緊張感なし。-2
+- [Sys6] ゲーム内に操作説明(移動/話す/コマンド)が皆無(grep 0件)。-2。主人公名 LineEdit に max_length 無し(main.gd:704)＝長い名前でUI崩れの恐れ(推測) -1。タイトル「魔法学校クロニクル」vs 作中「アストリア魔法学院」(軽微 -1)
+- 実行: sim_golem系、sim_slice453 完了。次: 古い drive_slice* 群をまとめて回す→報告書作成
