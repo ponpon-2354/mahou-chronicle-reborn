@@ -19,6 +19,7 @@
   {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief2"},
   {"op": "wait", "seconds": 1.5},
   {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief_rule"},
+  {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief_level"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief_when"},
   {"op": "say", "speaker": "小声の生徒", "text_key": "exam.brief_neri"},
   {"op": "say", "speaker": "ミラ先生", "text_key": "exam.brief_neri_a"},
