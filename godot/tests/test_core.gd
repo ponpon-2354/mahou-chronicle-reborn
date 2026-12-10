@@ -289,6 +289,7 @@ func _spell_checks() -> void:
 		_cast(core, "p1", "spell.power_down")
 		if BattleCoreScript.stage_of(core.enemies[0], "magic") != 0: break
 	_check("power down: magic -2 stages (x0.6: 10 -> 6), the attack stage from mirage untouched", is_equal_approx(_stat(core.enemies[0], "magic"), 6.0) and is_equal_approx(_stat(core.enemies[0], "attack"), 0.6) and _enemy_hit(core, claw) == 7)
+	_check("power down also weakens an enemy's fixed-power spell: 20 x 0.6 = 12, minus magic defense 6 = 6 (was 14)", _enemy_hit(core, flame) == 6 and _enemy_hit(core, {"type":"spell","power":20,"element":"fire","mp_cost":0,"is_enemy":false}) == 6)
 	for tries in range(12):
 		_cast(core, "p0", "spell.mirage")
 		if BattleCoreScript.stage_of(core.enemies[0], "attack") == -3: break

@@ -596,6 +596,9 @@ func _deal_damage(actor: Dictionary, target: Dictionary, command: Dictionary, ev
 	# A spell with a magic coefficient grows with the caster's magic, by the same rule as healing.
 	if typ == "spell" and command.has("magic_coef"):
 		power = float(heal_roll(command, int(stat_of(actor, "magic")), rng))
+	elif typ == "spell" and actor.get("is_enemy", false):
+		# An enemy's fixed-power spell follows its magic stage (Power Down, review 5 #15); no stage means x1.0.
+		power *= stage_rate("magic", stage_of(actor, "magic"))
 	var guard_stat := "mdef" if element != "physical" else "defense"
 	var defense = int(stat_of(target, guard_stat))
 	# A spell is its power (with the magic bonus) minus magic defense: the attack multiplier is for blows (slice 3.26).
