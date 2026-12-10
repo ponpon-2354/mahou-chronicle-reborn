@@ -6,3 +6,5 @@
   - annex.json：JSON に arena への出入口（44..46,0）があるが生成元に無い（7d2487d で手編集により追加）。
   → 生成元をそのまま実行すると、現行の手編集が消える。JSON は直接再生成しない。先に生成元を JSON の現行状態に追いつかせる。
 - [note] Xvfb は :98 で起動が必要（godot は DISPLAY=:98 HOME=/tmp/godot-home）。メモリ空きが少ない（available 約1GB）ため、Godot テストは1本ずつ。
+- [done] 本体引き取り（外部セッション上限）。開始時 clean、validate 0 error（10エラー状態は巻き戻し済みだった）。
+- [done] #1 港：エプロンは見た目全幅（exterior_areas _port）なのに x79-83,y13-18 が見えない壁だった。歩ける形に開放。#2 ルーク s1 (11,7)->(12,7)。
