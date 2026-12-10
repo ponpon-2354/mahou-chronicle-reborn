@@ -269,7 +269,7 @@
  {
   "id": "enemy.exam_construct_term",
   "name": "試験用ゴーレム",
-  "hp": 240,
+  "hp": 260,
   "mp": 0,
   "attack": 21,
   "attack_max": 26,
@@ -277,7 +277,7 @@
    "name": "じならし",
    "power": 18,
    "power_max": 22,
-   "every": 3
+   "every": 2
   },
   "even_round_actions": 2,
   "defense": 6,

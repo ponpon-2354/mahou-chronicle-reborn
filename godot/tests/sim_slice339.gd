@@ -12,7 +12,7 @@ func _initialize() -> void:
 	for id in ["enemy.exam_construct_term", "enemy.exam_construct"]:
 		print("== %s (HP %d, attack %d-%d) ==" % [id, enemies[id].hp, enemies[id].attack, enemies[id].attack_max])
 		_blows(enemies[id])
-	_check("HP is unchanged (150 / 240)", int(enemies["enemy.exam_construct"].hp) == 150 and int(enemies["enemy.exam_construct_term"].hp) == 240)
+	_check("HP is 150 / 260 (review5 plan C)", int(enemies["enemy.exam_construct"].hp) == 150 and int(enemies["enemy.exam_construct_term"].hp) == 260)
 	print("-- win rates, %d battles a row, a herb heals %d" % [28 * TRIALS, herb_power])
 	for herbs in [0, HERBS, 12]:
 		for policy in ["plan", "blunt"]:
@@ -59,4 +59,4 @@ func _blows(record: Dictionary) -> void:
 		_check("student.%d: a single blow does 15 to 20" % i, s[0] >= 15 and s[-1] <= 20)
 		_check("student.%d: the blow on everyone does 12 to 16" % i, g[0] >= 12 and g[-1] <= 16)
 	_check("one action in odd rounds, two in even rounds", per_round_ok)
-	_check("the blow on everyone is %.1f%% of the actions (a third at most)" % (100.0 * group_actions / actions), group_actions > 0 and group_actions * 3 <= actions)
+	_check("the blow on everyone is %.1f%% of the actions (1 in every %d at most)" % [100.0 * group_actions / actions, int(record.group_attack.every)], group_actions > 0 and group_actions * int(record.group_attack.every) <= actions)
